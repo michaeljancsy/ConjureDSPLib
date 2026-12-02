@@ -11,12 +11,13 @@
 //! run the program's panic handler, which can allocate, lock and make system calls; that the
 //! functions never panic is proved of the translated code (`proofs/README.md`). None of this is
 //! otherwise proved in Lean. The crate's one dependency is `libm` (pinned exactly, default
-//! features off), for `tan`, `pow` and `sqrt` in filter design.
+//! features off), for `tan`, `pow` and `sqrt` in filter design, and `ilogb` and `scalbn` in
+//! complex division.
 //!
 //! The optional `std` feature adds fused multiply-add versions of the one-pole, smoother,
 //! first-order all-pass, biquad and SVF (`step_fma_f64`, `process_fma_f64` and the `f32` ones, and
-//! for the smoother `step_coeff_fma_*` and `process_coeff_fma_*`), which call `f64::mul_add` and
-//! `f32::mul_add`;
+//! for the smoother `step_coeff_fma_*` and `process_coeff_fma_*`) and of complex multiplication
+//! (`complex::mul_fma_*`), which call `f64::mul_add` and `f32::mul_add`;
 //! those are in `std`, not `core`, on stable Rust. With it on, the crate is not `no_std` and links
 //! the standard library, so the build no longer rules out allocation and system calls as above;
 //! every other function's source is the same (a property of the code, not proved).
@@ -33,6 +34,7 @@
 
 pub mod allpass1;
 pub mod biquad;
+pub mod complex;
 pub mod delay;
 pub mod gain;
 pub mod linear_smoother;

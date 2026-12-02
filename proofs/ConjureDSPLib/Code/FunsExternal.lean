@@ -30,8 +30,24 @@ opaque tanModel_f32 : Float32 → Float32
 opaque powModel_f32 : Float32 → Float32 → Float32
 /-- libm's `sqrtf` (binary32): an unknown function. -/
 opaque sqrtModel_f32 : Float32 → Float32
+/-- libm's `ilogb` (binary64): an unknown function. -/
+opaque ilogbModel_f64 : Float → Std.I32
+/-- libm's `ilogbf` (binary32): an unknown function. -/
+opaque ilogbModel_f32 : Float32 → Std.I32
+/-- libm's `scalbn` (binary64): an unknown function. -/
+opaque scalbnModel_f64 : Float → Std.I32 → Float
+/-- libm's `scalbnf` (binary32): an unknown function. -/
+opaque scalbnModel_f32 : Float32 → Std.I32 → Float32
 
 end libm
+
+/-- [libm::math::ilogb::ilogb]: never fails; returns `libm.ilogbModel_f64 x`. -/
+@[rust_fun "libm::math::ilogb::ilogb"]
+def libm.math.ilogb.ilogb (x : Float) : Result Std.I32 := ok (libm.ilogbModel_f64 x)
+
+/-- [libm::math::ilogbf::ilogbf]: never fails; returns `libm.ilogbModel_f32 x`. -/
+@[rust_fun "libm::math::ilogbf::ilogbf"]
+def libm.math.ilogbf.ilogbf (x : Float32) : Result Std.I32 := ok (libm.ilogbModel_f32 x)
 
 /-- [libm::math::pow::pow]: never fails; returns `libm.powModel_f64 x y`. -/
 @[rust_fun "libm::math::pow::pow"]
@@ -40,6 +56,16 @@ def libm.math.pow.pow (x y : Float) : Result Float := ok (libm.powModel_f64 x y)
 /-- [libm::math::powf::powf]: never fails; returns `libm.powModel_f32 x y`. -/
 @[rust_fun "libm::math::powf::powf"]
 def libm.math.powf.powf (x y : Float32) : Result Float32 := ok (libm.powModel_f32 x y)
+
+/-- [libm::math::scalbn::scalbnf]: never fails; returns `libm.scalbnModel_f32 x n`. -/
+@[rust_fun "libm::math::scalbn::scalbnf"]
+def libm.math.scalbn.scalbnf (x : Float32) (n : Std.I32) : Result Float32 :=
+  ok (libm.scalbnModel_f32 x n)
+
+/-- [libm::math::scalbn::scalbn]: never fails; returns `libm.scalbnModel_f64 x n`. -/
+@[rust_fun "libm::math::scalbn::scalbn"]
+def libm.math.scalbn.scalbn (x : Float) (n : Std.I32) : Result Float :=
+  ok (libm.scalbnModel_f64 x n)
 
 /-- [libm::math::sqrt::sqrtf]: never fails; returns `libm.sqrtModel_f32 x`. -/
 @[rust_fun "libm::math::sqrt::sqrtf"]

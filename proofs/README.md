@@ -76,13 +76,13 @@ index, no arithmetic overflow on indices, and it terminates.
 | `mid_side::encode_f64`, `decode_f64` | `mid_side.encode_f64_eq`, `mid_side.decode_f64_eq` | `MidSide/SpecF64.lean` | Exactly `enc_f64`: `mid = (left + right) * 0.5` and `side = (left - right) * 0.5` in binary64 (`0.5` is `half_f64`, the binary64 number with bits `0x3FE0000000000000`), and exactly `dec_f64`: `left = mid + side` and `right = mid - side`; never fail. |
 | `mid_side::encode_block_f64`, `decode_block_f64` | `mid_side.encode_block_f64_spec`, `mid_side.decode_block_f64_spec` | `MidSide/SpecF64.lean` | Never fail, for any two slices `a` and `b`, empty or of different lengths. The new `a` is `List.zipWith (fun x y => (enc_f64 x y).1) a b` followed by `a` without its first `b.length` samples, and the new `b` is `List.zipWith (fun x y => (enc_f64 x y).2) a b` followed by `b` without its first `a.length` samples: the first `min(a.length, b.length)` sample pairs are replaced by their encoding, and the rest of the longer slice is unchanged. The same for decoding, with `dec_f64`. |
 | `mid_side::encode_f32` … `decode_block_f32` | `mid_side.encode_f32_eq`, `mid_side.decode_f32_eq`, `mid_side.encode_block_f32_spec`, `mid_side.decode_block_f32_spec` | `MidSide/SpecF32.lean` | The same four facts in binary32 (`half_f32` has bits `0x3F000000`). |
-| (mid/side, exact arithmetic) | `mid_side.decode_encode_real`, `mid_side.encode_decode_real` | `MidSide/Exact.lean` | On real numbers, with `encReal L R = ((L + R)/2, (L - R)/2)` and `decReal M S = (M + S, M - S)`: decoding an encoded pair gives it back, and encoding a decoded pair gives it back (the two matrices are inverse to each other). |
+| (mid/side, exact arithmetic) | `mid_side.decode_encode_real`, `mid_side.encode_decode_real` | `MidSide/Exact.lean` | On real numbers, with `enc_real L R = ((L + R)/2, (L - R)/2)` and `dec_real M S = (M + S, M - S)`: decoding an encoded pair gives it back, and encoding a decoded pair gives it back (the two matrices are inverse to each other). |
 | `mid_side::encode_f64`, `decode_f64` | `mid_side.decode_encode_f64_exact` | `MidSide/BridgeF64.lean` | **Exact round trip.** When `left` and `right` are finite, `left + right` and `left - right` are finite with values exactly `L + R` and `L - R` (no rounding), and each of `L + R` and `L - R` is `0` or at least `2^-1021` in size (so halving it does not underflow): both channels of `dec_f64` after `enc_f64` are finite with values exactly `L` and `R`, and each is the input itself, as a Lean `Float` (bit for bit), when the input's value is not 0. (When it is 0, the channel has the value 0: `+0` or `-0`.) `L`, `R` are the values of `left`, `right`. |
 | `mid_side::encode_f64`, `decode_f64` | `mid_side.encode_decode_f64_exact` | `MidSide/BridgeF64.lean` | **Exact round trip, the other way.** When `mid` and `side` are finite, `mid + side` and `mid - side` are finite with values exactly `M + S` and `M - S`, and `2·\|M\|` and `2·\|S\|` are at most the largest finite binary64 value: both channels of `enc_f64` after `dec_f64` are finite with values exactly `M` and `S`, and each is the input itself (bit for bit) when the input's value is not 0. |
 | `mid_side::encode_f64`, `decode_f64` | `mid_side.decode_encode_f64_fixed`, `mid_side.encode_decode_f64_fixed` (and `mid_side.genericFormat_int_mul_zpow`, `MidSide/Basic.lean`) | `MidSide/BridgeF64.lean` | **Fixed-point audio.** For finite inputs whose values are whole multiples of `2^-52` and at most 1 in size, the conditions above hold, so both round trips give the inputs back as above. |
 | `mid_side::encode_f64`, `decode_f64` | `mid_side.decode_encode_f64_not_exact`, `mid_side.encode_decode_f64_not_exact` | `MidSide/BridgeF64.lean` | **Not exact in general.** With `twoPowNeg60_f64` the binary64 number of value `2^-60` (bits `0x3C30000000000000`): `enc_f64 1 twoPowNeg60_f64 = (half_f64, half_f64)` and decoding that gives `(1, 0)`; `dec_f64 1 twoPowNeg60_f64 = (1, 1)` and encoding that gives `(1, 0)`. |
 | `mid_side::encode_f64`, `decode_f64` | `mid_side.decode_encode_f64_error`, `mid_side.encode_decode_f64_error` (and `mid_side.roundTrip_error`, `mid_side.encodeDecode_error`, real numbers, in `MidSide/Basic.lean`) | `MidSide/BridgeF64.lean` | **Error of a round trip.** When `x` and `y` (`left` and `right`, or `mid` and `side`) are finite with `\|X\| + \|Y\| ≤ 2^1020`: each channel of the round trip is finite and within `4u·(\|X\| + \|Y\|) + 5η` of the input (`X`, `Y` the values of `x`, `y`, `u = 2⁻⁵³`, `η = 2⁻¹⁰⁷⁵`). |
-| `mid_side::encode_f32`, `decode_f32` | the `_f32` versions of the five rows above (`mid_side.decode_encode_f32_exact`, `encode_decode_f32_exact`, `decode_encode_f32_fixed`, `encode_decode_f32_fixed`, `decode_encode_f32_not_exact`, `encode_decode_f32_not_exact`, `decode_encode_f32_error`, `encode_decode_f32_error`) | `MidSide/BridgeF32.lean` | The same in binary32, with `2^-125` in place of `2^-1021`, whole multiples of `2^-23` in place of `2^-52` (the values of 24-bit audio read as `sample / 2^23`), `twoPowNeg60_f32` (bits `0x21800000`), `2^124` in place of `2^1020`, `u = 2⁻²⁴` and `η = 2⁻¹⁵⁰`. |
+| `mid_side::encode_f32`, `decode_f32` | the `_f32` versions of the five rows above (`mid_side.decode_encode_f32_exact`, `encode_decode_f32_exact`, `decode_encode_f32_fixed`, `encode_decode_f32_fixed`, `decode_encode_f32_not_exact`, `encode_decode_f32_not_exact`, `decode_encode_f32_error`, `encode_decode_f32_error`) | `MidSide/BridgeF32.lean` | The same in binary32, with `2^-125` in place of `2^-1021`, whole multiples of `2^-23` in place of `2^-52` (the values of 24-bit audio read as `sample / 2^23`, worked out outside Lean, not proved), `twoPowNeg60_f32` (bits `0x21800000`), `2^124` in place of `2^1020`, `u = 2⁻²⁴` and `η = 2⁻¹⁵⁰`. |
 | `biquad::step_f64` | `biquad.step_f64_eq` | `Biquad/SpecF64.lean` | Exactly the transposed-direct-form-II step `tdf2_f64` (output `b0·x + s1`, new state `b1·x - a1·y + s2` and `b2·x - a2·y`) in binary64, in the Rust code's order; never fails. |
 | `biquad::process_f64` | `biquad.process_f64_spec` | `Biquad/SpecF64.lean` | Never fails, and its outputs and final state are exactly those of applying `tdf2_f64` to each sample in turn (Lean's `filt_f64`). |
 | `biquad::step_f32`, `process_f32` | `biquad.step_f32_eq`, `biquad.process_f32_spec` | `Biquad/SpecF32.lean` | The same two facts in binary32. |
@@ -757,8 +757,10 @@ Also measured, not proved:
   rate (standard results, not proved in Lean; `coeff_*` depends on libm's `tan`, outside the
   model).
 - For mid/side (`mid_side::*`), not proved: that multiplying by `0.5` gives the same float as
-  dividing by 2 (worked out outside Lean, not proved: both round `x/2`), that the zero a round
-  trip returns for a zero input has the input's sign, and anything about NaN or infinite inputs.
+  dividing by 2 (worked out outside Lean, not proved: both round `x/2`); which zero a round trip
+  returns for a zero input: it can have the other sign (for example `left = -0.0`,
+  `right = +0.0` comes back as `(+0.0, +0.0)`; follows from IEEE 754 rounding, not proved); and
+  anything about NaN or infinite inputs.
 - For the interpolated delay read (`delay::read_interp_*`), what the code computes is proved
   exactly, and the size of the exact formula (`delay.lagrange4_real_abs_le`). Not proved: a bound
   on the rounded result's size or on its distance from the exact formula, and that the formula is
@@ -823,14 +825,16 @@ Also measured, not proved:
   computes; `BridgeF64.lean`/`BridgeF32.lean` relate one step to real numbers; `Block.lean` holds
   the whole-block argument on real numbers only, shared by both precisions, and
   `BlockF64.lean`/`BlockF32.lean` apply it to the Rust functions; `Exact.lean` (real numbers
-  only, `OnePole/`, `Smoother/`) proves what the filter does in exact arithmetic;
+  only, `OnePole/`, `Smoother/`, `MidSide/`) proves what the filter (or the matrix) does in exact
+  arithmetic;
   `Textbook.lean` (real numbers only) shows the code's form of a filter equals the textbook formula;
   `Contraction.lean` (real numbers only) builds a `Contraction` for biquads with complex poles,
   distinct real poles or a repeated real pole inside the unit circle, or with poles close together
   when its `ρ < 1`
   (`Biquad/`), or for the SVF with complex poles or from a biquad one (`Svf/`); `Basic.lean`
-  (`Delay/`) holds facts about lists, natural numbers and Aeneas's `Result` that both precisions'
-  files use; `Line.lean` (real numbers only, `Gain/`) holds the gain ramp's straight line and the
+  (`Delay/`, `MidSide/`) holds facts about lists, natural numbers and Aeneas's `Result` (and, in
+  `MidSide/`, about values on a format's grid and the real-number rounding-error argument) that
+  both precisions' files use; `Line.lean` (real numbers only, `Gain/`) holds the gain ramp's straight line and the
   error of one ramp gain and of the step, shared by both precisions' `Bridge` files.
 - Names: Lean names about one precision end in `_f64` or `_f32`, like the Rust names
   (`filt_f64`, `real_f32`, `NoOverflow_f64`), and the filter functions keep the `filt_` prefix

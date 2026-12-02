@@ -1590,7 +1590,7 @@ def linear_smoother.process_f32
   linear_smoother.process_f32_loop state buf 0#usize
 
 /-- [conjure_dsp_lib::mid_side::encode_f64]:
-    Source: 'src/mid_side.rs', lines 71:0-75:1
+    Source: 'src/mid_side.rs', lines 77:0-81:1
     Visibility: public -/
 def mid_side.encode_f64
   (left : Float) (right : Float) : Result (Float × Float) := do
@@ -1598,14 +1598,14 @@ def mid_side.encode_f64
     Float.mul (Float.sub left right) (Float.ofBits 4602678819172646912))
 
 /-- [conjure_dsp_lib::mid_side::decode_f64]:
-    Source: 'src/mid_side.rs', lines 80:0-84:1
+    Source: 'src/mid_side.rs', lines 86:0-90:1
     Visibility: public -/
 def mid_side.decode_f64
   (mid : Float) (side : Float) : Result (Float × Float) := do
   ok (Float.add mid side, Float.sub mid side)
 
 /-- [conjure_dsp_lib::mid_side::encode_block_f64]: loop body 0:
-    Source: 'src/mid_side.rs', lines 94:4-99:5
+    Source: 'src/mid_side.rs', lines 100:4-105:5
     Visibility: public -/
 @[rust_loop_body]
 def mid_side.encode_block_f64_loop.body
@@ -1625,7 +1625,7 @@ def mid_side.encode_block_f64_loop.body
   else ok (done (a, b))
 
 /-- [conjure_dsp_lib::mid_side::encode_block_f64]: loop 0:
-    Source: 'src/mid_side.rs', lines 94:4-99:5
+    Source: 'src/mid_side.rs', lines 100:4-105:5
     Visibility: public -/
 @[rust_loop]
 def mid_side.encode_block_f64_loop
@@ -1637,7 +1637,7 @@ def mid_side.encode_block_f64_loop
     (a, b, i)
 
 /-- [conjure_dsp_lib::mid_side::encode_block_f64]:
-    Source: 'src/mid_side.rs', lines 90:0-100:1
+    Source: 'src/mid_side.rs', lines 96:0-106:1
     Visibility: public -/
 def mid_side.encode_block_f64
   (a : Slice Float) (b : Slice Float) :
@@ -1651,7 +1651,7 @@ def mid_side.encode_block_f64
   mid_side.encode_block_f64_loop a b n 0#usize
 
 /-- [conjure_dsp_lib::mid_side::decode_block_f64]: loop body 0:
-    Source: 'src/mid_side.rs', lines 110:4-115:5
+    Source: 'src/mid_side.rs', lines 116:4-121:5
     Visibility: public -/
 @[rust_loop_body]
 def mid_side.decode_block_f64_loop.body
@@ -1671,7 +1671,7 @@ def mid_side.decode_block_f64_loop.body
   else ok (done (a, b))
 
 /-- [conjure_dsp_lib::mid_side::decode_block_f64]: loop 0:
-    Source: 'src/mid_side.rs', lines 110:4-115:5
+    Source: 'src/mid_side.rs', lines 116:4-121:5
     Visibility: public -/
 @[rust_loop]
 def mid_side.decode_block_f64_loop
@@ -1683,7 +1683,7 @@ def mid_side.decode_block_f64_loop
     (a, b, i)
 
 /-- [conjure_dsp_lib::mid_side::decode_block_f64]:
-    Source: 'src/mid_side.rs', lines 106:0-116:1
+    Source: 'src/mid_side.rs', lines 112:0-122:1
     Visibility: public -/
 def mid_side.decode_block_f64
   (a : Slice Float) (b : Slice Float) :
@@ -1697,7 +1697,7 @@ def mid_side.decode_block_f64
   mid_side.decode_block_f64_loop a b n 0#usize
 
 /-- [conjure_dsp_lib::mid_side::encode_f32]:
-    Source: 'src/mid_side.rs', lines 122:0-126:1
+    Source: 'src/mid_side.rs', lines 128:0-132:1
     Visibility: public -/
 def mid_side.encode_f32
   (left : Float32) (right : Float32) : Result (Float32 × Float32) := do
@@ -1705,14 +1705,14 @@ def mid_side.encode_f32
     Float32.mul (Float32.sub left right) (Float32.ofBits 1056964608))
 
 /-- [conjure_dsp_lib::mid_side::decode_f32]:
-    Source: 'src/mid_side.rs', lines 131:0-135:1
+    Source: 'src/mid_side.rs', lines 137:0-141:1
     Visibility: public -/
 def mid_side.decode_f32
   (mid : Float32) (side : Float32) : Result (Float32 × Float32) := do
   ok (Float32.add mid side, Float32.sub mid side)
 
 /-- [conjure_dsp_lib::mid_side::encode_block_f32]: loop body 0:
-    Source: 'src/mid_side.rs', lines 143:4-148:5
+    Source: 'src/mid_side.rs', lines 149:4-154:5
     Visibility: public -/
 @[rust_loop_body]
 def mid_side.encode_block_f32_loop.body
@@ -1732,7 +1732,7 @@ def mid_side.encode_block_f32_loop.body
   else ok (done (a, b))
 
 /-- [conjure_dsp_lib::mid_side::encode_block_f32]: loop 0:
-    Source: 'src/mid_side.rs', lines 143:4-148:5
+    Source: 'src/mid_side.rs', lines 149:4-154:5
     Visibility: public -/
 @[rust_loop]
 def mid_side.encode_block_f32_loop
@@ -1744,7 +1744,7 @@ def mid_side.encode_block_f32_loop
     (a, b, i)
 
 /-- [conjure_dsp_lib::mid_side::encode_block_f32]:
-    Source: 'src/mid_side.rs', lines 139:0-149:1
+    Source: 'src/mid_side.rs', lines 145:0-155:1
     Visibility: public -/
 def mid_side.encode_block_f32
   (a : Slice Float32) (b : Slice Float32) :
@@ -1758,7 +1758,7 @@ def mid_side.encode_block_f32
   mid_side.encode_block_f32_loop a b n 0#usize
 
 /-- [conjure_dsp_lib::mid_side::decode_block_f32]: loop body 0:
-    Source: 'src/mid_side.rs', lines 157:4-162:5
+    Source: 'src/mid_side.rs', lines 163:4-168:5
     Visibility: public -/
 @[rust_loop_body]
 def mid_side.decode_block_f32_loop.body
@@ -1778,7 +1778,7 @@ def mid_side.decode_block_f32_loop.body
   else ok (done (a, b))
 
 /-- [conjure_dsp_lib::mid_side::decode_block_f32]: loop 0:
-    Source: 'src/mid_side.rs', lines 157:4-162:5
+    Source: 'src/mid_side.rs', lines 163:4-168:5
     Visibility: public -/
 @[rust_loop]
 def mid_side.decode_block_f32_loop
@@ -1790,7 +1790,7 @@ def mid_side.decode_block_f32_loop
     (a, b, i)
 
 /-- [conjure_dsp_lib::mid_side::decode_block_f32]:
-    Source: 'src/mid_side.rs', lines 153:0-163:1
+    Source: 'src/mid_side.rs', lines 159:0-169:1
     Visibility: public -/
 def mid_side.decode_block_f32
   (a : Slice Float32) (b : Slice Float32) :

@@ -26,12 +26,12 @@ Every module has `f32` and `f64` versions (functions end in `_f32` / `_f64`, typ
   samples, then stays there (`set_target`, `step`, `process`), with its state kept across blocks.
 - `allpass1`: first-order all-pass filter, `y[n] = c·(x[n] - y[n-1]) + x[n-1]`, with a design
   function for `c` from a corner frequency (`coeff`).
+- `mid_side`: a stereo pair as mid (half the sum) and side (half the difference), and back
+  (`encode`, `decode`, and `encode_block`, `decode_block` in place on two slices).
 - `biquad`: second-order filter in transposed direct form II, with coefficients you supply.
 - `svf`: trapezoidal state-variable filter, with design functions for eight shapes (low-pass,
   high-pass, band-pass, notch, all-pass, bell, low shelf, high shelf), whose formulas follow
   A. Simper (Cytomic).
-- `mid_side`: a stereo pair as mid (half the sum) and side (half the difference), and back
-  (`encode`, `decode`, and `encode_block`, `decode_block` in place on two slices).
 - `delay`: delay line of a whole number of samples, in a buffer the caller owns; a block at a time
   (`process`), or one sample at a time, reading before writing, for feedback (`read`, `write`);
   and reads between samples, by four-point cubic Lagrange interpolation (`read_interp`).
@@ -159,7 +159,7 @@ substitute for them.
 | `smoother` | The same; and, for a steady input, how far from it the state can be after `n` steps |
 | `linear_smoother` | After `set_target` with `n` steps, a block's step `n` and every later step return the target exactly (one step at a time or across several blocks, this follows from `linear_smoother.step_f64_spec` and `linear_smoother.process_f64_spec` with `linear_smoother.process_f64_lands`; no single theorem states it across blocks); each value before that is within a stated bound of the exact straight line |
 | `allpass1` | Error bound for every output of a block of any length, against exact arithmetic; in exact arithmetic, the outputs stay bounded when `\|c\| < 1`; the design function computes exactly the stated operations (libm modelled, see below) |
-| `mid_side` | Decoding an encoded pair, and encoding a decoded one, gives it back exactly (bit for bit, except that a zero may come back with the other sign) when the sum and difference are not rounded and neither halving underflows nor doubling overflows, which holds for whole multiples of `2^-52` (`2^-23` in `f32`) at most 1 in size; not exact in general (an example is proved); for finite inputs with `\|x\| + \|y\| ≤ 2^1020` (`2^124` in `f32`), each channel is within `4u·(\|x\| + \|y\|) + 5η` of the input; in exact arithmetic the two matrices are inverse to each other |
+| `mid_side` | Decoding an encoded pair gives it back exactly (bit for bit, except that a zero may come back with the other sign) when the sum and difference are not rounded and are each 0 or at least `2^-1021` in size (`2^-125` in `f32`); encoding a decoded pair, when the sum and difference are not rounded and twice each input is at most the largest finite value. Both hold for whole multiples of `2^-52` (`2^-23` in `f32`) at most 1 in size. Not exact in general (an example is proved). For finite inputs not too large, each channel of either round trip is within a stated bound of the input. In exact arithmetic the two matrices are inverse to each other |
 | `biquad` | From a zero state (or one matching a given history), equals the textbook recurrence in exact arithmetic; whole-block error bound (*) |
 | `svf` | Design functions compute exactly the stated operations (libm modelled, see below); whole-block error bound (*) |
 | `delay` | Exact outputs for any buffer, position and delay; splitting a block changes nothing; reading then writing one sample matches a one-sample block when the delay used is at least 1 (a delay of at least 1 and a buffer of at least 2 samples); the interpolated read computes exactly the stated formula, and at a whole-number delay from 2 to `L - 2` returns the value of the sample `read` returns (a buffer of at most 2^53 samples in `f64`, 2^24 in `f32`, the delay and every sample finite) |
@@ -275,6 +275,10 @@ In brief; the full list is in
   functions store those values is worked out outside Lean, not proved).
 - **Interpolated delay read.** What `delay::read_interp_*` computes is proved exactly, and the
   size of its formula in exact arithmetic; no bound on the rounded result is proved.
+- **Mid/side.** That multiplying by `0.5` gives the same float as dividing by 2 is worked out
+  outside Lean, not proved. A round trip of a zero input can return the other zero (for example
+  `left = -0.0`, `right = +0.0` comes back as `(+0.0, +0.0)`; follows from IEEE 754 rounding, not
+  proved). Nothing about NaN or infinite inputs is proved.
 - **Trusted base.** Lean's kernel, Mathlib, FloatLib (which relates Lean's floats to real numbers)
   and Aeneas's Lean library. Every theorem depends only on the axioms `propext`,
   `Classical.choice` and `Quot.sound`, with no `sorry`. Every declaration in the `ConjureDSPLib`

@@ -6,23 +6,24 @@
 //!          side = (left - right)/2               right = mid - side
 //! ```
 //!
-//! The scaling is the half sum and half difference of A. D. Blumlein, British patent GB 394,325
-//! (filed 1931, published 1933; the circuit of its Fig. 5), with which decoding needs no factor;
-//! the matrix is the one described by W. L. Dooley and R. D. Streicher, "M-S Stereo: A Powerful
-//! Technique for Working in Stereo", J. Audio Eng. Soc. 30(10), 707–718, 1982. In exact arithmetic
-//! the two matrices are inverse to each other (`mid_side.decode_encode_real`,
-//! `mid_side.encode_decode_real`). The other common scaling, `1/√2` on both sides, is not
-//! included: `1/√2` has no exact floating-point value (a standard result, not proved in Lean).
+//! The scaling is the half sum and half difference of A. D. Blumlein, "Improvements in and
+//! relating to sound-transmission, sound-recording and sound-reproducing systems", British patent
+//! GB 394,325, filed 14 December 1931, published 14 June 1933 (the circuit of its Fig. 5), with
+//! which decoding needs no factor; the matrix is the one described by W. L. Dooley and
+//! R. D. Streicher, "M-S Stereo: A Powerful Technique for Working in Stereo", J. Audio Eng. Soc.
+//! 30(10), 707–718, 1982. In exact arithmetic the two matrices are inverse to each other
+//! (`mid_side.decode_encode_real`, `mid_side.encode_decode_real`). The other common scaling,
+//! `1/√2` on both sides, is not included: `1/√2` has no exact floating-point value (a standard
+//! result, not proved in Lean).
 //!
 //! **What each function computes.** [`encode_f64`] computes `mid = (left + right) * 0.5` and
 //! `side = (left - right) * 0.5`, in that order; [`decode_f64`] computes `left = mid + side` and
 //! `right = mid - side`; each operation is rounded in `f64` (`mid_side.encode_f64_eq`,
 //! `mid_side.decode_f64_eq`). Multiplying by `0.5` gives the same result as dividing by 2, bit for
-//! bit, since both round the same real number `x/2` (worked out outside Lean, not proved); the
-//! multiplication is used because it is the cheaper operation. The block functions
-//! [`encode_block_f64`] and [`decode_block_f64`] work in place on two slices, over the first
-//! `min(a.len(), b.len())` samples, leaving the rest of the longer slice unchanged; each sample
-//! pair becomes exactly what the per-sample function returns for it
+//! bit, since both round the same real number `x/2` (worked out outside Lean, not proved). The
+//! block functions [`encode_block_f64`] and [`decode_block_f64`] work in place on two slices,
+//! over the first `min(a.len(), b.len())` samples, leaving the rest of the longer slice
+//! unchanged; each sample pair becomes exactly what the per-sample function returns for it
 //! (`mid_side.encode_block_f64_spec`, `mid_side.decode_block_f64_spec`). The `f32` functions are
 //! the same in `f32` (the `_f32` theorems).
 //!
@@ -34,20 +35,23 @@
 //!   (`mid_side.encode_f64_eq`, `mid_side.decode_f64_eq`, `mid_side.encode_block_f64_spec`,
 //!   `mid_side.decode_block_f64_spec`).
 //! - **Exact round trip when nothing is rounded.** When `left` and `right` are finite,
-//!   `left + right` and `left - right` are computed with no rounding (finite, with values exactly
-//!   `L + R` and `L - R`), and each of `L + R` and `L - R` is zero or at least `2^-1021` in size
-//!   (`2^-125` in `f32`; then halving it does not underflow), decoding the encoded pair gives values
-//!   exactly `L` and `R`: each channel is the input, bit for bit, when the input's value is not
-//!   zero, and a zero (of either sign) when it is (`mid_side.decode_encode_f64_exact`). Encoding a
-//!   decoded pair gives values exactly `M` and `S`, in the same sense, when `mid` and `side` are
-//!   finite, `mid + side` and `mid - side` are computed with no rounding, and `2·|M|` and `2·|S|`
-//!   are at most the largest finite value (`mid_side.encode_decode_f64_exact`).
+//!   `left + right` and `left - right` are computed with no rounding (finite, with values
+//!   exactly `L + R` and `L - R`), and each of `L + R` and `L - R` is zero or at least `2^-1021`
+//!   in size (`2^-125` in `f32`; then halving it does not underflow), decoding the encoded pair
+//!   gives values exactly `L` and `R`: each channel is the input, bit for bit, when the input's
+//!   value is not zero, and a zero when it is (`mid_side.decode_encode_f64_exact`), which can
+//!   have the other sign (for example `left = -0.0`, `right = +0.0` comes back as
+//!   `(+0.0, +0.0)`; follows from IEEE 754 rounding, not proved). Encoding a decoded pair gives
+//!   values exactly `M` and `S`, in the same sense, when `mid` and `side` are finite,
+//!   `mid + side` and `mid - side` are computed with no rounding, and `2·|M|` and `2·|S|` are at
+//!   most the largest finite value (`mid_side.encode_decode_f64_exact`).
 //! - **Fixed-point audio.** For finite `left` and `right` whose values are whole multiples of
 //!   `2^-52` with `|L|, |R| <= 1` in `f64` (whole multiples of `2^-23` in `f32`, the values 24-bit
-//!   audio takes when read as `sample / 2^23`), those conditions hold, so the round trip is exact
-//!   as above (`mid_side.decode_encode_f64_fixed`, `mid_side.decode_encode_f32_fixed`). The same
-//!   for encoding a decoded pair, for `mid` and `side` on the same grid with `|M|, |S| <= 1`
-//!   (`mid_side.encode_decode_f64_fixed`, `mid_side.encode_decode_f32_fixed`).
+//!   audio takes when read as `sample / 2^23`, worked out outside Lean, not proved), those
+//!   conditions hold, so the round trip is exact as above (`mid_side.decode_encode_f64_fixed`,
+//!   `mid_side.decode_encode_f32_fixed`). The same for encoding a decoded pair, for `mid` and
+//!   `side` on the same grid with `|M|, |S| <= 1` (`mid_side.encode_decode_f64_fixed`,
+//!   `mid_side.encode_decode_f32_fixed`).
 //! - **Not exact in general.** `left = 1`, `right = 2^-60` encodes to `mid = side = 0.5` and
 //!   decodes to `left = 1`, `right = 0` (`mid_side.decode_encode_f64_not_exact`,
 //!   `mid_side.decode_encode_f32_not_exact`). Likewise `mid = 1`, `side = 2^-60` decodes to
@@ -59,8 +63,10 @@
 //!   decoded pair, the same with `M`, `S` in place of `L`, `R`
 //!   (`mid_side.encode_decode_f64_error`).
 //!
-//! Outside those conditions: an overflow of the sum or difference gives infinities, and a NaN in
-//! gives NaN out (follows from IEEE 754 rounding, not proved). Nothing is checked at run time.
+//! Outside those conditions: an overflow of the sum or difference gives infinities, a NaN in
+//! gives NaN out, and an infinite input can give NaN (for example `encode(inf, 1)` then `decode`
+//! gives `(inf, NaN)`) (follows from IEEE 754 rounding, not proved). Nothing is checked at run
+//! time (a property of the code, not proved).
 //!
 //! Call these through the module, as `mid_side::encode_f32`.
 
@@ -205,10 +211,11 @@ mod tests {
     }
 
     /// The same tests for both precisions. `$frac` is the fixed-point grid's exponent (`-52`,
-    /// `-23`) and `$u` the unit roundoff's exponent (`-53`, `-24`).
+    /// `-23`), `$u` the unit roundoff's exponent (`-53`, `-24`) and `$eta5` the bound's `5η`, as
+    /// an `f64`.
     macro_rules! mid_side_tests {
         ($name:ident, $t:ty, $bits:ty, $enc:ident, $dec:ident, $encb:ident, $decb:ident,
-         $pow2:ident, $frac:expr, $u:expr) => {
+         $pow2:ident, $frac:expr, $u:expr, $eta5:expr) => {
             mod $name {
                 use super::*;
 
@@ -289,6 +296,16 @@ mod tests {
                 }
 
                 #[test]
+                fn a_zero_can_come_back_with_the_other_sign() {
+                    // -0 + +0 = +0 and -0 - +0 = -0, so mid = +0, side = -0, and both decoded
+                    // channels are +0 + -0 = +0 and +0 - -0 = +0.
+                    let (m, s) = $enc(-0.0, 0.0);
+                    let (l, r) = $dec(m, s);
+                    assert_eq!(l.to_bits(), (0.0 as $t).to_bits());
+                    assert_eq!(r.to_bits(), (0.0 as $t).to_bits());
+                }
+
+                #[test]
                 fn halving_is_the_same_as_dividing_by_two() {
                     let mut rng = Rng(11);
                     for _ in 0..100_000 {
@@ -306,7 +323,7 @@ mod tests {
                     // random finite inputs. Errors are computed in f64, where they are exact for
                     // f32 inputs and accurate to far better than the margin for f64 ones.
                     let u = 2f64.powi($u);
-                    let eta5 = 3.0 * f64::from_bits(1);
+                    let eta5: f64 = $eta5;
                     let mut rng = Rng(0xDEAD_BEEF_CAFE_F00D);
                     for _ in 0..200_000 {
                         let x = rng.finite_f64(60) as $t;
@@ -379,7 +396,9 @@ mod tests {
         decode_block_f64,
         pow2_f64,
         -52,
-        -53
+        -53,
+        // 5·2^-1075 rounded up to a value f64 can hold.
+        3.0 * f64::from_bits(1)
     );
     mid_side_tests!(
         f32_tests,
@@ -391,6 +410,8 @@ mod tests {
         decode_block_f32,
         pow2_f32,
         -23,
-        -24
+        -24,
+        // 5·2^-150, held exactly in f64.
+        5.0 * 2f64.powi(-150)
     );
 }

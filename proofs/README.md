@@ -141,6 +141,18 @@ index, no arithmetic overflow on indices, and it terminates.
 | (the interpolation, exact arithmetic) | `delay.lagrange4_real_abs_le` | `Delay/Interp.lean` | In exact arithmetic, for `0 ≤ t ≤ 1` and four samples at most `M` in size, the formula of `lagrange4_f64` (`delay.lagrange4_real`) is at most `(1 + t - t²)·M ≤ (5/4)·M` in size. A bound on the rounded result is not proved. |
 | `delay::read_interp_f32` | `delay.read_interp_f32_short_buffer`, `delay.read_interp_f32_ok`, `delay.read_interp_f32_spec`, `delay.interpPoint_f32_fst_le`, `delay.read_interp_f32_frac`, `delay.read_interp_f32_whole`, `delay.read_interp_f32_whole_eq_read` | `Delay/InterpF32.lean` | The same facts for `f32` samples (`interpPoint_f32`, `lagrange4_f32`), with `L ≤ 2^24` in place of `L ≤ 2^53`. |
 
+| `complex::ComplexF64::new`, `add_f64`, `sub_f64`, `neg_f64`, `conj_f64`, `scale_f64`, `norm_sqr_f64`, `mul_f64` | `complex.ComplexF64.new_eq`, `complex.add_f64_eq`, `complex.sub_f64_eq`, `complex.neg_f64_eq`, `complex.conj_f64_eq`, `complex.scale_f64_eq`, `complex.norm_sqr_f64_eq`, `complex.mul_f64_eq` | `Complex/SpecF64.lean` | Never fail, and return exactly, with `z = a + ib` and `w = c + id`: the number `re + i·im`; `cadd_f64`, `(a + c, b + d)`; `csub_f64`, `(a - c, b - d)`; `cneg_f64`, `(-a, -b)`; `cconj_f64`, `(a, -b)`; `cscale_f64`, `(a * r, b * r)`; `cnormSqr_f64`, `a * a + b * b`; and `cmul_f64`, `(a * c - b * d, a * d + b * c)`, each operation in binary64, in that order and grouping. |
+| `complex::div_f64` | `complex.div_f64_eq` | `Complex/SpecF64.lean` | Never fails, and returns exactly `cdiv_f64 z w`: when `c` and `d` are finite and `c != +0 \|\| d != +0` (IEEE comparison, so `-0` equals `+0`), `cdivScaled_f64 n z w` with `n = divShift_f64 w`, `0.wrapping_sub(ilogb(max(\|c\|, \|d\|)))` (Rust's `abs` and `max`); that is `cdivUnscaled_f64 a b c' d'` with `c' = scalbn(c, n)`, `d' = scalbn(d, n)`, then each part scaled by `scalbn(·, n)`. Otherwise `cdivUnscaled_f64 a b c d`, which is `((a * c + b * d) / (c * c + d * d), (b * c - a * d) / (c * c + d * d))`, each operation in binary64. libm's `ilogb` and `scalbn` are the unknown functions `libm.ilogbModel_f64` and `libm.scalbnModel_f64` (see "What is assumed, not proved"). |
+| `complex::mul_fma_f64` (`std` feature) | `complex.mul_fma_f64_eq` | `Complex/SpecF64.lean` | Never fails, and returns exactly `cmulFma_f64`, `(fma(a, c, -(b * d)), fma(a, d, b * c))`, each `fma` rounded once. No error bound is proved for it. |
+| `complex::conj_f64`, `add_f64`, `mul_f64` | `complex.cconj_cconj_f64`, `complex.cadd_comm_f64`, `complex.cmul_comm_f64` (from `complex.neg_neg_f64`, `complex.add_comm_f64`, `complex.mul_comm_f64` for single floats, and `complex.unpacked_neg_neg`, `complex.unpacked_add_comm`, `complex.unpacked_mul_comm` in `Complex/Basic.lean`) | `Complex/SpecF64.lean` | **Exact identities**, for every argument, infinities, NaN and signed zeros included: `cconj_f64 (cconj_f64 z) = z`, `cadd_f64 z w = cadd_f64 w z` and `cmul_f64 z w = cmul_f64 w z`, as Lean floats (bit for bit, except that the model has a single NaN). |
+| `complex::mul_f64` | `complex.cmul_one_f64` | `Complex/BridgeF64.lean` | **Multiplying by one.** For finite `a` and `b`, both parts of `cmul_f64 z (1 + 0i)` (`one_f64`, bits `0x3FF0000000000000`, and `zero_f64`, bits `0`) are finite with values exactly `A` and `B`, the values of `a` and `b`; each is the part itself, bit for bit, when its value is not 0. |
+| `complex::norm_sqr_f64` | `complex.cnormSqr_f64_nonneg` | `Complex/BridgeF64.lean` | For finite `a` and `b`, when `a * a + b * b` is finite its value is at least 0. |
+| `complex::mul_f64` | `complex.cmul_f64_re_error`, `complex.cmul_f64_im_error` (and `complex.sumOfProducts_error`, real numbers, in `Complex/Basic.lean`; `complex.twoU_add_sq_le_gamma2_f64`) | `Complex/BridgeF64.lean` | **Error of a product.** For finite `a`, `b`, `c`, `d` and a finite real part, the real part's value is within `(2u + u²)·(\|A·C\| + \|B·D\|) + 4η` of `A·C - B·D`; for a finite imaginary part, within `(2u + u²)·(\|A·D\| + \|B·C\|) + 4η` of `A·D + B·C` (`u = 2⁻⁵³`, `η = 2⁻¹⁰⁷⁵`, `A` … `D` the values of `a` … `d`). `2u + u² ≤ 2u/(1 - 2u)`. |
+| (the division without scaling) | `complex.cdivUnscaled_f64_re_error`, `complex.cdivUnscaled_f64_im_error` (and `complex.quotient_error`, real numbers, in `Complex/Basic.lean`) | `Complex/BridgeF64.lean` | **Error of a quotient, unscaled.** For finite `a`, `b`, `c`, `d`, a finite computed `c * c + d * d`, a finite part, and `4η ≤ u²·Q` with `Q = C² + D²`: the real part of `cdivUnscaled_f64 a b c d` is within `6u·(\|A·C\| + \|B·D\|)/Q + 5η/Q + η` of `(A·C + B·D)/Q`, and the imaginary part within `6u·(\|B·C\| + \|A·D\|)/Q + 5η/Q + η` of `(B·C - A·D)/Q`. |
+| `complex::div_f64` | `complex.cdiv_f64_eq_scaled`, `complex.cdivScaled_f64_re_error`, `complex.cdivScaled_f64_im_error`, `complex.cdiv_f64_re_error`, `complex.cdiv_f64_im_error` (and `complex.scaled_error`) | `Complex/BridgeF64.lean` | **Error of a quotient.** For finite `c` and `d` not both of value 0, `cdiv_f64 z w = cdivScaled_f64 (divShift_f64 w) z w`. For any `n` and `s = 2^n`: with `a` and `b` finite, `ScalesExactly_f64 x n` (libm's `scalbn(x, n)`, an unknown function, gives a finite result whose value is exactly `x`'s times `2^n`; a hypothesis, not an axiom) for `c`, `d` and the part of the unscaled quotient of `a + ib` by `c' + id'` (`c' = scalbn(c, n)`, `d' = scalbn(d, n)`), a finite computed `c' * c' + d' * d'` and part, and `4η ≤ u²·Q'` with `Q' = (C·s)² + (D·s)²`: the part of `cdivScaled_f64 n z w` is finite and within `6u·P/(C² + D²) + s·(5η/Q' + η)` of the exact part, with `P` and the exact parts as in the row above. `cdiv_f64_re_error` and `cdiv_f64_im_error` state this for `div_f64`'s own `n = divShift_f64 w`, given `c` and `d` finite and not both 0. |
+| `complex::ComplexF32::new` … `mul_fma_f32` | the `_f32` versions of the rows above (`complex.ComplexF32.new_eq`, `complex.add_f32_eq` … `complex.div_f32_eq`, `complex.mul_fma_f32_eq`, `complex.cconj_cconj_f32`, `complex.cadd_comm_f32`, `complex.cmul_comm_f32`, `complex.cmul_one_f32`, `complex.cnormSqr_f32_nonneg`, `complex.cmul_f32_re_error`, `complex.cmul_f32_im_error`, `complex.cdivUnscaled_f32_re_error`, `complex.cdivUnscaled_f32_im_error`, `complex.cdiv_f32_eq_scaled`, `complex.cdivScaled_f32_re_error`, `complex.cdivScaled_f32_im_error`, `complex.cdiv_f32_re_error`, `complex.cdiv_f32_im_error`) | `Complex/SpecF32.lean`, `Complex/BridgeF32.lean` | The same in binary32, with libm's `ilogbf` and `scalbnf` (`libm.ilogbModel_f32`, `libm.scalbnModel_f32`), `one_f32` (bits `0x3F800000`), `u = 2⁻²⁴` and `η = 2⁻¹⁵⁰`. |
+| (complex numbers, exact arithmetic) | `complex.mul_real_eq`, `complex.div_real_eq`, `complex.div_real_scaled` | `Complex/Exact.lean` | On real numbers, `mul_real a b c d = (a·c - b·d, a·d + b·c)` is Mathlib's product `(a + ib)·(c + id)`; `div_real a b c d = ((a·c + b·d)/(c·c + d·d), (b·c - a·d)/(c·c + d·d))` is Mathlib's quotient `(a + ib)/(c + id)` when `c + id ≠ 0`; and for any `s ≠ 0`, scaling `c` and `d` by `s` and both parts of the quotient by `s` gives `div_real a b c d`. |
+
 For the SVF design functions (`low_pass` to `high_shelf`), "never fails" holds given the libm model
 in `Code/FunsExternal.lean`, which assumes that libm's functions never panic (see "What is
 assumed, not proved").
@@ -562,6 +574,11 @@ two, three, three, nine and sixteen; a property of the code, not proved), but th
 for them are the unfused ones: correct, and no tighter. Tighter bounds for the fused functions
 are not proved.
 
+`complex::mul_fma_f64` / `mul_fma_f32` compute `re = fma(a, c, -(b·d))` and
+`im = fma(a, d, b·c)` (`complex.mul_fma_f64_eq`, `complex.mul_fma_f32_eq`): proved to compute
+exactly that and never fail; no error bound is proved for them, and whether a C compiler
+contracts the textbook product the same way is not checked.
+
 ## Observations (not proofs)
 
 What is listed here is observed or expected behaviour, not proved.
@@ -698,15 +715,19 @@ Also measured, not proved:
 - Not modelled: `sin`, `exp` and other transcendental functions from Rust's standard library,
   and the `NAN` constant. This crate uses none of them.
 - The crate's one dependency, `libm` 0.2.16 (a pure-Rust port of the musl and FreeBSD maths
-  libraries, pinned exactly, default features off), is not translated. Its `tan`, `pow` and
-  `sqrt` (and the binary32 `tanf`, `powf` and `sqrtf`) are modelled in the hand-written
+  libraries, pinned exactly, default features off), is not translated. Its `tan`, `pow`, `sqrt`,
+  `ilogb` and `scalbn` (and the binary32 `tanf`, `powf`, `sqrtf`, `ilogbf` and `scalbnf`) are
+  modelled in the hand-written
   `Code/FunsExternal.lean` as unknown functions that always return a float and return the same
   float for the same arguments: `libm.tanModel_f64` and the others are Lean `opaque` constants,
   which no proof can look inside (they are not axioms). So the proofs assume that these functions
   never panic, always return, and return the same float for the same arguments. The proofs hold
   whatever float they return, so they don't depend on their accuracy, which is not proved here
   either. Nothing about the frequency
-  responses of the coefficients the SVF design functions compute is proved.
+  responses of the coefficients the SVF design functions compute is proved. The complex
+  division's error bounds instead take as a hypothesis, about each call they rely on, that
+  `scalbn` scales exactly (`complex.ScalesExactly_f64`); `ilogb` is used only through the shift
+  it gives, about which nothing is assumed.
 - The processor does `f32`/`f64` arithmetic in its default mode: round to nearest, with subnormal
   results kept (no flush-to-zero) and subnormal inputs read as they are (no denormals-are-zero),
   and in IEEE single and double precision (not x87 extended precision, as 32-bit x86 without SSE2
@@ -761,6 +782,18 @@ Also measured, not proved:
   returns for a zero input: it can have the other sign (for example `left = -0.0`,
   `right = +0.0` comes back as `(+0.0, +0.0)`; follows from IEEE 754 rounding, not proved); and
   anything about NaN or infinite inputs.
+- For complex numbers (`complex::*`), not proved: the normwise bound of R. P. Brent,
+  C. Percival and P. Zimmermann (Mathematics of Computation 76(259), 2007), that the product is
+  within `√5·u·|z·w|` of the exact product without underflow or overflow, and the `2u·|z·w|`
+  bound of C.-P. Jeannerod, P. Kornerup, N. Louvet and J.-M. Muller (Mathematics of
+  Computation 86(304), 2017) for the fused product (standard results, not proved in Lean); any
+  error bound for `mul_fma_*`; that libm's `ilogb` and `scalbn` behave as C specifies (exponent
+  of `m`; exact scaling by `2^n` unless the result overflows or falls below the normal range), so
+  that the division's hypotheses hold and its scaled denominator is between 1 and 8; and what
+  the code returns for infinite or NaN parts or a zero divisor (NaN where Annex G's recovery
+  blocks, left out here, give an infinity or a zero; follows from IEEE 754 rounding, not
+  proved; checked by the tests). A zero part of `z` multiplied by `1 + 0i` can come back with
+  the other sign (follows from IEEE 754 rounding, not proved).
 - For the interpolated delay read (`delay::read_interp_*`), what the code computes is proved
   exactly, and the size of the exact formula (`delay.lagrange4_real_abs_le`). Not proved: a bound
   on the rounded result's size or on its distance from the exact formula, and that the formula is
@@ -863,6 +896,14 @@ Also measured, not proved:
   rounding-error argument of both round trips on real numbers, shared by both precisions) and
   `BridgeF64.lean`/`BridgeF32.lean` (exact round trips, the fixed-point case, the counterexamples
   and the error bounds).
+- `Complex/` has `SpecF64.lean`/`SpecF32.lean` (what the translated code computes, and the
+  exact identities: conjugate twice, commuting sums and products), `Exact.lean` (real numbers
+  only: the formulas are Mathlib's complex product and quotient), `Basic.lean` (Lean's float
+  model: addition and multiplication commute and negation undoes itself, shared by both
+  precisions; and the real-number rounding-error arguments of a sum of two products and of the
+  quotient) and `BridgeF64.lean`/`BridgeF32.lean` (multiplying by one, the squared magnitude's
+  sign, and the error bounds of the product and the quotient). It reuses
+  `mid_side.genericFormat_real_f64` and `mid_side.eq_of_real_f64_eq` from `MidSide/BridgeF64.lean`.
 - `Delay/Interp.lean` holds the index facts of the interpolated read shared by both precisions
   and the exact-arithmetic size of its formula (`delay.lagrange4_real_abs_le`);
   `Delay/InterpF64.lean`/`InterpF32.lean` prove what `read_interp_f64`/`_f32` compute.

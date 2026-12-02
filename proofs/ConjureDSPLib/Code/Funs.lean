@@ -857,6 +857,421 @@ def biquad.process_fma_f32
   := do
   biquad.process_fma_f32_loop c state buf 0#usize
 
+/-- [conjure_dsp_lib::complex::{impl core::clone::Clone for conjure_dsp_lib::complex::ComplexF64}::clone]:
+    Source: 'src/complex.rs', lines 131:9-131:14
+    Visibility: public -/
+def complex.ComplexF64.Insts.CoreCloneClone.clone
+  (self : complex.ComplexF64) : Result complex.ComplexF64 := do
+  ok self
+
+/-- Trait implementation: [conjure_dsp_lib::complex::{impl core::clone::Clone for conjure_dsp_lib::complex::ComplexF64}]
+    Source: 'src/complex.rs', lines 131:9-131:14 -/
+@[reducible]
+def complex.ComplexF64.Insts.CoreCloneClone : core.clone.Clone
+  complex.ComplexF64 := {
+  clone := complex.ComplexF64.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [conjure_dsp_lib::complex::{impl core::marker::Copy for conjure_dsp_lib::complex::ComplexF64}]
+    Source: 'src/complex.rs', lines 131:16-131:20 -/
+@[reducible]
+def complex.ComplexF64.Insts.CoreMarkerCopy : core.marker.Copy
+  complex.ComplexF64 := {
+  cloneInst := complex.ComplexF64.Insts.CoreCloneClone
+}
+
+/-- Trait implementation: [conjure_dsp_lib::complex::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::complex::ComplexF64}]
+    Source: 'src/complex.rs', lines 131:38-131:47 -/
+@[reducible]
+def complex.ComplexF64.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq complex.ComplexF64 := {
+}
+
+/-- [conjure_dsp_lib::complex::{impl core::cmp::PartialEq<conjure_dsp_lib::complex::ComplexF64> for conjure_dsp_lib::complex::ComplexF64}::eq]:
+    Source: 'src/complex.rs', lines 131:38-131:47
+    Visibility: public -/
+def complex.ComplexF64.Insts.CoreCmpPartialEqComplexF64.eq
+  (self : complex.ComplexF64) (other : complex.ComplexF64) : Result Bool := do
+  if self.re == other.re
+  then ok (self.im == other.im)
+  else ok false
+
+/-- Trait implementation: [conjure_dsp_lib::complex::{impl core::cmp::PartialEq<conjure_dsp_lib::complex::ComplexF64> for conjure_dsp_lib::complex::ComplexF64}]
+    Source: 'src/complex.rs', lines 131:38-131:47 -/
+@[reducible]
+def complex.ComplexF64.Insts.CoreCmpPartialEqComplexF64 : core.cmp.PartialEq
+  complex.ComplexF64 complex.ComplexF64 := {
+  eq := complex.ComplexF64.Insts.CoreCmpPartialEqComplexF64.eq
+}
+
+/-- [conjure_dsp_lib::complex::{impl core::clone::Clone for conjure_dsp_lib::complex::ComplexF32}::clone]:
+    Source: 'src/complex.rs', lines 140:9-140:14
+    Visibility: public -/
+def complex.ComplexF32.Insts.CoreCloneClone.clone
+  (self : complex.ComplexF32) : Result complex.ComplexF32 := do
+  ok self
+
+/-- Trait implementation: [conjure_dsp_lib::complex::{impl core::clone::Clone for conjure_dsp_lib::complex::ComplexF32}]
+    Source: 'src/complex.rs', lines 140:9-140:14 -/
+@[reducible]
+def complex.ComplexF32.Insts.CoreCloneClone : core.clone.Clone
+  complex.ComplexF32 := {
+  clone := complex.ComplexF32.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [conjure_dsp_lib::complex::{impl core::marker::Copy for conjure_dsp_lib::complex::ComplexF32}]
+    Source: 'src/complex.rs', lines 140:16-140:20 -/
+@[reducible]
+def complex.ComplexF32.Insts.CoreMarkerCopy : core.marker.Copy
+  complex.ComplexF32 := {
+  cloneInst := complex.ComplexF32.Insts.CoreCloneClone
+}
+
+/-- Trait implementation: [conjure_dsp_lib::complex::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::complex::ComplexF32}]
+    Source: 'src/complex.rs', lines 140:38-140:47 -/
+@[reducible]
+def complex.ComplexF32.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq complex.ComplexF32 := {
+}
+
+/-- [conjure_dsp_lib::complex::{impl core::cmp::PartialEq<conjure_dsp_lib::complex::ComplexF32> for conjure_dsp_lib::complex::ComplexF32}::eq]:
+    Source: 'src/complex.rs', lines 140:38-140:47
+    Visibility: public -/
+def complex.ComplexF32.Insts.CoreCmpPartialEqComplexF32.eq
+  (self : complex.ComplexF32) (other : complex.ComplexF32) : Result Bool := do
+  if self.re == other.re
+  then ok (self.im == other.im)
+  else ok false
+
+/-- Trait implementation: [conjure_dsp_lib::complex::{impl core::cmp::PartialEq<conjure_dsp_lib::complex::ComplexF32> for conjure_dsp_lib::complex::ComplexF32}]
+    Source: 'src/complex.rs', lines 140:38-140:47 -/
+@[reducible]
+def complex.ComplexF32.Insts.CoreCmpPartialEqComplexF32 : core.cmp.PartialEq
+  complex.ComplexF32 complex.ComplexF32 := {
+  eq := complex.ComplexF32.Insts.CoreCmpPartialEqComplexF32.eq
+}
+
+/-- [conjure_dsp_lib::complex::{conjure_dsp_lib::complex::ComplexF64}::new]:
+    Source: 'src/complex.rs', lines 151:4-153:5
+    Visibility: public -/
+def complex.ComplexF64.new
+  (re : Float) (im : Float) : Result complex.ComplexF64 := do
+  ok { re, im }
+
+/-- [conjure_dsp_lib::complex::{conjure_dsp_lib::complex::ComplexF32}::new]:
+    Source: 'src/complex.rs', lines 159:4-161:5
+    Visibility: public -/
+def complex.ComplexF32.new
+  (re : Float32) (im : Float32) : Result complex.ComplexF32 := do
+  ok { re, im }
+
+/-- [conjure_dsp_lib::complex::add_f64]:
+    Source: 'src/complex.rs', lines 167:0-172:1
+    Visibility: public -/
+def complex.add_f64
+  (z : complex.ComplexF64) (w : complex.ComplexF64) :
+  Result complex.ComplexF64
+  := do
+  ok { re := (Float.add z.re w.re), im := (Float.add z.im w.im) }
+
+/-- [conjure_dsp_lib::complex::sub_f64]:
+    Source: 'src/complex.rs', lines 176:0-181:1
+    Visibility: public -/
+def complex.sub_f64
+  (z : complex.ComplexF64) (w : complex.ComplexF64) :
+  Result complex.ComplexF64
+  := do
+  ok { re := (Float.sub z.re w.re), im := (Float.sub z.im w.im) }
+
+/-- [conjure_dsp_lib::complex::neg_f64]:
+    Source: 'src/complex.rs', lines 185:0-190:1
+    Visibility: public -/
+def complex.neg_f64 (z : complex.ComplexF64) : Result complex.ComplexF64 := do
+  ok { re := (Float.neg z.re), im := (Float.neg z.im) }
+
+/-- [conjure_dsp_lib::complex::conj_f64]:
+    Source: 'src/complex.rs', lines 194:0-199:1
+    Visibility: public -/
+def complex.conj_f64 (z : complex.ComplexF64) : Result complex.ComplexF64 := do
+  ok { z with im := (Float.neg z.im) }
+
+/-- [conjure_dsp_lib::complex::scale_f64]:
+    Source: 'src/complex.rs', lines 203:0-208:1
+    Visibility: public -/
+def complex.scale_f64
+  (z : complex.ComplexF64) (r : Float) : Result complex.ComplexF64 := do
+  ok { re := (Float.mul z.re r), im := (Float.mul z.im r) }
+
+/-- [conjure_dsp_lib::complex::norm_sqr_f64]:
+    Source: 'src/complex.rs', lines 212:0-214:1
+    Visibility: public -/
+def complex.norm_sqr_f64 (z : complex.ComplexF64) : Result Float := do
+  ok (Float.add (Float.mul z.re z.re) (Float.mul z.im z.im))
+
+/-- [conjure_dsp_lib::complex::mul_f64]:
+    Source: 'src/complex.rs', lines 219:0-228:1
+    Visibility: public -/
+def complex.mul_f64
+  (z : complex.ComplexF64) (w : complex.ComplexF64) :
+  Result complex.ComplexF64
+  := do
+  ok
+    {
+      re := (Float.sub (Float.mul z.re w.re) (Float.mul z.im w.im)),
+      im := (Float.add (Float.mul z.re w.im) (Float.mul z.im w.re))
+    }
+
+/-- [conjure_dsp_lib::complex::mul_fma_f64]:
+    Source: 'src/complex.rs', lines 234:0-239:1
+    Visibility: public -/
+def complex.mul_fma_f64
+  (z : complex.ComplexF64) (w : complex.ComplexF64) :
+  Result complex.ComplexF64
+  := do
+  let fl ← lift (std.f64.mul_add z.re w.re (Float.neg (Float.mul z.im w.im)))
+  let fl1 ← lift (std.f64.mul_add z.re w.im (Float.mul z.im w.re))
+  ok { re := fl, im := fl1 }
+
+/-- [conjure_dsp_lib::complex::div_unscaled_f64]:
+    Source: 'src/complex.rs', lines 244:0-250:1 -/
+def complex.div_unscaled_f64
+  (a : Float) (b : Float) (c : Float) (d : Float) :
+  Result complex.ComplexF64
+  := do
+  ok
+    {
+      re :=
+        (Float.div
+          (Float.add
+          (Float.mul
+          a
+          c)
+          (Float.mul
+          b
+          d))
+          (Float.add
+          (Float.mul
+          c
+          c)
+          (Float.mul
+          d
+          d))),
+      im :=
+        (Float.div
+          (Float.sub
+          (Float.mul
+          b
+          c)
+          (Float.mul
+          a
+          d))
+          (Float.add
+          (Float.mul
+          c
+          c)
+          (Float.mul
+          d
+          d)))
+    }
+
+/-- [conjure_dsp_lib::complex::div_f64]:
+    Source: 'src/complex.rs', lines 256:0-270:1
+    Visibility: public -/
+def complex.div_f64
+  (z : complex.ComplexF64) (w : complex.ComplexF64) :
+  Result complex.ComplexF64
+  := do
+  let b ← lift (core.f64.is_finite w.re)
+  if b
+  then
+    let b1 ← lift (core.f64.is_finite w.im)
+    if b1
+    then
+      if w.re != (Float.ofBits 0)
+      then
+        let fl ← lift (core.f64.abs w.re)
+        let fl1 ← lift (core.f64.abs w.im)
+        let m ← lift (core.f64.max fl fl1)
+        let i ← libm.math.ilogb.ilogb m
+        let nk ← lift (core.num.I32.wrapping_sub 0#i32 i)
+        let c ← libm.math.scalbn.scalbn w.re nk
+        let d ← libm.math.scalbn.scalbn w.im nk
+        let q ← complex.div_unscaled_f64 z.re z.im c d
+        let fl2 ← libm.math.scalbn.scalbn q.re nk
+        let fl3 ← libm.math.scalbn.scalbn q.im nk
+        ok { re := fl2, im := fl3 }
+      else
+        if w.im != (Float.ofBits 0)
+        then
+          let fl ← lift (core.f64.abs w.re)
+          let fl1 ← lift (core.f64.abs w.im)
+          let m ← lift (core.f64.max fl fl1)
+          let i ← libm.math.ilogb.ilogb m
+          let nk ← lift (core.num.I32.wrapping_sub 0#i32 i)
+          let c ← libm.math.scalbn.scalbn w.re nk
+          let d ← libm.math.scalbn.scalbn w.im nk
+          let q ← complex.div_unscaled_f64 z.re z.im c d
+          let fl2 ← libm.math.scalbn.scalbn q.re nk
+          let fl3 ← libm.math.scalbn.scalbn q.im nk
+          ok { re := fl2, im := fl3 }
+        else complex.div_unscaled_f64 z.re z.im w.re w.im
+    else complex.div_unscaled_f64 z.re z.im w.re w.im
+  else complex.div_unscaled_f64 z.re z.im w.re w.im
+
+/-- [conjure_dsp_lib::complex::add_f32]:
+    Source: 'src/complex.rs', lines 274:0-279:1
+    Visibility: public -/
+def complex.add_f32
+  (z : complex.ComplexF32) (w : complex.ComplexF32) :
+  Result complex.ComplexF32
+  := do
+  ok { re := (Float32.add z.re w.re), im := (Float32.add z.im w.im) }
+
+/-- [conjure_dsp_lib::complex::sub_f32]:
+    Source: 'src/complex.rs', lines 283:0-288:1
+    Visibility: public -/
+def complex.sub_f32
+  (z : complex.ComplexF32) (w : complex.ComplexF32) :
+  Result complex.ComplexF32
+  := do
+  ok { re := (Float32.sub z.re w.re), im := (Float32.sub z.im w.im) }
+
+/-- [conjure_dsp_lib::complex::neg_f32]:
+    Source: 'src/complex.rs', lines 292:0-297:1
+    Visibility: public -/
+def complex.neg_f32 (z : complex.ComplexF32) : Result complex.ComplexF32 := do
+  ok { re := (Float32.neg z.re), im := (Float32.neg z.im) }
+
+/-- [conjure_dsp_lib::complex::conj_f32]:
+    Source: 'src/complex.rs', lines 301:0-306:1
+    Visibility: public -/
+def complex.conj_f32 (z : complex.ComplexF32) : Result complex.ComplexF32 := do
+  ok { z with im := (Float32.neg z.im) }
+
+/-- [conjure_dsp_lib::complex::scale_f32]:
+    Source: 'src/complex.rs', lines 310:0-315:1
+    Visibility: public -/
+def complex.scale_f32
+  (z : complex.ComplexF32) (r : Float32) : Result complex.ComplexF32 := do
+  ok { re := (Float32.mul z.re r), im := (Float32.mul z.im r) }
+
+/-- [conjure_dsp_lib::complex::norm_sqr_f32]:
+    Source: 'src/complex.rs', lines 319:0-321:1
+    Visibility: public -/
+def complex.norm_sqr_f32 (z : complex.ComplexF32) : Result Float32 := do
+  ok (Float32.add (Float32.mul z.re z.re) (Float32.mul z.im z.im))
+
+/-- [conjure_dsp_lib::complex::mul_f32]:
+    Source: 'src/complex.rs', lines 325:0-334:1
+    Visibility: public -/
+def complex.mul_f32
+  (z : complex.ComplexF32) (w : complex.ComplexF32) :
+  Result complex.ComplexF32
+  := do
+  ok
+    {
+      re := (Float32.sub (Float32.mul z.re w.re) (Float32.mul z.im w.im)),
+      im := (Float32.add (Float32.mul z.re w.im) (Float32.mul z.im w.re))
+    }
+
+/-- [conjure_dsp_lib::complex::mul_fma_f32]:
+    Source: 'src/complex.rs', lines 340:0-345:1
+    Visibility: public -/
+def complex.mul_fma_f32
+  (z : complex.ComplexF32) (w : complex.ComplexF32) :
+  Result complex.ComplexF32
+  := do
+  let fl ←
+    lift (std.f32.mul_add z.re w.re (Float32.neg (Float32.mul z.im w.im)))
+  let fl1 ← lift (std.f32.mul_add z.re w.im (Float32.mul z.im w.re))
+  ok { re := fl, im := fl1 }
+
+/-- [conjure_dsp_lib::complex::div_unscaled_f32]:
+    Source: 'src/complex.rs', lines 349:0-355:1 -/
+def complex.div_unscaled_f32
+  (a : Float32) (b : Float32) (c : Float32) (d : Float32) :
+  Result complex.ComplexF32
+  := do
+  ok
+    {
+      re :=
+        (Float32.div
+          (Float32.add
+          (Float32.mul
+          a
+          c)
+          (Float32.mul
+          b
+          d))
+          (Float32.add
+          (Float32.mul
+          c
+          c)
+          (Float32.mul
+          d
+          d))),
+      im :=
+        (Float32.div
+          (Float32.sub
+          (Float32.mul
+          b
+          c)
+          (Float32.mul
+          a
+          d))
+          (Float32.add
+          (Float32.mul
+          c
+          c)
+          (Float32.mul
+          d
+          d)))
+    }
+
+/-- [conjure_dsp_lib::complex::div_f32]:
+    Source: 'src/complex.rs', lines 359:0-373:1
+    Visibility: public -/
+def complex.div_f32
+  (z : complex.ComplexF32) (w : complex.ComplexF32) :
+  Result complex.ComplexF32
+  := do
+  let b ← lift (core.f32.is_finite w.re)
+  if b
+  then
+    let b1 ← lift (core.f32.is_finite w.im)
+    if b1
+    then
+      if w.re != (Float32.ofBits 0)
+      then
+        let fl ← lift (core.f32.abs w.re)
+        let fl1 ← lift (core.f32.abs w.im)
+        let m ← lift (core.f32.max fl fl1)
+        let i ← libm.math.ilogbf.ilogbf m
+        let nk ← lift (core.num.I32.wrapping_sub 0#i32 i)
+        let c ← libm.math.scalbn.scalbnf w.re nk
+        let d ← libm.math.scalbn.scalbnf w.im nk
+        let q ← complex.div_unscaled_f32 z.re z.im c d
+        let fl2 ← libm.math.scalbn.scalbnf q.re nk
+        let fl3 ← libm.math.scalbn.scalbnf q.im nk
+        ok { re := fl2, im := fl3 }
+      else
+        if w.im != (Float32.ofBits 0)
+        then
+          let fl ← lift (core.f32.abs w.re)
+          let fl1 ← lift (core.f32.abs w.im)
+          let m ← lift (core.f32.max fl fl1)
+          let i ← libm.math.ilogbf.ilogbf m
+          let nk ← lift (core.num.I32.wrapping_sub 0#i32 i)
+          let c ← libm.math.scalbn.scalbnf w.re nk
+          let d ← libm.math.scalbn.scalbnf w.im nk
+          let q ← complex.div_unscaled_f32 z.re z.im c d
+          let fl2 ← libm.math.scalbn.scalbnf q.re nk
+          let fl3 ← libm.math.scalbn.scalbnf q.im nk
+          ok { re := fl2, im := fl3 }
+        else complex.div_unscaled_f32 z.re z.im w.re w.im
+    else complex.div_unscaled_f32 z.re z.im w.re w.im
+  else complex.div_unscaled_f32 z.re z.im w.re w.im
+
 /-- [conjure_dsp_lib::delay::process_f64]: loop body 0:
     Source: 'src/delay.rs', lines 103:4-115:5
     Visibility: public -/

@@ -30,6 +30,8 @@ Every module has `f32` and `f64` versions (functions end in `_f32` / `_f64`, typ
 - `svf`: trapezoidal state-variable filter, with design functions for eight shapes (low-pass,
   high-pass, band-pass, notch, all-pass, bell, low shelf, high shelf), whose formulas follow
   A. Simper (Cytomic).
+- `mid_side`: a stereo pair as mid (half the sum) and side (half the difference), and back
+  (`encode`, `decode`, and `encode_block`, `decode_block` in place on two slices).
 - `delay`: delay line of a whole number of samples, in a buffer the caller owns; a block at a time
   (`process`), or one sample at a time, reading before writing, for feedback (`read`, `write`);
   and reads between samples, by four-point cubic Lagrange interpolation (`read_interp`).
@@ -157,6 +159,7 @@ substitute for them.
 | `smoother` | The same; and, for a steady input, how far from it the state can be after `n` steps |
 | `linear_smoother` | After `set_target` with `n` steps, a block's step `n` and every later step return the target exactly (one step at a time or across several blocks, this follows from `linear_smoother.step_f64_spec` and `linear_smoother.process_f64_spec` with `linear_smoother.process_f64_lands`; no single theorem states it across blocks); each value before that is within a stated bound of the exact straight line |
 | `allpass1` | Error bound for every output of a block of any length, against exact arithmetic; in exact arithmetic, the outputs stay bounded when `\|c\| < 1`; the design function computes exactly the stated operations (libm modelled, see below) |
+| `mid_side` | Decoding an encoded pair, and encoding a decoded one, gives it back exactly (bit for bit, except that a zero may come back with the other sign) when the sum and difference are not rounded and neither halving underflows nor doubling overflows, which holds for whole multiples of `2^-52` (`2^-23` in `f32`) at most 1 in size; not exact in general (an example is proved); for finite inputs with `\|x\| + \|y\| ≤ 2^1020` (`2^124` in `f32`), each channel is within `4u·(\|x\| + \|y\|) + 5η` of the input; in exact arithmetic the two matrices are inverse to each other |
 | `biquad` | From a zero state (or one matching a given history), equals the textbook recurrence in exact arithmetic; whole-block error bound (*) |
 | `svf` | Design functions compute exactly the stated operations (libm modelled, see below); whole-block error bound (*) |
 | `delay` | Exact outputs for any buffer, position and delay; splitting a block changes nothing; reading then writing one sample matches a one-sample block when the delay used is at least 1 (a delay of at least 1 and a buffer of at least 2 samples); the interpolated read computes exactly the stated formula, and at a whole-number delay from 2 to `L - 2` returns the value of the sample `read` returns (a buffer of at most 2^53 samples in `f64`, 2^24 in `f32`, the delay and every sample finite) |
@@ -213,6 +216,11 @@ In the namespace `conjure_dsp_lib`; each `_f64` theorem here has an `_f32` count
 - `allpass1`: `allpass1.coeff_f64_eq`, `allpass1.process_f64_spec`,
   `allpass1.process_f64_block_error`, `allpass1.process_f64_block_error_of_inputs`; in exact
   arithmetic, `allpass1.filt_real_abs_le_outBound`.
+- `mid_side`: `mid_side.encode_block_f64_spec`, `mid_side.decode_block_f64_spec`,
+  `mid_side.decode_encode_f64_exact`, `mid_side.decode_encode_f64_fixed`,
+  `mid_side.decode_encode_f64_not_exact`, `mid_side.decode_encode_f64_error` and the
+  `encode_decode` ones; in exact arithmetic, `mid_side.decode_encode_real`,
+  `mid_side.encode_decode_real`.
 - `biquad`: `biquad.process_f64_spec`, `biquad.process_f64_block_error`; in exact arithmetic,
   `biquad.filt_real_eq_df1_real_zero` (the textbook recurrence) and
   `biquad.complexPolesContraction`.

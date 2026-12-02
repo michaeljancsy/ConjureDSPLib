@@ -1589,6 +1589,220 @@ def linear_smoother.process_f32
   := do
   linear_smoother.process_f32_loop state buf 0#usize
 
+/-- [conjure_dsp_lib::mid_side::encode_f64]:
+    Source: 'src/mid_side.rs', lines 71:0-75:1
+    Visibility: public -/
+def mid_side.encode_f64
+  (left : Float) (right : Float) : Result (Float × Float) := do
+  ok (Float.mul (Float.add left right) (Float.ofBits 4602678819172646912),
+    Float.mul (Float.sub left right) (Float.ofBits 4602678819172646912))
+
+/-- [conjure_dsp_lib::mid_side::decode_f64]:
+    Source: 'src/mid_side.rs', lines 80:0-84:1
+    Visibility: public -/
+def mid_side.decode_f64
+  (mid : Float) (side : Float) : Result (Float × Float) := do
+  ok (Float.add mid side, Float.sub mid side)
+
+/-- [conjure_dsp_lib::mid_side::encode_block_f64]: loop body 0:
+    Source: 'src/mid_side.rs', lines 94:4-99:5
+    Visibility: public -/
+@[rust_loop_body]
+def mid_side.encode_block_f64_loop.body
+  (n : Std.Usize) (a : Slice Float) (b : Slice Float) (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float) × (Slice Float) × Std.Usize) ((Slice
+    Float) × (Slice Float)))
+  := do
+  if i < n
+  then
+    let fl ← Slice.index_usize a i
+    let fl1 ← Slice.index_usize b i
+    let (mid, side) ← mid_side.encode_f64 fl fl1
+    let s ← Slice.update a i mid
+    let s1 ← Slice.update b i side
+    let i1 ← i + 1#usize
+    ok (cont (s, s1, i1))
+  else ok (done (a, b))
+
+/-- [conjure_dsp_lib::mid_side::encode_block_f64]: loop 0:
+    Source: 'src/mid_side.rs', lines 94:4-99:5
+    Visibility: public -/
+@[rust_loop]
+def mid_side.encode_block_f64_loop
+  (a : Slice Float) (b : Slice Float) (n : Std.Usize) (i : Std.Usize) :
+  Result ((Slice Float) × (Slice Float))
+  := do
+  loop
+    (fun (a1, b1, i1) => mid_side.encode_block_f64_loop.body n a1 b1 i1)
+    (a, b, i)
+
+/-- [conjure_dsp_lib::mid_side::encode_block_f64]:
+    Source: 'src/mid_side.rs', lines 90:0-100:1
+    Visibility: public -/
+def mid_side.encode_block_f64
+  (a : Slice Float) (b : Slice Float) :
+  Result ((Slice Float) × (Slice Float))
+  := do
+  let i := Slice.len a
+  let i1 := Slice.len b
+  let n ← if i < i1
+            then ok (Slice.len a)
+            else ok (Slice.len b)
+  mid_side.encode_block_f64_loop a b n 0#usize
+
+/-- [conjure_dsp_lib::mid_side::decode_block_f64]: loop body 0:
+    Source: 'src/mid_side.rs', lines 110:4-115:5
+    Visibility: public -/
+@[rust_loop_body]
+def mid_side.decode_block_f64_loop.body
+  (n : Std.Usize) (a : Slice Float) (b : Slice Float) (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float) × (Slice Float) × Std.Usize) ((Slice
+    Float) × (Slice Float)))
+  := do
+  if i < n
+  then
+    let fl ← Slice.index_usize a i
+    let fl1 ← Slice.index_usize b i
+    let (left, right) ← mid_side.decode_f64 fl fl1
+    let s ← Slice.update a i left
+    let s1 ← Slice.update b i right
+    let i1 ← i + 1#usize
+    ok (cont (s, s1, i1))
+  else ok (done (a, b))
+
+/-- [conjure_dsp_lib::mid_side::decode_block_f64]: loop 0:
+    Source: 'src/mid_side.rs', lines 110:4-115:5
+    Visibility: public -/
+@[rust_loop]
+def mid_side.decode_block_f64_loop
+  (a : Slice Float) (b : Slice Float) (n : Std.Usize) (i : Std.Usize) :
+  Result ((Slice Float) × (Slice Float))
+  := do
+  loop
+    (fun (a1, b1, i1) => mid_side.decode_block_f64_loop.body n a1 b1 i1)
+    (a, b, i)
+
+/-- [conjure_dsp_lib::mid_side::decode_block_f64]:
+    Source: 'src/mid_side.rs', lines 106:0-116:1
+    Visibility: public -/
+def mid_side.decode_block_f64
+  (a : Slice Float) (b : Slice Float) :
+  Result ((Slice Float) × (Slice Float))
+  := do
+  let i := Slice.len a
+  let i1 := Slice.len b
+  let n ← if i < i1
+            then ok (Slice.len a)
+            else ok (Slice.len b)
+  mid_side.decode_block_f64_loop a b n 0#usize
+
+/-- [conjure_dsp_lib::mid_side::encode_f32]:
+    Source: 'src/mid_side.rs', lines 122:0-126:1
+    Visibility: public -/
+def mid_side.encode_f32
+  (left : Float32) (right : Float32) : Result (Float32 × Float32) := do
+  ok (Float32.mul (Float32.add left right) (Float32.ofBits 1056964608),
+    Float32.mul (Float32.sub left right) (Float32.ofBits 1056964608))
+
+/-- [conjure_dsp_lib::mid_side::decode_f32]:
+    Source: 'src/mid_side.rs', lines 131:0-135:1
+    Visibility: public -/
+def mid_side.decode_f32
+  (mid : Float32) (side : Float32) : Result (Float32 × Float32) := do
+  ok (Float32.add mid side, Float32.sub mid side)
+
+/-- [conjure_dsp_lib::mid_side::encode_block_f32]: loop body 0:
+    Source: 'src/mid_side.rs', lines 143:4-148:5
+    Visibility: public -/
+@[rust_loop_body]
+def mid_side.encode_block_f32_loop.body
+  (n : Std.Usize) (a : Slice Float32) (b : Slice Float32) (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float32) × (Slice Float32) × Std.Usize) ((Slice
+    Float32) × (Slice Float32)))
+  := do
+  if i < n
+  then
+    let fl ← Slice.index_usize a i
+    let fl1 ← Slice.index_usize b i
+    let (mid, side) ← mid_side.encode_f32 fl fl1
+    let s ← Slice.update a i mid
+    let s1 ← Slice.update b i side
+    let i1 ← i + 1#usize
+    ok (cont (s, s1, i1))
+  else ok (done (a, b))
+
+/-- [conjure_dsp_lib::mid_side::encode_block_f32]: loop 0:
+    Source: 'src/mid_side.rs', lines 143:4-148:5
+    Visibility: public -/
+@[rust_loop]
+def mid_side.encode_block_f32_loop
+  (a : Slice Float32) (b : Slice Float32) (n : Std.Usize) (i : Std.Usize) :
+  Result ((Slice Float32) × (Slice Float32))
+  := do
+  loop
+    (fun (a1, b1, i1) => mid_side.encode_block_f32_loop.body n a1 b1 i1)
+    (a, b, i)
+
+/-- [conjure_dsp_lib::mid_side::encode_block_f32]:
+    Source: 'src/mid_side.rs', lines 139:0-149:1
+    Visibility: public -/
+def mid_side.encode_block_f32
+  (a : Slice Float32) (b : Slice Float32) :
+  Result ((Slice Float32) × (Slice Float32))
+  := do
+  let i := Slice.len a
+  let i1 := Slice.len b
+  let n ← if i < i1
+            then ok (Slice.len a)
+            else ok (Slice.len b)
+  mid_side.encode_block_f32_loop a b n 0#usize
+
+/-- [conjure_dsp_lib::mid_side::decode_block_f32]: loop body 0:
+    Source: 'src/mid_side.rs', lines 157:4-162:5
+    Visibility: public -/
+@[rust_loop_body]
+def mid_side.decode_block_f32_loop.body
+  (n : Std.Usize) (a : Slice Float32) (b : Slice Float32) (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float32) × (Slice Float32) × Std.Usize) ((Slice
+    Float32) × (Slice Float32)))
+  := do
+  if i < n
+  then
+    let fl ← Slice.index_usize a i
+    let fl1 ← Slice.index_usize b i
+    let (left, right) ← mid_side.decode_f32 fl fl1
+    let s ← Slice.update a i left
+    let s1 ← Slice.update b i right
+    let i1 ← i + 1#usize
+    ok (cont (s, s1, i1))
+  else ok (done (a, b))
+
+/-- [conjure_dsp_lib::mid_side::decode_block_f32]: loop 0:
+    Source: 'src/mid_side.rs', lines 157:4-162:5
+    Visibility: public -/
+@[rust_loop]
+def mid_side.decode_block_f32_loop
+  (a : Slice Float32) (b : Slice Float32) (n : Std.Usize) (i : Std.Usize) :
+  Result ((Slice Float32) × (Slice Float32))
+  := do
+  loop
+    (fun (a1, b1, i1) => mid_side.decode_block_f32_loop.body n a1 b1 i1)
+    (a, b, i)
+
+/-- [conjure_dsp_lib::mid_side::decode_block_f32]:
+    Source: 'src/mid_side.rs', lines 153:0-163:1
+    Visibility: public -/
+def mid_side.decode_block_f32
+  (a : Slice Float32) (b : Slice Float32) :
+  Result ((Slice Float32) × (Slice Float32))
+  := do
+  let i := Slice.len a
+  let i1 := Slice.len b
+  let n ← if i < i1
+            then ok (Slice.len a)
+            else ok (Slice.len b)
+  mid_side.decode_block_f32_loop a b n 0#usize
+
 /-- [conjure_dsp_lib::one_pole::step_f64]:
     Source: 'src/one_pole.rs', lines 36:0-38:1
     Visibility: public -/

@@ -38,10 +38,11 @@
 //! Otherwise (a part of `w` infinite or NaN, or `w` zero) it computes the same without scaling:
 //! `denom = c * c + d * d`, `re = (a * c + b * d) / denom`, `im = (b * c - a * d) / denom`.
 //! `scalbn(x, n)` is `x·2^n`, rounded only when that overflows or falls below the normal range,
-//! and `ilogb(m)` is the exponent of `m`, so `max(|c'|, |d'|)` is between 1 and 2 (standard
-//! results, not proved in Lean; libm is not translated, see below). `0.wrapping_sub(k)` is `-k`
-//! for every `k` except `i32::MIN`, which libm's `ilogb` returns only for zero and NaN, never
-//! for the finite nonzero `m` here (a property of libm's code, not proved).
+//! and `ilogb(m)` is the exponent of `m`, so `max(|c'|, |d'|)` is between 1 and 2 (each a
+//! standard result, not proved in Lean; libm is not translated, see below). `0.wrapping_sub(k)`
+//! is `-k` for every `k` except `i32::MIN`, which libm's `ilogb` returns only for zero and NaN,
+//! never for the finite nonzero `m` here (worked out outside Lean, not proved: read from libm
+//! 0.2.16's `ilogb`).
 //!
 //! The `f32` functions are the same in `f32`, with `ilogbf` and `scalbnf`. Every function
 //! computes exactly the operations above and never panics, for any arguments
@@ -65,9 +66,9 @@
 //! - Annex G decides whether to scale by testing `logb(max(|c|, |d|))` for being finite; this
 //!   code tests that `c` and `d` are finite and not both zero. The two tests differ only when one
 //!   part of `w` is NaN and the other finite and nonzero, and then both give NaN in both parts
-//!   (worked out outside Lean, not proved). Annex G also calls `scalbn(·, 0)` on the quotient when it does
-//!   not scale; this code leaves the call out, since `scalbn(x, 0)` is `x` (a standard result,
-//!   not proved in Lean).
+//!   (worked out outside Lean, not proved). Annex G also calls `scalbn(·, 0)` on the quotient
+//!   when it does not scale; this code leaves the call out, since `scalbn(x, 0)` is `x` (a
+//!   standard result, not proved in Lean).
 //! - `libm` has no `logb`; for finite nonzero arguments `ilogb` gives the same exponent, as an
 //!   integer (a standard result, not proved in Lean).
 //!
@@ -101,7 +102,8 @@
 //! - **Error of a quotient.** For finite `a`, `b`, `c`, `d` with `c` and `d` not both zero,
 //!   `div_f64` scales by `nk` (`complex.cdiv_f64_eq_scaled`). Suppose each of its four `scalbn`
 //!   calls gives a finite result whose value is exactly its argument's times `2^nk` (stated as a
-//!   hypothesis, `complex.ScalesExactly_f64`, since `scalbn` is not modelled), the computed
+//!   hypothesis, `complex.ScalesExactly_f64`, since `scalbn` is modelled as an unknown
+//!   function), the computed
 //!   `denom` and the part of `(a * c' + b * d') / denom` (or `(b * c' - a * d') / denom`) are
 //!   finite, and `4η <= u²·Q'`, with `Q' = C'² + D'²` the exact value of the scaled
 //!   denominator. Then the real part is finite and within
@@ -110,7 +112,9 @@
 //!   `6u·(|B·C| + |A·D|)/(C² + D²) + 2^nk·(5η/Q' + η)` of `(B·C - A·D)/(C² + D²)`
 //!   (`complex.cdiv_f64_im_error`). The division without scaling, for finite `a`, `b`, `c`, `d`,
 //!   a finite `denom` and part, and `4η <= u²·(C² + D²)`, meets the same bound with `2^nk = 1`
-//!   (`complex.cdivUnscaled_f64_re_error`, `complex.cdivUnscaled_f64_im_error`).
+//!   (`complex.cdivUnscaled_f64_re_error`, `complex.cdivUnscaled_f64_im_error`; this is the
+//!   formula, `div_unscaled_f64`; `div_f64` itself is covered by `complex.cdiv_f64_re_error` and
+//!   `complex.cdiv_f64_im_error`).
 //! - **Exact arithmetic.** On real numbers the formulas of `mul` and `div` are Mathlib's complex
 //!   multiplication and division (division for `w ≠ 0`), and scaling the divisor by any nonzero
 //!   factor and the quotient by it again changes nothing (`complex.mul_real_eq`,
@@ -269,7 +273,7 @@ pub fn div_f64(z: ComplexF64, w: ComplexF64) -> ComplexF64 {
     }
 }
 
-/// `z + w`, in `f32` (`complex.add_f32_eq`).
+/// `z + w`, in `f32`: the same as [`add_f64`] (`complex.add_f32_eq`).
 #[inline]
 pub fn add_f32(z: ComplexF32, w: ComplexF32) -> ComplexF32 {
     ComplexF32 {
@@ -278,7 +282,7 @@ pub fn add_f32(z: ComplexF32, w: ComplexF32) -> ComplexF32 {
     }
 }
 
-/// `z - w`, in `f32` (`complex.sub_f32_eq`).
+/// `z - w`, in `f32`: the same as [`sub_f64`] (`complex.sub_f32_eq`).
 #[inline]
 pub fn sub_f32(z: ComplexF32, w: ComplexF32) -> ComplexF32 {
     ComplexF32 {
@@ -287,7 +291,7 @@ pub fn sub_f32(z: ComplexF32, w: ComplexF32) -> ComplexF32 {
     }
 }
 
-/// `-z`, in `f32` (`complex.neg_f32_eq`).
+/// `-z`, in `f32`: the same as [`neg_f64`] (`complex.neg_f32_eq`).
 #[inline]
 pub fn neg_f32(z: ComplexF32) -> ComplexF32 {
     ComplexF32 {
@@ -296,7 +300,7 @@ pub fn neg_f32(z: ComplexF32) -> ComplexF32 {
     }
 }
 
-/// The conjugate of `z`, in `f32` (`complex.conj_f32_eq`).
+/// The conjugate of `z`, in `f32`: the same as [`conj_f64`] (`complex.conj_f32_eq`).
 #[inline]
 pub fn conj_f32(z: ComplexF32) -> ComplexF32 {
     ComplexF32 {
@@ -305,7 +309,7 @@ pub fn conj_f32(z: ComplexF32) -> ComplexF32 {
     }
 }
 
-/// `z` times the real number `r`, in `f32` (`complex.scale_f32_eq`).
+/// `z` times the real number `r`, in `f32`: the same as [`scale_f64`] (`complex.scale_f32_eq`).
 #[inline]
 pub fn scale_f32(z: ComplexF32, r: f32) -> ComplexF32 {
     ComplexF32 {
@@ -314,13 +318,14 @@ pub fn scale_f32(z: ComplexF32, r: f32) -> ComplexF32 {
     }
 }
 
-/// The squared magnitude `|z|²`, in `f32` (`complex.norm_sqr_f32_eq`).
+/// The squared magnitude `|z|²`, in `f32`: the same as [`norm_sqr_f64`]
+/// (`complex.norm_sqr_f32_eq`).
 #[inline]
 pub fn norm_sqr_f32(z: ComplexF32) -> f32 {
     z.re * z.re + z.im * z.im
 }
 
-/// `z · w`, in `f32` (`complex.mul_f32_eq`).
+/// `z · w`, in `f32`: the same as [`mul_f64`] (`complex.mul_f32_eq`).
 #[inline]
 pub fn mul_f32(z: ComplexF32, w: ComplexF32) -> ComplexF32 {
     let ac = z.re * w.re;
@@ -333,8 +338,8 @@ pub fn mul_f32(z: ComplexF32, w: ComplexF32) -> ComplexF32 {
     }
 }
 
-/// `z · w`, in `f32`, with fused multiply-adds (`complex.mul_fma_f32_eq`). Needs the `std`
-/// feature.
+/// `z · w`, in `f32`, with fused multiply-adds: the same as [`mul_fma_f64`]
+/// (`complex.mul_fma_f32_eq`). Needs the `std` feature.
 #[cfg(feature = "std")]
 #[inline]
 pub fn mul_fma_f32(z: ComplexF32, w: ComplexF32) -> ComplexF32 {

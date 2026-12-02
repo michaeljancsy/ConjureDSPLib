@@ -36,10 +36,10 @@ Every module has `f32` and `f64` versions (functions end in `_f32` / `_f64`, typ
   (`process`), or one sample at a time, reading before writing, for feedback (`read`, `write`);
   and reads between samples, by four-point cubic Lagrange interpolation (`read_interp`).
 - `complex`: complex numbers (`ComplexF64`, `ComplexF32`) for filter design, with plain functions
-  (no operators) for addition, subtraction, negation, conjugate, scaling by a real number,
-  squared magnitude, multiplication and division; multiplication and division follow the
-  reference code of the C standard's Annex G, without its recovery of infinities, and division
-  scales the divisor by a power of two so that it does not overflow or underflow needlessly.
+  (no operators): add, subtract, negate, conjugate, scale by a real number, squared magnitude,
+  multiply and divide. Multiplication and division follow the C standard's Annex G, without its
+  recovery of infinities. Division scales the divisor by a power of two so that it does not
+  overflow or underflow needlessly.
 
 With the optional cargo feature `std`, `one_pole`, `smoother`, `allpass1`, `biquad` and `svf` also
 have fused multiply-add versions (`step_fma_f64`, `process_fma_f64` and the `_f32` ones, and for
@@ -131,18 +131,18 @@ processor:
 
 For the filters, this is how clang contracts the unfused expressions with its default
 `-ffp-contract=on`, so on Apple silicon each fused step computes the same as the same step
-written in C or C++ and built with clang (worked out outside Lean, not proved: checked against Apple clang 17, arm64, -O2). For
-the SVF that is the step only: clang also fuses `1 + g·(g + k)` in the coefficient calculation,
-so a C or C++ SVF can get a different `d` from this crate's unfused `CoeffsF64::new`, and the
-whole filter matches only if `d` is computed unfused there too (worked out outside Lean, not
-proved).
+written in C or C++ and built with clang (worked out outside Lean, not proved: checked against
+Apple clang 17, arm64, -O2). For the SVF that is the step only: clang also fuses
+`1 + g·(g + k)` in the coefficient calculation, so a C or C++ SVF can get a different `d` from
+this crate's unfused `CoeffsF64::new`, and the whole filter matches only if `d` is computed
+unfused there too (worked out outside Lean, not proved).
 
 The proofs show that each fused function computes exactly this grouping and never fails, and
 that each fused filter meets the same whole-block error bounds (and, for the smoother, the same
-settling bounds) as its unfused version, with the same constants. The `_of_inputs` and settling theorems have exactly the unfused
-ones' conditions; the others replace the
-no-overflow condition `NoOverflow_*` by `NoOverflowFma_*`, which is about the fused function's
-own intermediate results. Tighter bounds for the fused versions are not proved.
+settling bounds) as its unfused version, with the same constants. The `_of_inputs` and settling
+theorems have exactly the unfused ones' conditions; the others replace the no-overflow condition
+`NoOverflow_*` by `NoOverflowFma_*`, which is about the fused function's own intermediate
+results. Tighter bounds for the fused versions are not proved.
 
 Advice on speed (expected, not measured): where the build cannot assume a fused multiply-add
 instruction (x86-64 without the `fma` target feature, which is Rust's default for x86-64), each
@@ -172,8 +172,9 @@ substitute for them.
 | `biquad` | From a zero state (or one matching a given history), equals the textbook recurrence in exact arithmetic; whole-block error bound (*) |
 | `svf` | Design functions compute exactly the stated operations (libm modelled, see below); whole-block error bound (*) |
 | `delay` | Exact outputs for any buffer, position and delay; splitting a block changes nothing; reading then writing one sample matches a one-sample block when the delay used is at least 1 (a delay of at least 1 and a buffer of at least 2 samples); the interpolated read computes exactly the stated formula, and at a whole-number delay from 2 to `L - 2` returns the value of the sample `read` returns (a buffer of at most 2^53 samples in `f64`, 2^24 in `f32`, the delay and every sample finite) |
-| `complex` | Addition and multiplication commute and conjugating twice gives the number back, bit for bit; multiplying by one gives the number's value back; each part of a product, and of a quotient (given that libm's `scalbn` scales exactly), is within a stated bound of exact arithmetic |
+| `complex` | Addition and multiplication commute and conjugating twice gives the number back, bit for bit (a NaN part is only known to stay NaN); for a finite number, multiplying by one gives its value back; for finite parts and a finite result, each part of a product, and of a quotient (given a nonzero divisor, a divisor not tiny, and that libm's `scalbn` scales exactly), is within a stated bound of exact arithmetic |
 | fused `one_pole`, `smoother`, `allpass1`, `biquad`, `svf` (`std` feature) | Never fail; compute exactly the stated fused operations; the same whole-block error bounds (and, for the smoother, settling bounds) as the unfused version, with the same constants ((*) for the biquad and the SVF) |
+| fused `complex` multiplication (`std` feature) | Never fails; computes exactly the stated fused operations; no error bound proved |
 
 (†) Every public DSP function. For the SVF design functions and `allpass1::coeff_*`, "never fails"
 assumes libm's functions never panic.
@@ -252,7 +253,8 @@ In the namespace `conjure_dsp_lib`; each `_f64` theorem here has an `_f32` count
   `smoother.process_fma_f64_settle_of_inputs`, `smoother.process_coeff_fma_f64_settle_of_inputs`,
   `allpass1.process_fma_f64_spec`, `allpass1.process_fma_f64_block_error_of_inputs`,
   `biquad.process_fma_f64_spec`, `biquad.process_fma_f64_block_error_of_inputs`,
-  `svf.process_fma_f64_spec`, `svf.process_fma_f64_block_error_of_inputs`.
+  `svf.process_fma_f64_spec`, `svf.process_fma_f64_block_error_of_inputs`,
+  `complex.mul_fma_f64_eq`.
 
 </details>
 
@@ -298,9 +300,10 @@ In brief; the full list is in
   proved). Nothing about NaN or infinite inputs is proved.
 - **Complex numbers.** The normwise error bounds of the product published by Brent, Percival
   and Zimmermann (2007), and of the fused product by Jeannerod, Kornerup, Louvet and Muller
-  (2017), are standard results, not proved in Lean. With an infinite or NaN part, or a zero
-  divisor, the result can be NaN where the C standard's Annex G gives an infinity or a zero
-  (worked out outside Lean, not proved).
+  (2017), are not proved (each a standard result, not proved in Lean). With an infinite or NaN
+  part, or a zero divisor, the result can be NaN (follows from IEEE 754 rounding, not proved;
+  checked by the tests) where the C standard's Annex G recovery blocks, left out here, give an
+  infinity or a zero (worked out outside Lean, not proved).
 - **Trusted base.** Lean's kernel, Mathlib, FloatLib (which relates Lean's floats to real numbers)
   and Aeneas's Lean library. Every theorem depends only on the axioms `propext`,
   `Classical.choice` and `Quot.sound`, with no `sorry`. Every declaration in the `ConjureDSPLib`

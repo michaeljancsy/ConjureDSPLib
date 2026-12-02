@@ -14,6 +14,8 @@ public import ConjureDSPLib.FloatFacts
 3. `quotient_error`: the real-number argument for the division `(a·c + b·d)/(c·c + d·d)` with
    rounded numerator, denominator and quotient: within `6u·P/Q + 5η/Q + η` of the exact quotient,
    with `P = |a·c| + |b·d|` and `Q = c² + d²`, when `u ≤ 1/32` and `4η ≤ u²·Q`.
+4. `scaled_error`: the same bound for the division with the divisor scaled by `s > 0` and the
+   quotient scaled back: `6u·P/Q + s·(5η/Q' + η)`, `Q'` the scaled denominator.
 -/
 
 @[expose] public section
@@ -143,6 +145,34 @@ theorem quotient_error (u η N P Q n d x : ℝ) (hu : 0 ≤ u) (hu1 : u ≤ 1 / 
     nlinarith [mul_le_mul_of_nonneg_right c1 hR0, mul_le_mul_of_nonneg_right c2 hH0]
   have h5H : 5 * η / Q = 5 * H := by rw [hH]; ring
   rw [h5H]
+  nlinarith
+
+/-- The scaled division's error, from the unscaled one's: if `x` is within
+`6u·P'/Q' + 5η/Q' + η` of `N'/Q'`, where `N'`, `P'`, `Q'` are `N`, `P`, `Q` for `c·s`, `d·s`
+(`s > 0`), then `x·s` is within `6u·P/Q + s·(5η/Q' + η)` of `N/Q`. Stated for the real part's
+`N = A·C + B·D`, `P = |A·C| + |B·D|`; the imaginary part's is the same with `A, B` replaced by
+`B, -A`. -/
+theorem scaled_error (u η A B C D s x : ℝ) (hs : 0 < s)
+    (hQs : 0 < (C * s) * (C * s) + (D * s) * (D * s))
+    (h : |x - (A * (C * s) + B * (D * s)) / ((C * s) * (C * s) + (D * s) * (D * s))| ≤
+      6 * u * ((|A * (C * s)| + |B * (D * s)|) / ((C * s) * (C * s) + (D * s) * (D * s))) +
+      5 * η / ((C * s) * (C * s) + (D * s) * (D * s)) + η) :
+    |x * s - (A * C + B * D) / (C * C + D * D)| ≤
+      6 * u * ((|A * C| + |B * D|) / (C * C + D * D)) +
+      s * (5 * η / ((C * s) * (C * s) + (D * s) * (D * s)) + η) := by
+  have hQ : 0 < C * C + D * D := by
+    have e : (C * s) * (C * s) + (D * s) * (D * s) = (C * C + D * D) * (s * s) := by ring
+    rw [e] at hQs
+    exact pos_of_mul_pos_left hQs (mul_self_nonneg s)
+  have e1 : (A * C + B * D) / (C * C + D * D) =
+      (A * (C * s) + B * (D * s)) / ((C * s) * (C * s) + (D * s) * (D * s)) * s := by
+    field_simp
+  have e2 : (|A * C| + |B * D|) / (C * C + D * D) =
+      (|A * (C * s)| + |B * (D * s)|) / ((C * s) * (C * s) + (D * s) * (D * s)) * s := by
+    rw [abs_mul A (C * s), abs_mul B (D * s), abs_mul C s, abs_mul D s, abs_of_pos hs,
+      abs_mul A C, abs_mul B D]
+    field_simp
+  rw [e1, e2, ← sub_mul, abs_mul, abs_of_pos hs]
   nlinarith
 
 end conjure_dsp_lib.complex

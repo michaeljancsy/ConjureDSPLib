@@ -16,7 +16,7 @@ proves:
 2. `cnormSqr_f64_nonneg`: for finite parts, a finite squared magnitude is at least 0.
 3. `cmul_f64_re_error`, `cmul_f64_im_error`: for finite parts and a finite part of the product,
    the real part is within `(2u + u²)·(|A·C| + |B·D|) + 4η` of `A·C - B·D`, and the imaginary
-   part within `(2u + u²)·(|A·D| + |B·C|) + 4η` of `A·D + B·C`. (`2u + u²` is less than the
+   part within `(2u + u²)·(|A·D| + |B·C|) + 4η` of `A·D + B·C`. (`2u + u²` is at most the
    `γ₂ = 2u/(1 - 2u)` of the usual analysis, `twoU_add_sq_le_gamma2_f64`.)
 4. `cdivUnscaled_f64_re_error`, `cdivUnscaled_f64_im_error`: the division without scaling, for
    finite parts, a finite computed denominator and part of the quotient, and
@@ -28,7 +28,7 @@ proves:
    `cdiv_f64_im_error`: the division with scaling by `scalbn(·, n)`, under the hypothesis that
    each of the four `scalbn` calls gives a finite result with exactly its argument's value times
    `2^n` (`scalbn` is an unknown function in the model), with the same bound for the parts of the
-   quotient except that the underflow term is `2^n·(5η/Qₛ + η)`, `Qₛ` the scaled denominator.
+   quotient except that the underflow term is `2^n·(5η/Q' + η)`, `Q'` the scaled denominator.
 -/
 
 @[expose] public section
@@ -355,41 +355,13 @@ def ScalesExactly_f64 (x : Float) (n : Std.I32) : Prop :=
   (libm.scalbnModel_f64 x n).isFinite = true ∧
     real_f64 (libm.scalbnModel_f64 x n) = real_f64 x * (2 : ℝ) ^ n.val
 
-/-- The scaled division's error, from the unscaled one's: if `x` is within
-`6u·Pₛ/Qₛ + 5η/Qₛ + η` of `Nₛ/Qₛ`, where `Nₛ`, `Pₛ`, `Qₛ` are `N`, `P`, `Q` for `c·s`, `d·s`
-(`s > 0`), then `x·s` is within `6u·P/Q + s·(5η/Qₛ + η)` of `N/Q`. Stated for the real part's
-`N = A·C + B·D`, `P = |A·C| + |B·D|`; the imaginary part's is the same with `A, B` replaced by
-`B, -A`. -/
-theorem scaled_error (u η A B C D s x : ℝ) (hs : 0 < s)
-    (hQs : 0 < (C * s) * (C * s) + (D * s) * (D * s))
-    (h : |x - (A * (C * s) + B * (D * s)) / ((C * s) * (C * s) + (D * s) * (D * s))| ≤
-      6 * u * ((|A * (C * s)| + |B * (D * s)|) / ((C * s) * (C * s) + (D * s) * (D * s))) +
-      5 * η / ((C * s) * (C * s) + (D * s) * (D * s)) + η) :
-    |x * s - (A * C + B * D) / (C * C + D * D)| ≤
-      6 * u * ((|A * C| + |B * D|) / (C * C + D * D)) +
-      s * (5 * η / ((C * s) * (C * s) + (D * s) * (D * s)) + η) := by
-  have hQ : 0 < C * C + D * D := by
-    have e : (C * s) * (C * s) + (D * s) * (D * s) = (C * C + D * D) * (s * s) := by ring
-    rw [e] at hQs
-    exact pos_of_mul_pos_left hQs (mul_self_nonneg s)
-  have e1 : (A * C + B * D) / (C * C + D * D) =
-      (A * (C * s) + B * (D * s)) / ((C * s) * (C * s) + (D * s) * (D * s)) * s := by
-    field_simp
-  have e2 : (|A * C| + |B * D|) / (C * C + D * D) =
-      (|A * (C * s)| + |B * (D * s)|) / ((C * s) * (C * s) + (D * s) * (D * s)) * s := by
-    rw [abs_mul A (C * s), abs_mul B (D * s), abs_mul C s, abs_mul D s, abs_of_pos hs,
-      abs_mul A C, abs_mul B D]
-    field_simp
-  rw [e1, e2, ← sub_mul, abs_mul, abs_of_pos hs]
-  nlinarith
-
 /-- **Rounding error of the division, real part**, binary64, for any shift `n` (in the code,
 `n = divShift_f64 w`). Let `a`, `b` be finite, `s = 2^n`, and `cₛ`, `dₛ` the results of
 `scalbn(c, n)`, `scalbn(d, n)`. Suppose `scalbn` scales exactly where the division calls it
 (`ScalesExactly_f64` for `c`, `d` and the real part `q` of the unscaled quotient of `a + ib` by
 `cₛ + idₛ`), the computed `cₛ * cₛ + dₛ * dₛ` and `q` are finite, and
-`4η ≤ u²·Qₛ` with `Qₛ = (C·s)² + (D·s)²`. Then the real part of `cdivScaled_f64 n z w` is finite and
-within `6u·(|A·C| + |B·D|)/(C² + D²) + s·(5η/Qₛ + η)` of `(A·C + B·D)/(C² + D²)`. -/
+`4η ≤ u²·Q'` with `Q' = (C·s)² + (D·s)²`. Then the real part of `cdivScaled_f64 n z w` is finite and
+within `6u·(|A·C| + |B·D|)/(C² + D²) + s·(5η/Q' + η)` of `(A·C + B·D)/(C² + D²)`. -/
 theorem cdivScaled_f64_re_error (n : Std.I32) (z w : ComplexF64) (ha : z.re.isFinite = true)
     (hb : z.im.isFinite = true) (hcs : ScalesExactly_f64 w.re n) (hds : ScalesExactly_f64 w.im n)
     (hden : (libm.scalbnModel_f64 w.re n * libm.scalbnModel_f64 w.re n +
@@ -429,7 +401,7 @@ theorem cdivScaled_f64_re_error (n : Std.I32) (z w : ComplexF64) (ha : z.re.isFi
 
 /-- **Rounding error of the division, imaginary part**, binary64: the same as
 `cdivScaled_f64_re_error` for the imaginary part, which is within
-`6u·(|B·C| + |A·D|)/(C² + D²) + s·(5η/Qₛ + η)` of `(B·C - A·D)/(C² + D²)`. -/
+`6u·(|B·C| + |A·D|)/(C² + D²) + s·(5η/Q' + η)` of `(B·C - A·D)/(C² + D²)`. -/
 theorem cdivScaled_f64_im_error (n : Std.I32) (z w : ComplexF64) (ha : z.re.isFinite = true)
     (hb : z.im.isFinite = true) (hcs : ScalesExactly_f64 w.re n) (hds : ScalesExactly_f64 w.im n)
     (hden : (libm.scalbnModel_f64 w.re n * libm.scalbnModel_f64 w.re n +
@@ -480,7 +452,7 @@ theorem cdivScaled_f64_im_error (n : Std.I32) (z w : ComplexF64) (ha : z.re.isFi
 /-- **Rounding error of `div_f64`, real part.** For finite `a`, `b`, `c`, `d` with `c` and `d` not
 both of value 0, the division scales by `n = divShift_f64 w` (`cdiv_f64_eq_scaled`), and under
 the hypotheses of `cdivScaled_f64_re_error` for that `n`, the real part of `cdiv_f64 z w` is finite
-and within `6u·(|A·C| + |B·D|)/(C² + D²) + 2^n·(5η/Qₛ + η)` of `(A·C + B·D)/(C² + D²)`. -/
+and within `6u·(|A·C| + |B·D|)/(C² + D²) + 2^n·(5η/Q' + η)` of `(A·C + B·D)/(C² + D²)`. -/
 theorem cdiv_f64_re_error (z w : ComplexF64) (ha : z.re.isFinite = true)
     (hb : z.im.isFinite = true) (hc : w.re.isFinite = true) (hd : w.im.isFinite = true)
     (h0 : real_f64 w.re ≠ 0 ∨ real_f64 w.im ≠ 0)
@@ -517,7 +489,7 @@ theorem cdiv_f64_re_error (z w : ComplexF64) (ha : z.re.isFinite = true)
   exact cdivScaled_f64_re_error _ z w ha hb hcs hds hden hq hqs hsmall
 
 /-- **Rounding error of `div_f64`, imaginary part**: the same as `cdiv_f64_re_error` for the
-imaginary part, within `6u·(|B·C| + |A·D|)/(C² + D²) + 2^n·(5η/Qₛ + η)` of
+imaginary part, within `6u·(|B·C| + |A·D|)/(C² + D²) + 2^n·(5η/Q' + η)` of
 `(B·C - A·D)/(C² + D²)`. -/
 theorem cdiv_f64_im_error (z w : ComplexF64) (ha : z.re.isFinite = true)
     (hb : z.im.isFinite = true) (hc : w.re.isFinite = true) (hd : w.im.isFinite = true)

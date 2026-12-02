@@ -69,14 +69,14 @@ structure biquad.StateF32 where
   s2 : Float32
 
 /-- [conjure_dsp_lib::complex::ComplexF64]
-    Source: 'src/complex.rs', lines 132:0-137:1
+    Source: 'src/complex.rs', lines 136:0-141:1
     Visibility: public -/
 structure complex.ComplexF64 where
   re : Float
   im : Float
 
 /-- [conjure_dsp_lib::complex::ComplexF32]
-    Source: 'src/complex.rs', lines 141:0-146:1
+    Source: 'src/complex.rs', lines 145:0-150:1
     Visibility: public -/
 structure complex.ComplexF32 where
   re : Float32

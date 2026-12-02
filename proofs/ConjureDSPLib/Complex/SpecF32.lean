@@ -17,7 +17,8 @@ proves:
    (IEEE binary32), in the code's order and grouping. Division calls libm's `ilogb` and
    `scalbn`, modelled as unknown functions (`libm.ilogbModel_f32`, `libm.scalbnModel_f32`,
    `Code/FunsExternal.lean`).
-2. Exact identities, bit for bit, for every argument (NaN, infinities and signed zeros included):
+2. Exact identities, bit for bit, for every argument (infinities and signed zeros included;
+   a NaN only as the model's single NaN):
    `cconj_cconj_f32` (the conjugate of the conjugate is the number itself), `cadd_comm_f32` and
    `cmul_comm_f32` (addition and multiplication commute).
 -/

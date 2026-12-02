@@ -36,6 +36,7 @@ pub mod biquad;
 pub mod delay;
 pub mod gain;
 pub mod linear_smoother;
+pub mod mid_side;
 pub mod one_pole;
 pub mod smoother;
 pub mod svf;

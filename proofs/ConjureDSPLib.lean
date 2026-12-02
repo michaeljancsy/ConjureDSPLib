@@ -41,6 +41,12 @@ public import ConjureDSPLib.Allpass1.SpecF32
 public import ConjureDSPLib.Allpass1.Block
 public import ConjureDSPLib.Allpass1.BlockF64
 public import ConjureDSPLib.Allpass1.BlockF32
+public import ConjureDSPLib.MidSide.Basic
+public import ConjureDSPLib.MidSide.Exact
+public import ConjureDSPLib.MidSide.SpecF64
+public import ConjureDSPLib.MidSide.SpecF32
+public import ConjureDSPLib.MidSide.BridgeF64
+public import ConjureDSPLib.MidSide.BridgeF32
 public import ConjureDSPLib.Biquad.SpecF64
 public import ConjureDSPLib.Biquad.SpecF32
 public import ConjureDSPLib.Biquad.Textbook

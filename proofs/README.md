@@ -832,9 +832,9 @@ Also measured, not proved:
   distinct real poles or a repeated real pole inside the unit circle, or with poles close together
   when its `ρ < 1`
   (`Biquad/`), or for the SVF with complex poles or from a biquad one (`Svf/`); `Basic.lean`
-  (`Delay/`, `MidSide/`) holds facts about lists, natural numbers and Aeneas's `Result` (and, in
-  `MidSide/`, about values on a format's grid and the real-number rounding-error argument) that
-  both precisions' files use; `Line.lean` (real numbers only, `Gain/`) holds the gain ramp's straight line and the
+  holds facts that both precisions' files use: in `Delay/`, about lists, natural numbers and
+  Aeneas's `Result`; in `MidSide/`, about lists, values on a format's grid and the real-number
+  rounding-error argument; `Line.lean` (real numbers only, `Gain/`) holds the gain ramp's straight line and the
   error of one ramp gain and of the step, shared by both precisions' `Bridge` files.
 - Names: Lean names about one precision end in `_f64` or `_f32`, like the Rust names
   (`filt_f64`, `real_f32`, `NoOverflow_f64`), and the filter functions keep the `filt_` prefix

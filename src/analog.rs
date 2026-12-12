@@ -14,8 +14,8 @@
 //! for (for a prototype normalized to a cutoff of 1, `w` is the frequency divided by the cutoff).
 //! A cascade is a slice of sections in series; its transfer function is the product of theirs
 //! (J. O. Smith III, *Introduction to Digital Filters with Audio Applications*, W3K Publishing,
-//! 2007, "Series and Parallel Filter Sections"; a standard result, not proved in Lean). On
-//! `s = jω` a transfer function is evaluated as
+//! 2007, "Series and Parallel Transfer Functions", subsection "Series Case"; a standard result,
+//! not proved in Lean). On `s = jω` a transfer function is evaluated as
 //! a ratio of complex numbers (A. Antoniou, *Digital Signal Processing: Signals, Systems, and
 //! Filters*, McGraw-Hill, 2005, ch. 10).
 //!

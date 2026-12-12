@@ -4,6 +4,8 @@ public import ConjureDSPLib.Code.Funs
 public import ConjureDSPLib.Special.Basic
 public import ConjureDSPLib.Gain.BridgeF32
 public import ConjureDSPLib.Complex.SpecF32
+public import ConjureDSPLib.Complex.BridgeF32
+public import ConjureDSPLib.Analog.BridgeF32
 public import ConjureDSPLib.MidSide.BridgeF32
 public import ConjureDSPLib.Cast
 
@@ -266,27 +268,6 @@ theorem roundAt_nonneg_f32 {z : ℝ} (hz : 0 ≤ z) : 0 ≤ Model.roundAt FloatF
   have := Model.roundAt_mono FloatFormat.binary32 hz
   rwa [Model.roundAt_zero] at this
 
-/-- An operand that is not finite makes a product not finite. -/
-theorem isFinite_of_mul_f32 {a b : Float32} (h : (a * b).isFinite = true) :
-    a.isFinite = true ∧ b.isFinite = true := by
-  constructor
-  · by_contra ha
-    rw [isFinite_mul_eq_false_f32 a b (Or.inl (by simpa using ha))] at h; exact absurd h (by simp)
-  · by_contra hb
-    rw [isFinite_mul_eq_false_f32 a b (Or.inr (by simpa using hb))] at h; exact absurd h (by simp)
-
-theorem isFinite_of_add_f32 {a b : Float32} (h : (a + b).isFinite = true) :
-    a.isFinite = true ∧ b.isFinite = true := by
-  constructor
-  · by_contra ha
-    rw [isFinite_add_eq_false_f32 a b (Or.inl (by simpa using ha))] at h; exact absurd h (by simp)
-  · by_contra hb
-    rw [isFinite_add_eq_false_f32 a b (Or.inr (by simpa using hb))] at h; exact absurd h (by simp)
-
-theorem isFinite_of_div_f32 {a b : Float32} (h : (a / b).isFinite = true) : a.isFinite = true := by
-  by_contra ha
-  rw [isFinite_div_eq_false_f32 a b (by simpa using ha)] at h; exact absurd h (by simp)
-
 /-- **A finite result is at least 1**, for every `x`: every term is at least 0, and adding a
 value at least 0 and rounding to nearest never lowers the sum. -/
 theorem one_le_real_i0_f32 (x : Float32) (h : (i0_f32 x).isFinite = true) :
@@ -307,20 +288,20 @@ theorem one_le_real_i0_f32 (x : Float32) (h : (i0_f32 x).isFinite = true) :
       refine ⟨h, fun _ => ?_⟩
       obtain ⟨j', hj'⟩ : ∃ j', m = j' + 1 := ⟨m - 1, by omega⟩
       rw [hj'] at h ⊢
-      exact (isFinite_of_add_f32 h).2
+      exact (complex.isFinite_of_add_f32 _ _ h).2
     | succ n ih =>
       have h1 := (ih (j + 1) (by omega) (by omega)).1
-      have h2 := isFinite_of_add_f32 h1
+      have h2 := complex.isFinite_of_add_f32 _ _ h1
       refine ⟨h2.1, fun hj1 => ?_⟩
       obtain ⟨j', rfl⟩ : ∃ j', j = j' + 1 := ⟨j - 1, by omega⟩
-      exact (isFinite_of_div_f32 (show (i0Step_f32 q (i0Term_f32 q (j' + 1)) (j' + 2)).isFinite
-        = true from h2.2)) |> isFinite_of_mul_f32 |>.1
+      have h3 : (i0Step_f32 q (i0Term_f32 q (j' + 1)) (j' + 2)).isFinite = true := h2.2
+      exact (analog.isFinite_of_mul_f32 _ _ (complex.isFinite_of_div_f32 _ _ h3)).1
   -- So `q` is finite, and so is `x * x`; the value of `q` is at least 0.
+  have hs1 : (i0Step_f32 q i0One_f32 1).isFinite = true := (hfin 1 hm1).2 le_rfl
   have hqf : q.isFinite = true :=
-    (isFinite_of_mul_f32 (isFinite_of_div_f32 (show (i0Step_f32 q i0One_f32 1).isFinite = true
-      from (hfin 1 hm1).2 le_rfl))).2
-  have hpf := (isFinite_of_mul_f32 hqf).2
-  have hxf := (isFinite_of_mul_f32 hpf).1
+    (analog.isFinite_of_mul_f32 _ _ (complex.isFinite_of_div_f32 _ _ hs1)).2
+  have hpf := (analog.isFinite_of_mul_f32 _ _ hqf).2
+  have hxf := (analog.isFinite_of_mul_f32 _ _ hpf).1
   have hq0 : 0 ≤ real_f32 q := by
     show 0 ≤ real_f32 (Float32.ofBits 1048576000 * (x * x))
     rw [real_mul_f32 _ _ isFinite_quarter_f32 hpf hqf, real_mul_f32 _ _ hxf hxf hpf]
@@ -333,9 +314,9 @@ theorem one_le_real_i0_f32 (x : Float32) (h : (i0_f32 x).isFinite = true) :
     | zero => rw [show i0Term_f32 q 0 = i0One_f32 from rfl, real_i0One_f32]; norm_num
     | succ j ih =>
       have htf : (i0Step_f32 q (i0Term_f32 q j) (j + 1)).isFinite = true := (hfin _ hj).2 (by omega)
-      have hmf := isFinite_of_div_f32 htf
+      have hmf := complex.isFinite_of_div_f32 _ _ htf
       have hkk := kk_f32 (j + 1) (by omega)
-      have htj := (isFinite_of_mul_f32 hmf).1
+      have htj := (analog.isFinite_of_mul_f32 _ _ hmf).1
       show 0 ≤ real_f32 (i0Step_f32 q (i0Term_f32 q j) (j + 1))
       unfold i0Step_f32
       rw [real_div_f32 _ _ hmf hkk.1 htf, real_mul_f32 _ _ htj hqf hmf, hkk.2]
@@ -348,7 +329,7 @@ theorem one_le_real_i0_f32 (x : Float32) (h : (i0_f32 x).isFinite = true) :
     | zero => rw [show i0Sum_f32 q 0 = i0One_f32 from rfl, real_i0One_f32]
     | succ j ih =>
       have hsf := (hfin _ hj).1
-      have h2 := isFinite_of_add_f32 hsf
+      have h2 := complex.isFinite_of_add_f32 _ _ hsf
       show 1 ≤ real_f32 (i0Sum_f32 q j + i0Term_f32 q (j + 1))
       rw [real_add_f32 _ _ h2.1 h2.2 hsf]
       calc (1 : ℝ) ≤ real_f32 (i0Sum_f32 q j) := ih (by omega)
@@ -440,7 +421,7 @@ theorem peak_le_f32 {X : ℝ} (hX : |X| ≤ 85) :
         mul_le_mul h1 he he0.le (by norm_num)
     _ ≤ 61 * 10 ^ 36 * (2 * Real.pi) := by nlinarith
 
-theorem maxFinite_f32_ge' : (340 : ℝ) * 10 ^ 36 ≤ maxFinite_f32 := by
+theorem maxFinite_f32_ge_340e36 : (340 : ℝ) * 10 ^ 36 ≤ maxFinite_f32 := by
   rw [maxFinite_f32_eq]; norm_num
 
 /-- **One step of the loop, before it stops**, for `|X| ≤ 85` and `Q = X²/4 ≥ 2⁻⁶²`: if term
@@ -478,7 +459,7 @@ theorem i0_f32_step (q : Float32) (X : ℝ) (j : ℕ) (hj : j < 79) (hX : |X| �
     rw [hQdef]; exact sum_le_besselI0_real X (j + 1 + 1)
   have hIe : besselI0_real X ≤ 83 / 10 * 10 ^ 36 :=
     (besselI0_real_le_exp X).trans (exp_abs_le_f32 hX)
-  have hmax := maxFinite_f32_ge'
+  have hmax := maxFinite_f32_ge_340e36
   obtain ⟨hq1, hq2⟩ := approx_f32_bounds (by norm_num) hQ hqa
   obtain ⟨ht1, ht2⟩ := approx_f32_bounds (by omega) hT0 hta
   obtain ⟨hs1, hs2⟩ := approx_f32_bounds (by omega) hS0 hsa
@@ -609,7 +590,7 @@ theorem i0Q_f32_approx (x : Float32) (hx : x.isFinite = true) (hX : |real_f32 x|
   set X := real_f32 x
   have hu := i0U_f32_nonneg
   have hu1 := i0U_f32_lt_one
-  have hmax := maxFinite_f32_ge'
+  have hmax := maxFinite_f32_ge_340e36
   have hXX : X * X = X ^ 2 := by ring
   have hX2 : X ^ 2 ≤ 7225 := by
     have := sq_abs X; nlinarith [abs_nonneg X]
@@ -670,7 +651,7 @@ theorem i0_f32_small (x : Float32) (hx : x.isFinite = true)
         i0Bound i0U_f32 (2 ^ (-24 : ℤ)) 1 * besselI0_real (real_f32 x) := by
   set X := real_f32 x
   set q := i0Q_f32 x
-  have hmax := maxFinite_f32_ge'
+  have hmax := maxFinite_f32_ge_340e36
   have hη := underflowErr_f32_eq
   have hu0 := unitRoundoff_f32_eq
   have hXX : X * X = X ^ 2 := by ring
@@ -797,7 +778,7 @@ theorem i0Tol_mul_f32 (s : Float32) (hsf : s.isFinite = true) (hs1 : 1 / 2 ≤ r
     (i0Tol_f32 * s).isFinite = true ∧ 2 ^ (-25 : ℤ) * real_f32 s ≤ real_f32 (i0Tol_f32 * s) ∧
       real_f32 (i0Tol_f32 * s) ≤ (1 + i0U_f32) * 2 ^ (-24 : ℤ) * real_f32 s := by
   have htol := isFinite_i0Tol_f32
-  have hmax := maxFinite_f32_ge'
+  have hmax := maxFinite_f32_ge_340e36
   have hs0 : 0 ≤ real_f32 s := by linarith
   have h53 : (0 : ℝ) < 2 ^ (-24 : ℤ) := by positivity
   have hcf : (i0Tol_f32 * s).isFinite = true := by

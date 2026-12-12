@@ -11,16 +11,18 @@ public import Mathlib.Analysis.Real.Pi.Bounds
 
 0. `eq_ok_of_spec`: a computation that never fails and whose result is `v` returns `ok v`.
 1. Lean's float model: `unpacked_mul_neg_neg` (multiplying two negated values is multiplying the
-   values, for every value), `unpack_finite_canonical` (the finite values Lean's model reads from
+   values, for every value), `unpack_canonical` (the finite values Lean's model reads from
    bits are in canonical form) and `unpacked_le_iff` (for canonical values at least 0, Lean's
    IEEE comparison `≤` is the order of their real values).
 2. The series on real numbers: `besselI0_real` (DLMF 10.25.2 with `ν = 0`, Mathlib's `tsum`), the
-   terms `i0Term_real`, summability (`summable_i0Term_real`), `one_le_besselI0_real`,
+   terms `i0Term_real`, summability (`summable_i0Term_real`, `summable_besselI0_real`),
+   every partial sum at most `I₀(x)` (`sum_le_besselI0_real`), `one_le_besselI0_real`,
    `besselI0_real_le_exp` (`I₀(x) ≤ e^|x|`), the size of single terms from Stirling's bound
    (`sq_mul_i0Term_real_le`), the terms left out after term `m` (`besselI0_real_sub_sum_le`) and
    the ratio of two far-apart terms (`i0Term_real_le_of_ratio`).
 3. The rounding-error argument on real numbers: `Approx u a A n` (`a` is within a factor
-   `(1 ± u)^n` of `A`), how it passes through a rounded product, quotient and sum, and
+   `(1 ± u)^n` of `A`), how it passes through a rounded product, quotient and sum, that the
+   stopping test passes only once `x²/4 < m²` (`lt_sq_of_stop`), and
    `abs_sub_besselI0_le` (the error bound `i0Bound u tol m · I₀` from the stopping test),
    `abs_sub_besselI0_le_of_small` (the same when `x²/4 ≤ 1/2` and the loop stops after one term)
    and the size of `i0Bound` (`five_mul_le_i0Bound`, `i0Bound_mono`, `i0Bound_le`).

@@ -839,6 +839,14 @@ Also measured, not proved:
   (none is measured here either); that `2^31` samples at 48 kHz last about 12.4 hours (worked
   out outside Lean, not proved); and which zero `add_*` returns for a `-0` sample with a level of
   value 0 (follows from IEEE 754 rounding, not proved).
+- For the Bessel function (`special::bessel_i0_*`), not proved: that `special.besselI0_real`,
+  the power series, is the modified Bessel function of the other definitions in the NIST Digital
+  Library of Mathematical Functions (the solution of Bessel's modified differential equation, or
+  the integral of eq. 10.32.1, <https://dlmf.nist.gov/10.32>; a standard result, not proved in
+  Lean); that the result never
+  decreases as `|x|` grows; and, outside the ranges of `i0_f64_error` and `i0_f32_error`, that
+  the result is finite or not NaN (an infinite `x` or an overflow gives `+∞`, and a NaN `x` gives
+  NaN: follows from IEEE 754 rounding, not proved; checked by the tests).
 - For the interpolated delay reads (`delay::read_interp_*` and
   `delay::read_interp_with_input_*`), what the code computes is proved exactly, and the size of
   the exact formula (`delay.lagrange4_real_abs_le`). Not proved: a bound on the rounded result's
@@ -893,12 +901,6 @@ Also measured, not proved:
   `_f32`, which assumes the proof's invariant bounds instead). The textbook equivalence is in
   exact arithmetic: in floating point the transposed form and the textbook form round
   differently.
-- That `special.besselI0_real`, the power series, is the modified Bessel function of DLMF's other
-  definitions (the solution of Bessel's modified differential equation, or the integral of DLMF
-  eq. 10.32.1) is a standard result, not proved in Lean. Not proved: that `bessel_i0_f64` and
-  `bessel_i0_f32` never decrease as `|x|` grows; and, outside the ranges of `i0_f64_error` and
-  `i0_f32_error`, what they return (`+∞` for an infinite `x` or an overflow, NaN for a NaN `x`:
-  follows from IEEE 754 rounding, not proved; checked by the tests).
 
 ## Layout
 
@@ -925,8 +927,12 @@ Also measured, not proved:
   and the real-number rounding-error arguments; in `Analog/`, the real-number rounding-error
   arguments of one part, of the squared magnitude and of its quotient; in `Noise/`, the
   generator on natural and real numbers (its period, low bits, sums over a period, and the C
-  example) and the list facts of the block loops; `Spec.lean` (`Noise/`) says what translated
-  code with no floats computes, shared by both precisions; `Line.lean` (real numbers
+  example) and the list facts of the block loops; in `Special/`, about Aeneas's `Result`, Lean's
+  float model (multiplying two negated values, canonical unpacked values and their order), the
+  series `I₀` on real numbers and the real-number rounding-error argument; `Spec.lean`
+  (`Noise/`) says what translated code with no floats computes, shared by both precisions;
+  `BesselF64.lean`/`BesselF32.lean` (`Special/`) each hold, for one function, what the
+  translated code computes, the exact facts and the error bound; `Line.lean` (real numbers
   only, `Gain/`) holds the gain ramp's straight line and the error of one ramp gain and of the
   step, shared by both precisions' `Bridge` files.
 - Names: Lean names about one precision end in `_f64` or `_f32`, like the Rust names
@@ -989,8 +995,10 @@ Also measured, not proved:
   precisions: Aeneas's `Result` (`special.eq_ok_of_spec`), Lean's float model (multiplying two
   negated values, canonical unpacked values and the order `≤` on them), the series `I₀` on real
   numbers, and the real-number rounding-error argument. It reuses `gain.castNat_f64` and its
-  facts from `Gain/`, `complex.unpack_neg_f64` from `Complex/SpecF64.lean` and
-  `mid_side.genericFormat_real_f64` from `MidSide/BridgeF64.lean`.
+  facts from `Gain/`, `complex.unpack_neg_f64` from `Complex/SpecF64.lean`,
+  `complex.isFinite_of_add_f64` and `complex.isFinite_of_div_f64` from `Complex/BridgeF64.lean`,
+  `analog.isFinite_of_mul_f64` from `Analog/BridgeF64.lean`, `maxFinite_f64_ge` from
+  `FloatFacts.lean` and `mid_side.genericFormat_real_f64` from `MidSide/BridgeF64.lean`.
 - `Delay/Interp.lean` holds the index facts of the interpolated reads shared by both precisions,
   the exact-arithmetic size of the formula (`delay.lagrange4_real_abs_le`), the samples of the
   read from delay 0 (`delay.tapIn`) and its continuity in exact arithmetic

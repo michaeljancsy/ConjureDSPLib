@@ -50,7 +50,7 @@ precisions.
   `rand` (15 output bits from a 31-bit state), the same on every run: one value at a time
   (`next`), or a block filled (`fill`) or added to (`add`). Not for statistical work.
 - `special`: the modified Bessel function of the first kind of order zero, `I₀(x)`
-  (`bessel_i0`), by its power series; it defines the Kaiser window.
+  (`bessel_i0`), by its power series.
 
 With the optional cargo feature `std`, `one_pole`, `smoother`, `allpass1`, `biquad` and `svf` also
 have fused multiply-add versions (`step_fma_f64`, `process_fma_f64` and the `_f32` ones, and for
@@ -186,7 +186,7 @@ substitute for them.
 | `complex` | Addition and multiplication commute and conjugating twice gives the number back, bit for bit (a NaN part is only known to stay NaN); for a finite number, multiplying by one gives its value back; for finite parts and a finite result, each part of a product, and of a quotient (given a nonzero divisor, a finite computed denominator, a scaled denominator that is not tiny, and that libm's `scalbn` scales exactly), is within a stated bound of exact arithmetic |
 | `analog` | In exact arithmetic, the formulas are `H(jω)` and `\|H(jω)\|²`, for one section and for a cascade (given no denominator zero at `s = jω`); for finite computed results, `power`'s numerator, denominator and quotient are each within a stated bound of exact arithmetic (the quotient when the denominator's bound is below the exact denominator; the numerator's bound relative apart from underflow terms when `n0·n2 ≤ 0`, the denominator's when `d0·d2 ≤ 0`); no error bound for `response` or the cascades |
 | `noise` | Each value is exactly `(r - 16384)/16384` for the generator's output `r`, the same `r` as the C standard's example; from a state below `2^31` (every state after `new` or one step), the state repeats after exactly `2^31` steps; exact mean and mean square over those steps; how often each low bit of the state repeats |
-| `special` | `bessel_i0(±0.0)` is exactly 1, and `bessel_i0(-x)` gives the same bits as `bessel_i0(x)` (a NaN only stays NaN); a finite result is at least 1; for a finite `x` with `\|x\| ≤ 700` (`85` in `f32`) the result is finite and within a relative error of `3.1e-13` (`2.7e-5`) of `I₀(x)`, the sum of the series |
+| `special` | `bessel_i0(±0.0)` is exactly 1, and `bessel_i0(-x)` gives the same bits as `bessel_i0(x)` (a NaN is only known to stay NaN); a finite result is at least 1; for a finite `x` with `\|x\| ≤ 700` (`85` in `f32`) the result is finite and within a relative error of `3.1e-13` (`2.7e-5`) of `I₀(x)`, the sum of the series |
 | fused `one_pole`, `smoother`, `allpass1`, `biquad`, `svf` (`std` feature) | Never fail; compute exactly the stated fused operations; the same whole-block error bounds (and, for the smoother, settling bounds) as the unfused version, with the same constants ((*) for the biquad and the SVF) |
 | fused `complex` multiplication (`std` feature) | Never fails; computes exactly the stated fused operations; no error bound proved |
 
@@ -275,7 +275,8 @@ In the namespace `conjure_dsp_lib`; each `_f64` theorem here has an `_f32` count
   `noise.noise_meanSquare`.
 - `special`: `special.bessel_i0_f64_eq`, `special.bessel_i0_f64_zero`,
   `special.bessel_i0_f64_neg`, `special.one_le_real_i0_f64`, `special.i0_f64_error`,
-  `special.i0_f64_error_le`.
+  `special.i0_f64_error_le`; on real numbers, `special.summable_besselI0_real`,
+  `special.besselI0_real_sub_sum_le`, `special.abs_sub_besselI0_le`.
 - Fused functions: `real_fma_f64` and `abs_real_fma_sub_le_f64` (one fused multiply-add rounds
   once), `one_pole.process_fma_f64_spec`, `one_pole.process_fma_f64_block_error_of_inputs`,
   `smoother.process_fma_f64_spec`, `smoother.process_coeff_fma_f64_spec`,
@@ -341,9 +342,12 @@ In brief; the full list is in
   rounding, not proved; checked by the tests).
 - **Noise.** Nothing about the statistical quality of `noise`'s output, such as the
   independence of successive values or a flat spectrum, is proved or measured.
-- **Bessel function.** That the series is the Bessel function of DLMF's other definitions (its
-  differential equation, or its integral) is a standard result, not proved in Lean. Not proved:
-  that `bessel_i0_*` never decreases as `|x|` grows.
+- **Bessel function.** That the series is the Bessel function of the other definitions in the
+  NIST Digital Library of Mathematical Functions (its differential equation, or its integral) is
+  a standard result, not proved in Lean. Not proved: that `bessel_i0_*` never decreases as `|x|`
+  grows. Outside `|x| ≤ 700` (`85` in `f32`), that the result is finite or not NaN is not proved;
+  an infinite `x` or an overflow gives `+∞` and a NaN gives NaN (follows from IEEE 754 rounding,
+  not proved; checked by the tests).
 - **Trusted base.** Lean's kernel, Mathlib, FloatLib (which relates Lean's floats to real numbers)
   and Aeneas's Lean library. Every theorem depends only on the axioms `propext`,
   `Classical.choice` and `Quot.sound`, with no `sorry`. Every declaration in the `ConjureDSPLib`

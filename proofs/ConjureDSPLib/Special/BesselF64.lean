@@ -4,6 +4,8 @@ public import ConjureDSPLib.Code.Funs
 public import ConjureDSPLib.Special.Basic
 public import ConjureDSPLib.Gain.BridgeF64
 public import ConjureDSPLib.Complex.SpecF64
+public import ConjureDSPLib.Complex.BridgeF64
+public import ConjureDSPLib.Analog.BridgeF64
 public import ConjureDSPLib.MidSide.BridgeF64
 public import ConjureDSPLib.Cast
 
@@ -266,27 +268,6 @@ theorem roundAt_nonneg_f64 {z : ℝ} (hz : 0 ≤ z) : 0 ≤ Model.roundAt FloatF
   have := Model.roundAt_mono FloatFormat.binary64 hz
   rwa [Model.roundAt_zero] at this
 
-/-- An operand that is not finite makes a product not finite. -/
-theorem isFinite_of_mul_f64 {a b : Float} (h : (a * b).isFinite = true) :
-    a.isFinite = true ∧ b.isFinite = true := by
-  constructor
-  · by_contra ha
-    rw [isFinite_mul_eq_false_f64 a b (Or.inl (by simpa using ha))] at h; exact absurd h (by simp)
-  · by_contra hb
-    rw [isFinite_mul_eq_false_f64 a b (Or.inr (by simpa using hb))] at h; exact absurd h (by simp)
-
-theorem isFinite_of_add_f64 {a b : Float} (h : (a + b).isFinite = true) :
-    a.isFinite = true ∧ b.isFinite = true := by
-  constructor
-  · by_contra ha
-    rw [isFinite_add_eq_false_f64 a b (Or.inl (by simpa using ha))] at h; exact absurd h (by simp)
-  · by_contra hb
-    rw [isFinite_add_eq_false_f64 a b (Or.inr (by simpa using hb))] at h; exact absurd h (by simp)
-
-theorem isFinite_of_div_f64 {a b : Float} (h : (a / b).isFinite = true) : a.isFinite = true := by
-  by_contra ha
-  rw [isFinite_div_eq_false_f64 a b (by simpa using ha)] at h; exact absurd h (by simp)
-
 /-- **A finite result is at least 1**, for every `x`: every term is at least 0, and adding a
 value at least 0 and rounding to nearest never lowers the sum. -/
 theorem one_le_real_i0_f64 (x : Float) (h : (i0_f64 x).isFinite = true) :
@@ -307,20 +288,20 @@ theorem one_le_real_i0_f64 (x : Float) (h : (i0_f64 x).isFinite = true) :
       refine ⟨h, fun _ => ?_⟩
       obtain ⟨j', hj'⟩ : ∃ j', m = j' + 1 := ⟨m - 1, by omega⟩
       rw [hj'] at h ⊢
-      exact (isFinite_of_add_f64 h).2
+      exact (complex.isFinite_of_add_f64 _ _ h).2
     | succ n ih =>
       have h1 := (ih (j + 1) (by omega) (by omega)).1
-      have h2 := isFinite_of_add_f64 h1
+      have h2 := complex.isFinite_of_add_f64 _ _ h1
       refine ⟨h2.1, fun hj1 => ?_⟩
       obtain ⟨j', rfl⟩ : ∃ j', j = j' + 1 := ⟨j - 1, by omega⟩
-      exact (isFinite_of_div_f64 (show (i0Step_f64 q (i0Term_f64 q (j' + 1)) (j' + 2)).isFinite
-        = true from h2.2)) |> isFinite_of_mul_f64 |>.1
+      have h3 : (i0Step_f64 q (i0Term_f64 q (j' + 1)) (j' + 2)).isFinite = true := h2.2
+      exact (analog.isFinite_of_mul_f64 _ _ (complex.isFinite_of_div_f64 _ _ h3)).1
   -- So `q` is finite, and so is `x * x`; the value of `q` is at least 0.
+  have hs1 : (i0Step_f64 q i0One_f64 1).isFinite = true := (hfin 1 hm1).2 le_rfl
   have hqf : q.isFinite = true :=
-    (isFinite_of_mul_f64 (isFinite_of_div_f64 (show (i0Step_f64 q i0One_f64 1).isFinite = true
-      from (hfin 1 hm1).2 le_rfl))).2
-  have hpf := (isFinite_of_mul_f64 hqf).2
-  have hxf := (isFinite_of_mul_f64 hpf).1
+    (analog.isFinite_of_mul_f64 _ _ (complex.isFinite_of_div_f64 _ _ hs1)).2
+  have hpf := (analog.isFinite_of_mul_f64 _ _ hqf).2
+  have hxf := (analog.isFinite_of_mul_f64 _ _ hpf).1
   have hq0 : 0 ≤ real_f64 q := by
     show 0 ≤ real_f64 (Float.ofBits 4598175219545276416 * (x * x))
     rw [real_mul_f64 _ _ isFinite_quarter_f64 hpf hqf, real_mul_f64 _ _ hxf hxf hpf]
@@ -333,9 +314,9 @@ theorem one_le_real_i0_f64 (x : Float) (h : (i0_f64 x).isFinite = true) :
     | zero => rw [show i0Term_f64 q 0 = i0One_f64 from rfl, real_i0One_f64]; norm_num
     | succ j ih =>
       have htf : (i0Step_f64 q (i0Term_f64 q j) (j + 1)).isFinite = true := (hfin _ hj).2 (by omega)
-      have hmf := isFinite_of_div_f64 htf
+      have hmf := complex.isFinite_of_div_f64 _ _ htf
       have hkk := kk_f64 (j + 1) (by omega)
-      have htj := (isFinite_of_mul_f64 hmf).1
+      have htj := (analog.isFinite_of_mul_f64 _ _ hmf).1
       show 0 ≤ real_f64 (i0Step_f64 q (i0Term_f64 q j) (j + 1))
       unfold i0Step_f64
       rw [real_div_f64 _ _ hmf hkk.1 htf, real_mul_f64 _ _ htj hqf hmf, hkk.2]
@@ -348,7 +329,7 @@ theorem one_le_real_i0_f64 (x : Float) (h : (i0_f64 x).isFinite = true) :
     | zero => rw [show i0Sum_f64 q 0 = i0One_f64 from rfl, real_i0One_f64]
     | succ j ih =>
       have hsf := (hfin _ hj).1
-      have h2 := isFinite_of_add_f64 hsf
+      have h2 := complex.isFinite_of_add_f64 _ _ hsf
       show 1 ≤ real_f64 (i0Sum_f64 q j + i0Term_f64 q (j + 1))
       rw [real_add_f64 _ _ h2.1 h2.2 hsf]
       calc (1 : ℝ) ≤ real_f64 (i0Sum_f64 q j) := ih (by omega)
@@ -440,11 +421,6 @@ theorem peak_le_f64 {X : ℝ} (hX : |X| ≤ 700) :
         mul_le_mul h1 he he0.le (by norm_num)
     _ ≤ 59 * P * (2 * Real.pi) := by nlinarith
 
-theorem maxFinite_f64_ge' : (8192 : ℝ) * 2 ^ 1010 ≤ maxFinite_f64 := by
-  have h : (8 : ℝ) * 2 ^ 1020 = 8192 * 2 ^ 1010 := by
-    rw [show (1020 : ℕ) = 10 + 1010 by norm_num, pow_add]; norm_num
-  rw [← h]; exact maxFinite_f64_ge
-
 /-- **One step of the loop, before it stops**, for `|X| ≤ 700` and `Q = X²/4 ≥ 2⁻⁸⁹²`: if term
 `j < 499` and sum `j` are finite and within `(1 ± u)^(4j)` and `(1 ± u)^(5j)` of the exact ones,
 and the test fails at `j`, then term and sum `j + 1` are finite and within `(1 ± u)^(4(j+1))`
@@ -479,7 +455,9 @@ theorem i0_f64_step (q : Float) (X : ℝ) (j : ℕ) (hj : j < 499) (hX : |X| ≤
   have hSI : ∑ k ∈ Finset.range (j + 1 + 1), i0Term_real Q k ≤ besselI0_real X := by
     rw [hQdef]; exact sum_le_besselI0_real X (j + 1 + 1)
   have hIe : besselI0_real X ≤ 2 ^ 1010 := (besselI0_real_le_exp X).trans (exp_abs_le_f64 hX)
-  have hmax := maxFinite_f64_ge'
+  have hmax : (8192 : ℝ) * 2 ^ 1010 ≤ maxFinite_f64 := by
+    have h := maxFinite_f64_ge
+    rw [show (1020 : ℕ) = 10 + 1010 by norm_num, pow_add] at h; linarith
   have hP : (0 : ℝ) < 2 ^ 1010 := by positivity
   obtain ⟨hq1, hq2⟩ := approx_f64_bounds (by norm_num) hQ hqa
   obtain ⟨ht1, ht2⟩ := approx_f64_bounds (by omega) hT0 hta
@@ -611,7 +589,9 @@ theorem i0Q_f64_approx (x : Float) (hx : x.isFinite = true) (hX : |real_f64 x| �
   set X := real_f64 x
   have hu := i0U_f64_nonneg
   have hu1 := i0U_f64_lt_one
-  have hmax := maxFinite_f64_ge'
+  have hmax : (8192 : ℝ) * 2 ^ 1010 ≤ maxFinite_f64 := by
+    have h := maxFinite_f64_ge
+    rw [show (1020 : ℕ) = 10 + 1010 by norm_num, pow_add] at h; linarith
   have hXX : X * X = X ^ 2 := by ring
   have hX2 : X ^ 2 ≤ 490000 := by
     have := sq_abs X; nlinarith [abs_nonneg X]
@@ -673,7 +653,9 @@ theorem i0_f64_small (x : Float) (hx : x.isFinite = true)
         i0Bound i0U_f64 (2 ^ (-53 : ℤ)) 1 * besselI0_real (real_f64 x) := by
   set X := real_f64 x
   set q := i0Q_f64 x
-  have hmax := maxFinite_f64_ge'
+  have hmax : (8192 : ℝ) * 2 ^ 1010 ≤ maxFinite_f64 := by
+    have h := maxFinite_f64_ge
+    rw [show (1020 : ℕ) = 10 + 1010 by norm_num, pow_add] at h; linarith
   have hη := underflowErr_f64_eq
   have hu0 := unitRoundoff_f64_eq
   have hXX : X * X = X ^ 2 := by ring
@@ -800,7 +782,9 @@ theorem i0Tol_mul_f64 (s : Float) (hsf : s.isFinite = true) (hs1 : 1 / 2 ≤ rea
     (i0Tol_f64 * s).isFinite = true ∧ 2 ^ (-54 : ℤ) * real_f64 s ≤ real_f64 (i0Tol_f64 * s) ∧
       real_f64 (i0Tol_f64 * s) ≤ (1 + i0U_f64) * 2 ^ (-53 : ℤ) * real_f64 s := by
   have htol := isFinite_i0Tol_f64
-  have hmax := maxFinite_f64_ge'
+  have hmax : (8192 : ℝ) * 2 ^ 1010 ≤ maxFinite_f64 := by
+    have h := maxFinite_f64_ge
+    rw [show (1020 : ℕ) = 10 + 1010 by norm_num, pow_add] at h; linarith
   have hs0 : 0 ≤ real_f64 s := by linarith
   have h53 : (0 : ℝ) < 2 ^ (-53 : ℤ) := by positivity
   have hcf : (i0Tol_f64 * s).isFinite = true := by

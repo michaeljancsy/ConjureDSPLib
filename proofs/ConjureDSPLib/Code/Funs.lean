@@ -3547,7 +3547,7 @@ def smoother.process_coeff_fma_f32
   smoother.process_coeff_fma_f32_loop c state buf 0#usize
 
 /-- [conjure_dsp_lib::special::bessel_i0_f64]: loop body 0:
-    Source: 'src/special.rs', lines 79:4-84:5
+    Source: 'src/special.rs', lines 81:4-86:5
     Visibility: public -/
 @[rust_loop_body]
 def special.bessel_i0_f64_loop.body
@@ -3567,7 +3567,7 @@ def special.bessel_i0_f64_loop.body
   else ok (done s)
 
 /-- [conjure_dsp_lib::special::bessel_i0_f64]: loop 0:
-    Source: 'src/special.rs', lines 79:4-84:5
+    Source: 'src/special.rs', lines 81:4-86:5
     Visibility: public -/
 @[rust_loop]
 def special.bessel_i0_f64_loop
@@ -3577,7 +3577,7 @@ def special.bessel_i0_f64_loop
     (t, s, k)
 
 /-- [conjure_dsp_lib::special::bessel_i0_f64]:
-    Source: 'src/special.rs', lines 72:0-86:1
+    Source: 'src/special.rs', lines 74:0-88:1
     Visibility: public -/
 @[reducible]
 def special.bessel_i0_f64 (x : Float) : Result Float := do
@@ -3586,7 +3586,7 @@ def special.bessel_i0_f64 (x : Float) : Result Float := do
     (Float.ofBits 4607182418800017408) 1#usize
 
 /-- [conjure_dsp_lib::special::bessel_i0_f32]: loop body 0:
-    Source: 'src/special.rs', lines 100:4-105:5
+    Source: 'src/special.rs', lines 102:4-107:5
     Visibility: public -/
 @[rust_loop_body]
 def special.bessel_i0_f32_loop.body
@@ -3606,7 +3606,7 @@ def special.bessel_i0_f32_loop.body
   else ok (done s)
 
 /-- [conjure_dsp_lib::special::bessel_i0_f32]: loop 0:
-    Source: 'src/special.rs', lines 100:4-105:5
+    Source: 'src/special.rs', lines 102:4-107:5
     Visibility: public -/
 @[rust_loop]
 def special.bessel_i0_f32_loop
@@ -3618,7 +3618,7 @@ def special.bessel_i0_f32_loop
     (t, s, k)
 
 /-- [conjure_dsp_lib::special::bessel_i0_f32]:
-    Source: 'src/special.rs', lines 93:0-107:1
+    Source: 'src/special.rs', lines 95:0-109:1
     Visibility: public -/
 @[reducible]
 def special.bessel_i0_f32 (x : Float32) : Result Float32 := do

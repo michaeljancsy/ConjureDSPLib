@@ -1,9 +1,10 @@
 //! Special functions: the modified Bessel function of the first kind of order zero, `I₀(x)`.
 //!
-//! `I₀` defines the Kaiser window, `w(n) = I₀(β·sqrt(1 - (2n/M)²))/I₀(β)`, which uses
-//! `0 <= x <= β`.
-//!
-//! **The series.** [`bessel_i0_f64`] sums the power series of NIST DLMF eq. 10.25.2 with `ν = 0`:
+//! **The series.** [`bessel_i0_f64`] sums the power series of eq. 10.25.2 with `ν = 0` in
+//! F. W. J. Olver et al. (eds.), *NIST Digital Library of Mathematical Functions* (DLMF),
+//! §10.25(ii), <https://dlmf.nist.gov/10.25>, release 1.2.8 of 2026-09-15; the same formula is
+//! eq. 9.6.10 of M. Abramowitz and I. A. Stegun (eds.), *Handbook of Mathematical Functions*,
+//! 1964:
 //!
 //! ```text
 //! I₀(x) = Σ_{k≥0} t_k,   t_0 = 1,   t_k = t_{k-1}·q/k²,   q = x²/4
@@ -11,16 +12,17 @@
 //!
 //! The code computes, each operation rounded in `f64`, in this order:
 //! `q = 0.25 * (x * x)`, `t = 1.0`, `s = 1.0`, `k = 1`; then, while `k <= 500` and not
-//! `t <= 0.5 * f64::EPSILON * s` (tested before each term), `kf = k as f64`,
+//! `t <= (0.5 * f64::EPSILON) * s` (tested before each term), `kf = k as f64`,
 //! `t = (t * q) / (kf * kf)`, `s = s + t`, `k = k + 1`; and returns `s`
 //! (`special.bessel_i0_f64_eq`). So it stops after adding the first term `t_m` with
 //! `t_m <= 2^-53·s` (`2^-24` in `f32`), `s` the sum so far, or after `t_500`, and returns
 //! `t_0 + … + t_m`. It uses no library functions. The `f32` function is the same in `f32` (the
 //! `_f32` theorems).
 //!
-//! **Intended arguments:** `|x| <= 700` in `f64`, and `|x| <= 85` in `f32`. Above about 709 in
-//! `f64`, and 86 in `f32`, a product `t * q` overflows and the result is `+∞`, although `I₀(x)`
-//! itself is still finite up to about 713 (`f64`) and 91 (`f32`) (measured, not proved).
+//! **Intended arguments:** `|x| <= 700` in `f64`, and `|x| <= 85` in `f32`. From about 705.8 in
+//! `f64`, and 86.8 in `f32`, a product `t * q` overflows and the result is `+∞` (measured, not
+//! proved), although `I₀(x)` itself is finite up to about 714 (`f64`) and 92 (`f32`) (worked out
+//! outside Lean, not proved).
 //!
 //! Proved in Lean (`proofs/ConjureDSPLib/Special/`), under the assumptions in
 //! `proofs/README.md`, with `X` the value of `x`, `I₀` the sum of the series above as a real
@@ -40,21 +42,21 @@
 //!   `B(m) = ((1 + u)^(5m) - 1) + (m/2)·2^-53·(1 + u)^(5m+1)/(1 - u)^(4m)` and
 //!   `u = 2^-53 + 2^-75` (`special.i0_f64_error`). The first part bounds the rounding errors (each
 //!   term `t_k` is the exact term within a factor `(1 ± u)^(4k)`, each partial sum within
-//!   `(1 ± u)^(5k)`, and all terms are at least 0, so the errors do not cancel); the second bounds
-//!   the terms left out after `t_m`. `B(m) <= 3.1e-13` for every `m <= 499`
-//!   (`special.i0_f64_error_le`). The largest relative error seen is `3.0e-14`, at
-//!   `x = 522.57`, over `x` from 0 to 700 in steps of 0.01, against `I₀` computed by mpmath with
-//!   200-bit precision (measured, not proved).
+//!   `(1 ± u)^(5k)`, for `k <= m` (`special.i0_f64_step`), and all terms are at least 0, so the
+//!   errors do not cancel); the second bounds the terms left out after `t_m`. `B(m) <= 3.1e-13`
+//!   for every `m <= 499` (`special.i0_f64_error_le`). The largest relative error seen is
+//!   `3.0e-14`, at `x = 522.57`, over `x = (i as f64) * 0.01` for `i` from 0 to 70000, against
+//!   `I₀` computed by mpmath with 200-bit precision (measured, not proved).
 //! - In `f32`, for finite `x` with `|X| <= 85`: the result is finite, `m <= 79`, and it is within
 //!   `B(m)·I₀(X)` of `I₀(X)`, with `2^-24` in place of `2^-53` and `u = 2^-24 + 2^-40`
 //!   (`special.i0_f32_error`); `B(m) <= 2.7e-5` for every `m <= 79`
 //!   (`special.i0_f32_error_le`). The largest relative error seen is `2.6e-6`, at `x = 67.05`,
-//!   over `x` from 0 to 85 in steps of 0.01 (measured, not proved).
+//!   over `x = (i as f32) * 0.01` for `i` from 0 to 8500 (measured, not proved).
 //!
-//! That the series is the
-//! Bessel function of DLMF's other definitions (the solution of Bessel's modified differential
-//! equation, or the integral of DLMF eq. 10.32.1) is a standard result, not proved in Lean. Not
-//! proved: that the result never decreases as `|x|` grows.
+//! That the series is the Bessel function of the DLMF's other definitions (the solution of
+//! Bessel's modified differential equation, or the integral of eq. 10.32.1,
+//! <https://dlmf.nist.gov/10.32>) is a standard result, not proved in Lean. Not proved: that the
+//! result never decreases as `|x|` grows.
 //!
 //! Outside the intended range: an infinite `x` gives `+∞`, a finite `x` that makes a product or
 //! the sum overflow gives `+∞`, and a NaN gives NaN after 500 terms (follows from IEEE 754
@@ -65,7 +67,7 @@
 
 /// The modified Bessel function `I₀(x)` in `f64`, by its power series: returns
 /// `t_0 + … + t_m` with `t_0 = 1` and `t_k = (t_{k-1} * q) / (kf * kf)`, `q = 0.25 * (x * x)`,
-/// `kf = k as f64`, stopping after the first term `t_m <= 0.5 * f64::EPSILON * s` (`s` the sum
+/// `kf = k as f64`, stopping after the first term `t_m <= (0.5 * f64::EPSILON) * s` (`s` the sum
 /// so far) or after `t_500` (`special.bessel_i0_f64_eq`). Meant for `|x| <= 700`; see the module
 /// documentation.
 #[allow(clippy::neg_cmp_op_on_partial_ord)]
@@ -76,7 +78,7 @@ pub fn bessel_i0_f64(x: f64) -> f64 {
     let mut k: usize = 1;
     // An index loop rather than an iterator, so that Aeneas can translate it. The test is
     // written as `!(t <= …)`, not `t > …`, so that a NaN keeps the loop going to the cap.
-    while k <= 500 && !(t <= 0.5 * f64::EPSILON * s) {
+    while k <= 500 && !(t <= (0.5 * f64::EPSILON) * s) {
         let kf = k as f64;
         t = (t * q) / (kf * kf);
         s += t;
@@ -86,8 +88,8 @@ pub fn bessel_i0_f64(x: f64) -> f64 {
 }
 
 /// The modified Bessel function `I₀(x)` in `f32`, by its power series: the same as
-/// [`bessel_i0_f64`] in `f32`, stopping after the first term `t_m <= 0.5 * f32::EPSILON * s` or
-/// after `t_500` (`special.bessel_i0_f32_eq`). Meant for `|x| <= 85`; see the module
+/// [`bessel_i0_f64`] in `f32`, stopping after the first term `t_m <= (0.5 * f32::EPSILON) * s`
+/// or after `t_500` (`special.bessel_i0_f32_eq`). Meant for `|x| <= 85`; see the module
 /// documentation.
 #[allow(clippy::neg_cmp_op_on_partial_ord)]
 pub fn bessel_i0_f32(x: f32) -> f32 {
@@ -97,7 +99,7 @@ pub fn bessel_i0_f32(x: f32) -> f32 {
     let mut k: usize = 1;
     // An index loop rather than an iterator, so that Aeneas can translate it. The test is
     // written as `!(t <= …)`, not `t > …`, so that a NaN keeps the loop going to the cap.
-    while k <= 500 && !(t <= 0.5 * f32::EPSILON * s) {
+    while k <= 500 && !(t <= (0.5 * f32::EPSILON) * s) {
         let kf = k as f32;
         t = (t * q) / (kf * kf);
         s += t;
@@ -133,9 +135,9 @@ mod tests {
 
     const PI: f64 = core::f64::consts::PI;
 
-    /// DLMF eq. 10.32.1, `I₀(x) = (1/π)∫₀^π cosh(x·cos θ) dθ`, by the trapezoidal rule with `n`
-    /// intervals. The integrand is smooth, even and `2π`-periodic, so the rule converges very
-    /// fast.
+    /// DLMF eq. 10.32.1 (<https://dlmf.nist.gov/10.32>), `I₀(x) = (1/π)∫₀^π cosh(x·cos θ) dθ`,
+    /// by the trapezoidal rule with `n` intervals. The integrand is smooth, even and
+    /// `2π`-periodic, so the rule converges very fast.
     fn i0_integral(x: f64, n: usize) -> f64 {
         let h = PI / n as f64;
         let mut sum = 0.5 * (libm::cosh(x) + libm::cosh(-x));
@@ -226,8 +228,8 @@ mod tests {
         }
     }
 
-    /// The `f32` result is within a few units in the last place of the `f64` result rounded to
-    /// `f32`, for `|x| <= 85`.
+    /// The `f32` result is within 64 units in the last place of the `f64` result rounded to
+    /// `f32`, for `|x| <= 85` (the proved bound allows far more).
     #[test]
     fn f32_matches_f64() {
         let mut rng = Rng(0x2468_ace0_1357_9bdf);
@@ -261,7 +263,7 @@ mod tests {
         assert!(bessel_i0_f64(f64::NAN).is_nan());
         assert_eq!(bessel_i0_f64(1e10), f64::INFINITY);
         assert_eq!(bessel_i0_f64(-f64::MAX), f64::INFINITY);
-        assert_eq!(bessel_i0_f64(710.0), f64::INFINITY);
+        assert_eq!(bessel_i0_f64(706.0), f64::INFINITY);
         assert!(bessel_i0_f64(700.0).is_finite());
         assert_eq!(bessel_i0_f64(f64::MIN_POSITIVE), 1.0);
         assert_eq!(bessel_i0_f64(5e-324), 1.0);

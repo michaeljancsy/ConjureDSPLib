@@ -6,9 +6,10 @@ public import ConjureDSPLib.Analog.Basic
 /-!
 # Analog sections in f64: rounding errors of the squared magnitude
 
-What the binary64 formulas of `SpecF64.lean` give, as real numbers. With `N2`, `N1`, `N0`, `W` the
-values of `n2`, `n1`, `n0`, `w` (and the same for the denominator), `u = 2^-53` and
-`η = 2^-1075`, this file proves:
+What the binary64 formulas of `SpecF64.lean` give, as real numbers. With `X2`, `X1`, `X0`, `W` the
+values of `x2`, `x1`, `x0`, `w`; `N2`, `N1`, `N0` and `D2`, `D1`, `D0` the values of a section's
+`n2`, `n1`, `n0` and `d2`, `d1`, `d0`; `NUM`, `DEN` the `magSq_real` of the `N`s and of the `D`s
+and `E_N`, `E_D` their `magSqErr`; `u = 2^-53` and `η = 2^-1075`, this file proves:
 
 1. `magPart_f64_error`: when the computed `x0 - x2 * (w * w)` is finite, its value is within
    `4u·(|X0| + |X2|·W²) + (2|X2| + 3)·η` of `X0 - X2·W²`.
@@ -36,7 +37,8 @@ theorem isFinite_of_mul_f64 (x y : Float) (h : (x * y).isFinite = true) :
     simp_all
 
 /-- **Error of one computed part**, binary64: when `x0 - x2 * (w * w)` is finite, its value is
-within `4u·(|X0| + |X2|·W²) + (2|X2| + 3)·η` of `X0 - X2·W²`. -/
+within `4u·(|X0| + |X2|·W²) + (2|X2| + 3)·η` of `X0 - X2·W²`, with `X0`, `X2`, `W` the values of
+`x0`, `x2`, `w`. -/
 theorem magPart_f64_error (x2 x0 w : Float) (h : (x0 - x2 * (w * w)).isFinite = true) :
     |real_f64 (x0 - x2 * (w * w)) - (real_f64 x0 - real_f64 x2 * (real_f64 w * real_f64 w))| ≤
       4 * unitRoundoff_f64 * (|real_f64 x0| + |real_f64 x2| * (real_f64 w * real_f64 w)) +
@@ -50,7 +52,7 @@ theorem magPart_f64_error (x2 x0 w : Float) (h : (x0 - x2 * (w * w)).isFinite = 
 
 /-- **Error of the computed numerator or denominator of `power`**, binary64: when
 `magSq_f64 x2 x1 x0 w` is finite, its value is within `magSqErr u η X2 X1 X0 W` of
-`magSq_real X2 X1 X0 W`. -/
+`magSq_real X2 X1 X0 W`, with `X2`, `X1`, `X0`, `W` the values of `x2`, `x1`, `x0`, `w`. -/
 theorem magSq_f64_error (x2 x1 x0 w : Float) (h : (magSq_f64 x2 x1 x0 w).isFinite = true) :
     |real_f64 (magSq_f64 x2 x1 x0 w) -
         magSq_real (real_f64 x2) (real_f64 x1) (real_f64 x0) (real_f64 w)| ≤

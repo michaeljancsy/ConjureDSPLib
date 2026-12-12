@@ -161,10 +161,10 @@ index, no arithmetic overflow on indices, and it terminates.
 | `analog::response_f64`, `power_f64` | `analog.response_f64_eq`, `analog.power_f64_eq` | `Analog/SpecF64.lean` | Never fail, and return exactly, with `w2 = w * w`, `nr = n0 - n2 * w2`, `ni = n1 * w`, `dr = d0 - d2 * w2` and `di = d1 * w`: `sectionResponse_f64`, `cdiv_f64 (nr, ni) (dr, di)` (the complex division above, which calls libm's `ilogb` and `scalbn`); and `sectionPower_f64`, `(nr * nr + ni * ni) / (dr * dr + di * di)` (numerator and denominator `magSq_f64`); each operation in binary64, in that order and grouping. |
 | `analog::cascade_response_f64`, `cascade_power_f64` | `analog.cascade_response_f64_spec`, `analog.cascade_power_f64_spec` | `Analog/SpecF64.lean` | Never fail, for any slice, an empty one included, and return exactly the left-to-right products over the slice: `cascadeResponse_f64`, `cmul_f64` from `(1, 0)` (`complex.one_f64`, `complex.zero_f64`) by each section's `sectionResponse_f64`; and `cascadePower_f64`, products from `1` by each section's `sectionPower_f64`. |
 | (one computed part of `analog::response_f64` and `power_f64`) | `analog.magPart_f64_error` (and `analog.part_error`, real numbers, in `Analog/Basic.lean`) | `Analog/BridgeF64.lean` | When the computed `x0 - x2 * (w * w)` is finite, its value is within `4u·(\|X0\| + \|X2\|·W²) + (2\|X2\| + 3)·η` of `X0 - X2·W²` (`X0`, `X2`, `W` the values of `x0`, `x2`, `w`; `u = 2⁻⁵³`, `η = 2⁻¹⁰⁷⁵`). |
-| `analog::power_f64` | `analog.magSq_f64_error`, `analog.magSqSize_real_eq_of_no_cancel` (and `analog.sq_error`, `analog.sumSq_error`, `analog.magSq_error`, real numbers, in `Analog/Basic.lean`) | `Analog/BridgeF64.lean`, `Analog/Basic.lean` | **Error of the numerator and denominator.** When the computed `magSq_f64 x2 x1 x0 w` is finite, its value is within `magSqErr`, `12u·S + 4β·(\|X0\| + \|X2\|·W² + \|X1·W\|) + 5β² + 4η`, of `magSq_real`, `(X0 - X2·W²)² + (X1·W)²`, with `S = magSqSize_real`, `(\|X0\| + \|X2\|·W²)² + (X1·W)²`, and `β = (2\|X2\| + 3)·η`. When `X0·X2 ≤ 0`, `S` equals `magSq_real`, so the bound is relative apart from the underflow terms. |
+| `analog::power_f64` | `analog.magSq_f64_error`, `analog.magSqSize_real_eq_of_no_cancel` (and `analog.sq_error`, `analog.sumSq_error`, `analog.magSq_error`, real numbers, in `Analog/Basic.lean`) | `Analog/BridgeF64.lean`, `Analog/Basic.lean` | **Error of the numerator and denominator.** With `X2`, `X1`, `X0`, `W` the values of `x2`, `x1`, `x0`, `w`: when the computed `magSq_f64 x2 x1 x0 w` is finite, its value is within `magSqErr`, `12u·S + 4β·(\|X0\| + \|X2\|·W² + \|X1·W\|) + 5β² + 4η`, of `magSq_real`, `(X0 - X2·W²)² + (X1·W)²`, with `S = magSqSize_real`, `(\|X0\| + \|X2\|·W²)² + (X1·W)²`, and `β = (2\|X2\| + 3)·η`. When `X0·X2 ≤ 0`, `S` equals `magSq_real`, so the bound is relative apart from the underflow terms. |
 | `analog::power_f64` | `analog.power_f64_error` (and `analog.power_quotient_error`, real numbers, in `Analog/Basic.lean`) | `Analog/BridgeF64.lean` | **Error of `power`.** With `NUM` and `DEN` the `magSq_real` of the numerator's and the denominator's coefficients' values, `E_N` and `E_D` their `magSqErr`, and `P = NUM/DEN`: when the computed denominator and `sectionPower_f64 s w` are finite and `E_D < DEN`, the value of `sectionPower_f64 s w` is within `u·P + (1 + u)·(E_N + P·E_D)/(DEN - E_D) + η` of `P`. No error bound is proved for `response_f64` or the cascades. |
 | `analog::response_f32` … `cascade_power_f32` | the `_f32` versions of the rows above (`analog.response_f32_eq`, `analog.power_f32_eq`, `analog.cascade_response_f32_spec`, `analog.cascade_power_f32_spec`, `analog.magPart_f32_error`, `analog.magSq_f32_error`, `analog.power_f32_error`) | `Analog/SpecF32.lean`, `Analog/BridgeF32.lean` | The same in binary32, with `u = 2⁻²⁴` and `η = 2⁻¹⁵⁰`. |
-| (analog sections, exact arithmetic) | `analog.response_real_eq`, `analog.power_real_eq`, `analog.cascadeResponse_real_eq`, `analog.cascadePower_real_eq`, `analog.cascadePower_real_eq_normSq` | `Analog/Exact.lean` | For a section with real coefficients (`SectionReal`) and a real `ω`: `response_real` (`div_real nr ni dr di`) is Mathlib's `H(s) = (n2·s² + n1·s + n0)/(d2·s² + d1·s + d0)` (`transfer_real`) at `s = jω`, and `power_real` (`(nr·nr + ni·ni)/(dr·dr + di·di)`) is `Complex.normSq` of `response_real`, when `dr + i·di ≠ 0` (`denAt`). For a list of sections, the cascade's power formula (`cascadePower_real`, products from 1, left to right) is the product of their `power_real`; when no section's `dr + i·di` is zero, the cascade's response formula (`cascadeResponse_real`, `mul_real` from `(1, 0)`, left to right) is the product of their `H(jω)`, and the power formula is `Complex.normSq` of the response formula. |
+| (analog sections, exact arithmetic) | `analog.response_real_eq`, `analog.power_real_eq`, `analog.cascadeResponse_real_eq`, `analog.cascadePower_real_eq`, `analog.cascadePower_real_eq_normSq` | `Analog/Exact.lean` | For a section with real coefficients (`SectionReal`) and a real `ω`, with `nr = n0 - n2·ω²`, `ni = n1·ω`, `dr = d0 - d2·ω²`, `di = d1·ω` and `j` the imaginary unit: `response_real` (`div_real nr ni dr di`) is `H(s) = (n2·s² + n1·s + n0)/(d2·s² + d1·s + d0)` (`transfer_real`, on Mathlib's complex numbers) at `s = jω`, and `power_real` (`(nr·nr + ni·ni)/(dr·dr + di·di)`) is `Complex.normSq` of `response_real`, when `dr + j·di ≠ 0` (`denAt`). For any list of sections, the cascade's power formula (`cascadePower_real`, products from 1, left to right) is the product of their `power_real`; when no section's `dr + j·di` is zero, the cascade's response formula (`cascadeResponse_real`, `mul_real` from `(1, 0)`, left to right) is the product of their `H(jω)`, and the power formula is `Complex.normSq` of the response formula. |
 
 For the SVF design functions (`low_pass` to `high_shelf`), "never fails" holds given the libm model
 in `Code/FunsExternal.lean`, which assumes that libm's functions never panic (see "What is
@@ -897,9 +897,9 @@ Also measured, not proved:
   Aeneas's `Result`; in `MidSide/`, about lists, values on a format's grid and the real-number
   rounding-error argument; in `Complex/`, about Lean's float model (commuting, negating twice)
   and the real-number rounding-error arguments; in `Analog/`, the real-number rounding-error
-  arguments of the squared magnitude and of its quotient; `Line.lean` (real numbers only, `Gain/`) holds
-  the gain ramp's straight line and the error of one ramp gain and of the step, shared by both
-  precisions' `Bridge` files.
+  arguments of one part, of the squared magnitude and of its quotient; `Line.lean` (real numbers
+  only, `Gain/`) holds the gain ramp's straight line and the error of one ramp gain and of the
+  step, shared by both precisions' `Bridge` files.
 - Names: Lean names about one precision end in `_f64` or `_f32`, like the Rust names
   (`filt_f64`, `real_f32`, `NoOverflow_f64`), and the filter functions keep the `filt_` prefix
   (`filt_real`). Otherwise Lean names follow Mathlib: definitions that are statements start with
@@ -940,12 +940,13 @@ Also measured, not proved:
 - `Analog/` has `SpecF64.lean`/`SpecF32.lean` (what the translated code computes),
   `Exact.lean` (real numbers only: the formulas are `H(jω)`, its squared magnitude, and the
   cascade's products), `Basic.lean` (the real-number rounding-error arguments of one part, of the
-  squared magnitude and of the quotient, shared by both precisions) and
+  squared magnitude and of its quotient, shared by both precisions) and
   `BridgeF64.lean`/`BridgeF32.lean` (the error bounds of a part, of `power`'s numerator and
-  denominator, and of `power`). It reuses `complex.one_f64`, `complex.unitRoundoff_f64_le_32`
-  and the finiteness facts `complex.isFinite_of_add_f64`, `isFinite_of_sub_f64`,
-  `isFinite_of_div_f64` from `Complex/BridgeF64.lean`, and `complex.div_real`,
-  `complex.mul_real` and their theorems from `Complex/Exact.lean`.
+  denominator, and of `power`). It reuses `complex.zero_f64` from `Complex/SpecF64.lean`,
+  `complex.one_f64`, `complex.unitRoundoff_f64_le_32` and the finiteness facts
+  `complex.isFinite_of_add_f64`, `isFinite_of_sub_f64`, `isFinite_of_div_f64` from
+  `Complex/BridgeF64.lean`, and `complex.div_real`, `complex.mul_real` and their theorems from
+  `Complex/Exact.lean`.
 - `Delay/Interp.lean` holds the index facts of the interpolated reads shared by both precisions,
   the exact-arithmetic size of the formula (`delay.lagrange4_real_abs_le`), the samples of the
   read from delay 0 (`delay.tapIn`) and its continuity in exact arithmetic

@@ -11,12 +11,16 @@ computes, on real numbers: with `nr = n0 - n2·ω²`, `ni = n1·ω`, `dr = d0 - 
 `response_real` is `div_real nr ni dr di` and `power_real` is
 `(nr·nr + ni·ni)/(dr·dr + di·di)`. This file proves:
 
-1. `response_real_eq`: `response_real` is `H(s)` at `s = jω`, when `dr + i·di ≠ 0`.
-2. `power_real_eq`: `power_real` is `Complex.normSq` of `response_real`, when `dr + i·di ≠ 0`.
-3. `cascadeResponse_real_eq`, `cascadePower_real_eq`, `cascadePower_real_eq_normSq`: the
-   cascade's formulas (`mul_real` from `(1, 0)`, and products from 1, left to right over the
-   list) are the product of the sections' `H(jω)`, the product of their `power_real`, and
-   `Complex.normSq` of the cascade's response, when no section's `dr + i·di` is zero.
+1. `response_real_eq`: `response_real` is `H(s)` at `s = jω`, when `dr + j·di ≠ 0`.
+2. `power_real_eq`: `power_real` is `Complex.normSq` of `response_real`, when `dr + j·di ≠ 0`.
+3. `cascadePower_real_eq`: the cascade's power formula (products from 1, left to right over
+   the list) is the product of the sections' `power_real`, for any list.
+4. `cascadeResponse_real_eq`, `cascadePower_real_eq_normSq`: when no section's `dr + j·di` is
+   zero, the cascade's response formula (`mul_real` from `(1, 0)`, left to right over the list)
+   is the product of the sections' `H(jω)`, and its power formula is `Complex.normSq` of its
+   response formula.
+
+Here `j` is the imaginary unit (Mathlib's `Complex.I`).
 -/
 
 @[expose] public section
@@ -40,12 +44,12 @@ structure SectionReal where
   /-- The denominator's constant term. -/
   d0 : ℝ
 
-/-- The transfer function `H(z) = (n2·z² + n1·z + n0) / (d2·z² + d1·z + d0)`, on Mathlib's
-complex numbers. -/
+/-- The transfer function `H` at a complex `z`: `(n2·z² + n1·z + n0) / (d2·z² + d1·z + d0)`, on
+Mathlib's complex numbers. -/
 noncomputable def transfer_real (s : SectionReal) (z : ℂ) : ℂ :=
   (s.n2 * z ^ 2 + s.n1 * z + s.n0) / (s.d2 * z ^ 2 + s.d1 * z + s.d0)
 
-/-- The denominator on the axis, `dr + i·di = (d0 - d2·ω²) + i·d1·ω`. -/
+/-- The denominator on the axis, `dr + j·di = (d0 - d2·ω²) + j·d1·ω`. -/
 def denAt (s : SectionReal) (w : ℝ) : ℂ := ⟨s.d0 - s.d2 * (w * w), s.d1 * w⟩
 
 /-- The formula of `response` on real numbers: `div_real nr ni dr di`. -/
@@ -57,7 +61,7 @@ noncomputable def power_real (s : SectionReal) (w : ℝ) : ℝ :=
   ((s.n0 - s.n2 * (w * w)) * (s.n0 - s.n2 * (w * w)) + (s.n1 * w) * (s.n1 * w)) /
     ((s.d0 - s.d2 * (w * w)) * (s.d0 - s.d2 * (w * w)) + (s.d1 * w) * (s.d1 * w))
 
-/-- A pair of real numbers as the complex number `p.1 + i·p.2`. -/
+/-- A pair of real numbers as the complex number `p.1 + j·p.2`. -/
 def toComplex (p : ℝ × ℝ) : ℂ := ⟨p.1, p.2⟩
 
 /-- The formula of a cascade's response on real numbers: `mul_real` from `(1, 0)` by each
@@ -70,7 +74,7 @@ noncomputable def cascadeResponse_real (l : List SectionReal) (w : ℝ) : ℝ ×
 noncomputable def cascadePower_real (l : List SectionReal) (w : ℝ) : ℝ :=
   l.foldl (fun p s => p * power_real s w) 1
 
-/-- `H(s)` at `s = jω` has numerator `nr + i·ni` and denominator `dr + i·di`. -/
+/-- `H(s)` at `s = jω` has numerator `nr + j·ni` and denominator `dr + j·di`. -/
 theorem transfer_real_axis (s : SectionReal) (w : ℝ) :
     transfer_real s (w * Complex.I) =
       (⟨s.n0 - s.n2 * (w * w), s.n1 * w⟩ : ℂ) / denAt s w := by
@@ -78,14 +82,14 @@ theorem transfer_real_axis (s : SectionReal) (w : ℝ) :
   congr 1 <;> apply Complex.ext <;> simp [pow_two] <;> ring
 
 /-- **The response formula is `H(jω)`**: `response_real s ω`, as a complex number, is
-`H(s)` at `s = jω`, when `dr + i·di ≠ 0`. -/
+`H(s)` at `s = jω`, when `dr + j·di ≠ 0`. -/
 theorem response_real_eq (s : SectionReal) (w : ℝ) (h : denAt s w ≠ 0) :
     toComplex (response_real s w) = transfer_real s (w * Complex.I) := by
   rw [transfer_real_axis]
   exact div_real_eq _ _ _ _ h
 
 /-- **The power formula is `|H(jω)|²`**: `power_real s ω` is `Complex.normSq` of
-`response_real s ω`, when `dr + i·di ≠ 0`. -/
+`response_real s ω`, when `dr + j·di ≠ 0`. -/
 theorem power_real_eq (s : SectionReal) (w : ℝ) (h : denAt s w ≠ 0) :
     power_real s w = Complex.normSq (toComplex (response_real s w)) := by
   rw [response_real_eq s w h, transfer_real_axis, Complex.normSq_div]
@@ -108,7 +112,7 @@ theorem foldl_response (l : List SectionReal) (w : ℝ) (h₀ : ℝ × ℝ)
     exact mul_real_eq _ _ _ _
 
 /-- **The cascade's response formula is the product of the sections' `H(jω)`**, when no
-section's `dr + i·di` is zero. -/
+section's `dr + j·di` is zero. -/
 theorem cascadeResponse_real_eq (l : List SectionReal) (w : ℝ) (h : ∀ s ∈ l, denAt s w ≠ 0) :
     toComplex (cascadeResponse_real l w) =
       (l.map (fun s => transfer_real s (w * Complex.I))).prod := by
@@ -131,7 +135,7 @@ theorem cascadePower_real_eq (l : List SectionReal) (w : ℝ) :
   rw [foldl_power, one_mul]
 
 /-- **The cascade's power formula is the squared magnitude of its response formula**, when no
-section's `dr + i·di` is zero. -/
+section's `dr + j·di` is zero. -/
 theorem cascadePower_real_eq_normSq (l : List SectionReal) (w : ℝ)
     (h : ∀ s ∈ l, denAt s w ≠ 0) :
     cascadePower_real l w = Complex.normSq (toComplex (cascadeResponse_real l w)) := by

@@ -9,12 +9,13 @@
 //! ```
 //!
 //! Each coefficient's digit is the power of `s` it multiplies: `n2` and `d2` multiply `s²`. A
-//! first-order section has `n2 = d2 = 0`. This is the one analog-section type of the crate. The
-//! frequency `w` is in radians per second, or in any unit the coefficients are designed for (for
-//! a prototype normalized to a cutoff of 1, `w` is the frequency divided by the cutoff). A
-//! cascade is a slice of sections in series; its transfer function is the product of theirs
+//! first-order section has `n2 = d2 = 0`. `s` is the Laplace variable and `j` the imaginary unit.
+//! The frequency `w` (`ω`) is in radians per second, or in any unit the coefficients are designed
+//! for (for a prototype normalized to a cutoff of 1, `w` is the frequency divided by the cutoff).
+//! A cascade is a slice of sections in series; its transfer function is the product of theirs
 //! (J. O. Smith III, *Introduction to Digital Filters with Audio Applications*, W3K Publishing,
-//! 2007, "Series and Parallel Filter Sections"). On `s = jω` a transfer function is evaluated as
+//! 2007, "Series and Parallel Filter Sections"; a standard result, not proved in Lean). On
+//! `s = jω` a transfer function is evaluated as
 //! a ratio of complex numbers (A. Antoniou, *Digital Signal Processing: Signals, Systems, and
 //! Filters*, McGraw-Hill, 2005, ch. 10).
 //!
@@ -37,11 +38,12 @@
 //! in decibels is `10·log10(|H|²)`, left to the caller. The `f32` functions are the same in
 //! `f32`.
 //!
-//! **At a pole on the axis.** When `dr` and `di` are both zero, `response_f64` divides by zero
-//! and gives NaN in both parts, and when `dr * dr + di * di` is zero (a pole, or underflow),
-//! `power_f64` gives `+∞` for a positive numerator and NaN for a zero one (follows from IEEE 754
-//! rounding, not proved; checked by the tests). Nothing is checked at run time (a property of the
-//! code, not proved).
+//! **When the computed denominator is zero.** When the computed `dr` and `di` are both zero
+//! (for example at a pole on the axis whose frequency is exactly representable), `response_f64`
+//! divides by zero and gives NaN in both parts; when `dr * dr + di * di` is zero (such a pole, or
+//! underflow), `power_f64` gives `+∞` for a positive numerator and NaN for a zero one (follows
+//! from IEEE 754 rounding, not proved; checked by the tests). Nothing is checked at run time (a
+//! property of the code, not proved).
 //!
 //! Proved in Lean (`proofs/ConjureDSPLib/Analog/`), under the assumptions in `proofs/README.md`,
 //! with `N2`, `N1`, `N0`, `D2`, `D1`, `D0`, `W` the values of `n2`, `n1`, `n0`, `d2`, `d1`, `d0`,
@@ -51,16 +53,17 @@
 //! - **Never panics, and computes exactly the operations above**, for any arguments, an empty
 //!   cascade included, with the cascade a left-to-right product over the slice
 //!   (`analog.response_f64_eq`, `analog.power_f64_eq`, `analog.cascade_response_f64_spec`,
-//!   `analog.cascade_power_f64_spec` and the `_f32` ones). `response_f64` calls
+//!   `analog.cascade_power_f64_spec`). `response_f64` calls
 //!   `complex::div_f64`, which calls libm's `ilogb` and `scalbn`; the proofs model them as
 //!   unknown functions that always return.
 //! - **Exact arithmetic.** On real numbers, the formula of `response` is `H(s)` at `s = jω`
 //!   (Mathlib's complex numbers), and that of `power` is the squared magnitude of the formula of
-//!   `response`, when `(dr, di)` is not zero (`analog.response_real_eq`, `analog.power_real_eq`).
-//!   The cascade's formulas are the products of the sections' `H(jω)` and of their powers, and
-//!   the cascade's power is the squared magnitude of its response, when no section's `(dr, di)`
-//!   is zero (`analog.cascadeResponse_real_eq`, `analog.cascadePower_real_eq`,
-//!   `analog.cascadePower_real_eq_normSq`).
+//!   `response`, when `(D0 - D2·W², D1·W)` is not zero in exact arithmetic
+//!   (`analog.response_real_eq`, `analog.power_real_eq`). The cascade's power formula is the
+//!   product of the sections' powers, for any list (`analog.cascadePower_real_eq`). When no
+//!   section's denominator at `s = jω` is zero in exact arithmetic, the cascade's response
+//!   formula is the product of the sections' `H(jω)`, and its power is the squared magnitude of
+//!   its response (`analog.cascadeResponse_real_eq`, `analog.cascadePower_real_eq_normSq`).
 //! - **Error of the numerator and denominator of `power`.** Let `NUM = (N0 - N2·W²)² + (N1·W)²`,
 //!   `S_N = (|N0| + |N2|·W²)² + (N1·W)²`, `β_N = (2·|N2| + 3)·η` and
 //!   `E_N = 12u·S_N + 4·β_N·(|N0| + |N2|·W² + |N1·W|) + 5·β_N² + 4η`. When the computed

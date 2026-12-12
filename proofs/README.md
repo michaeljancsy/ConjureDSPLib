@@ -165,6 +165,16 @@ index, no arithmetic overflow on indices, and it terminates.
 | `analog::power_f64` | `analog.power_f64_error` (and `analog.power_quotient_error`, real numbers, in `Analog/Basic.lean`) | `Analog/BridgeF64.lean` | **Error of `power`.** With `NUM` and `DEN` the `magSq_real` of the numerator's and the denominator's coefficients' values, `E_N` and `E_D` their `magSqErr`, and `P = NUM/DEN`: when the computed denominator and `sectionPower_f64 s w` are finite and `E_D < DEN`, the value of `sectionPower_f64 s w` is within `u·P + (1 + u)·(E_N + P·E_D)/(DEN - E_D) + η` of `P`. No error bound is proved for `response_f64` or the cascades. |
 | `analog::response_f32` … `cascade_power_f32` | the `_f32` versions of the rows above (`analog.response_f32_eq`, `analog.power_f32_eq`, `analog.cascade_response_f32_spec`, `analog.cascade_power_f32_spec`, `analog.magPart_f32_error`, `analog.magSq_f32_error`, `analog.power_f32_error`) | `Analog/SpecF32.lean`, `Analog/BridgeF32.lean` | The same in binary32, with `u = 2⁻²⁴` and `η = 2⁻¹⁵⁰`. |
 | (analog sections, exact arithmetic) | `analog.response_real_eq`, `analog.power_real_eq`, `analog.cascadeResponse_real_eq`, `analog.cascadePower_real_eq`, `analog.cascadePower_real_eq_normSq` | `Analog/Exact.lean` | For a section with real coefficients (`SectionReal`) and a real `ω`, with `nr = n0 - n2·ω²`, `ni = n1·ω`, `dr = d0 - d2·ω²`, `di = d1·ω` and `j` the imaginary unit: `response_real` (`div_real nr ni dr di`) is `H(s) = (n2·s² + n1·s + n0)/(d2·s² + d1·s + d0)` (`transfer_real`, on Mathlib's complex numbers) at `s = jω`, and `power_real` (`(nr·nr + ni·ni)/(dr·dr + di·di)`) is `Complex.normSq` of `response_real`, when `dr + j·di ≠ 0` (`denAt`). For any list of sections, the cascade's power formula (`cascadePower_real`, products from 1, left to right) is the product of their `power_real`; when no section's `dr + j·di` is zero, the cascade's response formula (`cascadeResponse_real`, `mul_real` from `(1, 0)`, left to right) is the product of their `H(jω)`, and the power formula is `Complex.normSq` of the response formula. |
+| `noise::LcgState::new`, `next_u15` | `noise.LcgState.new_eq`, `noise.next_u15_eq`, `noise.next_u15_lt` (and `noise.lcgStep_lt`, `noise.lcgStep_iterate_lt`, `noise.lcgStep_mod`, `Noise/Basic.lean`) | `Noise/Spec.lean` | Never fail. `new(seed)` stores a state of value `seed mod 2^31`. For any state `s`, `next_u15` sets the state to `lcgStep s = (1103515245·s + 12345) mod 2^31` (as natural numbers) and returns `out s' = ⌊s'/2^16⌋` of the new state `s'`, which is below `2^15`. The state after a step is below `2^31` (`lcgStep_lt`), and from a state below `2^31` it stays below (`lcgStep_iterate_lt`). Only `s mod 2^31` affects the step: `lcgStep (s mod 2^31) = lcgStep s` (`lcgStep_mod`). |
+| `noise::next_f64` | `noise.next_f64_eq`, `noise.next_f64_exact` (and `noise.u32_toFloat_eq_castNat_f64`) | `Noise/SpecF64.lean`, `Noise/BridgeF64.lean` | Never fails; advances the state as `next_u15` does and returns `noise_f64 r = (castNat_f64 r - 16384) / 16384` in binary64 (`16384` is `c16384_f64`, bits `0x40D0000000000000`; `castNat_f64` is Rust's `r as f64`), with `r` the new state's output. That value is finite and exactly `noise_real r = (r - 16384)/16384`. |
+| (noise values) | `noise.real_noise_f64`, `noise.noise_f64_range` (and `noise.noise_real_range`, `noise.noise_real_mul`, `Noise/Basic.lean`) | `Noise/BridgeF64.lean` | For every `r < 2^15`, `noise_f64 r` is finite with value exactly `(r - 16384)/16384` (the conversion, the subtraction and the division are each exact), so `-1 ≤ value < 1` and `16384·value` is the whole number `r - 16384`. |
+| `noise::fill_f64`, `add_f64` | `noise.fill_f64_spec`, `noise.add_f64_spec` | `Noise/SpecF64.lean` | Never fail, for any state and buffer, empty included. After a buffer of `n` samples the state is `lcgStep` applied `n` times to the old one. Sample `i` becomes `level * v_i` (`fill`) or `x + level * v_i` (`add`, with `x` the old sample), in binary64, where `v_i` is `noise_f64` of the output after `i + 1` steps (`noiseList_f64`). |
+| `noise::add_f64` | `noise.add_f64_zero_level` | `Noise/BridgeF64.lean` | When `level` is finite with value 0 (`+0` or `-0`), every sample that is not `-0` (bits `0x8000000000000000`) comes back unchanged, as a Lean `Float` (bit for bit, except that the model has a single NaN). |
+| `noise::next_f32`, `fill_f32`, `add_f32` | the `_f32` versions of the four rows above (`noise.next_f32_eq`, `noise.next_f32_exact`, `noise.real_noise_f32`, `noise.noise_f32_range`, `noise.fill_f32_spec`, `noise.add_f32_spec`, `noise.add_f32_zero_level`) | `Noise/SpecF32.lean`, `Noise/BridgeF32.lean` | The same in binary32, with the same exact noise values (`c16384_f32` has bits `0x46800000`, and `-0` bits `0x80000000`). |
+| (the C standard's example) | `noise.cRand_eq_lcg`, `noise.cRand_eq_lcg_32`, `noise.cRand_eq_lcg_64` (and `noise.cNext_iterate_mod`) | `Noise/Basic.lean` | With `cNext m n = (1103515245·n + 12345) mod m` and `cRand n = (n / 65536) mod 32768`, the example's update and result with its `next` kept modulo `m`: for every seed `k`, number of steps `n`, and `m` that `2^31` divides, `cRand` of the state after `n` steps of `cNext m` from `k` is `out` of the state after `n` steps of `lcgStep` from `k mod 2^31`. Stated for `m = 2^32` and `m = 2^64`. |
+| (period) | `noise.lcgStep_period`, `noise.lcgStep_minimalPeriod` | `Noise/Basic.lean` | **Full period.** From any state `x < 2^31`, applying `lcgStep` `2^31` times gives `x`, and applying it `n` times, `0 < n < 2^31`, does not: the minimal period is `2^31`. |
+| (low bits) | `noise.lcgStep_mod_pow`, `noise.lcgStep_iterate_add_mod`, `noise.bit_flip`, `noise.bit_period`, `noise.bit_minimalPeriod` | `Noise/Basic.lean` | From any state: for `j ≤ 31`, `lcgStep s mod 2^j` depends only on `s mod 2^j`, and the state modulo `2^j` after `n + 2^j` steps is the same as after `n` steps. For `j < 31`, bit `j` of the state (`⌊s/2^j⌋ mod 2`, bit 0 the lowest) after `n + 2^j` steps differs from that after `n` steps and is the same after `n + 2^(j+1)` steps, and the sequence of bit `j` has minimal period `2^(j+1)` (as a periodic point of `shift`). |
+| (mean and mean square) | `noise.noise_mean`, `noise.noise_meanSquare` (and `noise.sum_orbit`, `noise.sum_outputs`) | `Noise/Basic.lean` | From any state, over the `2^31` exact noise values `noise_real` of the outputs after 1 to `2^31` steps, the mean is exactly `-1/32768` and the mean square exactly `178956971/536870912`. Over a period each state below `2^31` occurs once (`sum_orbit`), so each output `r < 2^15` occurs `2^16` times (`sum_outputs`). |
 
 For the SVF design functions (`low_pass` to `high_shelf`), "never fails" holds given the libm model
 in `Code/FunsExternal.lean`, which assumes that libm's functions never panic (see "What is
@@ -819,6 +829,11 @@ Also measured, not proved:
   NaN in both parts for `response_*` when `dr` and `di` are both zero, and `+∞` or NaN for
   `power_*` when the computed denominator is zero (follows from IEEE 754 rounding, not proved;
   checked by the tests).
+- For noise (`noise::*`), not proved: any statistical property of the output beyond the exact
+  facts in the table above, such as the independence of successive values or a flat spectrum
+  (none is measured here either); that `2^31` samples at 48 kHz last about 12.4 hours (worked
+  out outside Lean, not proved); and which zero `add_*` returns for a `-0` sample with a level of
+  value 0 (follows from IEEE 754 rounding, not proved).
 - For the interpolated delay reads (`delay::read_interp_*` and
   `delay::read_interp_with_input_*`), what the code computes is proved exactly, and the size of
   the exact formula (`delay.lagrange4_real_abs_le`). Not proved: a bound on the rounded result's
@@ -897,7 +912,10 @@ Also measured, not proved:
   Aeneas's `Result`; in `MidSide/`, about lists, values on a format's grid and the real-number
   rounding-error argument; in `Complex/`, about Lean's float model (commuting, negating twice)
   and the real-number rounding-error arguments; in `Analog/`, the real-number rounding-error
-  arguments of one part, of the squared magnitude and of its quotient; `Line.lean` (real numbers
+  arguments of one part, of the squared magnitude and of its quotient; in `Noise/`, the
+  generator on natural and real numbers (its period, low bits, sums over a period, and the C
+  example) and the list facts of the block loops; `Spec.lean` (`Noise/`) says what translated
+  code with no floats computes, shared by both precisions; `Line.lean` (real numbers
   only, `Gain/`) holds the gain ramp's straight line and the error of one ramp gain and of the
   step, shared by both precisions' `Bridge` files.
 - Names: Lean names about one precision end in `_f64` or `_f32`, like the Rust names
@@ -947,6 +965,14 @@ Also measured, not proved:
   `complex.isFinite_of_add_f64`, `isFinite_of_sub_f64`, `isFinite_of_div_f64` from
   `Complex/BridgeF64.lean`, and `complex.div_real`, `complex.mul_real` and their theorems from
   `Complex/Exact.lean`.
+- `Noise/` has `Basic.lean` (natural and real numbers only, shared by both precisions: the
+  generator's step and output, the C example, the low bits, the full period, the mean and mean
+  square over a period, and the list facts of the block loops), `Spec.lean` (what the translated
+  integer code computes: `LcgState::new` and `next_u15`), `SpecF64.lean`/`SpecF32.lean` (what
+  `next_*`, `fill_*` and `add_*` compute) and `BridgeF64.lean`/`BridgeF32.lean` (the exact noise
+  values, and a level of value 0). It reuses `gain.castNat_f64` and its facts from `Gain/`,
+  `mid_side.sub_exact_f64` and `mid_side.genericFormat_int_mul_zpow` from `MidSide/`, and
+  `delay.exists_ok_of_spec` from `Delay/Basic.lean`.
 - `Delay/Interp.lean` holds the index facts of the interpolated reads shared by both precisions,
   the exact-arithmetic size of the formula (`delay.lagrange4_real_abs_le`), the samples of the
   read from delay 0 (`delay.tapIn`) and its continuity in exact arithmetic

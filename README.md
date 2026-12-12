@@ -15,7 +15,8 @@ and hold under stated conditions and the assumptions listed [below](#what-is-ass
 ## What's in it
 
 Every module has `f32` and `f64` versions (functions end in `_f32` / `_f64`, types in `F32` /
-`F64`).
+`F64`). The exception is `noise::LcgState` and `noise::next_u15`, integer code shared by both
+precisions.
 
 - `gain`: multiply by a fixed gain (`apply`), or by a gain that moves in a straight line across a
   block (`ramp`).
@@ -45,6 +46,9 @@ Every module has `f32` and `f64` versions (functions end in `_f32` / `_f64`, typ
   or two (`SectionF64`, `SectionF32`), and their frequency response at `s = jω` (`s` the Laplace
   variable, `j` the imaginary unit), for a frequency `ω`: `H(jω)` (`response`), `|H(jω)|²`
   (`power`), and the same for sections in series (`cascade_response`, `cascade_power`).
+- `noise`: noise in `[-1, 1)` from the linear congruential generator of the C standard's example
+  `rand` (15 output bits from a 31-bit state), the same on every run: one value at a time
+  (`next`), or a block filled (`fill`) or added to (`add`). Not for statistical work.
 
 With the optional cargo feature `std`, `one_pole`, `smoother`, `allpass1`, `biquad` and `svf` also
 have fused multiply-add versions (`step_fma_f64`, `process_fma_f64` and the `_f32` ones, and for
@@ -179,6 +183,7 @@ substitute for them.
 | `delay` | Exact outputs for any buffer, position and delay; splitting a block changes nothing; reading then writing one sample matches a one-sample block when the delay used is at least 1 (a delay of at least 1 and a buffer of at least 2 samples); the interpolated read computes exactly the stated formula, and at a whole-number delay from 2 to `L - 2` returns the value of the sample `read` returns (a buffer of at most 2^53 samples in `f64`, 2^24 in `f32`, the delay and every sample finite); the read from delay 0 returns the input at a delay of 0 or below, `-∞` or NaN (a buffer of at least 5 samples), and from delay 2 up returns exactly what the interpolated read returns (a finite delay of at least 2, or `+∞`) |
 | `complex` | Addition and multiplication commute and conjugating twice gives the number back, bit for bit (a NaN part is only known to stay NaN); for a finite number, multiplying by one gives its value back; for finite parts and a finite result, each part of a product, and of a quotient (given a nonzero divisor, a finite computed denominator, a scaled denominator that is not tiny, and that libm's `scalbn` scales exactly), is within a stated bound of exact arithmetic |
 | `analog` | In exact arithmetic, the formulas are `H(jω)` and `\|H(jω)\|²`, for one section and for a cascade (given no denominator zero at `s = jω`); for finite computed results, `power`'s numerator, denominator and quotient are each within a stated bound of exact arithmetic (the quotient when the denominator's bound is below the exact denominator; the numerator's bound relative apart from underflow terms when `n0·n2 ≤ 0`, the denominator's when `d0·d2 ≤ 0`); no error bound for `response` or the cascades |
+| `noise` | Each value is exactly `(r - 16384)/16384` for the generator's output `r`, the same `r` as the C standard's example; from a state below `2^31` (every state after `new` or one step), the state repeats after exactly `2^31` steps; exact mean and mean square over those steps; how often each low bit of the state repeats |
 | fused `one_pole`, `smoother`, `allpass1`, `biquad`, `svf` (`std` feature) | Never fail; compute exactly the stated fused operations; the same whole-block error bounds (and, for the smoother, settling bounds) as the unfused version, with the same constants ((*) for the biquad and the SVF) |
 | fused `complex` multiplication (`std` feature) | Never fails; computes exactly the stated fused operations; no error bound proved |
 
@@ -261,6 +266,10 @@ In the namespace `conjure_dsp_lib`; each `_f64` theorem here has an `_f32` count
   `analog.magSqSize_real_eq_of_no_cancel`, `analog.power_f64_error`; in exact
   arithmetic, `analog.response_real_eq`, `analog.power_real_eq`,
   `analog.cascadeResponse_real_eq`, `analog.cascadePower_real_eq_normSq`.
+- `noise`: `noise.next_u15_eq`, `noise.next_f64_exact`, `noise.fill_f64_spec`,
+  `noise.add_f64_spec`, `noise.add_f64_zero_level`; on natural and real numbers,
+  `noise.cRand_eq_lcg_32`, `noise.lcgStep_period`, `noise.bit_minimalPeriod`, `noise.noise_mean`,
+  `noise.noise_meanSquare`.
 - Fused functions: `real_fma_f64` and `abs_real_fma_sub_le_f64` (one fused multiply-add rounds
   once), `one_pole.process_fma_f64_spec`, `one_pole.process_fma_f64_block_error_of_inputs`,
   `smoother.process_fma_f64_spec`, `smoother.process_coeff_fma_f64_spec`,
@@ -324,6 +333,8 @@ In brief; the full list is in
   the axis whose frequency is exactly representable), `response_*` returns NaN in both parts, and
   when the computed denominator of `power_*` is zero it returns `+∞` or NaN (follows from IEEE 754
   rounding, not proved; checked by the tests).
+- **Noise.** Nothing about the statistical quality of `noise`'s output, such as the
+  independence of successive values or a flat spectrum, is proved or measured.
 - **Trusted base.** Lean's kernel, Mathlib, FloatLib (which relates Lean's floats to real numbers)
   and Aeneas's Lean library. Every theorem depends only on the axioms `propext`,
   `Classical.choice` and `Quot.sound`, with no `sorry`. Every declaration in the `ConjureDSPLib`

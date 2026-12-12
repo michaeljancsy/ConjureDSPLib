@@ -1,9 +1,10 @@
 //! The analog prototype sections of R. Bristow-Johnson's *Audio EQ Cookbook* (ed. R. Toy, W3C
-//! Working Group Note, 8 June 2021, <https://www.w3.org/TR/audio-eq-cookbook/>), normalized to a
-//! centre or corner frequency of 1 rad/s, as [`SectionF64`] and [`SectionF32`].
+//! Working Group Note NOTE-audio-eq-cookbook-20210608, 8 June 2021, section 2, "Biquad Filter
+//! Formulae", <https://www.w3.org/TR/audio-eq-cookbook/>), normalized to a centre or corner
+//! frequency of 1 rad/s, as [`SectionF64`] and [`SectionF32`].
 //!
 //! **The sections.** The Cookbook lists, for each filter type, the analog prototype `H(s)` "for
-//! normalized frequency", with `A = 10^(dBgain/40)` and `Q > 0`:
+//! normalized frequency", with `A = 10^(gain_db/40)` (the Cookbook's `dBgain`) and `Q > 0`:
 //!
 //! ```text
 //! low_pass        H(s) = 1 / (s² + s/Q + 1)
@@ -38,8 +39,9 @@
 //!
 //! **The shelf slope.** The Cookbook's shelf slope `S` gives `1/Q = √((A + 1/A)·(1/S - 1) + 2)`;
 //! `S = 1` is the steepest slope for which the shelf's level stays monotonic (the Cookbook's
-//! statement; a standard result, not proved in Lean), and gives `Q = 1/√2` for every gain (worked
-//! out outside Lean, not proved). [`q_from_shelf_slope_f64`] computes
+//! statement; a standard result, not proved in Lean). In exact arithmetic the formula gives
+//! `Q = 1/√2` for `S = 1` and every gain (worked out outside Lean, not proved).
+//! [`q_from_shelf_slope_f64`] computes
 //! `a = libm::pow(10.0, gain_db / 40.0)`, then
 //! `1.0 / libm::sqrt((a + 1.0 / a) * (1.0 / slope - 1.0) + 2.0)`, in that order and grouping.
 //!
@@ -51,9 +53,12 @@
 //! checked at run time (a property of the code, not proved). Outside that range the results can be
 //! infinite or NaN (follows from IEEE 754 rounding, not proved; checked by the tests): `q = 0`
 //! makes every coefficient that divides by `q` infinite, and a NaN argument makes those computed
-//! from it NaN; `slope = 0` gives `0.0`, and for `slope > 1` the result is NaN when
-//! `(a + 1/a)·(1 - 1/slope) > 2`. Within it, `a * a` overflows to `+∞` when `gain_db` is above
-//! about 6165 dB (770 dB in `f32`) (worked out outside Lean, not proved).
+//! from it NaN; `slope = +0.0` gives `0.0` (and `-0.0` gives NaN), and for `slope > 1` the result
+//! is NaN when `(a + 1/a)·(1 - 1/slope) > 2`. Within it, `a * a` overflows to `+∞` above about
+//! 6165 dB (770 dB in `f32`) and underflows below about -6165 dB; `pow` and `1 / a` overflow
+//! beyond about ±12330 dB (±1541 dB in `f32`), where `q_from_shelf_slope` returns NaN even for
+//! `slope = 1`; and a subnormal `q` below `2^-1024` (`2^-128` in `f32`) makes `1 / q` infinite
+//! (worked out outside Lean, not proved).
 //!
 //! Proved in Lean (`proofs/ConjureDSPLib/Analog/`), under the assumptions in `proofs/README.md`;
 //! each `_f64` theorem named here has an `_f32` version:
@@ -68,13 +73,13 @@
 //!   for `gain_db = 0`) and `q` is finite and not zero, `peaking`'s numerator equals its
 //!   denominator (`analog.cookbook.peaking_f64_num_eq_den`).
 //! - **The exact formulas**, on real numbers with exact `A > 0`, `√A` and `Q > 0`, and `j` the
-//!   imaginary unit (`proofs/ConjureDSPLib/Analog/Cookbook.lean`): `peaking` has
+//!   imaginary unit (`proofs/ConjureDSPLib/Analog/CookbookExact.lean`): `peaking` has
 //!   `|H(j)|² = A⁴`, `H(0) = 1` and `H(jω) → 1` as `ω → ∞`; `low_shelf` has `H(0) = A²`,
 //!   `H(jω) → 1` as `ω → ∞` and `|H(j)|² = A²`; `high_shelf` has `H(0) = 1`, `H(jω) → A²` and
 //!   `|H(j)|² = A²`; `notch` has `H(j) = 0`; `all_pass` has `|H(jω)| = 1` for every real `ω`;
 //!   `band_pass_peak` has `|H(j)| = 1`; and `band_pass_skirt`, `low_pass` and `high_pass` have
 //!   `|H(j)| = Q` (`analog.cookbook.peaking_real_normSq_at_j` and the others listed in
-//!   `proofs/README.md`). `|H(j)|² = A⁴` is a level of `dBgain` decibels, and `A²` half of it
+//!   `proofs/README.md`). `|H(j)|² = A⁴` is a level of `gain_db` decibels, and `A²` half of it
 //!   (worked out outside Lean, not proved).
 //!
 //! Not proved: that the stored coefficients' responses are close to these values, which would
@@ -357,7 +362,7 @@ mod tests {
     use super::super::{power_f32, power_f64};
     use super::*;
 
-    // The issue's test value, not 1/√2 itself.
+    // A test value close to, but not equal to, 1/√2.
     #[allow(clippy::approx_constant)]
     const Q: f64 = 0.7071;
     const DB: f64 = 6.0;
@@ -477,13 +482,13 @@ mod tests {
 
                 let low = low_shelf_f64(q, db);
                 assert!(near(power_f64(&low, 1.0), a2, 1e-12), "{q} {db}");
-                assert!(near(power_f64(&low, 1e-6), a2 * a2, 1e-5), "{q} {db}");
-                assert!(near(power_f64(&low, 1e6), 1.0, 1e-5), "{q} {db}");
+                assert!(near(power_f64(&low, 1e-6), a2 * a2, 1e-9), "{q} {db}");
+                assert!(near(power_f64(&low, 1e6), 1.0, 1e-9), "{q} {db}");
 
                 let high = high_shelf_f64(q, db);
                 assert!(near(power_f64(&high, 1.0), a2, 1e-12), "{q} {db}");
-                assert!(near(power_f64(&high, 1e-6), 1.0, 1e-5), "{q} {db}");
-                assert!(near(power_f64(&high, 1e6), a2 * a2, 1e-5), "{q} {db}");
+                assert!(near(power_f64(&high, 1e-6), 1.0, 1e-9), "{q} {db}");
+                assert!(near(power_f64(&high, 1e6), a2 * a2, 1e-9), "{q} {db}");
             }
             assert_eq!(power_f64(&notch_f64(q), 1.0), 0.0);
             assert!(near(power_f64(&band_pass_peak_f64(q), 1.0), 1.0, 1e-15));
@@ -508,18 +513,18 @@ mod tests {
                 let peaking = peaking_f32(q, db);
                 let p = |s: &SectionF32, w: f32| power_f32(s, w) as f64;
                 assert!(near(p(&peaking, 1.0), a2 * a2, 2e-6), "{q} {db}");
-                assert!(near(p(&peaking, 1e-3), 1.0, 1e-3), "{q} {db}");
-                assert!(near(p(&peaking, 1e3), 1.0, 1e-3), "{q} {db}");
+                assert!(near(p(&peaking, 1e-6), 1.0, 1e-6), "{q} {db}");
+                assert!(near(p(&peaking, 1e6), 1.0, 1e-6), "{q} {db}");
 
                 let low = low_shelf_f32(q, db);
-                assert!(near(p(&low, 1.0), a2, 1e-4), "{q} {db}");
-                assert!(near(p(&low, 1e-3), a2 * a2, 1e-2), "{q} {db}");
-                assert!(near(p(&low, 1e3), 1.0, 1e-2), "{q} {db}");
+                assert!(near(p(&low, 1.0), a2, 2e-6), "{q} {db}");
+                assert!(near(p(&low, 1e-6), a2 * a2, 1e-6), "{q} {db}");
+                assert!(near(p(&low, 1e6), 1.0, 1e-6), "{q} {db}");
 
                 let high = high_shelf_f32(q, db);
-                assert!(near(p(&high, 1.0), a2, 1e-4), "{q} {db}");
-                assert!(near(p(&high, 1e-3), 1.0, 1e-2), "{q} {db}");
-                assert!(near(p(&high, 1e3), a2 * a2, 1e-2), "{q} {db}");
+                assert!(near(p(&high, 1.0), a2, 2e-6), "{q} {db}");
+                assert!(near(p(&high, 1e-6), 1.0, 1e-6), "{q} {db}");
+                assert!(near(p(&high, 1e6), a2 * a2, 1e-6), "{q} {db}");
             }
             let qd = q as f64;
             assert_eq!(power_f32(&notch_f32(q), 1.0), 0.0);
@@ -594,12 +599,21 @@ mod tests {
                     -2.0 * c,
                     1.0 - alpha,
                 ];
-                // `1 - cos w0` cancels at low frequencies, losing about `1/(1 - cos w0)` ulps.
-                let tol = 16.0 * f64::EPSILON / (1.0 - c).min(1.0);
+                // 1 - cos w0 loses up to about 1/(4(1 - cos w0)) ulps; 1 - alpha loses
+                // 1/|1 - alpha|. Index 3 is 1 after normalizing, so it is skipped.
+                let eps = f64::EPSILON;
+                let tol = [
+                    4.0 * eps * (1.0 + 0.25 / (1.0 - c)),
+                    4.0 * eps * (1.0 + 0.25 / (1.0 - c)),
+                    4.0 * eps * (1.0 + 0.25 / (1.0 - c)),
+                    0.0,
+                    4.0 * eps,
+                    4.0 * eps * (1.0 + 1.0 / (1.0 - alpha).abs()),
+                ];
                 let ours = bilinear(&low_pass_f64(q), w0);
-                for i in 0..6 {
+                for i in [0, 1, 2, 4, 5] {
                     let (x, y) = (ours[i] / ours[3], cookbook[i] / cookbook[3]);
-                    assert!(near(x, y, tol), "{f0} {q} {i}: {x} {y}");
+                    assert!(near(x, y, tol[i]), "{f0} {q} {i}: {x} {y}");
                 }
             }
         }
@@ -632,6 +646,11 @@ mod tests {
         let s = high_shelf_f64(1.0, f64::NAN);
         assert!(s.n2.is_nan() && s.n1.is_nan() && s.n0.is_nan() && s.d1.is_nan());
         assert_eq!(q_from_shelf_slope_f64(6.0, 0.0), 0.0);
+        assert!(q_from_shelf_slope_f64(6.0, -0.0).is_nan());
+        assert!(q_from_shelf_slope_f64(12400.0, 1.0).is_nan());
+        assert!(q_from_shelf_slope_f64(-12400.0, 1.0).is_nan());
+        assert!(q_from_shelf_slope_f64(12300.0, 1.0).is_finite());
+        assert_eq!(low_pass_f64(f64::from_bits(1)).d1, f64::INFINITY);
         // At 24 dB, a + 1/a is about 4.23: NaN for slope 3, finite for slope 1.5.
         assert!(q_from_shelf_slope_f64(24.0, 3.0).is_nan());
         assert!(q_from_shelf_slope_f64(24.0, 1.5).is_finite());
@@ -646,6 +665,8 @@ mod tests {
         assert_eq!((s.n1, s.d1), (f32::INFINITY, f32::INFINITY));
         assert_eq!(q_from_shelf_slope_f32(6.0, 0.0), 0.0);
         assert!(q_from_shelf_slope_f32(24.0, 3.0).is_nan());
+        assert!(q_from_shelf_slope_f32(1550.0, 1.0).is_nan());
+        assert!(q_from_shelf_slope_f32(1530.0, 1.0).is_finite());
     }
 
     #[test]

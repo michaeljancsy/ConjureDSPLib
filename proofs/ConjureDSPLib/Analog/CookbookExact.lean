@@ -25,14 +25,17 @@ Their transfer functions `H` are `transfer_real` (Mathlib's complex numbers); `j
 imaginary unit (`Complex.I`). This file proves:
 
 1. `normSq_transfer_real_axis`: for any section and real `ω`, `|H(jω)|²` is
-   `((n0 - n2·ω²)² + (n1·ω)²)/((d0 - d2·ω²)² + (d1·ω)²)`; `transfer_real_zero`: `H(0) = n0/d0`;
-   `tendsto_transfer_real_atTop`: when `d2 ≠ 0`, `H(jω) → n2/d2` as `ω → ∞`.
-2. `peaking_real_normSq_at_j`, `peaking_real_at_zero`, `peaking_real_tendsto`: the peaking EQ
-   has `|H(j)|² = a⁴` (for `a ≠ 0`, `q ≠ 0`), `H(0) = 1` and `H(jω) → 1`.
-3. `lowShelf_real_at_zero`, `lowShelf_real_tendsto`, `lowShelf_real_normSq_at_j`: the low shelf
-   has `H(0) = a²`, `H(jω) → 1` (for `a ≠ 0`) and `|H(j)|² = a²` (for `a > 0`, `q ≠ 0`);
-   `highShelf_real_at_zero`, `highShelf_real_tendsto`, `highShelf_real_normSq_at_j`: the high
-   shelf has `H(0) = 1` (for `a ≠ 0`), `H(jω) → a²` and `|H(j)|² = a²` (for `a > 0`, `q ≠ 0`).
+   `((n0 - n2·ω²)² + (n1·ω)²)/((d0 - d2·ω²)² + (d1·ω)²)`, and `normSq_transfer_real_at_j` its
+   case `ω = 1`; `transfer_real_zero`: `H(0) = n0/d0`; `tendsto_transfer_real_atTop`: when
+   `d2 ≠ 0`, `H(jω) → n2/d2` as `ω → ∞`. Helpers: `norm_eq_of_normSq_eq` (`|z| = q` from
+   `|z|² = q²`, `q ≥ 0`) and `exists_sq_of_pos` (`a > 0` is `t²` with `t > 0`).
+2. `peaking_real_normSq_at_j`, `peaking_real_at_zero`, `tendsto_peaking_real_atTop`: the
+   peaking EQ has `|H(j)|² = a⁴` (for `a ≠ 0`, `q ≠ 0`), `H(0) = 1` and `H(jω) → 1`.
+3. `lowShelf_real_at_zero`, `tendsto_lowShelf_real_atTop`, `lowShelf_real_normSq_at_j`: the low
+   shelf has `H(0) = a²`, `H(jω) → 1` (for `a ≠ 0`) and `|H(j)|² = a²` (for `a > 0`, `q ≠ 0`);
+   `highShelf_real_at_zero`, `tendsto_highShelf_real_atTop`, `highShelf_real_normSq_at_j`: the
+   high shelf has `H(0) = 1` (for `a ≠ 0`), `H(jω) → a²` and `|H(j)|² = a²` (for `a > 0`,
+   `q ≠ 0`).
 4. `notch_real_at_j`: the notch has `H(j) = 0`, for every `q`; `allPass_real_norm`: the
    all-pass has `|H(jω)| = 1` for every real `ω`, when `q ≠ 0`.
 5. `bandPassPeak_real_norm_at_j`: `|H(j)| = 1` when `q ≠ 0`; `bandPassSkirt_real_norm_at_j`,
@@ -157,7 +160,7 @@ theorem peaking_real_at_zero (q a : ℝ) : transfer_real (peaking_real q a) 0 = 
   simp [peaking_real]
 
 /-- The peaking EQ has `H(jω) → 1` as `ω → ∞`. -/
-theorem peaking_real_tendsto (q a : ℝ) :
+theorem tendsto_peaking_real_atTop (q a : ℝ) :
     Tendsto (fun w : ℝ => transfer_real (peaking_real q a) (w * Complex.I)) atTop (𝓝 1) := by
   have h := tendsto_transfer_real_atTop (peaking_real q a) (by simp [peaking_real])
   simpa [peaking_real] using h
@@ -175,7 +178,7 @@ theorem lowShelf_real_at_zero (q a : ℝ) :
   simp [lowShelf_real, pow_two]
 
 /-- The low shelf has `H(jω) → 1` as `ω → ∞`, for `a ≠ 0`. -/
-theorem lowShelf_real_tendsto (q a : ℝ) (ha : a ≠ 0) :
+theorem tendsto_lowShelf_real_atTop (q a : ℝ) (ha : a ≠ 0) :
     Tendsto (fun w : ℝ => transfer_real (lowShelf_real q a) (w * Complex.I)) atTop (𝓝 1) := by
   have h := tendsto_transfer_real_atTop (lowShelf_real q a) (by simpa [lowShelf_real] using ha)
   simpa [lowShelf_real, div_self ha] using h
@@ -198,7 +201,7 @@ theorem highShelf_real_at_zero (q a : ℝ) (ha : a ≠ 0) :
   simp [highShelf_real, div_self ha]
 
 /-- The high shelf has `H(jω) → a²` as `ω → ∞`. -/
-theorem highShelf_real_tendsto (q a : ℝ) :
+theorem tendsto_highShelf_real_atTop (q a : ℝ) :
     Tendsto (fun w : ℝ => transfer_real (highShelf_real q a) (w * Complex.I)) atTop
       (𝓝 ((a ^ 2 : ℝ) : ℂ)) := by
   have h := tendsto_transfer_real_atTop (highShelf_real q a) (by simp [highShelf_real])

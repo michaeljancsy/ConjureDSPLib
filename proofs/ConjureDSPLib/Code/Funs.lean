@@ -356,7 +356,7 @@ def allpass1.process_fma_f32
   allpass1.process_fma_f32_loop c state buf 0#usize
 
 /-- [conjure_dsp_lib::analog::cookbook::low_pass_f64]:
-    Source: 'src/analog/cookbook.rs', lines 90:0-100:1
+    Source: 'src/analog/cookbook.rs', lines 95:0-105:1
     Visibility: public -/
 def analog.cookbook.low_pass_f64 (q : Float) : Result analog.SectionF64 := do
   ok
@@ -370,7 +370,7 @@ def analog.cookbook.low_pass_f64 (q : Float) : Result analog.SectionF64 := do
     }
 
 /-- [conjure_dsp_lib::analog::cookbook::high_pass_f64]:
-    Source: 'src/analog/cookbook.rs', lines 104:0-114:1
+    Source: 'src/analog/cookbook.rs', lines 109:0-119:1
     Visibility: public -/
 def analog.cookbook.high_pass_f64 (q : Float) : Result analog.SectionF64 := do
   ok
@@ -384,7 +384,7 @@ def analog.cookbook.high_pass_f64 (q : Float) : Result analog.SectionF64 := do
     }
 
 /-- [conjure_dsp_lib::analog::cookbook::band_pass_skirt_f64]:
-    Source: 'src/analog/cookbook.rs', lines 118:0-128:1
+    Source: 'src/analog/cookbook.rs', lines 123:0-133:1
     Visibility: public -/
 def analog.cookbook.band_pass_skirt_f64
   (q : Float) : Result analog.SectionF64 := do
@@ -399,7 +399,7 @@ def analog.cookbook.band_pass_skirt_f64
     }
 
 /-- [conjure_dsp_lib::analog::cookbook::band_pass_peak_f64]:
-    Source: 'src/analog/cookbook.rs', lines 132:0-142:1
+    Source: 'src/analog/cookbook.rs', lines 137:0-147:1
     Visibility: public -/
 def analog.cookbook.band_pass_peak_f64
   (q : Float) : Result analog.SectionF64 := do
@@ -414,7 +414,7 @@ def analog.cookbook.band_pass_peak_f64
     }
 
 /-- [conjure_dsp_lib::analog::cookbook::notch_f64]:
-    Source: 'src/analog/cookbook.rs', lines 146:0-156:1
+    Source: 'src/analog/cookbook.rs', lines 151:0-161:1
     Visibility: public -/
 def analog.cookbook.notch_f64 (q : Float) : Result analog.SectionF64 := do
   ok
@@ -428,7 +428,7 @@ def analog.cookbook.notch_f64 (q : Float) : Result analog.SectionF64 := do
     }
 
 /-- [conjure_dsp_lib::analog::cookbook::all_pass_f64]:
-    Source: 'src/analog/cookbook.rs', lines 160:0-170:1
+    Source: 'src/analog/cookbook.rs', lines 165:0-175:1
     Visibility: public -/
 def analog.cookbook.all_pass_f64 (q : Float) : Result analog.SectionF64 := do
   ok
@@ -442,7 +442,7 @@ def analog.cookbook.all_pass_f64 (q : Float) : Result analog.SectionF64 := do
     }
 
 /-- [conjure_dsp_lib::analog::cookbook::peaking_f64]:
-    Source: 'src/analog/cookbook.rs', lines 174:0-184:1
+    Source: 'src/analog/cookbook.rs', lines 179:0-189:1
     Visibility: public -/
 def analog.cookbook.peaking_f64
   (q : Float) (gain_db : Float) : Result analog.SectionF64 := do
@@ -460,7 +460,7 @@ def analog.cookbook.peaking_f64
     }
 
 /-- [conjure_dsp_lib::analog::cookbook::low_shelf_f64]:
-    Source: 'src/analog/cookbook.rs', lines 189:0-200:1
+    Source: 'src/analog/cookbook.rs', lines 194:0-205:1
     Visibility: public -/
 def analog.cookbook.low_shelf_f64
   (q : Float) (gain_db : Float) : Result analog.SectionF64 := do
@@ -479,7 +479,7 @@ def analog.cookbook.low_shelf_f64
     }
 
 /-- [conjure_dsp_lib::analog::cookbook::high_shelf_f64]:
-    Source: 'src/analog/cookbook.rs', lines 205:0-216:1
+    Source: 'src/analog/cookbook.rs', lines 210:0-221:1
     Visibility: public -/
 def analog.cookbook.high_shelf_f64
   (q : Float) (gain_db : Float) : Result analog.SectionF64 := do
@@ -498,7 +498,7 @@ def analog.cookbook.high_shelf_f64
     }
 
 /-- [conjure_dsp_lib::analog::cookbook::q_from_shelf_slope_f64]:
-    Source: 'src/analog/cookbook.rs', lines 222:0-225:1
+    Source: 'src/analog/cookbook.rs', lines 227:0-230:1
     Visibility: public -/
 def analog.cookbook.q_from_shelf_slope_f64
   (gain_db : Float) (slope : Float) : Result Float := do
@@ -513,7 +513,7 @@ def analog.cookbook.q_from_shelf_slope_f64
   ok (Float.div (Float.ofBits 4607182418800017408) fl)
 
 /-- [conjure_dsp_lib::analog::cookbook::low_pass_f32]:
-    Source: 'src/analog/cookbook.rs', lines 228:0-238:1
+    Source: 'src/analog/cookbook.rs', lines 233:0-243:1
     Visibility: public -/
 def analog.cookbook.low_pass_f32 (q : Float32) : Result analog.SectionF32 := do
   ok
@@ -527,7 +527,7 @@ def analog.cookbook.low_pass_f32 (q : Float32) : Result analog.SectionF32 := do
     }
 
 /-- [conjure_dsp_lib::analog::cookbook::high_pass_f32]:
-    Source: 'src/analog/cookbook.rs', lines 241:0-251:1
+    Source: 'src/analog/cookbook.rs', lines 246:0-256:1
     Visibility: public -/
 def analog.cookbook.high_pass_f32
   (q : Float32) : Result analog.SectionF32 := do
@@ -542,7 +542,7 @@ def analog.cookbook.high_pass_f32
     }
 
 /-- [conjure_dsp_lib::analog::cookbook::band_pass_skirt_f32]:
-    Source: 'src/analog/cookbook.rs', lines 254:0-264:1
+    Source: 'src/analog/cookbook.rs', lines 259:0-269:1
     Visibility: public -/
 def analog.cookbook.band_pass_skirt_f32
   (q : Float32) : Result analog.SectionF32 := do
@@ -557,7 +557,7 @@ def analog.cookbook.band_pass_skirt_f32
     }
 
 /-- [conjure_dsp_lib::analog::cookbook::band_pass_peak_f32]:
-    Source: 'src/analog/cookbook.rs', lines 267:0-277:1
+    Source: 'src/analog/cookbook.rs', lines 272:0-282:1
     Visibility: public -/
 def analog.cookbook.band_pass_peak_f32
   (q : Float32) : Result analog.SectionF32 := do
@@ -572,7 +572,7 @@ def analog.cookbook.band_pass_peak_f32
     }
 
 /-- [conjure_dsp_lib::analog::cookbook::notch_f32]:
-    Source: 'src/analog/cookbook.rs', lines 280:0-290:1
+    Source: 'src/analog/cookbook.rs', lines 285:0-295:1
     Visibility: public -/
 def analog.cookbook.notch_f32 (q : Float32) : Result analog.SectionF32 := do
   ok
@@ -586,7 +586,7 @@ def analog.cookbook.notch_f32 (q : Float32) : Result analog.SectionF32 := do
     }
 
 /-- [conjure_dsp_lib::analog::cookbook::all_pass_f32]:
-    Source: 'src/analog/cookbook.rs', lines 293:0-303:1
+    Source: 'src/analog/cookbook.rs', lines 298:0-308:1
     Visibility: public -/
 def analog.cookbook.all_pass_f32 (q : Float32) : Result analog.SectionF32 := do
   ok
@@ -600,7 +600,7 @@ def analog.cookbook.all_pass_f32 (q : Float32) : Result analog.SectionF32 := do
     }
 
 /-- [conjure_dsp_lib::analog::cookbook::peaking_f32]:
-    Source: 'src/analog/cookbook.rs', lines 306:0-316:1
+    Source: 'src/analog/cookbook.rs', lines 311:0-321:1
     Visibility: public -/
 def analog.cookbook.peaking_f32
   (q : Float32) (gain_db : Float32) : Result analog.SectionF32 := do
@@ -618,7 +618,7 @@ def analog.cookbook.peaking_f32
     }
 
 /-- [conjure_dsp_lib::analog::cookbook::low_shelf_f32]:
-    Source: 'src/analog/cookbook.rs', lines 320:0-331:1
+    Source: 'src/analog/cookbook.rs', lines 325:0-336:1
     Visibility: public -/
 def analog.cookbook.low_shelf_f32
   (q : Float32) (gain_db : Float32) : Result analog.SectionF32 := do
@@ -637,7 +637,7 @@ def analog.cookbook.low_shelf_f32
     }
 
 /-- [conjure_dsp_lib::analog::cookbook::high_shelf_f32]:
-    Source: 'src/analog/cookbook.rs', lines 335:0-346:1
+    Source: 'src/analog/cookbook.rs', lines 340:0-351:1
     Visibility: public -/
 def analog.cookbook.high_shelf_f32
   (q : Float32) (gain_db : Float32) : Result analog.SectionF32 := do
@@ -656,7 +656,7 @@ def analog.cookbook.high_shelf_f32
     }
 
 /-- [conjure_dsp_lib::analog::cookbook::q_from_shelf_slope_f32]:
-    Source: 'src/analog/cookbook.rs', lines 350:0-353:1
+    Source: 'src/analog/cookbook.rs', lines 355:0-358:1
     Visibility: public -/
 def analog.cookbook.q_from_shelf_slope_f32
   (gain_db : Float32) (slope : Float32) : Result Float32 := do

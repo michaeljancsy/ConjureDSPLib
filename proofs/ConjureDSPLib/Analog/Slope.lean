@@ -12,8 +12,9 @@ The sections of `analog::fractional_slope_f64` on real numbers, with every opera
 
   `(c·s² + c·(Z_k + Z_(k+1))·s + c·Z_k·Z_(k+1)) / (s² + (P_k + P_(k+1))·s + P_k·P_(k+1))`,
 
-with `c = 1/(t·t)` and `k = 2i`, and, when `n` is odd, the last is `singleSection_real α W r (n - 1)`,
-`(g·s + g·Z_k) / (s + P_k)` with `g = 1/t` (`slopeSections_real`). This file proves, for `W > 0`
+with `c = 1/(t·t)` and `k = 2i`, and, when `n` is odd, the last is
+`singleSection_real α W r (n - 1)`, `(g·s + g·Z_k) / (s + P_k)` with `g = 1/t`
+(`slopeSections_real`). This file proves, for `W > 0`
 and `r > 0`:
 
 1. `poleAt_real_pos`, `zeroAt_real_pos`: every `P_k` and `Z_k` is positive.

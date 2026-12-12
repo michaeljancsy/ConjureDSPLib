@@ -30,9 +30,9 @@ proves:
    and signed zeros included.
 4. `fractional_slope_f32_flat`: when `powf(r, -alpha)` returns exactly `1.0`, every section's
    numerator coefficients equal its denominator coefficients, as Lean floats.
-5. `poleAt_f32_pos`, `zeroAt_f32_pos`: with `w_first`, `powf(r, k as f32)` and `t` finite and
-   positive and `P_k`, `Z_k` finite, each is positive unless the exact product is below `2η`, the
-   smallest subnormal number `2^-149`.
+5. `poleAt_f32_pos`, `zeroAt_f32_pos`: when `P_k` (or `Z_k`) is finite and the exact product of
+   the values of its two factors is at least `2η`, the smallest subnormal number `2^-149`, its value
+   is positive.
 -/
 
 @[expose] public section
@@ -46,7 +46,8 @@ namespace conjure_dsp_lib.analog
 def slopeT_f32 (alpha r : Float32) : Float32 := libm.powModel_f32 r (-alpha)
 
 /-- `P_k = w_first * powf(r, k as f32)` in binary32. -/
-def poleAt_f32 (w_first r : Float32) (k : ℕ) : Float32 := w_first * libm.powModel_f32 r (castNat_f32 k)
+def poleAt_f32 (w_first r : Float32) (k : ℕ) : Float32 :=
+  w_first * libm.powModel_f32 r (castNat_f32 k)
 
 /-- `Z_k = P_k * t` in binary32. -/
 def zeroAt_f32 (alpha w_first r : Float32) (k : ℕ) : Float32 :=
@@ -217,7 +218,8 @@ theorem fractional_slope_slope_f32_loop_spec (alpha w_first r w : Float32) (n : 
 /-- **`fractional_slope_slope_f32` never fails** and returns exactly `slopeSum_f32`: from `0.0`,
 for `k = 0 .. n_pairs-1` in order, `s + (w2 / (w2 + Z_k * Z_k) - w2 / (w2 + P_k * P_k))` with
 `w2 = w * w`, `P_k` and `Z_k` as in `fractional_slope_f32`. -/
-theorem fractional_slope_slope_f32_eq (alpha w_first r : Float32) (n_pairs : Std.Usize) (w : Float32) :
+theorem fractional_slope_slope_f32_eq (alpha w_first r : Float32) (n_pairs : Std.Usize)
+    (w : Float32) :
     slope.fractional_slope_slope_f32 alpha w_first r n_pairs w =
       ok (slopeSum_f32 alpha w_first r n_pairs.val w) := by
   unfold slope.fractional_slope_slope_f32
@@ -304,7 +306,8 @@ theorem poleAt_f32_pos (w_first r : Float32) (k : ℕ) (h : (poleAt_f32 w_first 
 values of `P_k` and `t` is at least `2η = 2^-149`, the value of `Z_k` is positive. -/
 theorem zeroAt_f32_pos (alpha w_first r : Float32) (k : ℕ)
     (h : (zeroAt_f32 alpha w_first r k).isFinite = true)
-    (hs : 2 * underflowErr_f32 ≤ real_f32 (poleAt_f32 w_first r k) * real_f32 (slopeT_f32 alpha r)) :
+    (hs : 2 * underflowErr_f32 ≤
+      real_f32 (poleAt_f32 w_first r k) * real_f32 (slopeT_f32 alpha r)) :
     0 < real_f32 (zeroAt_f32 alpha w_first r k) :=
   real_mul_pos_f32 _ _ h hs
 

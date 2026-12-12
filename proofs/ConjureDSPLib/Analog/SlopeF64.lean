@@ -30,9 +30,9 @@ proves:
    and signed zeros included.
 4. `fractional_slope_f64_flat`: when `pow(r, -alpha)` returns exactly `1.0`, every section's
    numerator coefficients equal its denominator coefficients, as Lean floats.
-5. `poleAt_f64_pos`, `zeroAt_f64_pos`: with `w_first`, `pow(r, k as f64)` and `t` finite and
-   positive and `P_k`, `Z_k` finite, each is positive unless the exact product is below `2η`, the
-   smallest subnormal number `2^-1074`.
+5. `poleAt_f64_pos`, `zeroAt_f64_pos`: when `P_k` (or `Z_k`) is finite and the exact product of
+   the values of its two factors is at least `2η`, the smallest subnormal number `2^-1074`, its value
+   is positive.
 -/
 
 @[expose] public section
@@ -304,7 +304,8 @@ theorem poleAt_f64_pos (w_first r : Float) (k : ℕ) (h : (poleAt_f64 w_first r 
 values of `P_k` and `t` is at least `2η = 2^-1074`, the value of `Z_k` is positive. -/
 theorem zeroAt_f64_pos (alpha w_first r : Float) (k : ℕ)
     (h : (zeroAt_f64 alpha w_first r k).isFinite = true)
-    (hs : 2 * underflowErr_f64 ≤ real_f64 (poleAt_f64 w_first r k) * real_f64 (slopeT_f64 alpha r)) :
+    (hs : 2 * underflowErr_f64 ≤
+      real_f64 (poleAt_f64 w_first r k) * real_f64 (slopeT_f64 alpha r)) :
     0 < real_f64 (zeroAt_f64 alpha w_first r k) :=
   real_mul_pos_f64 _ _ h hs
 

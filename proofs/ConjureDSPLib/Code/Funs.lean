@@ -356,7 +356,7 @@ def allpass1.process_fma_f32
   allpass1.process_fma_f32_loop c state buf 0#usize
 
 /-- [conjure_dsp_lib::analog::slope::fractional_slope_f64]: loop body 0:
-    Source: 'src/analog/slope.rs', lines 104:4-119:5
+    Source: 'src/analog/slope.rs', lines 108:4-123:5
     Visibility: public -/
 @[rust_loop_body]
 def analog.slope.fractional_slope_f64_loop.body
@@ -414,7 +414,7 @@ def analog.slope.fractional_slope_f64_loop.body
   else ok (done out)
 
 /-- [conjure_dsp_lib::analog::slope::fractional_slope_f64]: loop 0:
-    Source: 'src/analog/slope.rs', lines 104:4-119:5
+    Source: 'src/analog/slope.rs', lines 108:4-123:5
     Visibility: public -/
 @[rust_loop]
 def analog.slope.fractional_slope_f64_loop
@@ -428,7 +428,7 @@ def analog.slope.fractional_slope_f64_loop
     (out, i)
 
 /-- [conjure_dsp_lib::analog::slope::fractional_slope_f64]:
-    Source: 'src/analog/slope.rs', lines 88:0-133:1
+    Source: 'src/analog/slope.rs', lines 92:0-137:1
     Visibility: public -/
 def analog.slope.fractional_slope_f64
   (alpha : Float) (w_first : Float) (r : Float) (n_pairs : Std.Usize)
@@ -474,7 +474,7 @@ def analog.slope.fractional_slope_f64
     else ok (count, out1)
 
 /-- [conjure_dsp_lib::analog::slope::fractional_slope_slope_f64]: loop body 0:
-    Source: 'src/analog/slope.rs', lines 150:4-155:5
+    Source: 'src/analog/slope.rs', lines 154:4-159:5
     Visibility: public -/
 @[rust_loop_body]
 def analog.slope.fractional_slope_slope_f64_loop.body
@@ -494,7 +494,7 @@ def analog.slope.fractional_slope_slope_f64_loop.body
   else ok (done s)
 
 /-- [conjure_dsp_lib::analog::slope::fractional_slope_slope_f64]: loop 0:
-    Source: 'src/analog/slope.rs', lines 150:4-155:5
+    Source: 'src/analog/slope.rs', lines 154:4-159:5
     Visibility: public -/
 @[rust_loop]
 def analog.slope.fractional_slope_slope_f64_loop
@@ -508,7 +508,7 @@ def analog.slope.fractional_slope_slope_f64_loop
     (s, k)
 
 /-- [conjure_dsp_lib::analog::slope::fractional_slope_slope_f64]:
-    Source: 'src/analog/slope.rs', lines 145:0-157:1
+    Source: 'src/analog/slope.rs', lines 149:0-161:1
     Visibility: public -/
 def analog.slope.fractional_slope_slope_f64
   (alpha : Float) (w_first : Float) (r : Float) (n_pairs : Std.Usize)
@@ -520,7 +520,7 @@ def analog.slope.fractional_slope_slope_f64
     w) (Float.ofBits 0) 0#usize
 
 /-- [conjure_dsp_lib::analog::slope::fractional_slope_f32]: loop body 0:
-    Source: 'src/analog/slope.rs', lines 178:4-193:5
+    Source: 'src/analog/slope.rs', lines 182:4-197:5
     Visibility: public -/
 @[rust_loop_body]
 def analog.slope.fractional_slope_f32_loop.body
@@ -580,7 +580,7 @@ def analog.slope.fractional_slope_f32_loop.body
   else ok (done out)
 
 /-- [conjure_dsp_lib::analog::slope::fractional_slope_f32]: loop 0:
-    Source: 'src/analog/slope.rs', lines 178:4-193:5
+    Source: 'src/analog/slope.rs', lines 182:4-197:5
     Visibility: public -/
 @[rust_loop]
 def analog.slope.fractional_slope_f32_loop
@@ -594,7 +594,7 @@ def analog.slope.fractional_slope_f32_loop
     (out, i)
 
 /-- [conjure_dsp_lib::analog::slope::fractional_slope_f32]:
-    Source: 'src/analog/slope.rs', lines 162:0-207:1
+    Source: 'src/analog/slope.rs', lines 166:0-211:1
     Visibility: public -/
 def analog.slope.fractional_slope_f32
   (alpha : Float32) (w_first : Float32) (r : Float32) (n_pairs : Std.Usize)
@@ -640,7 +640,7 @@ def analog.slope.fractional_slope_f32
     else ok (count, out1)
 
 /-- [conjure_dsp_lib::analog::slope::fractional_slope_slope_f32]: loop body 0:
-    Source: 'src/analog/slope.rs', lines 216:4-221:5
+    Source: 'src/analog/slope.rs', lines 220:4-225:5
     Visibility: public -/
 @[rust_loop_body]
 def analog.slope.fractional_slope_slope_f32_loop.body
@@ -661,7 +661,7 @@ def analog.slope.fractional_slope_slope_f32_loop.body
   else ok (done s)
 
 /-- [conjure_dsp_lib::analog::slope::fractional_slope_slope_f32]: loop 0:
-    Source: 'src/analog/slope.rs', lines 216:4-221:5
+    Source: 'src/analog/slope.rs', lines 220:4-225:5
     Visibility: public -/
 @[rust_loop]
 def analog.slope.fractional_slope_slope_f32_loop
@@ -675,7 +675,7 @@ def analog.slope.fractional_slope_slope_f32_loop
     (s, k)
 
 /-- [conjure_dsp_lib::analog::slope::fractional_slope_slope_f32]:
-    Source: 'src/analog/slope.rs', lines 211:0-223:1
+    Source: 'src/analog/slope.rs', lines 215:0-227:1
     Visibility: public -/
 def analog.slope.fractional_slope_slope_f32
   (alpha : Float32) (w_first : Float32) (r : Float32) (n_pairs : Std.Usize)

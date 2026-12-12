@@ -34,7 +34,8 @@ Every module has `f32` and `f64` versions (functions end in `_f32` / `_f64`, typ
   A. Simper (Cytomic).
 - `delay`: delay line of a whole number of samples, in a buffer the caller owns; a block at a time
   (`process`), or one sample at a time, reading before writing, for feedback (`read`, `write`);
-  and reads between samples, by four-point cubic Lagrange interpolation (`read_interp`).
+  and reads between samples, by four-point cubic Lagrange interpolation (`read_interp`), also
+  from a delay of 0 by taking the sample about to be written (`read_interp_with_input`).
 - `complex`: complex numbers (`ComplexF64`, `ComplexF32`) for filter design, with plain functions
   (no operators): add, subtract, negate, conjugate, scale by a real number, squared magnitude,
   multiply and divide. Multiplication and division follow the C standard's Annex G, without its
@@ -175,7 +176,7 @@ substitute for them.
 | `mid_side` | Decoding an encoded pair gives it back exactly (bit for bit, except that a zero may come back with the other sign) when the sum and difference are not rounded and are each 0 or at least `2^-1021` in size (`2^-125` in `f32`); encoding a decoded pair, when the sum and difference are not rounded and twice each input is at most the largest finite value. Both hold for whole multiples of `2^-52` (`2^-23` in `f32`) at most 1 in size. Not exact in general (an example is proved). For finite inputs not too large, each channel of either round trip is within a stated bound of the input. In exact arithmetic the two matrices are inverse to each other |
 | `biquad` | From a zero state (or one matching a given history), equals the textbook recurrence in exact arithmetic; whole-block error bound (*) |
 | `svf` | Design functions compute exactly the stated operations (libm modelled, see below); whole-block error bound (*) |
-| `delay` | Exact outputs for any buffer, position and delay; splitting a block changes nothing; reading then writing one sample matches a one-sample block when the delay used is at least 1 (a delay of at least 1 and a buffer of at least 2 samples); the interpolated read computes exactly the stated formula, and at a whole-number delay from 2 to `L - 2` returns the value of the sample `read` returns (a buffer of at most 2^53 samples in `f64`, 2^24 in `f32`, the delay and every sample finite) |
+| `delay` | Exact outputs for any buffer, position and delay; splitting a block changes nothing; reading then writing one sample matches a one-sample block when the delay used is at least 1 (a delay of at least 1 and a buffer of at least 2 samples); the interpolated read computes exactly the stated formula, and at a whole-number delay from 2 to `L - 2` returns the value of the sample `read` returns (a buffer of at most 2^53 samples in `f64`, 2^24 in `f32`, the delay and every sample finite); the read from delay 0 returns the input at a delay of 0 or below, `-∞` or NaN (a buffer of at least 5 samples), and from delay 2 up returns exactly what the interpolated read returns (a finite delay of at least 2, or `+∞`) |
 | `complex` | Addition and multiplication commute and conjugating twice gives the number back, bit for bit (a NaN part is only known to stay NaN); for a finite number, multiplying by one gives its value back; for finite parts and a finite result, each part of a product, and of a quotient (given a nonzero divisor, a finite computed denominator, a scaled denominator that is not tiny, and that libm's `scalbn` scales exactly), is within a stated bound of exact arithmetic |
 | `analog` | In exact arithmetic, the formulas are `H(jω)` and its squared magnitude, for one section and for a cascade (given denominators not zero at `s = jω`); for finite computed results, `power`'s numerator and denominator, and its quotient when the denominator's bound is below the exact denominator, are each within a stated bound of exact arithmetic (for the numerator and denominator, relative apart from underflow terms when `n0·n2 ≤ 0`, `d0·d2 ≤ 0`); no error bound for `response` or the cascades |
 | fused `one_pole`, `smoother`, `allpass1`, `biquad`, `svf` (`std` feature) | Never fail; compute exactly the stated fused operations; the same whole-block error bounds (and, for the smoother, settling bounds) as the unfused version, with the same constants ((*) for the biquad and the SVF) |
@@ -246,7 +247,10 @@ In the namespace `conjure_dsp_lib`; each `_f64` theorem here has an `_f32` count
   one sample at a time, `delay.read_f64_spec`, `delay.write_f64_spec`,
   `delay.read_write_f64_eq_process`; between samples, `delay.read_interp_f64_ok`,
   `delay.read_interp_f64_spec`, `delay.read_interp_f64_frac`,
-  `delay.read_interp_f64_whole_eq_read`.
+  `delay.read_interp_f64_whole_eq_read`; from delay 0, `delay.read_interp_with_input_f64_spec`,
+  `delay.read_interp_with_input_f64_eq_read_interp`,
+  `delay.read_interp_with_input_f64_whole_eq_read`; in exact arithmetic,
+  `delay.interpIn_real_continuousAt`.
 - `complex`: `complex.mul_f64_eq`, `complex.div_f64_eq`, `complex.cconj_cconj_f64`,
   `complex.cadd_comm_f64`, `complex.cmul_comm_f64`, `complex.cmul_one_f64`,
   `complex.cnormSqr_f64_nonneg`, `complex.cmul_f64_re_error`, `complex.cdiv_f64_re_error`,
@@ -301,8 +305,9 @@ In brief; the full list is in
   coefficients are stable or meet the error bounds' conditions at every cutoff (the low-pass
   examples in `proofs/README.md` are proved for stated coefficient values; that the design
   functions store those values is worked out outside Lean, not proved).
-- **Interpolated delay read.** What `delay::read_interp_*` computes is proved exactly, and the
-  size of its formula in exact arithmetic; no bound on the rounded result is proved.
+- **Interpolated delay read.** What `delay::read_interp_*` and `delay::read_interp_with_input_*`
+  compute is proved exactly, and the size of the formula in exact arithmetic; no bound on the
+  rounded result is proved.
 - **Mid/side.** That multiplying by `0.5` gives the same float as dividing by 2 is worked out
   outside Lean, not proved. A round trip of a zero input can return the other zero (for example
   `left = -0.0`, `right = +0.0` comes back as `(+0.0, +0.0)`; follows from IEEE 754 rounding, not

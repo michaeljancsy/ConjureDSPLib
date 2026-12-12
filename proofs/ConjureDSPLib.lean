@@ -72,6 +72,8 @@ public import ConjureDSPLib.Delay.SpecF32
 public import ConjureDSPLib.Delay.Interp
 public import ConjureDSPLib.Delay.InterpF64
 public import ConjureDSPLib.Delay.InterpF32
+public import ConjureDSPLib.Delay.InterpInputF64
+public import ConjureDSPLib.Delay.InterpInputF32
 public import ConjureDSPLib.Complex.Basic
 public import ConjureDSPLib.Complex.Exact
 public import ConjureDSPLib.Complex.SpecF64

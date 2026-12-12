@@ -86,6 +86,12 @@ public import ConjureDSPLib.Analog.SpecF64
 public import ConjureDSPLib.Analog.SpecF32
 public import ConjureDSPLib.Analog.BridgeF64
 public import ConjureDSPLib.Analog.BridgeF32
+public import ConjureDSPLib.Noise.Basic
+public import ConjureDSPLib.Noise.Spec
+public import ConjureDSPLib.Noise.SpecF64
+public import ConjureDSPLib.Noise.SpecF32
+public import ConjureDSPLib.Noise.BridgeF64
+public import ConjureDSPLib.Noise.BridgeF32
 public import ConjureDSPLib.Special.Basic
 public import ConjureDSPLib.Special.BesselF64
 public import ConjureDSPLib.Special.BesselF32

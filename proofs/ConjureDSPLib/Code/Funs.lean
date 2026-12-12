@@ -1273,7 +1273,7 @@ def complex.div_f32
   else complex.div_unscaled_f32 z.re z.im w.re w.im
 
 /-- [conjure_dsp_lib::delay::process_f64]: loop body 0:
-    Source: 'src/delay.rs', lines 103:4-115:5
+    Source: 'src/delay.rs', lines 114:4-126:5
     Visibility: public -/
 @[rust_loop_body]
 def delay.process_f64_loop.body
@@ -1302,7 +1302,7 @@ def delay.process_f64_loop.body
   else ok (done (buffer, w, audio))
 
 /-- [conjure_dsp_lib::delay::process_f64]: loop 0:
-    Source: 'src/delay.rs', lines 103:4-115:5
+    Source: 'src/delay.rs', lines 114:4-126:5
     Visibility: public -/
 @[rust_loop]
 def delay.process_f64_loop
@@ -1316,7 +1316,7 @@ def delay.process_f64_loop
     (buffer, audio, w, r, i)
 
 /-- [conjure_dsp_lib::delay::process_f64]:
-    Source: 'src/delay.rs', lines 82:0-117:1
+    Source: 'src/delay.rs', lines 93:0-128:1
     Visibility: public -/
 def delay.process_f64
   (buffer : Slice Float) (position : Std.Usize) (delay_samples : Std.Usize)
@@ -1339,7 +1339,7 @@ def delay.process_f64
     delay.process_f64_loop buffer audio len w r 0#usize
 
 /-- [conjure_dsp_lib::delay::process_f32]: loop body 0:
-    Source: 'src/delay.rs', lines 142:4-154:5
+    Source: 'src/delay.rs', lines 153:4-165:5
     Visibility: public -/
 @[rust_loop_body]
 def delay.process_f32_loop.body
@@ -1368,7 +1368,7 @@ def delay.process_f32_loop.body
   else ok (done (buffer, w, audio))
 
 /-- [conjure_dsp_lib::delay::process_f32]: loop 0:
-    Source: 'src/delay.rs', lines 142:4-154:5
+    Source: 'src/delay.rs', lines 153:4-165:5
     Visibility: public -/
 @[rust_loop]
 def delay.process_f32_loop
@@ -1382,7 +1382,7 @@ def delay.process_f32_loop
     (buffer, audio, w, r, i)
 
 /-- [conjure_dsp_lib::delay::process_f32]:
-    Source: 'src/delay.rs', lines 121:0-156:1
+    Source: 'src/delay.rs', lines 132:0-167:1
     Visibility: public -/
 def delay.process_f32
   (buffer : Slice Float32) (position : Std.Usize) (delay_samples : Std.Usize)
@@ -1405,7 +1405,7 @@ def delay.process_f32
     delay.process_f32_loop buffer audio len w r 0#usize
 
 /-- [conjure_dsp_lib::delay::read_f64]:
-    Source: 'src/delay.rs', lines 172:0-186:1
+    Source: 'src/delay.rs', lines 183:0-197:1
     Visibility: public -/
 def delay.read_f64
   (buffer : Slice Float) (position : Std.Usize) (delay_samples : Std.Usize) :
@@ -1427,7 +1427,7 @@ def delay.read_f64
     Slice.index_usize buffer r
 
 /-- [conjure_dsp_lib::delay::write_f64]:
-    Source: 'src/delay.rs', lines 194:0-203:1
+    Source: 'src/delay.rs', lines 205:0-214:1
     Visibility: public -/
 def delay.write_f64
   (buffer : Slice Float) (position : Std.Usize) (x : Float) :
@@ -1447,7 +1447,7 @@ def delay.write_f64
          ok (buffer1, next)
 
 /-- [conjure_dsp_lib::delay::read_f32]:
-    Source: 'src/delay.rs', lines 207:0-221:1
+    Source: 'src/delay.rs', lines 218:0-232:1
     Visibility: public -/
 def delay.read_f32
   (buffer : Slice Float32) (position : Std.Usize) (delay_samples : Std.Usize) :
@@ -1469,7 +1469,7 @@ def delay.read_f32
     Slice.index_usize buffer r
 
 /-- [conjure_dsp_lib::delay::write_f32]:
-    Source: 'src/delay.rs', lines 225:0-234:1
+    Source: 'src/delay.rs', lines 236:0-245:1
     Visibility: public -/
 def delay.write_f32
   (buffer : Slice Float32) (position : Std.Usize) (x : Float32) :
@@ -1489,7 +1489,7 @@ def delay.write_f32
          ok (buffer1, next)
 
 /-- [conjure_dsp_lib::delay::read_interp_f64]:
-    Source: 'src/delay.rs', lines 275:0-309:1
+    Source: 'src/delay.rs', lines 286:0-320:1
     Visibility: public -/
 def delay.read_interp_f64
   (buffer : Slice Float) (position : Std.Usize) (delay : Float) :
@@ -1550,7 +1550,7 @@ def delay.read_interp_f64
       x2))
 
 /-- [conjure_dsp_lib::delay::read_interp_f32]:
-    Source: 'src/delay.rs', lines 316:0-350:1
+    Source: 'src/delay.rs', lines 327:0-361:1
     Visibility: public -/
 def delay.read_interp_f32
   (buffer : Slice Float32) (position : Std.Usize) (delay : Float32) :
@@ -1608,6 +1608,139 @@ def delay.read_interp_f32
       (Float32.mul (Float32.div (Float32.mul (Float32.mul (Float32.add t
       (Float32.ofBits 1065353216)) t) (Float32.sub t
       (Float32.ofBits 1065353216))) (Float32.ofBits 1086324736)) x2))
+
+/-- [conjure_dsp_lib::delay::read_interp_with_input_f64]:
+    Source: 'src/delay.rs', lines 416:0-452:1
+    Visibility: public -/
+def delay.read_interp_with_input_f64
+  (buffer : Slice Float) (position : Std.Usize) (delay : Float) (x : Float) :
+  Result Float
+  := do
+  let len := Slice.len buffer
+  if len < 5#usize
+  then ok (Float.ofBits 0)
+  else
+    if delay > (Float.ofBits 0)
+    then
+      let whole ← lift (Float.toUScalar .Usize delay)
+      let i ← len - 3#usize
+      let (n, t) ←
+        if whole > i
+        then ok (i, (Float.ofBits 4607182418800017408))
+        else
+          do
+          let fl ← lift (UScalar.toFloat whole)
+          ok (whole, Float.sub delay fl)
+      let w ← position % len
+      let k ← n + 2#usize
+      let r ← if k <= w
+                then w - k
+                else do
+                     let i1 ← len - k
+                     w + i1
+      let x2 ← Slice.index_usize buffer r
+      let i1 ← r + 1#usize
+      let r1 ← if i1 = len
+                 then ok 0#usize
+                 else ok i1
+      let x1 ← Slice.index_usize buffer r1
+      let i2 ← r1 + 1#usize
+      let r2 ← if i2 = len
+                 then ok 0#usize
+                 else ok i2
+      let x0 ← if n = 0#usize
+                 then ok x
+                 else Slice.index_usize buffer r2
+      let i3 ← r2 + 1#usize
+      let r3 ← if i3 = len
+                 then ok 0#usize
+                 else ok i3
+      let xm1 ← if n <= 1#usize
+                  then ok x
+                  else Slice.index_usize buffer r3
+      ok (Float.add (Float.add (Float.add (Float.mul (Float.div (Float.neg
+        (Float.mul (Float.mul t (Float.sub t
+        (Float.ofBits 4607182418800017408))) (Float.sub t
+        (Float.ofBits 4611686018427387904))))
+        (Float.ofBits 4618441417868443648)) xm1) (Float.mul (Float.mul
+        (Float.mul (Float.mul (Float.add t (Float.ofBits 4607182418800017408))
+        (Float.sub t (Float.ofBits 4607182418800017408))) (Float.sub t
+        (Float.ofBits 4611686018427387904)))
+        (Float.ofBits 4602678819172646912)) x0)) (Float.mul (Float.mul
+        (Float.neg (Float.mul (Float.mul (Float.add t
+        (Float.ofBits 4607182418800017408)) t) (Float.sub t
+        (Float.ofBits 4611686018427387904))))
+        (Float.ofBits 4602678819172646912)) x1)) (Float.mul (Float.div
+        (Float.mul (Float.mul (Float.add t (Float.ofBits 4607182418800017408))
+        t) (Float.sub t (Float.ofBits 4607182418800017408)))
+        (Float.ofBits 4618441417868443648)) x2))
+    else ok x
+
+/-- [conjure_dsp_lib::delay::read_interp_with_input_f32]:
+    Source: 'src/delay.rs', lines 460:0-496:1
+    Visibility: public -/
+def delay.read_interp_with_input_f32
+  (buffer : Slice Float32) (position : Std.Usize) (delay : Float32)
+  (x : Float32) :
+  Result Float32
+  := do
+  let len := Slice.len buffer
+  if len < 5#usize
+  then ok (Float32.ofBits 0)
+  else
+    if delay > (Float32.ofBits 0)
+    then
+      let whole ← lift (Float32.toUScalar .Usize delay)
+      let i ← len - 3#usize
+      let (n, t) ←
+        if whole > i
+        then ok (i, (Float32.ofBits 1065353216))
+        else
+          do
+          let fl ← lift (UScalar.toFloat32 whole)
+          ok (whole, Float32.sub delay fl)
+      let w ← position % len
+      let k ← n + 2#usize
+      let r ← if k <= w
+                then w - k
+                else do
+                     let i1 ← len - k
+                     w + i1
+      let x2 ← Slice.index_usize buffer r
+      let i1 ← r + 1#usize
+      let r1 ← if i1 = len
+                 then ok 0#usize
+                 else ok i1
+      let x1 ← Slice.index_usize buffer r1
+      let i2 ← r1 + 1#usize
+      let r2 ← if i2 = len
+                 then ok 0#usize
+                 else ok i2
+      let x0 ← if n = 0#usize
+                 then ok x
+                 else Slice.index_usize buffer r2
+      let i3 ← r2 + 1#usize
+      let r3 ← if i3 = len
+                 then ok 0#usize
+                 else ok i3
+      let xm1 ← if n <= 1#usize
+                  then ok x
+                  else Slice.index_usize buffer r3
+      ok (Float32.add (Float32.add (Float32.add (Float32.mul (Float32.div
+        (Float32.neg (Float32.mul (Float32.mul t (Float32.sub t
+        (Float32.ofBits 1065353216))) (Float32.sub t
+        (Float32.ofBits 1073741824)))) (Float32.ofBits 1086324736)) xm1)
+        (Float32.mul (Float32.mul (Float32.mul (Float32.mul (Float32.add t
+        (Float32.ofBits 1065353216)) (Float32.sub t
+        (Float32.ofBits 1065353216))) (Float32.sub t
+        (Float32.ofBits 1073741824))) (Float32.ofBits 1056964608)) x0))
+        (Float32.mul (Float32.mul (Float32.neg (Float32.mul (Float32.mul
+        (Float32.add t (Float32.ofBits 1065353216)) t) (Float32.sub t
+        (Float32.ofBits 1073741824)))) (Float32.ofBits 1056964608)) x1))
+        (Float32.mul (Float32.div (Float32.mul (Float32.mul (Float32.add t
+        (Float32.ofBits 1065353216)) t) (Float32.sub t
+        (Float32.ofBits 1065353216))) (Float32.ofBits 1086324736)) x2))
+    else ok x
 
 /-- [conjure_dsp_lib::gain::apply_f64]:
     Source: 'src/gain.rs', lines 6:0-8:1

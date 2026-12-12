@@ -175,6 +175,11 @@ index, no arithmetic overflow on indices, and it terminates.
 | (period) | `noise.lcgStep_period`, `noise.lcgStep_minimalPeriod` | `Noise/Basic.lean` | **Full period.** From any state `x < 2^31`, applying `lcgStep` `2^31` times gives `x`, and applying it `n` times, `0 < n < 2^31`, does not: the minimal period is `2^31`. |
 | (low bits) | `noise.lcgStep_mod_pow`, `noise.lcgStep_iterate_add_mod`, `noise.bit_flip`, `noise.bit_period`, `noise.bit_minimalPeriod` | `Noise/Basic.lean` | From any state: for `j ≤ 31`, `lcgStep s mod 2^j` depends only on `s mod 2^j`, and the state modulo `2^j` after `n + 2^j` steps is the same as after `n` steps. For `j < 31`, bit `j` of the state (`⌊s/2^j⌋ mod 2`, bit 0 the lowest) after `n + 2^j` steps differs from that after `n` steps and is the same after `n + 2^(j+1)` steps, and the sequence of bit `j` has minimal period `2^(j+1)` (as a periodic point of `shift`). |
 | (mean and mean square) | `noise.noise_mean`, `noise.noise_meanSquare` (and `noise.sum_orbit`, `noise.sum_outputs`) | `Noise/Basic.lean` | From any state, over the `2^31` exact noise values `noise_real` of the outputs after 1 to `2^31` steps, the mean is exactly `-1/32768` and the mean square exactly `178956971/536870912`. Over a period each state below `2^31` occurs once (`sum_orbit`), so each output `r < 2^15` occurs `2^16` times (`sum_outputs`). |
+| `special::bessel_i0_f64` | `special.bessel_i0_f64_eq`, `special.i0_f64_eq_sum` | `Special/BesselF64.lean` | Never fails, and returns exactly `i0_f64 x`: `q = 0.25 * (x * x)`, `t = s = 1.0`, then, for `k = 1, 2, …` while `k ≤ 500` and not `t <= (0.5 * EPSILON) * s`, `t = (t * q) / (kf * kf)` with `kf = castNat_f64 k` and `s = s + t`, each operation in binary64, in that order; so at most 500 terms after the first. That is `i0Sum_f64 q m`, the sum up to term `m = i0Last_f64 x`, the first index at which the loop stops (`m ≤ 500`). |
+| `special::bessel_i0_f64` | `special.bessel_i0_f64_zero`, `special.bessel_i0_f64_negZero`, `special.bessel_i0_f64_neg`, `special.one_le_real_i0_f64` (and `special.unpacked_mul_neg_neg` in `Special/Basic.lean`) | `Special/BesselF64.lean` | **Exact facts.** `bessel_i0_f64` returns exactly `1.0` for `0.0` and for `-0.0`; `bessel_i0_f64 (-x) = bessel_i0_f64 x` as Lean floats for every `x` (bit for bit, except that the model has a single NaN); for every `x`, a finite result has value at least 1. |
+| `special::bessel_i0_f64` | `special.i0_f64_error`, `special.i0_f64_error_le` (and `special.abs_sub_besselI0_le`, `special.lt_sq_of_stop`, real numbers, in `Special/Basic.lean`) | `Special/BesselF64.lean` | **Accuracy.** For a finite `x` of value `X` with `\|X\| ≤ 700`: the result is finite, `m ≤ 499`, and its value is within `i0Bound u 2⁻⁵³ m · I₀(X)` of `I₀(X)`, where `I₀(X)` is `special.besselI0_real X`, the sum `Σ_{k≥0} (X²/4)^k/(k!)²` (Mathlib's `tsum`; summable, `special.summable_besselI0_real`), `u = 2⁻⁵³ + 2⁻⁷⁵` (`special.i0U_f64`) and `i0Bound u tol m = ((1 + u)^(5m) − 1) + (m/2)·tol·(1 + u)^(5m+1)/(1 − u)^(4m)`. `i0Bound u 2⁻⁵³ m ≤ 3.1·10⁻¹³` for every `m ≤ 499`. |
+| `special::bessel_i0_f32` | the `_f32` versions of the rows above (`special.bessel_i0_f32_eq`, `special.i0_f32_eq_sum`, `special.bessel_i0_f32_zero`, `special.bessel_i0_f32_negZero`, `special.bessel_i0_f32_neg`, `special.one_le_real_i0_f32`, `special.i0_f32_error`, `special.i0_f32_error_le`) | `Special/BesselF32.lean` | The same in binary32, with `0.5 * f32::EPSILON = 2⁻²⁴`, for `\|X\| ≤ 85`: `m ≤ 79`, `u = 2⁻²⁴ + 2⁻⁴⁰` (`special.i0U_f32`), the bound `i0Bound u 2⁻²⁴ m`, and `i0Bound u 2⁻²⁴ m ≤ 2.7·10⁻⁵` for every `m ≤ 79`. |
+| (`I₀` on real numbers) | `special.one_le_besselI0_real`, `special.besselI0_real_le_exp`, `special.sum_le_besselI0_real`, `special.besselI0_real_sub_sum_le` | `Special/Basic.lean` | `1 ≤ I₀(x) ≤ e^\|x\|`; every partial sum of the series is at most `I₀(x)`; when `x²/4 < m²`, the terms after term `m` add up to at most `m/2` times term `m`. |
 
 For the SVF design functions (`low_pass` to `high_shelf`), "never fails" holds given the libm model
 in `Code/FunsExternal.lean`, which assumes that libm's functions never panic (see "What is
@@ -834,6 +839,14 @@ Also measured, not proved:
   (none is measured here either); that `2^31` samples at 48 kHz last about 12.4 hours (worked
   out outside Lean, not proved); and which zero `add_*` returns for a `-0` sample with a level of
   value 0 (follows from IEEE 754 rounding, not proved).
+- For the Bessel function (`special::bessel_i0_*`), not proved: that `special.besselI0_real`,
+  the power series, is the modified Bessel function of the other definitions in the NIST Digital
+  Library of Mathematical Functions (the solution of Bessel's modified differential equation, or
+  the integral of eq. 10.32.1, <https://dlmf.nist.gov/10.32>; a standard result, not proved in
+  Lean); that the result never
+  decreases as `|x|` grows; and, outside the ranges of `i0_f64_error` and `i0_f32_error`, that
+  the result is finite or not NaN (an infinite `x` or an overflow gives `+∞`, and a NaN `x` gives
+  NaN: follows from IEEE 754 rounding, not proved; checked by the tests).
 - For the interpolated delay reads (`delay::read_interp_*` and
   `delay::read_interp_with_input_*`), what the code computes is proved exactly, and the size of
   the exact formula (`delay.lagrange4_real_abs_le`). Not proved: a bound on the rounded result's
@@ -914,8 +927,12 @@ Also measured, not proved:
   and the real-number rounding-error arguments; in `Analog/`, the real-number rounding-error
   arguments of one part, of the squared magnitude and of its quotient; in `Noise/`, the
   generator on natural and real numbers (its period, low bits, sums over a period, and the C
-  example) and the list facts of the block loops; `Spec.lean` (`Noise/`) says what translated
-  code with no floats computes, shared by both precisions; `Line.lean` (real numbers
+  example) and the list facts of the block loops; in `Special/`, about Aeneas's `Result`, Lean's
+  float model (multiplying two negated values, canonical unpacked values and their order), the
+  series `I₀` on real numbers and the real-number rounding-error argument; `Spec.lean`
+  (`Noise/`) says what translated code with no floats computes, shared by both precisions;
+  `BesselF64.lean`/`BesselF32.lean` (`Special/`) each hold, for one function, what the
+  translated code computes, the exact facts and the error bound; `Line.lean` (real numbers
   only, `Gain/`) holds the gain ramp's straight line and the error of one ramp gain and of the
   step, shared by both precisions' `Bridge` files.
 - Names: Lean names about one precision end in `_f64` or `_f32`, like the Rust names
@@ -973,6 +990,15 @@ Also measured, not proved:
   values, and a level of value 0). It reuses `gain.castNat_f64` and its facts from `Gain/`,
   `mid_side.sub_exact_f64` and `mid_side.genericFormat_int_mul_zpow` from `MidSide/`, and
   `delay.exists_ok_of_spec` from `Delay/Basic.lean`.
+- `Special/` has `BesselF64.lean`/`BesselF32.lean` (what the translated code computes, the exact
+  facts and the error bound of `bessel_i0_f64`/`_f32`) and `Basic.lean`, shared by both
+  precisions: Aeneas's `Result` (`special.eq_ok_of_spec`), Lean's float model (multiplying two
+  negated values, canonical unpacked values and the order `≤` on them), the series `I₀` on real
+  numbers, and the real-number rounding-error argument. It reuses `gain.castNat_f64` and its
+  facts from `Gain/`, `complex.unpack_neg_f64` from `Complex/SpecF64.lean`,
+  `complex.isFinite_of_add_f64` and `complex.isFinite_of_div_f64` from `Complex/BridgeF64.lean`,
+  `analog.isFinite_of_mul_f64` from `Analog/BridgeF64.lean`, `maxFinite_f64_ge` from
+  `FloatFacts.lean` and `mid_side.genericFormat_real_f64` from `MidSide/BridgeF64.lean`.
 - `Delay/Interp.lean` holds the index facts of the interpolated reads shared by both precisions,
   the exact-arithmetic size of the formula (`delay.lagrange4_real_abs_le`), the samples of the
   read from delay 0 (`delay.tapIn`) and its continuity in exact arithmetic

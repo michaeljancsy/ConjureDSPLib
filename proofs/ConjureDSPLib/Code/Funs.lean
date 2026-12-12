@@ -3546,6 +3546,86 @@ def smoother.process_coeff_fma_f32
   := do
   smoother.process_coeff_fma_f32_loop c state buf 0#usize
 
+/-- [conjure_dsp_lib::special::bessel_i0_f64]: loop body 0:
+    Source: 'src/special.rs', lines 81:4-86:5
+    Visibility: public -/
+@[rust_loop_body]
+def special.bessel_i0_f64_loop.body
+  (q : Float) (t : Float) (s : Float) (k : Std.Usize) :
+  Result (ControlFlow (Float × Float × Std.Usize) Float)
+  := do
+  if k <= 500#usize
+  then
+    if t <= (Float.mul (Float.mul (Float.ofBits 4602678819172646912)
+      core.f64.F64.EPSILON) s)
+    then ok (done s)
+    else
+      let kf ← lift (UScalar.toFloat k)
+      let k1 ← k + 1#usize
+      ok (cont (Float.div (Float.mul t q) (Float.mul kf kf), Float.add s
+        (Float.div (Float.mul t q) (Float.mul kf kf)), k1))
+  else ok (done s)
+
+/-- [conjure_dsp_lib::special::bessel_i0_f64]: loop 0:
+    Source: 'src/special.rs', lines 81:4-86:5
+    Visibility: public -/
+@[rust_loop]
+def special.bessel_i0_f64_loop
+  (q : Float) (t : Float) (s : Float) (k : Std.Usize) : Result Float := do
+  loop
+    (fun (t1, s1, k1) => special.bessel_i0_f64_loop.body q t1 s1 k1)
+    (t, s, k)
+
+/-- [conjure_dsp_lib::special::bessel_i0_f64]:
+    Source: 'src/special.rs', lines 74:0-88:1
+    Visibility: public -/
+@[reducible]
+def special.bessel_i0_f64 (x : Float) : Result Float := do
+  special.bessel_i0_f64_loop (Float.mul (Float.ofBits 4598175219545276416)
+    (Float.mul x x)) (Float.ofBits 4607182418800017408)
+    (Float.ofBits 4607182418800017408) 1#usize
+
+/-- [conjure_dsp_lib::special::bessel_i0_f32]: loop body 0:
+    Source: 'src/special.rs', lines 102:4-107:5
+    Visibility: public -/
+@[rust_loop_body]
+def special.bessel_i0_f32_loop.body
+  (q : Float32) (t : Float32) (s : Float32) (k : Std.Usize) :
+  Result (ControlFlow (Float32 × Float32 × Std.Usize) Float32)
+  := do
+  if k <= 500#usize
+  then
+    if t <= (Float32.mul (Float32.mul (Float32.ofBits 1056964608)
+      core.f32.F32.EPSILON) s)
+    then ok (done s)
+    else
+      let kf ← lift (UScalar.toFloat32 k)
+      let k1 ← k + 1#usize
+      ok (cont (Float32.div (Float32.mul t q) (Float32.mul kf kf), Float32.add
+        s (Float32.div (Float32.mul t q) (Float32.mul kf kf)), k1))
+  else ok (done s)
+
+/-- [conjure_dsp_lib::special::bessel_i0_f32]: loop 0:
+    Source: 'src/special.rs', lines 102:4-107:5
+    Visibility: public -/
+@[rust_loop]
+def special.bessel_i0_f32_loop
+  (q : Float32) (t : Float32) (s : Float32) (k : Std.Usize) :
+  Result Float32
+  := do
+  loop
+    (fun (t1, s1, k1) => special.bessel_i0_f32_loop.body q t1 s1 k1)
+    (t, s, k)
+
+/-- [conjure_dsp_lib::special::bessel_i0_f32]:
+    Source: 'src/special.rs', lines 95:0-109:1
+    Visibility: public -/
+@[reducible]
+def special.bessel_i0_f32 (x : Float32) : Result Float32 := do
+  special.bessel_i0_f32_loop (Float32.mul (Float32.ofBits 1048576000)
+    (Float32.mul x x)) (Float32.ofBits 1065353216) (Float32.ofBits 1065353216)
+    1#usize
+
 /-- [conjure_dsp_lib::svf::{impl core::clone::Clone for conjure_dsp_lib::svf::CoeffsF64}::clone]:
     Source: 'src/svf.rs', lines 76:9-76:14
     Visibility: public -/

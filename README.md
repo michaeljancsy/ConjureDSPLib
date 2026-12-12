@@ -34,7 +34,8 @@ Every module has `f32` and `f64` versions (functions end in `_f32` / `_f64`, typ
   A. Simper (Cytomic).
 - `delay`: delay line of a whole number of samples, in a buffer the caller owns; a block at a time
   (`process`), or one sample at a time, reading before writing, for feedback (`read`, `write`);
-  and reads between samples, by four-point cubic Lagrange interpolation (`read_interp`).
+  and reads between samples, by four-point cubic Lagrange interpolation (`read_interp`), also
+  from a delay of 0 by taking the sample about to be written (`read_interp_with_input`).
 - `complex`: complex numbers (`ComplexF64`, `ComplexF32`) for filter design, with plain functions
   (no operators): add, subtract, negate, conjugate, scale by a real number, squared magnitude,
   multiply and divide. Multiplication and division follow the C standard's Annex G, without its
@@ -241,7 +242,10 @@ In the namespace `conjure_dsp_lib`; each `_f64` theorem here has an `_f32` count
   one sample at a time, `delay.read_f64_spec`, `delay.write_f64_spec`,
   `delay.read_write_f64_eq_process`; between samples, `delay.read_interp_f64_ok`,
   `delay.read_interp_f64_spec`, `delay.read_interp_f64_frac`,
-  `delay.read_interp_f64_whole_eq_read`.
+  `delay.read_interp_f64_whole_eq_read`; from delay 0, `delay.read_interp_with_input_f64_spec`,
+  `delay.read_interp_with_input_f64_eq_read_interp`,
+  `delay.read_interp_with_input_f64_whole_eq_read`; in exact arithmetic,
+  `delay.interpFromZero_real_continuousAt`.
 - `complex`: `complex.mul_f64_eq`, `complex.div_f64_eq`, `complex.cconj_cconj_f64`,
   `complex.cadd_comm_f64`, `complex.cmul_comm_f64`, `complex.cmul_one_f64`,
   `complex.cnormSqr_f64_nonneg`, `complex.cmul_f64_re_error`, `complex.cdiv_f64_re_error`,
@@ -292,8 +296,9 @@ In brief; the full list is in
   coefficients are stable or meet the error bounds' conditions at every cutoff (the low-pass
   examples in `proofs/README.md` are proved for stated coefficient values; that the design
   functions store those values is worked out outside Lean, not proved).
-- **Interpolated delay read.** What `delay::read_interp_*` computes is proved exactly, and the
-  size of its formula in exact arithmetic; no bound on the rounded result is proved.
+- **Interpolated delay read.** What `delay::read_interp_*` and `delay::read_interp_with_input_*`
+  compute is proved exactly, and the size of the formula in exact arithmetic; no bound on the
+  rounded result is proved.
 - **Mid/side.** That multiplying by `0.5` gives the same float as dividing by 2 is worked out
   outside Lean, not proved. A round trip of a zero input can return the other zero (for example
   `left = -0.0`, `right = +0.0` comes back as `(+0.0, +0.0)`; follows from IEEE 754 rounding, not

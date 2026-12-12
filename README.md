@@ -41,6 +41,10 @@ Every module has `f32` and `f64` versions (functions end in `_f32` / `_f64`, typ
   multiply and divide. Multiplication and division follow the C standard's Annex G, without its
   recovery of infinities. Division scales the divisor by a power of two so that it does not
   overflow or underflow needlessly.
+- `analog`: analog filter sections `H(s) = (n2·s² + n1·s + n0)/(d2·s² + d1·s + d0)` of order one
+  or two (`SectionF64`, `SectionF32`), and their frequency response at `s = jω` (`s` the Laplace
+  variable, `j` the imaginary unit), for a frequency `ω`: `H(jω)` (`response`), `|H(jω)|²`
+  (`power`), and the same for sections in series (`cascade_response`, `cascade_power`).
 - `special`: the modified Bessel function of the first kind of order zero, `I₀(x)`
   (`bessel_i0`), by its power series; it defines the Kaiser window.
 
@@ -176,6 +180,7 @@ substitute for them.
 | `svf` | Design functions compute exactly the stated operations (libm modelled, see below); whole-block error bound (*) |
 | `delay` | Exact outputs for any buffer, position and delay; splitting a block changes nothing; reading then writing one sample matches a one-sample block when the delay used is at least 1 (a delay of at least 1 and a buffer of at least 2 samples); the interpolated read computes exactly the stated formula, and at a whole-number delay from 2 to `L - 2` returns the value of the sample `read` returns (a buffer of at most 2^53 samples in `f64`, 2^24 in `f32`, the delay and every sample finite); the read from delay 0 returns the input at a delay of 0 or below, `-∞` or NaN (a buffer of at least 5 samples), and from delay 2 up returns exactly what the interpolated read returns (a finite delay of at least 2, or `+∞`) |
 | `complex` | Addition and multiplication commute and conjugating twice gives the number back, bit for bit (a NaN part is only known to stay NaN); for a finite number, multiplying by one gives its value back; for finite parts and a finite result, each part of a product, and of a quotient (given a nonzero divisor, a finite computed denominator, a scaled denominator that is not tiny, and that libm's `scalbn` scales exactly), is within a stated bound of exact arithmetic |
+| `analog` | In exact arithmetic, the formulas are `H(jω)` and `\|H(jω)\|²`, for one section and for a cascade (given no denominator zero at `s = jω`); for finite computed results, `power`'s numerator, denominator and quotient are each within a stated bound of exact arithmetic (the quotient when the denominator's bound is below the exact denominator; the numerator's bound relative apart from underflow terms when `n0·n2 ≤ 0`, the denominator's when `d0·d2 ≤ 0`); no error bound for `response` or the cascades |
 | `special` | `bessel_i0(±0.0)` is exactly 1, and `bessel_i0(-x)` gives the same bits as `bessel_i0(x)` (a NaN only stays NaN); a finite result is at least 1; for a finite `x` with `\|x\| ≤ 700` (`85` in `f32`) the result is finite and within a relative error of `3.1e-13` (`2.7e-5`) of `I₀(x)`, the sum of the series |
 | fused `one_pole`, `smoother`, `allpass1`, `biquad`, `svf` (`std` feature) | Never fail; compute exactly the stated fused operations; the same whole-block error bounds (and, for the smoother, settling bounds) as the unfused version, with the same constants ((*) for the biquad and the SVF) |
 | fused `complex` multiplication (`std` feature) | Never fails; computes exactly the stated fused operations; no error bound proved |
@@ -254,6 +259,11 @@ In the namespace `conjure_dsp_lib`; each `_f64` theorem here has an `_f32` count
   `complex.cnormSqr_f64_nonneg`, `complex.cmul_f64_re_error`, `complex.cdiv_f64_re_error`,
   `complex.cdivUnscaled_f64_re_error` and the `_im_error` ones; in exact arithmetic,
   `complex.mul_real_eq`, `complex.div_real_eq`.
+- `analog`: `analog.response_f64_eq`, `analog.power_f64_eq`, `analog.cascade_response_f64_spec`,
+  `analog.cascade_power_f64_spec`, `analog.magSq_f64_error`,
+  `analog.magSqSize_real_eq_of_no_cancel`, `analog.power_f64_error`; in exact
+  arithmetic, `analog.response_real_eq`, `analog.power_real_eq`,
+  `analog.cascadeResponse_real_eq`, `analog.cascadePower_real_eq_normSq`.
 - `special`: `special.bessel_i0_f64_eq`, `special.bessel_i0_f64_zero`,
   `special.bessel_i0_f64_neg`, `special.one_le_real_i0_f64`, `special.i0_f64_error`,
   `special.i0_f64_error_le`.
@@ -315,6 +325,11 @@ In brief; the full list is in
   part, or a zero divisor, the result can be NaN (follows from IEEE 754 rounding, not proved;
   checked by the tests) where the C standard's Annex G recovery blocks, left out here, give an
   infinity or a zero (worked out outside Lean, not proved).
+- **Analog sections.** No error bound is proved for `analog::response_*` or the cascade
+  functions. When the computed `d0 - d2·ω²` and `d1·ω` are both zero (for example at a pole on
+  the axis whose frequency is exactly representable), `response_*` returns NaN in both parts, and
+  when the computed denominator of `power_*` is zero it returns `+∞` or NaN (follows from IEEE 754
+  rounding, not proved; checked by the tests).
 - **Bessel function.** That the series is the Bessel function of DLMF's other definitions (its
   differential equation, or its integral) is a standard result, not proved in Lean. Not proved:
   that `bessel_i0_*` never decreases as `|x|` grows.

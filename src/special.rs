@@ -1,31 +1,26 @@
 //! Special functions: the modified Bessel function of the first kind of order zero, `I₀(x)`.
 //!
-//! `I₀` defines the Kaiser window, `w(n) = I₀(β·sqrt(1 - (2n/M)²))/I₀(β)` (J. F. Kaiser,
-//! "Nonrecursive digital filter design using the I₀-sinh window function", Proc. 1974 IEEE
-//! International Symposium on Circuits and Systems, 20–23; J. O. Smith III, *Spectral Audio
-//! Signal Processing*, "Kaiser Window"), used to design windowed-sinc low-pass, resampling and
-//! fractional-delay filters, and for spectral analysis. Kaiser windows use `0 <= x <= β`.
+//! `I₀` defines the Kaiser window, `w(n) = I₀(β·sqrt(1 - (2n/M)²))/I₀(β)`, which uses
+//! `0 <= x <= β`.
 //!
-//! **The series.** [`bessel_i0_f64`] sums the power series of NIST DLMF eq. 10.25.2 with `ν = 0`
-//! (M. Abramowitz and I. A. Stegun, *Handbook of Mathematical Functions*, 1964, eq. 9.6.10):
+//! **The series.** [`bessel_i0_f64`] sums the power series of NIST DLMF eq. 10.25.2 with `ν = 0`:
 //!
 //! ```text
 //! I₀(x) = Σ_{k≥0} t_k,   t_0 = 1,   t_k = t_{k-1}·q/k²,   q = x²/4
 //! ```
 //!
-//! Every term is at least 0, and the terms rise until `k` is about `|x|/2`, then fall. The code
-//! computes, each operation rounded in `f64`, in this order: `q = 0.25 * (x * x)`, `t = 1.0`,
-//! `s = 1.0`, `k = 1`; then, while `k <= 500` and not `t <= 0.5 * f64::EPSILON * s` (tested
-//! before each term), `kf = k as f64`, `t = (t * q) / (kf * kf)`, `s = s + t`, `k = k + 1`; and
-//! returns `s` (`special.bessel_i0_f64_eq`). So it stops after adding the first term `t_m` with
+//! The code computes, each operation rounded in `f64`, in this order:
+//! `q = 0.25 * (x * x)`, `t = 1.0`, `s = 1.0`, `k = 1`; then, while `k <= 500` and not
+//! `t <= 0.5 * f64::EPSILON * s` (tested before each term), `kf = k as f64`,
+//! `t = (t * q) / (kf * kf)`, `s = s + t`, `k = k + 1`; and returns `s`
+//! (`special.bessel_i0_f64_eq`). So it stops after adding the first term `t_m` with
 //! `t_m <= 2^-53·s` (`2^-24` in `f32`), `s` the sum so far, or after `t_500`, and returns
 //! `t_0 + … + t_m`. It uses no library functions. The `f32` function is the same in `f32` (the
 //! `_f32` theorems).
 //!
-//! **Intended arguments:** `|x| <= 700` in `f64` (`I₀(700)` is about `1.5e302`), and
-//! `|x| <= 85` in `f32`. Above about 709 in `f64`, and 86 in `f32`, a product `t * q` overflows
-//! and the result is `+∞`, although `I₀(x)` itself is still finite up to about 713 (`f64`) and
-//! 91 (`f32`) (measured, not proved).
+//! **Intended arguments:** `|x| <= 700` in `f64`, and `|x| <= 85` in `f32`. Above about 709 in
+//! `f64`, and 86 in `f32`, a product `t * q` overflows and the result is `+∞`, although `I₀(x)`
+//! itself is still finite up to about 713 (`f64`) and 91 (`f32`) (measured, not proved).
 //!
 //! Proved in Lean (`proofs/ConjureDSPLib/Special/`), under the assumptions in
 //! `proofs/README.md`, with `X` the value of `x`, `I₀` the sum of the series above as a real
@@ -36,9 +31,10 @@
 //!   `t_0` (`special.bessel_i0_f64_eq`).
 //! - **Exact facts.** `bessel_i0_f64(0.0)` and `bessel_i0_f64(-0.0)` are exactly `1.0`
 //!   (`special.bessel_i0_f64_zero`, `special.bessel_i0_f64_negZero`). The function is even, bit
-//!   for bit, for every `x`: `bessel_i0_f64(-x)` is `bessel_i0_f64(x)` (`special.bessel_i0_f64_neg`;
-//!   NaN bit patterns are not modelled, so for a NaN `x` this says only that both are NaN). For
-//!   every `x`, a finite result is at least 1 (`special.one_le_real_i0_f64`).
+//!   for bit, for every `x`: `bessel_i0_f64(-x)` is `bessel_i0_f64(x)`
+//!   (`special.bessel_i0_f64_neg`; NaN bit patterns are not modelled, so for a NaN `x` this says
+//!   only that both are NaN). For every `x`, a finite result is at least 1
+//!   (`special.one_le_real_i0_f64`).
 //! - **Accuracy.** For finite `x` with `|X| <= 700`, the result is finite, `m <= 499`, and it is
 //!   within `B(m)·I₀(X)` of `I₀(X)`, with
 //!   `B(m) = ((1 + u)^(5m) - 1) + (m/2)·2^-53·(1 + u)^(5m+1)/(1 - u)^(4m)` and
@@ -55,8 +51,7 @@
 //!   (`special.i0_f32_error_le`). The largest relative error seen is `2.6e-6`, at `x = 67.05`,
 //!   over `x` from 0 to 85 in steps of 0.01 (measured, not proved).
 //!
-//! The number of terms added, `m + 1`, is 9 at `x = 1`, 60 at `x = 50` and 463 at `x = 700` in
-//! `f64`, and at most 69 for `|x| <= 85` in `f32` (measured, not proved). That the series is the
+//! That the series is the
 //! Bessel function of DLMF's other definitions (the solution of Bessel's modified differential
 //! equation, or the integral of DLMF eq. 10.32.1) is a standard result, not proved in Lean. Not
 //! proved: that the result never decreases as `|x|` grows.

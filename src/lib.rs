@@ -28,7 +28,8 @@
 //! Naming: each function comes in `_f32` and `_f64` versions, and is called through its module,
 //! which names the algorithm: `gain::apply_f32`, `one_pole::process_f64`. Function names inside a
 //! module are short (`step`, `process`, `apply`) and repeat across modules.
-//! Types carry the precision as a capitalized suffix: `biquad::CoeffsF32`.
+//! Types carry the precision as a capitalized suffix: `biquad::CoeffsF32`. The exception is
+//! `noise::LcgState` and `noise::next_u15`, integer code shared by both precisions.
 
 #![cfg_attr(not(feature = "std"), no_std)]
 

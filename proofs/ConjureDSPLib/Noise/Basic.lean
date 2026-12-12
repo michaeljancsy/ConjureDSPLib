@@ -18,21 +18,33 @@ The generator of `src/noise.rs` as whole numbers, shared by both precisions: the
 proves:
 
 1. `lcgStep_lt`, `out_lt`: the state is below `2^31` after a step, and the output of a state below
-   `2^31` is below `2^15`.
-2. `cNext_iterate_mod`, `cRand_eq_lcg`, `cRand_eq_lcg_32`, `cRand_eq_lcg_64`: the C standard's
-   example `rand`, with its state `next` kept modulo any multiple of `2^31` (`2^32`, `2^64`), gives
-   the same outputs as the 31-bit generator from the same seed.
+   `2^31` is below `2^15`. `lcgStep_iterate_succ_lt`, `lcgStep_iterate_lt`: after at least one
+   step, or from a state below `2^31`, the state is below `2^31`. `lcgStep_mod`: the step only
+   sees the state modulo `2^31`.
+2. `cNext_iterate_mod`, `cRand_eq_out`, `cRand_eq_lcg`, `cRand_eq_lcg_32`, `cRand_eq_lcg_64`: the
+   C standard's example `rand`, with its state `next` kept modulo any multiple of `2^31` (`2^32`,
+   `2^64`), gives the same outputs as the 31-bit generator from the same seed.
 3. `lcgStep_mod_pow`: the state modulo `2^j` (`j ≤ 31`) after a step depends only on the state
    modulo `2^j` before it. `lcgStep_iterate_add_mod`: the state modulo `2^j` repeats every `2^j`
-   steps.
+   steps. Behind these and 4: `affine_iterate`, `lcgStep_iterate_mod`, `lcgStep_iterate_mod_pow`
+   (`n` steps are `n` steps of `1103515245·x + 12345` without the modulus, reduced), `geom_add`,
+   `pow_two_facts`, `affine_iterate_pow_two` (`2^j` steps without the modulus add `2^j` times an
+   odd number).
 4. `lcgStep_period`, `lcgStep_minimalPeriod`: from any state below `2^31`, the state comes back
-   after `2^31` steps and after no fewer (Hull and Dobell's full period, for these constants).
+   after `2^31` steps and after no fewer (Hull and Dobell's full period, for these constants);
+   `minimalPeriod_eq_pow_two`: the general fact used.
 5. `bit_period`, `bit_minimalPeriod`: bit `j` of the state (`j < 31`) repeats every `2^(j+1)`
-   steps and with no shorter period; `bit_flip`: it flips every `2^j` steps.
+   steps and with no shorter period (`shift_iterate`: the sequence's shift); `bit_flip`: it flips
+   every `2^j` steps. `bit_eq_mod`: bit `j` depends only on the number modulo `2^(j+1)`.
 6. `noise_real_range`, `noise_real_mul`: the exact noise value `(r - 16384)/16384` of an output
    `r < 2^15` is in `[-1, 1)` and a whole multiple of `1/16384`.
-7. `noise_mean`, `noise_meanSquare`: over the first `2^31` steps from any state, the mean of the
-   noise is exactly `-1/32768` and its mean square exactly `178956971/536870912`.
+7. `sum_orbit`: over a period from a state below `2^31`, each state below `2^31` occurs once;
+   `sum_div`, `sum_outputs`: so over `2^31` steps each output `r < 2^15` occurs `2^16` times.
+   `noise_mean`, `noise_meanSquare` (with `sum_range_id_real`, `sum_range_sq_real`): over the
+   first `2^31` steps from any state, the mean of the noise is exactly `-1/32768` and its mean
+   square exactly `178956971/536870912`.
+8. `set_append_drop`, `getElem_append_drop`, `zipWith_take_succ`: the list facts of the block
+   loops.
 -/
 
 @[expose] public section

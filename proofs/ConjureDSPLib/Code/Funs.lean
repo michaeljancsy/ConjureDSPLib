@@ -2687,42 +2687,42 @@ def mid_side.decode_block_f32
   mid_side.decode_block_f32_loop a b n 0#usize
 
 /-- [conjure_dsp_lib::noise::{impl core::clone::Clone for conjure_dsp_lib::noise::LcgState}::clone]:
-    Source: 'src/noise.rs', lines 68:9-68:14
+    Source: 'src/noise.rs', lines 65:9-65:14
     Visibility: public -/
 def noise.LcgState.Insts.CoreCloneClone.clone
   (self : noise.LcgState) : Result noise.LcgState := do
   ok self
 
 /-- Trait implementation: [conjure_dsp_lib::noise::{impl core::clone::Clone for conjure_dsp_lib::noise::LcgState}]
-    Source: 'src/noise.rs', lines 68:9-68:14 -/
+    Source: 'src/noise.rs', lines 65:9-65:14 -/
 @[reducible]
 def noise.LcgState.Insts.CoreCloneClone : core.clone.Clone noise.LcgState := {
   clone := noise.LcgState.Insts.CoreCloneClone.clone
 }
 
 /-- Trait implementation: [conjure_dsp_lib::noise::{impl core::marker::Copy for conjure_dsp_lib::noise::LcgState}]
-    Source: 'src/noise.rs', lines 68:16-68:20 -/
+    Source: 'src/noise.rs', lines 65:16-65:20 -/
 @[reducible]
 def noise.LcgState.Insts.CoreMarkerCopy : core.marker.Copy noise.LcgState := {
   cloneInst := noise.LcgState.Insts.CoreCloneClone
 }
 
 /-- Trait implementation: [conjure_dsp_lib::noise::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::noise::LcgState}]
-    Source: 'src/noise.rs', lines 68:29-68:38 -/
+    Source: 'src/noise.rs', lines 65:29-65:38 -/
 @[reducible]
 def noise.LcgState.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq noise.LcgState := {
 }
 
 /-- [conjure_dsp_lib::noise::{impl core::cmp::PartialEq<conjure_dsp_lib::noise::LcgState> for conjure_dsp_lib::noise::LcgState}::eq]:
-    Source: 'src/noise.rs', lines 68:29-68:38
+    Source: 'src/noise.rs', lines 65:29-65:38
     Visibility: public -/
 def noise.LcgState.Insts.CoreCmpPartialEqLcgState.eq
   (self : noise.LcgState) (other : noise.LcgState) : Result Bool := do
   ok (self.s = other.s)
 
 /-- Trait implementation: [conjure_dsp_lib::noise::{impl core::cmp::PartialEq<conjure_dsp_lib::noise::LcgState> for conjure_dsp_lib::noise::LcgState}]
-    Source: 'src/noise.rs', lines 68:29-68:38 -/
+    Source: 'src/noise.rs', lines 65:29-65:38 -/
 @[reducible]
 def noise.LcgState.Insts.CoreCmpPartialEqLcgState : core.cmp.PartialEq
   noise.LcgState noise.LcgState := {
@@ -2730,14 +2730,14 @@ def noise.LcgState.Insts.CoreCmpPartialEqLcgState : core.cmp.PartialEq
 }
 
 /-- [conjure_dsp_lib::noise::{impl core::cmp::Eq for conjure_dsp_lib::noise::LcgState}::assert_fields_are_eq]:
-    Source: 'src/noise.rs', lines 68:40-68:42
+    Source: 'src/noise.rs', lines 65:40-65:42
     Visibility: public -/
 def noise.LcgState.Insts.CoreCmpEq.assert_fields_are_eq
   (self : noise.LcgState) : Result Unit := do
   ok ()
 
 /-- Trait implementation: [conjure_dsp_lib::noise::{impl core::cmp::Eq for conjure_dsp_lib::noise::LcgState}]
-    Source: 'src/noise.rs', lines 68:40-68:42 -/
+    Source: 'src/noise.rs', lines 65:40-65:42 -/
 @[reducible]
 def noise.LcgState.Insts.CoreCmpEq : core.cmp.Eq noise.LcgState := {
   partialEqInst := noise.LcgState.Insts.CoreCmpPartialEqLcgState
@@ -2745,14 +2745,14 @@ def noise.LcgState.Insts.CoreCmpEq : core.cmp.Eq noise.LcgState := {
 }
 
 /-- [conjure_dsp_lib::noise::{conjure_dsp_lib::noise::LcgState}::new]:
-    Source: 'src/noise.rs', lines 78:4-82:5
+    Source: 'src/noise.rs', lines 75:4-79:5
     Visibility: public -/
 def noise.LcgState.new (seed : Std.U32) : Result noise.LcgState := do
   let i ← lift (seed &&& 2147483647#u32)
   ok { s := i }
 
 /-- [conjure_dsp_lib::noise::next_u15]:
-    Source: 'src/noise.rs', lines 97:0-101:1
+    Source: 'src/noise.rs', lines 94:0-98:1
     Visibility: public -/
 def noise.next_u15
   (state : noise.LcgState) : Result (Std.U32 × noise.LcgState) := do
@@ -2763,7 +2763,7 @@ def noise.next_u15
   ok (i2, { s })
 
 /-- [conjure_dsp_lib::noise::next_f64]:
-    Source: 'src/noise.rs', lines 107:0-110:1
+    Source: 'src/noise.rs', lines 104:0-107:1
     Visibility: public -/
 def noise.next_f64
   (state : noise.LcgState) : Result (Float × noise.LcgState) := do
@@ -2773,7 +2773,7 @@ def noise.next_f64
     (Float.ofBits 4670232813583204352), state1)
 
 /-- [conjure_dsp_lib::noise::fill_f64]: loop body 0:
-    Source: 'src/noise.rs', lines 117:4-121:5
+    Source: 'src/noise.rs', lines 114:4-118:5
     Visibility: public -/
 @[rust_loop_body]
 def noise.fill_f64_loop.body
@@ -2792,7 +2792,7 @@ def noise.fill_f64_loop.body
   else ok (done (state, buf))
 
 /-- [conjure_dsp_lib::noise::fill_f64]: loop 0:
-    Source: 'src/noise.rs', lines 117:4-121:5
+    Source: 'src/noise.rs', lines 114:4-118:5
     Visibility: public -/
 @[rust_loop]
 def noise.fill_f64_loop
@@ -2805,7 +2805,7 @@ def noise.fill_f64_loop
     (state, buf, i)
 
 /-- [conjure_dsp_lib::noise::fill_f64]:
-    Source: 'src/noise.rs', lines 114:0-122:1
+    Source: 'src/noise.rs', lines 111:0-119:1
     Visibility: public -/
 @[reducible]
 def noise.fill_f64
@@ -2815,7 +2815,7 @@ def noise.fill_f64
   noise.fill_f64_loop state level buf 0#usize
 
 /-- [conjure_dsp_lib::noise::add_f64]: loop body 0:
-    Source: 'src/noise.rs', lines 130:4-135:5
+    Source: 'src/noise.rs', lines 127:4-132:5
     Visibility: public -/
 @[rust_loop_body]
 def noise.add_f64_loop.body
@@ -2835,7 +2835,7 @@ def noise.add_f64_loop.body
   else ok (done (state, buf))
 
 /-- [conjure_dsp_lib::noise::add_f64]: loop 0:
-    Source: 'src/noise.rs', lines 130:4-135:5
+    Source: 'src/noise.rs', lines 127:4-132:5
     Visibility: public -/
 @[rust_loop]
 def noise.add_f64_loop
@@ -2848,7 +2848,7 @@ def noise.add_f64_loop
     (state, buf, i)
 
 /-- [conjure_dsp_lib::noise::add_f64]:
-    Source: 'src/noise.rs', lines 127:0-136:1
+    Source: 'src/noise.rs', lines 124:0-133:1
     Visibility: public -/
 @[reducible]
 def noise.add_f64
@@ -2858,7 +2858,7 @@ def noise.add_f64
   noise.add_f64_loop state level buf 0#usize
 
 /-- [conjure_dsp_lib::noise::next_f32]:
-    Source: 'src/noise.rs', lines 141:0-144:1
+    Source: 'src/noise.rs', lines 138:0-141:1
     Visibility: public -/
 def noise.next_f32
   (state : noise.LcgState) : Result (Float32 × noise.LcgState) := do
@@ -2868,7 +2868,7 @@ def noise.next_f32
     (Float32.ofBits 1182793728), state1)
 
 /-- [conjure_dsp_lib::noise::fill_f32]: loop body 0:
-    Source: 'src/noise.rs', lines 151:4-155:5
+    Source: 'src/noise.rs', lines 148:4-152:5
     Visibility: public -/
 @[rust_loop_body]
 def noise.fill_f32_loop.body
@@ -2887,7 +2887,7 @@ def noise.fill_f32_loop.body
   else ok (done (state, buf))
 
 /-- [conjure_dsp_lib::noise::fill_f32]: loop 0:
-    Source: 'src/noise.rs', lines 151:4-155:5
+    Source: 'src/noise.rs', lines 148:4-152:5
     Visibility: public -/
 @[rust_loop]
 def noise.fill_f32_loop
@@ -2900,7 +2900,7 @@ def noise.fill_f32_loop
     (state, buf, i)
 
 /-- [conjure_dsp_lib::noise::fill_f32]:
-    Source: 'src/noise.rs', lines 148:0-156:1
+    Source: 'src/noise.rs', lines 145:0-153:1
     Visibility: public -/
 @[reducible]
 def noise.fill_f32
@@ -2910,7 +2910,7 @@ def noise.fill_f32
   noise.fill_f32_loop state level buf 0#usize
 
 /-- [conjure_dsp_lib::noise::add_f32]: loop body 0:
-    Source: 'src/noise.rs', lines 163:4-168:5
+    Source: 'src/noise.rs', lines 160:4-165:5
     Visibility: public -/
 @[rust_loop_body]
 def noise.add_f32_loop.body
@@ -2930,7 +2930,7 @@ def noise.add_f32_loop.body
   else ok (done (state, buf))
 
 /-- [conjure_dsp_lib::noise::add_f32]: loop 0:
-    Source: 'src/noise.rs', lines 163:4-168:5
+    Source: 'src/noise.rs', lines 160:4-165:5
     Visibility: public -/
 @[rust_loop]
 def noise.add_f32_loop
@@ -2943,7 +2943,7 @@ def noise.add_f32_loop
     (state, buf, i)
 
 /-- [conjure_dsp_lib::noise::add_f32]:
-    Source: 'src/noise.rs', lines 160:0-169:1
+    Source: 'src/noise.rs', lines 157:0-166:1
     Visibility: public -/
 @[reducible]
 def noise.add_f32

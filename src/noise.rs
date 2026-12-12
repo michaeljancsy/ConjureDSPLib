@@ -1,5 +1,5 @@
 //! Noise from a linear congruential generator: a long sequence of whole numbers that is the same
-//! on every run, from one multiply and one add per sample, mapped to `[-1, 1)`.
+//! on every run, mapped to `[-1, 1)`.
 //!
 //! ```text
 //! s ← (1103515245·s + 12345) mod 2^31
@@ -10,11 +10,7 @@
 //! The multiplier `1103515245`, the increment `12345` and the 15-bit output from the upper bits of
 //! the state are those of the example `rand` in the C standard, ISO/IEC 9899:2011, §7.22.2.2,
 //! paragraph 5: `next = next * 1103515245 + 12345; return (unsigned int)(next/65536) % 32768;`,
-//! with `next` starting at 1. The method is D. H. Lehmer's multiplicative congruential method
-//! ("Mathematical methods in large-scale computing units", 1949, published 1951) with the
-//! increment of W. E. Thomson, "A modified congruence method of generating pseudo-random numbers",
-//! The Computer Journal 1(2), 83, 1958, and A. Rotenberg, "A new pseudo-random number generator",
-//! J. ACM 7(1), 75–77, 1960.
+//! with `next` starting at 1.
 //!
 //! Proved in Lean (`proofs/ConjureDSPLib/Noise/`), under the assumptions in `proofs/README.md`:
 //!
@@ -22,7 +18,7 @@
 //!   `s.wrapping_mul(1103515245).wrapping_add(12345) & 0x7fff_ffff`, which as whole numbers is
 //!   `(1103515245·s + 12345) mod 2^31` for any `s`, and returns the new state divided by `2^16`,
 //!   rounded down, a number from 0 to 32767 (`noise.next_u15_eq`, `noise.next_u15_lt`). So the
-//!   state is below `2^31` after every step. [`next_f64`] returns
+//!   state is below `2^31` after every step (`noise.lcgStep_lt`). [`next_f64`] returns
 //!   `(r as f64 - 16384.0) / 16384.0` for that `r` (`noise.next_f64_eq`); every operation is
 //!   exact, so its value is exactly `(r - 16384)/16384`, a whole multiple of `1/16384` with
 //!   `-1 ≤ noise < 1` (`noise.next_f64_exact`, `noise.real_noise_f64`, `noise.noise_f64_range`).
@@ -41,14 +37,15 @@
 //!   T. E. Hull and A. R. Dobell, "Random number generators", SIAM Review 4(3), 230–254, 1962,
 //!   Theorem 1, proved here for these constants. At 48 kHz that is about 12.4 hours of noise
 //!   (worked out outside Lean, not proved). Over any `2^31` values in a row, each `r` occurs
-//!   exactly `2^16` times, so the mean of the noise over them is exactly `-1/32768` and its mean
-//!   square exactly `178956971/536870912`, a little over `1/3` (`noise.noise_mean`,
+//!   exactly `2^16` times (`noise.sum_outputs`), so the mean of the noise over them is exactly
+//!   `-1/32768` and its mean square exactly `178956971/536870912` (`noise.noise_mean`,
 //!   `noise.noise_meanSquare`).
-//! - **Low bits.** The low bits of the state repeat quickly: the state modulo `2^j` after a step
-//!   depends only on the state modulo `2^j` before it (`noise.lcgStep_mod_pow`), and bit `j` of
-//!   the state (bit 0 the lowest) has period exactly `2^(j+1)`, flipping every `2^j` steps
-//!   (`noise.bit_minimalPeriod`, `noise.bit_flip`); bit 0 simply alternates. That is why only
-//!   bits 16 to 30 are used.
+//! - **Low bits.** The low bits of the state repeat quickly: for `j ≤ 31`, the state modulo `2^j`
+//!   after a step depends only on the state modulo `2^j` before it (`noise.lcgStep_mod_pow`), and
+//!   for `j < 31`, bit `j` of the state (bit 0 the lowest) has period exactly `2^(j+1)`, flipping
+//!   every `2^j` steps (`noise.bit_minimalPeriod`, `noise.bit_flip`); bit 0 simply alternates.
+//!   Only bits 16 to 30 are used; bit `j` of those has period `2^(j+1)`, at least `2^17`
+//!   (`noise.bit_minimalPeriod`).
 //! - **A level of zero.** With `level` equal to `0.0` or `-0.0`, [`add_f64`] leaves every sample
 //!   other than `-0.0` exactly as it was (`noise.add_f64_zero_level`): bit for bit, except that a
 //!   NaN is only known to stay a NaN. A `-0.0` sample can become `+0.0` (follows from IEEE 754
@@ -63,8 +60,8 @@
 //! Call these through the module, as `noise::fill_f32`.
 
 /// The generator's state, a whole number. After a step it is below `2^31`
-/// (`noise.next_u15_eq`); any value is accepted, and only `s mod 2^31` affects later output
-/// (`noise.lcgStep_mod`).
+/// (`noise.next_u15_eq`, `noise.lcgStep_lt`); any value is accepted, and only `s mod 2^31`
+/// affects later output (`noise.lcgStep_mod`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LcgState {
     /// The state `s`.
@@ -259,12 +256,48 @@ mod tests {
         }
     }
 
+    /// `k` steps of the generator at once: the map `s ↦ a·s + c (mod 2^31)` composed with itself
+    /// `k` times, by repeated squaring of the pair `(a, c)`.
+    fn jump(s: u64, mut k: u64) -> u64 {
+        const M: u64 = (1 << 31) - 1;
+        let (mut a, mut c) = (1103515245u64, 12345u64); // the map applied 2^i times
+        let (mut ra, mut rc) = (1u64, 0u64); // the map applied so far
+        while k > 0 {
+            if k & 1 == 1 {
+                // Apply (a, c) after (ra, rc).
+                ra = (a * ra) & M;
+                rc = (a * rc + c) & M;
+            }
+            // (a, c) after itself.
+            c = (a * c + c) & M;
+            a = (a * a) & M;
+            k >>= 1;
+        }
+        (ra * s + rc) & M
+    }
+
     #[test]
+    fn jump_matches_stepping() {
+        let mut st = LcgState::new(1);
+        for k in 0..1000u64 {
+            assert_eq!(jump(1, k), st.s as u64);
+            next_u15(&mut st);
+        }
+    }
+
+    #[test]
+    fn full_period_by_jumping() {
+        // 2^31 steps from seed 1 return to 1, and 2^30 steps do not; with the period dividing
+        // 2^31 (a power of two), that makes it exactly 2^31.
+        assert_eq!(jump(1, 1 << 31), 1);
+        assert_ne!(jump(1, 1 << 30), 1);
+    }
+
+    #[test]
+    #[ignore = "about 2^31 steps; run with cargo test --release -- --ignored"]
     fn full_period_mean_and_mean_square() {
         // Full period: 2^31 steps return to the seed and no earlier step does. In the same pass,
-        // the mean and mean square of the noise over the period, from integer sums. This loop of
-        // about two billion steps took about 8 s in an unoptimized test build on an Apple silicon
-        // laptop (measured, not proved).
+        // the mean and mean square of the noise over the period, from integer sums.
         let seed = 1u32;
         let mut st = LcgState::new(seed);
         let mut sum: i64 = 0; // sum of (r - 16384)
@@ -357,17 +390,19 @@ mod tests {
                         0.0,
                         -0.0,
                     ];
-                    let mut buf = orig;
                     let mut st = LcgState::new(5);
-                    $add(&mut st, 0.0, &mut buf);
-                    for i in 0..7 {
-                        assert_eq!(buf[i].to_bits(), orig[i].to_bits());
+                    for level in [0.0 as $t, -0.0] {
+                        let mut buf = orig;
+                        $add(&mut st, level, &mut buf);
+                        for i in 0..7 {
+                            assert_eq!(buf[i].to_bits(), orig[i].to_bits());
+                        }
+                        // -0 plus a zero is a zero of either sign.
+                        assert_eq!(buf[7], 0.0);
+                        let mut nan = [<$t>::NAN];
+                        $add(&mut st, level, &mut nan);
+                        assert!(nan[0].is_nan());
                     }
-                    // -0 plus a zero is a zero of either sign.
-                    assert_eq!(buf[7], 0.0);
-                    let mut nan = [<$t>::NAN];
-                    $add(&mut st, 0.0, &mut nan);
-                    assert!(nan[0].is_nan());
                 }
             }
         };

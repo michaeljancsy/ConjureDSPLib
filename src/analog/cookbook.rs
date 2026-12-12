@@ -55,9 +55,9 @@
 //! makes every coefficient that divides by `q` infinite, and a NaN argument makes those computed
 //! from it NaN; `slope = +0.0` gives `0.0` (and `-0.0` gives NaN), and for `slope > 1` the result
 //! is NaN when `(a + 1/a)·(1 - 1/slope) > 2`. Within it, `a * a` overflows to `+∞` above about
-//! 6165 dB (770 dB in `f32`) and underflows below about -6165 dB; `pow` and `1 / a` overflow
-//! beyond about ±12330 dB (±1541 dB in `f32`), where `q_from_shelf_slope` returns NaN even for
-//! `slope = 1`; and a subnormal `q` below `2^-1024` (`2^-128` in `f32`) makes `1 / q` infinite
+//! 6165 dB (770 dB in `f32`) and is subnormal below about -6153 dB (-759 dB in `f32`); `pow` and
+//! `1 / a` overflow beyond about ±12330 dB (±1541 dB in `f32`), where `q_from_shelf_slope` returns
+//! NaN for `slope = 1`; and a `q` at or below `2^-1024` (`2^-128` in `f32`) makes `1 / q` infinite
 //! (worked out outside Lean, not proved).
 //!
 //! Proved in Lean (`proofs/ConjureDSPLib/Analog/`), under the assumptions in `proofs/README.md`;

@@ -840,21 +840,21 @@ Also measured, not proved:
   `power_*` when the computed denominator is zero (follows from IEEE 754 rounding, not proved;
   checked by the tests).
 - For the Cookbook sections (`analog::cookbook::*`), not proved: that the stored coefficients'
-  responses are within a bound of the exact formulas' values above (it needs error bounds for
-  libm's `pow` and `sqrt`, unknown functions here); the tests find them within their tolerances
-  at the frequencies tested (measured, not proved). Also not proved: that a shelf slope `S = 1`
-  is the steepest whose level stays monotonic (the Cookbook's statement; a standard result, not
-  proved in Lean). Worked out outside Lean, not proved: that in exact arithmetic `S = 1` gives
-  `Q = 1/√2` for every gain; that `|H(j)|² = A⁴` is a level of `gain_db` decibels (and `A²`
-  half of it); that replacing `s` by `s/ω₀` moves a section to `ω₀`; that `a * a` overflows to
-  `+∞` above about 6165 dB (770 dB in f32) and underflows below about -6165 dB; that `pow` and
-  `1 / a` overflow beyond about ±12330 dB (±1541 dB in f32), where `q_from_shelf_slope_*` returns
-  NaN even for `slope = 1`; and that a subnormal `q` below `2^-1024` (`2^-128` in f32) makes
-  `1 / q` infinite. Outside the intended range (`q > 0` and finite, `gain_db` finite,
-  `0 < slope <= 1`): `q = 0` makes every coefficient that divides by `q` infinite, a NaN argument
-  makes those computed from it NaN, `slope = +0.0` gives `0.0` and `-0.0` gives NaN, and for
-  `slope > 1` the result is NaN when `(a + 1/a)·(1 - 1/slope) > 2` (follows from IEEE 754
-  rounding, not proved; checked by the tests).
+  responses are within a bound of the exact formulas' values above (it needs error bounds for libm's
+  `pow` and `sqrt`, unknown functions here); the tests find them within their tolerances at the
+  frequencies tested (measured, not proved). Also not proved: that a shelf slope `S = 1` is the
+  steepest whose level stays monotonic (the Cookbook's statement; a standard result, not proved in
+  Lean). Worked out outside Lean, not proved: that in exact arithmetic `S = 1` gives `Q = 1/√2` for
+  every gain; that `|H(j)|² = A⁴` is a level of `gain_db` decibels (and `A²` half of it); that
+  replacing `s` by `s/ω₀` moves a section to `ω₀`; that `a * a` overflows to `+∞` above about 6165
+  dB (770 dB in `f32`) and is subnormal below about -6153 dB (-759 dB in `f32`); that `pow` and
+  `1 / a` overflow beyond about ±12330 dB (±1541 dB in `f32`), where `q_from_shelf_slope_*` returns
+  NaN even for `slope = 1`; and that a `q` at or below `2^-1024` (`2^-128` in `f32`) makes `1 / q`
+  infinite. Outside the intended range (`q > 0` and finite, `gain_db` finite, `0 < slope <= 1`):
+  `q = 0` makes every coefficient that divides by `q` infinite, a NaN argument makes those computed
+  from it NaN, `slope = +0.0` gives `0.0` and `-0.0` gives NaN, and for `slope > 1` the result is
+  NaN when `(a + 1/a)·(1 - 1/slope) > 2` (follows from IEEE 754 rounding, not proved; checked by the
+  tests).
 - For noise (`noise::*`), not proved: any statistical property of the output beyond the exact
   facts in the table above, such as the independence of successive values or a flat spectrum
   (none is measured here either); that `2^31` samples at 48 kHz last about 12.4 hours (worked

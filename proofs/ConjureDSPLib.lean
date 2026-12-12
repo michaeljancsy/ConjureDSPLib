@@ -78,3 +78,9 @@ public import ConjureDSPLib.Complex.SpecF64
 public import ConjureDSPLib.Complex.SpecF32
 public import ConjureDSPLib.Complex.BridgeF64
 public import ConjureDSPLib.Complex.BridgeF32
+public import ConjureDSPLib.Analog.Basic
+public import ConjureDSPLib.Analog.Exact
+public import ConjureDSPLib.Analog.SpecF64
+public import ConjureDSPLib.Analog.SpecF32
+public import ConjureDSPLib.Analog.BridgeF64
+public import ConjureDSPLib.Analog.BridgeF32

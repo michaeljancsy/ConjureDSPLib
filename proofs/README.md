@@ -158,6 +158,11 @@ index, no arithmetic overflow on indices, and it terminates.
 | `complex::div_f64` | `complex.cdiv_f64_eq_scaled`, `complex.cdivScaled_f64_re_error`, `complex.cdivScaled_f64_im_error`, `complex.cdiv_f64_re_error`, `complex.cdiv_f64_im_error` (and `complex.scaled_error`, real numbers, in `Complex/Basic.lean`) | `Complex/BridgeF64.lean` | **Error of a quotient.** For finite `c` and `d` not both of value 0, `cdiv_f64 z w = cdivScaled_f64 (divShift_f64 w) z w`. For any `n` and `s = 2^n`: with `a` and `b` finite, `ScalesExactly_f64 x n` (libm's `scalbn(x, n)`, an unknown function, gives a finite result whose value is exactly `x`'s times `2^n`; a hypothesis, not an axiom) for `c`, `d` and the part of the unscaled quotient of `a + ib` by `c' + id'` (`c' = scalbn(c, n)`, `d' = scalbn(d, n)`), a finite computed `c' * c' + d' * d'` and part, and `4η ≤ u²·Q'` with `Q' = (C·s)² + (D·s)²`: the part of `cdivScaled_f64 n z w` is finite and within `6u·P/(C² + D²) + s·(5η/Q' + η)` of the exact part, with `P` and the exact parts as in the row above. `cdiv_f64_re_error` and `cdiv_f64_im_error` state this for `div_f64`'s own `n = divShift_f64 w`, given `c` and `d` finite and not both 0. |
 | `complex::ComplexF32::new` … `div_f32` | the `_f32` versions of the rows above (`complex.ComplexF32.new_eq`, `complex.add_f32_eq` … `complex.div_f32_eq`, `complex.cconj_cconj_f32`, `complex.cadd_comm_f32`, `complex.cmul_comm_f32`, `complex.cmul_one_f32`, `complex.cnormSqr_f32_nonneg`, `complex.cmul_f32_re_error`, `complex.cmul_f32_im_error`, `complex.cdivUnscaled_f32_re_error`, `complex.cdivUnscaled_f32_im_error`, `complex.cdiv_f32_eq_scaled`, `complex.cdivScaled_f32_re_error`, `complex.cdivScaled_f32_im_error`, `complex.cdiv_f32_re_error`, `complex.cdiv_f32_im_error`) | `Complex/SpecF32.lean`, `Complex/BridgeF32.lean` | The same in binary32, with libm's `ilogbf` and `scalbnf` (`libm.ilogbModel_f32`, `libm.scalbnModel_f32`), `one_f32` (bits `0x3F800000`), `u = 2⁻²⁴` and `η = 2⁻¹⁵⁰`. |
 | (complex numbers, exact arithmetic) | `complex.mul_real_eq`, `complex.div_real_eq`, `complex.div_real_scaled` | `Complex/Exact.lean` | On real numbers, `mul_real a b c d = (a·c - b·d, a·d + b·c)` is Mathlib's product `(a + ib)·(c + id)`; `div_real a b c d = ((a·c + b·d)/(c·c + d·d), (b·c - a·d)/(c·c + d·d))` is Mathlib's quotient `(a + ib)/(c + id)` when `c + id ≠ 0`; and for any `s ≠ 0`, scaling `c` and `d` by `s` and both parts of the quotient by `s` gives `div_real a b c d`. |
+| `special::bessel_i0_f64` | `special.bessel_i0_f64_eq`, `special.i0_f64_eq_sum` | `Special/BesselF64.lean` | Never fails, and returns exactly `i0_f64 x`: `q = 0.25 * (x * x)`, `t = s = 1.0`, then, for `k = 1, 2, …` while `k ≤ 500` and not `t <= (0.5 * EPSILON) * s`, `t = (t * q) / (kf * kf)` with `kf = castNat_f64 k` and `s = s + t`, each operation in binary64, in that order; so at most 500 terms after the first. That is `i0Sum_f64 q m`, the sum up to term `m = i0Last_f64 x`, the first index at which the loop stops (`m ≤ 500`). |
+| `special::bessel_i0_f64` | `special.bessel_i0_f64_zero`, `special.bessel_i0_f64_negZero`, `special.bessel_i0_f64_neg`, `special.one_le_real_i0_f64` (and `special.unpacked_mul_neg_neg` in `Special/Basic.lean`) | `Special/BesselF64.lean` | **Exact facts.** `bessel_i0_f64` returns exactly `1.0` for `0.0` and for `-0.0`; `bessel_i0_f64 (-x) = bessel_i0_f64 x` as Lean floats for every `x` (bit for bit, except that the model has a single NaN); for every `x`, a finite result has value at least 1. |
+| `special::bessel_i0_f64` | `special.i0_f64_error`, `special.i0_f64_error_le` (and `special.abs_sub_besselI0_le`, `special.lt_sq_of_stop`, real numbers, in `Special/Basic.lean`) | `Special/BesselF64.lean` | **Accuracy.** For a finite `x` of value `X` with `\|X\| ≤ 700`: the result is finite, `m ≤ 499`, and its value is within `i0Bound u 2⁻⁵³ m · I₀(X)` of `I₀(X)`, where `I₀(X)` is `special.besselI0_real X`, the sum `Σ_{k≥0} (X²/4)^k/(k!)²` (Mathlib's `tsum`; summable, `special.summable_besselI0_real`), `u = 2⁻⁵³ + 2⁻⁷⁵` (`special.i0U_f64`) and `i0Bound u tol m = ((1 + u)^(5m) − 1) + (m/2)·tol·(1 + u)^(5m+1)/(1 − u)^(4m)`. `i0Bound u 2⁻⁵³ m ≤ 3.1·10⁻¹³` for every `m ≤ 499`. |
+| `special::bessel_i0_f32` | the `_f32` versions of the rows above (`special.bessel_i0_f32_eq`, `special.i0_f32_eq_sum`, `special.bessel_i0_f32_zero`, `special.bessel_i0_f32_negZero`, `special.bessel_i0_f32_neg`, `special.one_le_real_i0_f32`, `special.i0_f32_error`, `special.i0_f32_error_le`) | `Special/BesselF32.lean` | The same in binary32, with `0.5 * f32::EPSILON = 2⁻²⁴`, for `\|X\| ≤ 85`: `m ≤ 79`, `u = 2⁻²⁴ + 2⁻⁴⁰` (`special.i0U_f32`), the bound `i0Bound u 2⁻²⁴ m`, and `i0Bound u 2⁻²⁴ m ≤ 2.7·10⁻⁵` for every `m ≤ 79`. |
+| (`I₀` on real numbers) | `special.one_le_besselI0_real`, `special.besselI0_real_le_exp`, `special.sum_le_besselI0_real`, `special.besselI0_real_sub_sum_le` | `Special/Basic.lean` | `1 ≤ I₀(x) ≤ e^\|x\|`; every partial sum of the series is at most `I₀(x)`; when `x²/4 < m²`, the terms after term `m` add up to at most `m/2` times term `m`. |
 
 For the SVF design functions (`low_pass` to `high_shelf`), "never fails" holds given the libm model
 in `Code/FunsExternal.lean`, which assumes that libm's functions never panic (see "What is
@@ -859,6 +864,12 @@ Also measured, not proved:
   `_f32`, which assumes the proof's invariant bounds instead). The textbook equivalence is in
   exact arithmetic: in floating point the transposed form and the textbook form round
   differently.
+- That `special.besselI0_real`, the power series, is the modified Bessel function of DLMF's other
+  definitions (the solution of Bessel's modified differential equation, or the integral of DLMF
+  eq. 10.32.1) is a standard result, not proved in Lean. Not proved: that `bessel_i0_f64` and
+  `bessel_i0_f32` never decrease as `|x|` grows; and, outside the ranges of `i0_f64_error` and
+  `i0_f32_error`, what they return (`+∞` for an infinite `x` or an overflow, NaN for a NaN `x`:
+  follows from IEEE 754 rounding, not proved; checked by the tests).
 
 ## Layout
 
@@ -922,6 +933,13 @@ Also measured, not proved:
   As in `Allpass1/`, there are no separate `Fma` files: the fused product's spec theorem
   (`complex.mul_fma_f64_eq`) is in the `Spec` files. It reuses
   `mid_side.genericFormat_real_f64` and `mid_side.eq_of_real_f64_eq` from `MidSide/BridgeF64.lean`.
+- `Special/` has `BesselF64.lean`/`BesselF32.lean` (what the translated code computes, the exact
+  facts and the error bound of `bessel_i0_f64`/`_f32`) and `Basic.lean`, shared by both
+  precisions: Aeneas's `Result` (`special.eq_ok_of_spec`), Lean's float model (multiplying two
+  negated values, canonical unpacked values and the order `≤` on them), the series `I₀` on real
+  numbers, and the real-number rounding-error argument. It reuses `gain.castNat_f64` and its
+  facts from `Gain/`, `complex.unpack_neg_f64` from `Complex/SpecF64.lean` and
+  `mid_side.genericFormat_real_f64` from `MidSide/BridgeF64.lean`.
 - `Delay/Interp.lean` holds the index facts of the interpolated reads shared by both precisions,
   the exact-arithmetic size of the formula (`delay.lagrange4_real_abs_le`), the samples of the
   read from delay 0 (`delay.tapIn`) and its continuity in exact arithmetic

@@ -80,3 +80,6 @@ public import ConjureDSPLib.Complex.SpecF64
 public import ConjureDSPLib.Complex.SpecF32
 public import ConjureDSPLib.Complex.BridgeF64
 public import ConjureDSPLib.Complex.BridgeF32
+public import ConjureDSPLib.Special.Basic
+public import ConjureDSPLib.Special.BesselF64
+public import ConjureDSPLib.Special.BesselF32

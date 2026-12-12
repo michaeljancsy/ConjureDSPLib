@@ -41,6 +41,8 @@ Every module has `f32` and `f64` versions (functions end in `_f32` / `_f64`, typ
   multiply and divide. Multiplication and division follow the C standard's Annex G, without its
   recovery of infinities. Division scales the divisor by a power of two so that it does not
   overflow or underflow needlessly.
+- `special`: the modified Bessel function of the first kind of order zero, `I₀(x)`
+  (`bessel_i0`), by its power series; it defines the Kaiser window.
 
 With the optional cargo feature `std`, `one_pole`, `smoother`, `allpass1`, `biquad` and `svf` also
 have fused multiply-add versions (`step_fma_f64`, `process_fma_f64` and the `_f32` ones, and for
@@ -174,6 +176,7 @@ substitute for them.
 | `svf` | Design functions compute exactly the stated operations (libm modelled, see below); whole-block error bound (*) |
 | `delay` | Exact outputs for any buffer, position and delay; splitting a block changes nothing; reading then writing one sample matches a one-sample block when the delay used is at least 1 (a delay of at least 1 and a buffer of at least 2 samples); the interpolated read computes exactly the stated formula, and at a whole-number delay from 2 to `L - 2` returns the value of the sample `read` returns (a buffer of at most 2^53 samples in `f64`, 2^24 in `f32`, the delay and every sample finite); the read from delay 0 returns the input at a delay of 0 or below, `-∞` or NaN (a buffer of at least 5 samples), and from delay 2 up returns exactly what the interpolated read returns (a finite delay of at least 2, or `+∞`) |
 | `complex` | Addition and multiplication commute and conjugating twice gives the number back, bit for bit (a NaN part is only known to stay NaN); for a finite number, multiplying by one gives its value back; for finite parts and a finite result, each part of a product, and of a quotient (given a nonzero divisor, a finite computed denominator, a scaled denominator that is not tiny, and that libm's `scalbn` scales exactly), is within a stated bound of exact arithmetic |
+| `special` | `bessel_i0(±0.0)` is exactly 1, and `bessel_i0(-x)` gives the same bits as `bessel_i0(x)` (a NaN only stays NaN); a finite result is at least 1; for a finite `x` with `\|x\| ≤ 700` (`85` in `f32`) the result is finite and within a relative error of `3.1e-13` (`2.7e-5`) of `I₀(x)`, the sum of the series |
 | fused `one_pole`, `smoother`, `allpass1`, `biquad`, `svf` (`std` feature) | Never fail; compute exactly the stated fused operations; the same whole-block error bounds (and, for the smoother, settling bounds) as the unfused version, with the same constants ((*) for the biquad and the SVF) |
 | fused `complex` multiplication (`std` feature) | Never fails; computes exactly the stated fused operations; no error bound proved |
 
@@ -251,6 +254,9 @@ In the namespace `conjure_dsp_lib`; each `_f64` theorem here has an `_f32` count
   `complex.cnormSqr_f64_nonneg`, `complex.cmul_f64_re_error`, `complex.cdiv_f64_re_error`,
   `complex.cdivUnscaled_f64_re_error` and the `_im_error` ones; in exact arithmetic,
   `complex.mul_real_eq`, `complex.div_real_eq`.
+- `special`: `special.bessel_i0_f64_eq`, `special.bessel_i0_f64_zero`,
+  `special.bessel_i0_f64_neg`, `special.one_le_real_i0_f64`, `special.i0_f64_error`,
+  `special.i0_f64_error_le`.
 - Fused functions: `real_fma_f64` and `abs_real_fma_sub_le_f64` (one fused multiply-add rounds
   once), `one_pole.process_fma_f64_spec`, `one_pole.process_fma_f64_block_error_of_inputs`,
   `smoother.process_fma_f64_spec`, `smoother.process_coeff_fma_f64_spec`,
@@ -309,6 +315,9 @@ In brief; the full list is in
   part, or a zero divisor, the result can be NaN (follows from IEEE 754 rounding, not proved;
   checked by the tests) where the C standard's Annex G recovery blocks, left out here, give an
   infinity or a zero (worked out outside Lean, not proved).
+- **Bessel function.** That the series is the Bessel function of DLMF's other definitions (its
+  differential equation, or its integral) is a standard result, not proved in Lean. Not proved:
+  that `bessel_i0_*` never decreases as `|x|` grows.
 - **Trusted base.** Lean's kernel, Mathlib, FloatLib (which relates Lean's floats to real numbers)
   and Aeneas's Lean library. Every theorem depends only on the axioms `propext`,
   `Classical.choice` and `Quot.sound`, with no `sorry`. Every declaration in the `ConjureDSPLib`

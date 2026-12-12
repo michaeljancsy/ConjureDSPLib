@@ -14,8 +14,7 @@ The sections of `analog::fractional_slope_f64` on real numbers, with every opera
 
 with `c = 1/(t·t)` and `k = 2i`, and, when `n` is odd, the last is
 `singleSection_real α W r (n - 1)`, `(g·s + g·Z_k) / (s + P_k)` with `g = 1/t`
-(`slopeSections_real`). This file proves, for `W > 0`
-and `r > 0`:
+(`slopeSections_real`). This file proves, for `W > 0` and `r > 0`:
 
 1. `poleAt_real_pos`, `zeroAt_real_pos`: every `P_k` and `Z_k` is positive.
 2. `slopeSections_real_dc`: every section's `H(0)` is 1, so the cascade's `H(0)` (the product)
@@ -25,14 +24,11 @@ and `r > 0`:
    `g·(s + Z_k)`), for every complex `s`: the poles are `-P_k` and the zeros `-Z_k`, real and
    negative. `inv_slopeT_sq_real`, `inv_slopeT_real`: `c = r^(2α)` and `g = r^α`.
 4. `slopeSection_real_stable`: every root of every section's denominator has a negative real part.
-5. `slope_interleave_falling`, `slope_interleave_rising`: for `r > 1`, the poles and zeros
-   interleave: `P_k < Z_k < P_(k+1)` when `-1 < α < 0`, and `P_k < Z_(k+1) < P_(k+1)` when
-   `0 < α < 1`.
+5. `slope_real_interleave_falling`, `slope_real_interleave_rising`: for `r > 1`, the poles and
+   zeros interleave: `P_k < Z_k < P_(k+1)` when `-1 < α < 0`, and `P_k < Z_(k+1) < P_(k+1)`
+   when `0 < α < 1`.
 
-And, for both precisions' rounding facts:
-
-6. `pos_of_rounded`: a rounding `y` of an `x ≥ 2η` (`|y - x| ≤ u·|x| + η`, `u ≤ 1/16`, `η > 0`)
-   is positive.
+It uses `power_real_zero_of_eq` and `re_neg_of_add_eq_zero` from `Analog/Exact.lean`.
 -/
 
 @[expose] public section
@@ -117,13 +113,6 @@ theorem transfer_real_zero_of_eq (s : SectionReal) (h : s.n0 = s.d0) (hd : s.d0 
   rw [h]
   simp [hd]
 
-/-- The power at `ω = 0` of a section whose constant terms are equal and nonzero is 1. -/
-theorem power_real_zero_of_eq (s : SectionReal) (h : s.n0 = s.d0) (hd : s.d0 ≠ 0) :
-    power_real s 0 = 1 := by
-  unfold power_real
-  rw [h]
-  simp [hd]
-
 /-- Every section's constant terms are equal and nonzero, for `W > 0` and `r > 0`. -/
 theorem slopeSection_real_n0_eq {α W r : ℝ} (hW : 0 < W) (hr : 0 < r) {n : ℕ} {s : SectionReal}
     (h : s ∈ slopeSections_real α W r n) : s.n0 = s.d0 ∧ s.d0 ≠ 0 := by
@@ -178,12 +167,6 @@ theorem singleSection_real_factor (α W r : ℝ) (k : ℕ) (z : ℂ) :
   simp only [singleSection_real]
   constructor <;> push_cast <;> ring
 
-/-- A root of `z + P` with `P > 0` has a negative real part. -/
-theorem re_neg_of_add_eq_zero {z : ℂ} {P : ℝ} (hP : 0 < P) (h : z + P = 0) : z.re < 0 := by
-  have := congrArg Complex.re h
-  simp at this
-  linarith
-
 /-- **Every section is stable**: for `W > 0` and `r > 0`, every complex root of every section's
 denominator has a negative real part. -/
 theorem slopeSection_real_stable (α : ℝ) {W r : ℝ} (hW : 0 < W) (hr : 0 < r) (n : ℕ) :
@@ -205,7 +188,7 @@ theorem poleAt_real_succ (W r : ℝ) (k : ℕ) : poleAt_real W r (k + 1) = poleA
 
 /-- **Interleaving, falling slope**: for `W > 0`, `r > 1` and `-1 < α < 0`,
 `P_k < Z_k < P_(k+1)`. -/
-theorem slope_interleave_falling {α W r : ℝ} (hW : 0 < W) (hr : 1 < r) (hα0 : -1 < α)
+theorem slope_real_interleave_falling {α W r : ℝ} (hW : 0 < W) (hr : 1 < r) (hα0 : -1 < α)
     (hα1 : α < 0) (k : ℕ) :
     poleAt_real W r k < zeroAt_real α W r k ∧ zeroAt_real α W r k < poleAt_real W r (k + 1) := by
   have hP := poleAt_real_pos hW (show (0 : ℝ) < r by linarith) k
@@ -221,7 +204,7 @@ theorem slope_interleave_falling {α W r : ℝ} (hW : 0 < W) (hr : 1 < r) (hα0 
 
 /-- **Interleaving, rising slope**: for `W > 0`, `r > 1` and `0 < α < 1`,
 `P_k < Z_(k+1) < P_(k+1)`. -/
-theorem slope_interleave_rising {α W r : ℝ} (hW : 0 < W) (hr : 1 < r) (hα0 : 0 < α)
+theorem slope_real_interleave_rising {α W r : ℝ} (hW : 0 < W) (hr : 1 < r) (hα0 : 0 < α)
     (hα1 : α < 1) (k : ℕ) :
     poleAt_real W r k < zeroAt_real α W r (k + 1) ∧
       zeroAt_real α W r (k + 1) < poleAt_real W r (k + 1) := by
@@ -240,15 +223,6 @@ theorem slope_interleave_rising {α W r : ℝ} (hW : 0 < W) (hr : 1 < r) (hα0 :
   · nlinarith
   · have hPr : 0 < poleAt_real W r k * r := mul_pos hP hr0
     nlinarith
-
-/-- **A rounding of a value of at least `2η` is positive**: if `|y - x| ≤ u·|x| + η` with
-`u ≤ 1/16`, `η > 0` and `x ≥ 2η`, then `y > 0`. -/
-theorem pos_of_rounded (u η x y : ℝ) (hu : u ≤ 1 / 16) (hη : 0 < η) (hx : 2 * η ≤ x)
-    (h : |y - x| ≤ u * |x| + η) : 0 < y := by
-  have hx0 : 0 < x := by linarith
-  rw [abs_of_pos hx0] at h
-  have := (abs_le.mp h).1
-  nlinarith
 
 end conjure_dsp_lib.analog
 

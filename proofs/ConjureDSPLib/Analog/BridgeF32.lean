@@ -20,6 +20,8 @@ and `E_N`, `E_D` their `magSqErr`; `u = 2^-24` and `η = 2^-150`, this file prov
    finite and the denominator's bound `E_D` is below its exact value `DEN`, the value of
    `sectionPower_f32 s w` is within `u·P + (1 + u)·(E_N + P·E_D)/(DEN - E_D) + η` of
    `P = NUM/DEN`.
+4. `real_mul_pos_f32`: a finite product `x * y` whose exact value `X·Y` is at least `2η = 2^-149`
+   (the smallest subnormal number) has a positive value.
 -/
 
 @[expose] public section
@@ -104,6 +106,14 @@ theorem power_f32_error (s : SectionF32) (w : Float32)
   exact power_quotient_error _ _ _ _ _ _ _ _ _ (by rw [unitRoundoff_f32_eq]; positivity)
     (magSq_real_nonneg _ _ _ _) hsmall (magSq_f32_error _ _ _ _ hnum)
     (magSq_f32_error _ _ _ _ hden) (abs_real_div_sub_le_f32 _ _ hnum hden hr)
+
+/-- A finite product whose exact value is at least `2η` (the smallest subnormal number,
+`2^-149`) is positive, in binary32. -/
+theorem real_mul_pos_f32 (x y : Float32) (h : (x * y).isFinite = true)
+    (hs : 2 * underflowErr_f32 ≤ real_f32 x * real_f32 y) : 0 < real_f32 (x * y) := by
+  obtain ⟨hx, hy⟩ := isFinite_of_mul_f32 x y h
+  exact pos_of_rounded _ _ _ _ unitRoundoff_f32_le (by rw [underflowErr_f32_eq]; positivity) hs
+    (abs_real_mul_sub_le_f32 x y hx hy h)
 
 end conjure_dsp_lib.analog
 

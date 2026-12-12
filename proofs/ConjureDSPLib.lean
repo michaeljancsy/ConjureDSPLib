@@ -86,7 +86,7 @@ public import ConjureDSPLib.Analog.SpecF64
 public import ConjureDSPLib.Analog.SpecF32
 public import ConjureDSPLib.Analog.BridgeF64
 public import ConjureDSPLib.Analog.BridgeF32
-public import ConjureDSPLib.Analog.Slope
+public import ConjureDSPLib.Analog.SlopeExact
 public import ConjureDSPLib.Analog.SlopeF64
 public import ConjureDSPLib.Analog.SlopeF32
 public import ConjureDSPLib.Noise.Basic

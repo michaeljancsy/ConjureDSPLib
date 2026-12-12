@@ -356,7 +356,7 @@ def allpass1.process_fma_f32
   allpass1.process_fma_f32_loop c state buf 0#usize
 
 /-- [conjure_dsp_lib::analog::slope::fractional_slope_f64]: loop body 0:
-    Source: 'src/analog/slope.rs', lines 108:4-123:5
+    Source: 'src/analog/slope.rs', lines 117:4-132:5
     Visibility: public -/
 @[rust_loop_body]
 def analog.slope.fractional_slope_f64_loop.body
@@ -414,7 +414,7 @@ def analog.slope.fractional_slope_f64_loop.body
   else ok (done out)
 
 /-- [conjure_dsp_lib::analog::slope::fractional_slope_f64]: loop 0:
-    Source: 'src/analog/slope.rs', lines 108:4-123:5
+    Source: 'src/analog/slope.rs', lines 117:4-132:5
     Visibility: public -/
 @[rust_loop]
 def analog.slope.fractional_slope_f64_loop
@@ -428,7 +428,7 @@ def analog.slope.fractional_slope_f64_loop
     (out, i)
 
 /-- [conjure_dsp_lib::analog::slope::fractional_slope_f64]:
-    Source: 'src/analog/slope.rs', lines 92:0-137:1
+    Source: 'src/analog/slope.rs', lines 101:0-146:1
     Visibility: public -/
 def analog.slope.fractional_slope_f64
   (alpha : Float) (w_first : Float) (r : Float) (n_pairs : Std.Usize)
@@ -474,7 +474,7 @@ def analog.slope.fractional_slope_f64
     else ok (count, out1)
 
 /-- [conjure_dsp_lib::analog::slope::fractional_slope_slope_f64]: loop body 0:
-    Source: 'src/analog/slope.rs', lines 154:4-159:5
+    Source: 'src/analog/slope.rs', lines 163:4-168:5
     Visibility: public -/
 @[rust_loop_body]
 def analog.slope.fractional_slope_slope_f64_loop.body
@@ -494,7 +494,7 @@ def analog.slope.fractional_slope_slope_f64_loop.body
   else ok (done s)
 
 /-- [conjure_dsp_lib::analog::slope::fractional_slope_slope_f64]: loop 0:
-    Source: 'src/analog/slope.rs', lines 154:4-159:5
+    Source: 'src/analog/slope.rs', lines 163:4-168:5
     Visibility: public -/
 @[rust_loop]
 def analog.slope.fractional_slope_slope_f64_loop
@@ -508,7 +508,7 @@ def analog.slope.fractional_slope_slope_f64_loop
     (s, k)
 
 /-- [conjure_dsp_lib::analog::slope::fractional_slope_slope_f64]:
-    Source: 'src/analog/slope.rs', lines 149:0-161:1
+    Source: 'src/analog/slope.rs', lines 158:0-170:1
     Visibility: public -/
 def analog.slope.fractional_slope_slope_f64
   (alpha : Float) (w_first : Float) (r : Float) (n_pairs : Std.Usize)
@@ -520,7 +520,7 @@ def analog.slope.fractional_slope_slope_f64
     w) (Float.ofBits 0) 0#usize
 
 /-- [conjure_dsp_lib::analog::slope::fractional_slope_f32]: loop body 0:
-    Source: 'src/analog/slope.rs', lines 182:4-197:5
+    Source: 'src/analog/slope.rs', lines 191:4-206:5
     Visibility: public -/
 @[rust_loop_body]
 def analog.slope.fractional_slope_f32_loop.body
@@ -580,7 +580,7 @@ def analog.slope.fractional_slope_f32_loop.body
   else ok (done out)
 
 /-- [conjure_dsp_lib::analog::slope::fractional_slope_f32]: loop 0:
-    Source: 'src/analog/slope.rs', lines 182:4-197:5
+    Source: 'src/analog/slope.rs', lines 191:4-206:5
     Visibility: public -/
 @[rust_loop]
 def analog.slope.fractional_slope_f32_loop
@@ -594,7 +594,7 @@ def analog.slope.fractional_slope_f32_loop
     (out, i)
 
 /-- [conjure_dsp_lib::analog::slope::fractional_slope_f32]:
-    Source: 'src/analog/slope.rs', lines 166:0-211:1
+    Source: 'src/analog/slope.rs', lines 175:0-220:1
     Visibility: public -/
 def analog.slope.fractional_slope_f32
   (alpha : Float32) (w_first : Float32) (r : Float32) (n_pairs : Std.Usize)
@@ -640,7 +640,7 @@ def analog.slope.fractional_slope_f32
     else ok (count, out1)
 
 /-- [conjure_dsp_lib::analog::slope::fractional_slope_slope_f32]: loop body 0:
-    Source: 'src/analog/slope.rs', lines 220:4-225:5
+    Source: 'src/analog/slope.rs', lines 229:4-234:5
     Visibility: public -/
 @[rust_loop_body]
 def analog.slope.fractional_slope_slope_f32_loop.body
@@ -661,7 +661,7 @@ def analog.slope.fractional_slope_slope_f32_loop.body
   else ok (done s)
 
 /-- [conjure_dsp_lib::analog::slope::fractional_slope_slope_f32]: loop 0:
-    Source: 'src/analog/slope.rs', lines 220:4-225:5
+    Source: 'src/analog/slope.rs', lines 229:4-234:5
     Visibility: public -/
 @[rust_loop]
 def analog.slope.fractional_slope_slope_f32_loop
@@ -675,7 +675,7 @@ def analog.slope.fractional_slope_slope_f32_loop
     (s, k)
 
 /-- [conjure_dsp_lib::analog::slope::fractional_slope_slope_f32]:
-    Source: 'src/analog/slope.rs', lines 215:0-227:1
+    Source: 'src/analog/slope.rs', lines 224:0-236:1
     Visibility: public -/
 def analog.slope.fractional_slope_slope_f32
   (alpha : Float32) (w_first : Float32) (r : Float32) (n_pairs : Std.Usize)
@@ -687,14 +687,14 @@ def analog.slope.fractional_slope_slope_f32
     w w) (Float32.ofBits 0) 0#usize
 
 /-- [conjure_dsp_lib::analog::{impl core::clone::Clone for conjure_dsp_lib::analog::SectionF64}::clone]:
-    Source: 'src/analog.rs', lines 104:9-104:14
+    Source: 'src/analog.rs', lines 105:9-105:14
     Visibility: public -/
 def analog.SectionF64.Insts.CoreCloneClone.clone
   (self : analog.SectionF64) : Result analog.SectionF64 := do
   ok self
 
 /-- Trait implementation: [conjure_dsp_lib::analog::{impl core::clone::Clone for conjure_dsp_lib::analog::SectionF64}]
-    Source: 'src/analog.rs', lines 104:9-104:14 -/
+    Source: 'src/analog.rs', lines 105:9-105:14 -/
 @[reducible]
 def analog.SectionF64.Insts.CoreCloneClone : core.clone.Clone analog.SectionF64
   := {
@@ -702,7 +702,7 @@ def analog.SectionF64.Insts.CoreCloneClone : core.clone.Clone analog.SectionF64
 }
 
 /-- Trait implementation: [conjure_dsp_lib::analog::{impl core::marker::Copy for conjure_dsp_lib::analog::SectionF64}]
-    Source: 'src/analog.rs', lines 104:16-104:20 -/
+    Source: 'src/analog.rs', lines 105:16-105:20 -/
 @[reducible]
 def analog.SectionF64.Insts.CoreMarkerCopy : core.marker.Copy analog.SectionF64
   := {
@@ -710,14 +710,14 @@ def analog.SectionF64.Insts.CoreMarkerCopy : core.marker.Copy analog.SectionF64
 }
 
 /-- Trait implementation: [conjure_dsp_lib::analog::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::analog::SectionF64}]
-    Source: 'src/analog.rs', lines 104:38-104:47 -/
+    Source: 'src/analog.rs', lines 105:38-105:47 -/
 @[reducible]
 def analog.SectionF64.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq analog.SectionF64 := {
 }
 
 /-- [conjure_dsp_lib::analog::{impl core::cmp::PartialEq<conjure_dsp_lib::analog::SectionF64> for conjure_dsp_lib::analog::SectionF64}::eq]:
-    Source: 'src/analog.rs', lines 104:38-104:47
+    Source: 'src/analog.rs', lines 105:38-105:47
     Visibility: public -/
 def analog.SectionF64.Insts.CoreCmpPartialEqSectionF64.eq
   (self : analog.SectionF64) (other : analog.SectionF64) : Result Bool := do
@@ -737,7 +737,7 @@ def analog.SectionF64.Insts.CoreCmpPartialEqSectionF64.eq
   else ok false
 
 /-- Trait implementation: [conjure_dsp_lib::analog::{impl core::cmp::PartialEq<conjure_dsp_lib::analog::SectionF64> for conjure_dsp_lib::analog::SectionF64}]
-    Source: 'src/analog.rs', lines 104:38-104:47 -/
+    Source: 'src/analog.rs', lines 105:38-105:47 -/
 @[reducible]
 def analog.SectionF64.Insts.CoreCmpPartialEqSectionF64 : core.cmp.PartialEq
   analog.SectionF64 analog.SectionF64 := {
@@ -745,14 +745,14 @@ def analog.SectionF64.Insts.CoreCmpPartialEqSectionF64 : core.cmp.PartialEq
 }
 
 /-- [conjure_dsp_lib::analog::{impl core::clone::Clone for conjure_dsp_lib::analog::SectionF32}::clone]:
-    Source: 'src/analog.rs', lines 122:9-122:14
+    Source: 'src/analog.rs', lines 123:9-123:14
     Visibility: public -/
 def analog.SectionF32.Insts.CoreCloneClone.clone
   (self : analog.SectionF32) : Result analog.SectionF32 := do
   ok self
 
 /-- Trait implementation: [conjure_dsp_lib::analog::{impl core::clone::Clone for conjure_dsp_lib::analog::SectionF32}]
-    Source: 'src/analog.rs', lines 122:9-122:14 -/
+    Source: 'src/analog.rs', lines 123:9-123:14 -/
 @[reducible]
 def analog.SectionF32.Insts.CoreCloneClone : core.clone.Clone analog.SectionF32
   := {
@@ -760,7 +760,7 @@ def analog.SectionF32.Insts.CoreCloneClone : core.clone.Clone analog.SectionF32
 }
 
 /-- Trait implementation: [conjure_dsp_lib::analog::{impl core::marker::Copy for conjure_dsp_lib::analog::SectionF32}]
-    Source: 'src/analog.rs', lines 122:16-122:20 -/
+    Source: 'src/analog.rs', lines 123:16-123:20 -/
 @[reducible]
 def analog.SectionF32.Insts.CoreMarkerCopy : core.marker.Copy analog.SectionF32
   := {
@@ -768,14 +768,14 @@ def analog.SectionF32.Insts.CoreMarkerCopy : core.marker.Copy analog.SectionF32
 }
 
 /-- Trait implementation: [conjure_dsp_lib::analog::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::analog::SectionF32}]
-    Source: 'src/analog.rs', lines 122:38-122:47 -/
+    Source: 'src/analog.rs', lines 123:38-123:47 -/
 @[reducible]
 def analog.SectionF32.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq analog.SectionF32 := {
 }
 
 /-- [conjure_dsp_lib::analog::{impl core::cmp::PartialEq<conjure_dsp_lib::analog::SectionF32> for conjure_dsp_lib::analog::SectionF32}::eq]:
-    Source: 'src/analog.rs', lines 122:38-122:47
+    Source: 'src/analog.rs', lines 123:38-123:47
     Visibility: public -/
 def analog.SectionF32.Insts.CoreCmpPartialEqSectionF32.eq
   (self : analog.SectionF32) (other : analog.SectionF32) : Result Bool := do
@@ -795,7 +795,7 @@ def analog.SectionF32.Insts.CoreCmpPartialEqSectionF32.eq
   else ok false
 
 /-- Trait implementation: [conjure_dsp_lib::analog::{impl core::cmp::PartialEq<conjure_dsp_lib::analog::SectionF32> for conjure_dsp_lib::analog::SectionF32}]
-    Source: 'src/analog.rs', lines 122:38-122:47 -/
+    Source: 'src/analog.rs', lines 123:38-123:47 -/
 @[reducible]
 def analog.SectionF32.Insts.CoreCmpPartialEqSectionF32 : core.cmp.PartialEq
   analog.SectionF32 analog.SectionF32 := {
@@ -889,7 +889,7 @@ def complex.div_f64
   else complex.div_unscaled_f64 z.re z.im w.re w.im
 
 /-- [conjure_dsp_lib::analog::response_f64]:
-    Source: 'src/analog.rs', lines 141:0-152:1
+    Source: 'src/analog.rs', lines 142:0-153:1
     Visibility: public -/
 def analog.response_f64
   (s : analog.SectionF64) (w : Float) : Result complex.ComplexF64 := do
@@ -904,7 +904,7 @@ def analog.response_f64
     }
 
 /-- [conjure_dsp_lib::analog::power_f64]:
-    Source: 'src/analog.rs', lines 157:0-164:1
+    Source: 'src/analog.rs', lines 158:0-165:1
     Visibility: public -/
 def analog.power_f64 (s : analog.SectionF64) (w : Float) : Result Float := do
   ok (Float.div (Float.add (Float.mul (Float.sub s.n0 (Float.mul s.n2
@@ -928,7 +928,7 @@ def complex.mul_f64
     }
 
 /-- [conjure_dsp_lib::analog::cascade_response_f64]: loop body 0:
-    Source: 'src/analog.rs', lines 172:4-175:5
+    Source: 'src/analog.rs', lines 173:4-176:5
     Visibility: public -/
 @[rust_loop_body]
 def analog.cascade_response_f64_loop.body
@@ -947,7 +947,7 @@ def analog.cascade_response_f64_loop.body
   else ok (done h)
 
 /-- [conjure_dsp_lib::analog::cascade_response_f64]: loop 0:
-    Source: 'src/analog.rs', lines 172:4-175:5
+    Source: 'src/analog.rs', lines 173:4-176:5
     Visibility: public -/
 @[rust_loop]
 def analog.cascade_response_f64_loop
@@ -960,7 +960,7 @@ def analog.cascade_response_f64_loop
     (h, i)
 
 /-- [conjure_dsp_lib::analog::cascade_response_f64]:
-    Source: 'src/analog.rs', lines 169:0-177:1
+    Source: 'src/analog.rs', lines 170:0-178:1
     Visibility: public -/
 @[reducible]
 def analog.cascade_response_f64
@@ -972,7 +972,7 @@ def analog.cascade_response_f64
     0#usize
 
 /-- [conjure_dsp_lib::analog::cascade_power_f64]: loop body 0:
-    Source: 'src/analog.rs', lines 184:4-187:5
+    Source: 'src/analog.rs', lines 185:4-188:5
     Visibility: public -/
 @[rust_loop_body]
 def analog.cascade_power_f64_loop.body
@@ -990,7 +990,7 @@ def analog.cascade_power_f64_loop.body
   else ok (done p)
 
 /-- [conjure_dsp_lib::analog::cascade_power_f64]: loop 0:
-    Source: 'src/analog.rs', lines 184:4-187:5
+    Source: 'src/analog.rs', lines 185:4-188:5
     Visibility: public -/
 @[rust_loop]
 def analog.cascade_power_f64_loop
@@ -1003,7 +1003,7 @@ def analog.cascade_power_f64_loop
     (p, i)
 
 /-- [conjure_dsp_lib::analog::cascade_power_f64]:
-    Source: 'src/analog.rs', lines 181:0-189:1
+    Source: 'src/analog.rs', lines 182:0-190:1
     Visibility: public -/
 @[reducible]
 def analog.cascade_power_f64
@@ -1098,7 +1098,7 @@ def complex.div_f32
   else complex.div_unscaled_f32 z.re z.im w.re w.im
 
 /-- [conjure_dsp_lib::analog::response_f32]:
-    Source: 'src/analog.rs', lines 193:0-204:1
+    Source: 'src/analog.rs', lines 194:0-205:1
     Visibility: public -/
 def analog.response_f32
   (s : analog.SectionF32) (w : Float32) : Result complex.ComplexF32 := do
@@ -1113,7 +1113,7 @@ def analog.response_f32
     }
 
 /-- [conjure_dsp_lib::analog::power_f32]:
-    Source: 'src/analog.rs', lines 207:0-214:1
+    Source: 'src/analog.rs', lines 208:0-215:1
     Visibility: public -/
 def analog.power_f32
   (s : analog.SectionF32) (w : Float32) : Result Float32 := do
@@ -1138,7 +1138,7 @@ def complex.mul_f32
     }
 
 /-- [conjure_dsp_lib::analog::cascade_response_f32]: loop body 0:
-    Source: 'src/analog.rs', lines 221:4-224:5
+    Source: 'src/analog.rs', lines 222:4-225:5
     Visibility: public -/
 @[rust_loop_body]
 def analog.cascade_response_f32_loop.body
@@ -1157,7 +1157,7 @@ def analog.cascade_response_f32_loop.body
   else ok (done h)
 
 /-- [conjure_dsp_lib::analog::cascade_response_f32]: loop 0:
-    Source: 'src/analog.rs', lines 221:4-224:5
+    Source: 'src/analog.rs', lines 222:4-225:5
     Visibility: public -/
 @[rust_loop]
 def analog.cascade_response_f32_loop
@@ -1170,7 +1170,7 @@ def analog.cascade_response_f32_loop
     (h, i)
 
 /-- [conjure_dsp_lib::analog::cascade_response_f32]:
-    Source: 'src/analog.rs', lines 218:0-226:1
+    Source: 'src/analog.rs', lines 219:0-227:1
     Visibility: public -/
 @[reducible]
 def analog.cascade_response_f32
@@ -1181,7 +1181,7 @@ def analog.cascade_response_f32
     { re := (Float32.ofBits 1065353216), im := (Float32.ofBits 0) } 0#usize
 
 /-- [conjure_dsp_lib::analog::cascade_power_f32]: loop body 0:
-    Source: 'src/analog.rs', lines 233:4-236:5
+    Source: 'src/analog.rs', lines 234:4-237:5
     Visibility: public -/
 @[rust_loop_body]
 def analog.cascade_power_f32_loop.body
@@ -1199,7 +1199,7 @@ def analog.cascade_power_f32_loop.body
   else ok (done p)
 
 /-- [conjure_dsp_lib::analog::cascade_power_f32]: loop 0:
-    Source: 'src/analog.rs', lines 233:4-236:5
+    Source: 'src/analog.rs', lines 234:4-237:5
     Visibility: public -/
 @[rust_loop]
 def analog.cascade_power_f32_loop
@@ -1212,7 +1212,7 @@ def analog.cascade_power_f32_loop
     (p, i)
 
 /-- [conjure_dsp_lib::analog::cascade_power_f32]:
-    Source: 'src/analog.rs', lines 230:0-238:1
+    Source: 'src/analog.rs', lines 231:0-239:1
     Visibility: public -/
 @[reducible]
 def analog.cascade_power_f32

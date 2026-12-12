@@ -1,7 +1,7 @@
 module
 
 public import ConjureDSPLib.Code.Funs
-public import ConjureDSPLib.Analog.Slope
+public import ConjureDSPLib.Analog.SlopeExact
 public import ConjureDSPLib.Analog.BridgeF64
 public import ConjureDSPLib.Complex.BridgeF64
 public import ConjureDSPLib.Gain.SpecF64
@@ -18,21 +18,22 @@ function `libm.powModel_f64`. With `t = pow(r, -alpha)` (`slopeT_f64`),
 `P_k = w_first * pow(r, k as f64)` (`poleAt_f64`) and `Z_k = P_k * t` (`zeroAt_f64`), this file
 proves:
 
-1. `fractional_slope_f64_spec`: `fractional_slope_f64` never fails, for any arguments; it returns
-   `n_pairs / 2 + n_pairs % 2`; when `out` is shorter than that, `out` is unchanged; otherwise the
-   first sections of `out` become `slopeSections_f64` (pair sections `pairSection_f64` for pairs
-   `2i` and `2i + 1`, then `singleSection_f64` for pair `n_pairs - 1` when `n_pairs` is odd) and
-   the rest are unchanged.
+1. `fractional_slope_f64_spec` (with `length_slopeSections_f64`, the number of sections):
+   `fractional_slope_f64` never fails, for any arguments; it returns `n_pairs / 2 + n_pairs % 2`;
+   when `out` is shorter than that, `out` is unchanged; otherwise the first sections of `out` become
+   `slopeSections_f64` (pair sections `pairSection_f64` for pairs `2i` and `2i + 1`, then
+   `singleSection_f64` for pair `n_pairs - 1` when `n_pairs` is odd) and the rest are unchanged.
 2. `fractional_slope_slope_f64_eq`: `fractional_slope_slope_f64` never fails and returns exactly
    `slopeSum_f64`: from `0.0`, for `k = 0 .. n_pairs-1` in order,
    `s + (w2 / (w2 + Z_k * Z_k) - w2 / (w2 + P_k * P_k))` with `w2 = w * w`.
 3. `mul_one_f64`, `one_mul_f64`: `x * 1.0 = x` and `1.0 * x = x` for every `x`, NaN, infinities
-   and signed zeros included.
+   and signed zeros included (with `unpack_one_f64`, the unpacked form of `1.0`, and
+   `one_div_one_f64`, `1.0 / 1.0 = 1.0`).
 4. `fractional_slope_f64_flat`: when `pow(r, -alpha)` returns exactly `1.0`, every section's
    numerator coefficients equal its denominator coefficients, as Lean floats.
 5. `poleAt_f64_pos`, `zeroAt_f64_pos`: when `P_k` (or `Z_k`) is finite and the exact product of
-   the values of its two factors is at least `2η`, the smallest subnormal number `2^-1074`, its value
-   is positive.
+   the values of its two factors is at least `2η`, the smallest subnormal number `2^-1074`, its
+   value is positive (from `real_mul_pos_f64` in `Analog/BridgeF64.lean`).
 -/
 
 @[expose] public section
@@ -264,8 +265,9 @@ theorem mul_one_f64 (x : Float) : x * one_f64 = x := by
 theorem one_mul_f64 (x : Float) : one_f64 * x = x := by
   rw [mul_comm_f64]; exact mul_one_f64 x
 
-/-- **Flat when `pow(r, -alpha)` returns `1.0`** (as libm's `pow` does for `alpha = ±0`): every
-section's numerator coefficients equal its denominator coefficients, as Lean floats:
+/-- **Flat when `pow(r, -alpha)` returns `1.0`** (libm's `pow(x, ±0)` returns 1: a property of
+the code, not proved; checked by the tests): every section's numerator coefficients equal its
+denominator coefficients, as Lean floats:
 `n2 = d2`, `n1 = d1` and `n0 = d0`, for every `w_first`, `r` and `n`. -/
 theorem fractional_slope_f64_flat (alpha w_first r : Float) (n : ℕ)
     (ht : libm.powModel_f64 r (-alpha) = one_f64) :
@@ -282,14 +284,6 @@ theorem fractional_slope_f64_flat (alpha w_first r : Float) (n : ℕ)
       simp only [singleSection_f64, zeroAt_f64, ht', one_div_one_f64, mul_one_f64, one_mul_f64]
       exact ⟨trivial, trivial, trivial⟩
     · simp at h
-
-/-- A finite product whose exact value is at least `2η` (the smallest subnormal number,
-`2^-1074`) is positive, in binary64. -/
-theorem real_mul_pos_f64 (x y : Float) (h : (x * y).isFinite = true)
-    (hs : 2 * underflowErr_f64 ≤ real_f64 x * real_f64 y) : 0 < real_f64 (x * y) := by
-  obtain ⟨hx, hy⟩ := isFinite_of_mul_f64 x y h
-  exact pos_of_rounded _ _ _ _ unitRoundoff_f64_le (by rw [underflowErr_f64_eq]; positivity) hs
-    (abs_real_mul_sub_le_f64 x y hx hy h)
 
 /-- **Pole sizes are positive**, binary64: when `P_k` is finite and the exact product of the
 values of `w_first` and `pow(r, k as f64)` is at least `2η = 2^-1074`, the value of `P_k` is

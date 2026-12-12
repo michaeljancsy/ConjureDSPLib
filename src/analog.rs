@@ -85,9 +85,10 @@
 //! rounded product.
 //!
 //! **Constant-slope filters.** [`fractional_slope_f64`] writes the sections of a filter whose
-//! magnitude follows a straight line of slope `6.02·alpha` dB per octave (`-1 < alpha < 1`) across a band,
-//! from interleaved real poles and zeros, and [`fractional_slope_slope_f64`] gives that slope at
-//! one frequency; their documentation says what they compute and what is proved.
+//! magnitude approximately follows a straight line of slope `alpha` (about `6.02·alpha` dB per
+//! octave, `-1 < alpha < 1`) across a band, from interleaved real poles and zeros, and
+//! [`fractional_slope_slope_f64`] gives the slope at one frequency; their documentation says what
+//! they compute and what is proved.
 //!
 //! Call these through the module, as `analog::power_f32`.
 

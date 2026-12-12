@@ -167,10 +167,10 @@ index, no arithmetic overflow on indices, and it terminates.
 | (analog sections, exact arithmetic) | `analog.response_real_eq`, `analog.power_real_eq`, `analog.cascadeResponse_real_eq`, `analog.cascadePower_real_eq`, `analog.cascadePower_real_eq_normSq` | `Analog/Exact.lean` | For a section with real coefficients (`SectionReal`) and a real `ω`, with `nr = n0 - n2·ω²`, `ni = n1·ω`, `dr = d0 - d2·ω²`, `di = d1·ω` and `j` the imaginary unit: `response_real` (`div_real nr ni dr di`) is `H(s) = (n2·s² + n1·s + n0)/(d2·s² + d1·s + d0)` (`transfer_real`, on Mathlib's complex numbers) at `s = jω`, and `power_real` (`(nr·nr + ni·ni)/(dr·dr + di·di)`) is `Complex.normSq` of `response_real`, when `dr + j·di ≠ 0` (`denAt`). For any list of sections, the cascade's power formula (`cascadePower_real`, products from 1, left to right) is the product of their `power_real`; when no section's `dr + j·di` is zero, the cascade's response formula (`cascadeResponse_real`, `mul_real` from `(1, 0)`, left to right) is the product of their `H(jω)`, and the power formula is `Complex.normSq` of the response formula. |
 | `analog::fractional_slope_f64` | `analog.fractional_slope_f64_spec` (and `analog.length_slopeSections_f64`) | `Analog/SlopeF64.lean` | Never fails, for any arguments, and returns `n_pairs / 2 + n_pairs % 2`. When `out` is shorter than that, `out` is unchanged; otherwise its first sections become `slopeSections_f64` and the rest are unchanged. With `t = pow(r, -alpha)` (`slopeT_f64`), `P_k = w_first * pow(r, castNat_f64 k)` (`poleAt_f64`), `Z_k = P_k * t` (`zeroAt_f64`) and `c = 1.0 / (t * t)`, section `i < n_pairs / 2` is `pairSection_f64` of `k = 2i`: `(c, c * (Z_k + Z_(k+1)), c * (Z_k * Z_(k+1)))` over `(1.0, P_k + P_(k+1), P_k * P_(k+1))`; when `n_pairs` is odd, the last is `singleSection_f64` of `k = n_pairs - 1`: `(0.0, 1.0 / t, (1.0 / t) * Z_k)` over `(0.0, 1.0, P_k)`; each operation in binary64, libm's `pow` the unknown function `libm.powModel_f64`. |
 | `analog::fractional_slope_slope_f64` | `analog.fractional_slope_slope_f64_eq` | `Analog/SlopeF64.lean` | Never fails, and returns exactly `slopeSum_f64`: from `0.0`, for `k = 0 .. n_pairs-1` in order, `s + (w2 / (w2 + Z_k * Z_k) - w2 / (w2 + P_k * P_k))` with `w2 = w * w` and `P_k`, `Z_k` as in the row above. |
-| `analog::fractional_slope_f64` | `analog.fractional_slope_f64_flat`, `analog.mul_one_f64`, `analog.one_mul_f64` | `Analog/SlopeF64.lean` | **Flat.** `x * 1.0 = x` and `1.0 * x = x` as Lean floats for every `x` (bit for bit, except that the model has a single NaN). So when `pow(r, -alpha)` returns exactly `1.0` (a hypothesis about libm), every section of `slopeSections_f64` has `n2 = d2`, `n1 = d1` and `n0 = d0` as Lean floats, for every `w_first`, `r` and `n_pairs`. |
-| `analog::fractional_slope_f64` | `analog.poleAt_f64_pos`, `analog.zeroAt_f64_pos` (and `analog.real_mul_pos_f64`; `analog.pos_of_rounded`, real numbers, in `Analog/Slope.lean`) | `Analog/SlopeF64.lean` | **Positive.** When `P_k` is finite and the exact product of the values of `w_first` and `pow(r, castNat_f64 k)` is at least `2η = 2⁻¹⁰⁷⁴` (the smallest subnormal number), the value of `P_k` is positive; the same for `Z_k` from the values of `P_k` and `t`. |
-| `analog::fractional_slope_f32`, `fractional_slope_slope_f32` | the `_f32` versions of the four rows above (`analog.fractional_slope_f32_spec`, `analog.length_slopeSections_f32`, `analog.fractional_slope_slope_f32_eq`, `analog.fractional_slope_f32_flat`, `analog.mul_one_f32`, `analog.one_mul_f32`, `analog.poleAt_f32_pos`, `analog.zeroAt_f32_pos`, `analog.real_mul_pos_f32`) | `Analog/SlopeF32.lean` | The same in binary32, with libm's `powf` (`libm.powModel_f32`), `castNat_f32`, and `2η = 2⁻¹⁴⁹`. |
-| (constant-slope sections, exact arithmetic) | `analog.slopeSections_real_dc`, `analog.pairSection_real_factor`, `analog.singleSection_real_factor`, `analog.slopeSection_real_stable`, `analog.poleAt_real_pos`, `analog.zeroAt_real_pos`, `analog.inv_slopeT_sq_real`, `analog.inv_slopeT_real`, `analog.slope_interleave_falling`, `analog.slope_interleave_rising` | `Analog/Slope.lean` | The sections on real numbers (`slopeSections_real`, the formulas of the code with every operation exact and `pow(r, x) = r^x`): `t = r^(-α)`, `P_k = W·r^k`, `Z_k = P_k·t`. For `W > 0` and `r > 0`: every `P_k` and `Z_k` is positive; every section's `H(0)` is 1, so the product of the sections' `H(0)` and the cascade's power formula at `ω = 0` are 1; a pair section's denominator is `(s + P_k)(s + P_(k+1))` and its numerator `c·(s + Z_k)(s + Z_(k+1))`, the first-order one's `s + P_k` and `g·(s + Z_k)`, for every complex `s` (with `c = 1/(t·t) = r^(2α)` and `g = 1/t = r^α`); every complex root of every section's denominator has a negative real part. For `W > 0` and `r > 1`: `P_k < Z_k < P_(k+1)` when `-1 < α < 0`, and `P_k < Z_(k+1) < P_(k+1)` when `0 < α < 1`. |
+| `analog::fractional_slope_f64` | `analog.fractional_slope_f64_flat`, `analog.mul_one_f64`, `analog.one_mul_f64` (and `analog.unpack_one_f64`, `analog.one_div_one_f64`) | `Analog/SlopeF64.lean` | **Flat.** `x * 1.0 = x` and `1.0 * x = x` as Lean floats for every `x` (bit for bit, except that the model has a single NaN). So when `pow(r, -alpha)` returns exactly `1.0` (libm's `pow(x, ±0)` returns 1: a property of the code, not proved; checked by the tests), every section of `slopeSections_f64` has `n2 = d2`, `n1 = d1` and `n0 = d0` as Lean floats, for every `w_first`, `r` and `n_pairs`. |
+| `analog::fractional_slope_f64` | `analog.poleAt_f64_pos`, `analog.zeroAt_f64_pos` (and `analog.real_mul_pos_f64` in `Analog/BridgeF64.lean`; `analog.pos_of_rounded`, real numbers, in `Analog/Basic.lean`) | `Analog/SlopeF64.lean` | **Positive.** When `P_k` is finite and the exact product of the values of `w_first` and `pow(r, castNat_f64 k)` is at least `2η = 2⁻¹⁰⁷⁴` (the smallest subnormal number), the value of `P_k` is positive; the same for `Z_k` from the values of `P_k` and `t`. |
+| `analog::fractional_slope_f32`, `fractional_slope_slope_f32` | the `_f32` versions of the four rows above (`analog.fractional_slope_f32_spec`, `analog.length_slopeSections_f32`, `analog.fractional_slope_slope_f32_eq`, `analog.fractional_slope_f32_flat`, `analog.mul_one_f32`, `analog.one_mul_f32`, `analog.unpack_one_f32`, `analog.one_div_one_f32`, `analog.poleAt_f32_pos`, `analog.zeroAt_f32_pos`, `analog.real_mul_pos_f32`) | `Analog/SlopeF32.lean`, `Analog/BridgeF32.lean` | The same in binary32, with libm's `powf` (`libm.powModel_f32`), `castNat_f32`, and `2η = 2⁻¹⁴⁹`. |
+| (constant-slope sections, exact arithmetic) | `analog.slopeSections_real_dc`, `analog.pairSection_real_factor`, `analog.singleSection_real_factor`, `analog.slopeSection_real_stable`, `analog.poleAt_real_pos`, `analog.zeroAt_real_pos`, `analog.inv_slopeT_sq_real`, `analog.inv_slopeT_real`, `analog.slope_real_interleave_falling`, `analog.slope_real_interleave_rising` (and `analog.power_real_zero_of_eq`, `analog.re_neg_of_add_eq_zero` in `Analog/Exact.lean`) | `Analog/SlopeExact.lean` | The sections on real numbers (`slopeSections_real`, the formulas of the code with every operation exact and `pow(r, x) = r^x`): `t = r^(-α)`, `P_k = W·r^k`, `Z_k = P_k·t`. For `W > 0` and `r > 0`: every `P_k` and `Z_k` is positive; every section's `H(0)` is 1, so the product of the sections' `H(0)` and the cascade's power formula at `ω = 0` are 1; a pair section's denominator is `(s + P_k)(s + P_(k+1))` and its numerator `c·(s + Z_k)(s + Z_(k+1))`, the first-order one's `s + P_k` and `g·(s + Z_k)`, for every complex `s` (with `c = 1/(t·t) = r^(2α)` and `g = 1/t = r^α`); every complex root of every section's denominator has a negative real part. For `W > 0` and `r > 1`: `P_k < Z_k < P_(k+1)` when `-1 < α < 0`, and `P_k < Z_(k+1) < P_(k+1)` when `0 < α < 1`. |
 | `noise::LcgState::new`, `next_u15` | `noise.LcgState.new_eq`, `noise.next_u15_eq`, `noise.next_u15_lt` (and `noise.lcgStep_lt`, `noise.lcgStep_iterate_lt`, `noise.lcgStep_mod`, `Noise/Basic.lean`) | `Noise/Spec.lean` | Never fail. `new(seed)` stores a state of value `seed mod 2^31`. For any state `s`, `next_u15` sets the state to `lcgStep s = (1103515245·s + 12345) mod 2^31` (as natural numbers) and returns `out s' = ⌊s'/2^16⌋` of the new state `s'`, which is below `2^15`. The state after a step is below `2^31` (`lcgStep_lt`), and from a state below `2^31` it stays below (`lcgStep_iterate_lt`). Only `s mod 2^31` affects the step: `lcgStep (s mod 2^31) = lcgStep s` (`lcgStep_mod`). |
 | `noise::next_f64` | `noise.next_f64_eq`, `noise.next_f64_exact` (and `noise.u32_toFloat_eq_castNat_f64`) | `Noise/SpecF64.lean`, `Noise/BridgeF64.lean` | Never fails; advances the state as `next_u15` does and returns `noise_f64 r = (castNat_f64 r - 16384) / 16384` in binary64 (`16384` is `c16384_f64`, bits `0x40D0000000000000`; `castNat_f64` is Rust's `r as f64`), with `r` the new state's output. That value is finite and exactly `noise_real r = (r - 16384)/16384`. |
 | (noise values) | `noise.real_noise_f64`, `noise.noise_f64_range` (and `noise.noise_real_range`, `noise.noise_real_mul`, `Noise/Basic.lean`) | `Noise/BridgeF64.lean` | For every `r < 2^15`, `noise_f64 r` is finite with value exactly `(r - 16384)/16384` (the conversion, the subtraction and the division are each exact), so `-1 ≤ value < 1` and `16384·value` is the whole number `r - 16384`. |
@@ -187,9 +187,9 @@ index, no arithmetic overflow on indices, and it terminates.
 | `special::bessel_i0_f32` | the `_f32` versions of the rows above (`special.bessel_i0_f32_eq`, `special.i0_f32_eq_sum`, `special.bessel_i0_f32_zero`, `special.bessel_i0_f32_negZero`, `special.bessel_i0_f32_neg`, `special.one_le_real_i0_f32`, `special.i0_f32_error`, `special.i0_f32_error_le`) | `Special/BesselF32.lean` | The same in binary32, with `0.5 * f32::EPSILON = 2⁻²⁴`, for `\|X\| ≤ 85`: `m ≤ 79`, `u = 2⁻²⁴ + 2⁻⁴⁰` (`special.i0U_f32`), the bound `i0Bound u 2⁻²⁴ m`, and `i0Bound u 2⁻²⁴ m ≤ 2.7·10⁻⁵` for every `m ≤ 79`. |
 | (`I₀` on real numbers) | `special.one_le_besselI0_real`, `special.besselI0_real_le_exp`, `special.sum_le_besselI0_real`, `special.besselI0_real_sub_sum_le` | `Special/Basic.lean` | `1 ≤ I₀(x) ≤ e^\|x\|`; every partial sum of the series is at most `I₀(x)`; when `x²/4 < m²`, the terms after term `m` add up to at most `m/2` times term `m`. |
 
-For the SVF design functions (`low_pass` to `high_shelf`), "never fails" holds given the libm model
-in `Code/FunsExternal.lean`, which assumes that libm's functions never panic (see "What is
-assumed, not proved").
+For the SVF design functions (`low_pass` to `high_shelf`) and `analog::fractional_slope_*`, "never
+fails" holds given the libm model in `Code/FunsExternal.lean`, which assumes that libm's functions
+never panic (see "What is assumed, not proved").
 
 For the biquad whole-block theorems (`Biquad/Block.lean`, `Biquad/BlockF64.lean`), every
 quantity below is computed from the real values of the stored coefficients, with `u` and `η` of
@@ -843,11 +843,13 @@ Also measured, not proved:
 - For constant-slope filters (`analog::fractional_slope_*`), not proved: how close the slope is
   to `alpha` (the values in the doc comment of `fractional_slope_f64` are measured, not
   proved); that `fractional_slope_slope_*` is the derivative of `ln|H(jω)|` with respect to
-  `ln ω` (eq. 7 of J. O. Smith and H. F. Smith, arXiv:1606.06154, 2016; a standard result, not
-  proved in Lean);
-  that the computed sections are close to the exact ones (no error bound is proved); and the
-  high-frequency gain `r^(alpha·n_pairs)` (worked out outside Lean, not proved; checked by the
-  tests).
+  `ln ω` (§V eq. (7) of J. O. Smith, H. F. Smith, "Closed Form Fractional Integration and
+  Differentiation via Real Exponentially Spaced Pole-Zero Pairs", arXiv:1606.06154 [cs.CE],
+  7 June 2016; a standard result, not proved in Lean); any error bound of the computed sections
+  against the exact ones; the high-frequency gain `r^(alpha·n_pairs)` (worked out outside Lean,
+  not proved; checked by the tests); and that with `|alpha| > 1` each zero passes the
+  neighbouring pole (at `|alpha| = 1` it lands on it), so the poles and zeros no longer
+  interleave (worked out outside Lean, not proved).
 - For noise (`noise::*`), not proved: any statistical property of the output beyond the exact
   facts in the table above, such as the independence of successive values or a flat spectrum
   (none is measured here either); that `2^31` samples at 48 kHz last about 12.4 hours (worked
@@ -986,24 +988,27 @@ Also measured, not proved:
   As in `Allpass1/`, there are no separate `Fma` files: the fused product's spec theorem
   (`complex.mul_fma_f64_eq`) is in the `Spec` files. It reuses
   `mid_side.genericFormat_real_f64` and `mid_side.eq_of_real_f64_eq` from `MidSide/BridgeF64.lean`.
-- `Analog/` has `SpecF64.lean`/`SpecF32.lean` (what the translated code computes),
-  `Exact.lean` (real numbers only: the formulas are `H(jω)`, its squared magnitude, and the
-  cascade's products), `Basic.lean` (the real-number rounding-error arguments of one part, of the
-  squared magnitude and of its quotient, shared by both precisions) and
-  `BridgeF64.lean`/`BridgeF32.lean` (the error bounds of a part, of `power`'s numerator and
-  denominator, and of `power`). It reuses `complex.zero_f64` from `Complex/SpecF64.lean`,
-  `complex.one_f64`, `complex.unitRoundoff_f64_le_32` and the finiteness facts
-  `complex.isFinite_of_add_f64`, `isFinite_of_sub_f64`, `isFinite_of_div_f64` from
-  `Complex/BridgeF64.lean`, and `complex.div_real`, `complex.mul_real` and their theorems from
-  `Complex/Exact.lean`. The constant-slope filters have `Slope.lean` (real numbers only: the
-  exact sections, their gain at DC, poles, zeros and stability, and the positivity of a
-  rounding, shared by both precisions) and `SlopeF64.lean`/`SlopeF32.lean` (what the translated
-  code computes, multiplying by one, the flat case and positive pole and zero sizes); they reuse
-  `noise.set_append_drop` from `Noise/Basic.lean`, `special.eq_ok_of_spec` from
+- `Analog/` has `SpecF64.lean`/`SpecF32.lean` (what the translated code computes), `Exact.lean`
+  (real numbers only: the formulas are `H(jω)`, its squared magnitude, and the cascade's products;
+  the power at `ω = 0`, and the root of `z + P`), `Basic.lean` (the real-number rounding-error
+  arguments of one part, of the squared magnitude and of its quotient, and the positivity of a
+  rounding, shared by both precisions) and `BridgeF64.lean`/`BridgeF32.lean` (the error bounds of a
+  part, of `power`'s numerator and denominator, and of `power`, and the positivity of a product). It
+  reuses `complex.zero_f64` from `Complex/SpecF64.lean`, `complex.one_f64`,
+  `complex.unitRoundoff_f64_le_32` and the finiteness facts `complex.isFinite_of_add_f64`,
+  `isFinite_of_sub_f64`, `isFinite_of_div_f64` from `Complex/BridgeF64.lean`, and
+  `complex.div_real`, `complex.mul_real` and their theorems from `Complex/Exact.lean`. The
+  constant-slope filters have `SlopeExact.lean` (real numbers only: the exact sections, their gain
+  at DC, poles, zeros, stability and interleaving) and `SlopeF64.lean`/`SlopeF32.lean` (what the
+  translated code computes, multiplying by one, the flat case and positive pole and zero sizes);
+  they reuse `noise.set_append_drop` from `Noise/Basic.lean`, `special.eq_ok_of_spec` from
   `Special/Basic.lean`, `delay.exists_ok_of_spec` from `Delay/Basic.lean`,
   `delay.unpack_zero_of_real_eq_zero_f64` from `Delay/InterpInputF64.lean`,
-  `mid_side.eq_of_real_f64_eq`, `complex.mul_one_exact_f64` and `complex.mul_comm_f64`, and
-  `gain.castNat_f64`.
+  `mid_side.eq_of_real_f64_eq` from `MidSide/BridgeF64.lean`, `complex.mul_one_exact_f64` and
+  `complex.one_f64` from `Complex/BridgeF64.lean`, `complex.mul_comm_f64` and `complex.zero_f64`
+  from `Complex/SpecF64.lean`, and `gain.castNat_f64` and `gain.usize_toFloat_eq_castNat_f64` from
+  `Gain/SpecF64.lean` (and
+  their `f32` versions).
 - `Noise/` has `Basic.lean` (natural and real numbers only, shared by both precisions: the
   generator's step and output, the C example, the low bits, the full period, the mean and mean
   square over a period, and the list facts of the block loops), `Spec.lean` (what the translated

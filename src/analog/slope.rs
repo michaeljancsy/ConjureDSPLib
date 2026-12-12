@@ -1,19 +1,20 @@
 //! Constant-slope (fractional-order) filters from interleaved real poles and zeros, after
-//! J. O. Smith and H. F. Smith, "Closed Form Fractional Integration and Differentiation via Real
-//! Exponentially Spaced Pole-Zero Pairs", arXiv:1606.06154 [cs.CE], 2016, §IV and §V. See
-//! [`fractional_slope_f64`].
+//! J. O. Smith, H. F. Smith, "Closed Form Fractional Integration and Differentiation via Real
+//! Exponentially Spaced Pole-Zero Pairs", arXiv:1606.06154 [cs.CE], 7 June 2016, §IV
+//! (placement) and §V eq. (7) (slope). See [`fractional_slope_f64`].
 
 use super::{SectionF32, SectionF64};
 
-/// Sections of a constant-slope filter, in `f64`: an analog filter whose magnitude follows a
-/// straight line of slope `alpha` in nepers per neper (`20·log10(2)·alpha ≈ 6.02·alpha` dB per
-/// octave) across a band, from `n_pairs` real poles spaced evenly in log frequency with a real
-/// zero between each pole and the next. Writes the sections to the start of `out` and returns
-/// their number, `n_pairs / 2 + n_pairs % 2`; writes nothing when `out` is shorter than that.
+/// Sections of a constant-slope filter, in `f64`: an analog filter whose magnitude approximately
+/// follows a straight line of slope `alpha` in nepers per neper (about `6.02·alpha` dB per octave,
+/// `20·log10(2) ≈ 6.02`) across a band, from `n_pairs` real poles spaced evenly in log frequency
+/// with a real zero between each pole and the next. Writes the sections to the start of `out` and
+/// returns their number, `n_pairs / 2 + n_pairs % 2`; writes nothing when `out` is shorter than
+/// that.
 ///
 /// **Placement** (J. O. Smith, H. F. Smith, "Closed Form Fractional Integration and
 /// Differentiation via Real Exponentially Spaced Pole-Zero Pairs", arXiv:1606.06154 [cs.CE],
-/// 2016, §IV; their first pole is `p_1`, here `p_0`). With `ω_first = w_first`:
+/// 7 June 2016, §IV; their first pole is `p_1`, here `p_0`). With `ω_first = w_first`:
 ///
 /// ```text
 /// poles   p_k = -ω_first · r^k,     k = 0 .. n_pairs-1
@@ -21,26 +22,30 @@ use super::{SectionF32, SectionF64};
 /// H(s)    = Π_k r^alpha · (s - z_k)/(s - p_k)
 /// ```
 ///
-/// Their sign convention: a negative `alpha` falls with frequency (`alpha = -1/2`, -3 dB per
-/// octave, turns white noise into pink noise), a positive one rises, and `alpha = 0` is flat.
+/// Their sign convention: a negative `alpha` falls with frequency, a positive one rises, and
+/// `alpha = 0` is flat; `alpha = -1/2`, about -3 dB per octave, turns white noise into pink
+/// noise (a standard result, not proved in Lean).
 /// In exact arithmetic, with `w_first > 0` and `r > 1`, the poles and zeros interleave as
 /// `|p_k| < |z_k| < |p_(k+1)|` for `-1 < alpha < 0`, and as `|p_k| < |z_(k+1)| < |p_(k+1)|` for
-/// `0 < alpha < 1` (`analog.slope_interleave_falling`, `analog.slope_interleave_rising`). Each
-/// factor `r^alpha·(s - z_k)/(s - p_k)` has gain 1 at `s = 0`, so the filter has gain 1 at DC
-/// (`analog.slopeSections_real_dc`) and `r^(alpha·n_pairs)` at high frequency (worked out
-/// outside Lean, not proved; checked by the tests); the caller can rescale. Changing `alpha`
-/// moves only the zeros: the denominators do not involve it (`analog.fractional_slope_f64_spec`).
+/// `0 < alpha < 1` (`analog.slope_real_interleave_falling`,
+/// `analog.slope_real_interleave_rising`). In exact arithmetic, for `w_first > 0` and `r > 0`,
+/// each factor `r^alpha·(s - z_k)/(s - p_k)` has gain 1 at `s = 0`, so the filter has gain 1 at
+/// DC (`analog.slopeSections_real_dc`); its gain at high frequency is `r^(alpha·n_pairs)`
+/// (worked out outside Lean, not proved; checked by the tests). The caller can rescale.
+/// Changing `alpha` moves only the zeros: the denominators do not involve it
+/// (`analog.fractional_slope_f64_spec`).
 ///
 /// **Choosing `n_pairs`.** Inside the array, away from its ends, the slope ripples around
 /// `alpha`; near each end it departs from it, so extend the array `K` pairs beyond the band
 /// `[ω_lo, ω_hi]` (the paper uses `K = 3`): `ω_first = ω_lo·r^(-K)` and
 /// `n_pairs = ceil(ln(ω_hi/ω_lo)/ln r) + 1 + 2K`. For 20 Hz to 20 kHz in radians per second with
-/// `r = 2` and `K = 3`, that is `ω_first = 2π·20/8` and `n_pairs = 17`; with `alpha` in
-/// `{-0.5, -0.2, 0.3}` the slope across the band then stays within `0.006` of `alpha`, almost
-/// all of it from the ends of the array. With the ends `2^12` beyond the band (`K = 12`), what
-/// is left is the ripple: within `1.3e-5` of `alpha` with `r = 2`, and within `3e-8` with
-/// `r = √2` (`K = 24`) (in `f64`, every 1% in frequency; measured, not proved). `K` counts
-/// pairs, so a finer spacing needs a larger `K` to keep the ends as far away.
+/// `r = 2` and `K = 3`, that is `ω_first = 2π·20/8` and `n_pairs = 17` (worked out outside Lean,
+/// not proved). With `alpha` in `{-0.5, -0.2, 0.3}` the slope across the band then stays within
+/// `0.006` of `alpha` (in `f64`, every 1% in frequency; measured, not proved), almost all of it
+/// from the ends of the array: with the ends `2^12` beyond the band (`K = 12`), what is left is
+/// the ripple, within `1.3e-5` of `alpha` with `r = 2`, and within `3e-8` with `r = √2`
+/// (`K = 24`) (measured, not proved). `K` counts pairs, so a finer spacing needs a larger `K` to
+/// keep the ends as far away.
 ///
 /// **What it computes**, each operation rounded in `f64`, with `pow` libm's `pow`:
 ///
@@ -57,11 +62,14 @@ use super::{SectionF32, SectionF64};
 ///   n2 = 0.0, n1 = g, n0 = g * Z_k, d2 = 0.0, d1 = 1.0, d0 = P_k
 /// ```
 ///
-/// (`analog.fractional_slope_f64_spec`). Intended range: `-1 < alpha < 1`, `w_first > 0`,
-/// `r > 1`, `n_pairs >= 1`, and `w_first·r^n_pairs` finite. Outside it the code still returns
-/// sections, but not the intended filter: with `alpha` outside `(-1, 1)` the zeros pass the
-/// neighbouring poles (worked out outside Lean, not proved). Nothing is checked at run time;
-/// `n_pairs = 0` returns 0 and writes nothing (`analog.fractional_slope_f64_spec`).
+/// (`analog.fractional_slope_f64_spec`). `k as f64` is exact for `k <= 2^53`
+/// (`gain.real_castNat_f64`). Intended range: `-1 < alpha < 1`, `w_first > 0`, `r > 1`,
+/// `n_pairs >= 1`, and `w_first²·r^(2·n_pairs + 1)` well below the largest finite value, which
+/// keeps every coefficient finite, products such as `P_k * P_(k+1)` and `Z_k * Z_(k+1)` included
+/// (worked out outside Lean, not proved). With `|alpha| > 1` each zero passes the neighbouring
+/// pole (at `|alpha| = 1` it lands on it), so the poles and zeros no longer interleave as above
+/// (worked out outside Lean, not proved). Nothing is checked at run time; `n_pairs = 0` returns
+/// 0 and writes nothing (`analog.fractional_slope_f64_spec`).
 ///
 /// Proved in Lean (`proofs/ConjureDSPLib/Analog/Slope*.lean`), under the assumptions in
 /// `proofs/README.md`; each `_f64` theorem named here has an `_f32` version:
@@ -69,11 +77,11 @@ use super::{SectionF32, SectionF64};
 /// - **Never panics, and computes exactly the operations above**, for any arguments, with `pow`
 ///   an unknown function; `out` is unchanged when it is too short
 ///   (`analog.fractional_slope_f64_spec`).
-/// - **Flat when `alpha = 0`.** When `pow(r, -alpha)` returns exactly `1.0` (a hypothesis about
-///   libm; checked by the tests for `alpha = 0`), every section's `n2`, `n1` and `n0` equal its
-///   `d2`, `d1` and `d0` as Lean floats (bit for bit, except that the model has a single NaN),
-///   for every `w_first`, `r` and `n_pairs` (`analog.fractional_slope_f64_flat`, which uses
-///   `analog.mul_one_f64`: `x * 1.0 = x` for every `x`).
+/// - **Flat when `alpha = 0`.** When `pow(r, -alpha)` returns exactly `1.0` (libm's `pow(x, ±0)`
+///   returns 1: a property of the code, not proved; checked by the tests), every section's `n2`,
+///   `n1` and `n0` equal its `d2`, `d1` and `d0` as Lean floats (bit for bit, except that the model
+///   has a single NaN), for every `w_first`, `r` and `n_pairs` (`analog.fractional_slope_f64_flat`,
+///   which uses `analog.mul_one_f64`: `x * 1.0 = x` for every `x`).
 /// - **Positive pole and zero frequencies.** When the computed `P_k` is finite and the exact
 ///   product of the values of `w_first` and `pow(r, k as f64)` is at least `2^-1074` (the
 ///   smallest subnormal number), the value of `P_k` is positive; the same for `Z_k`, from the
@@ -84,11 +92,12 @@ use super::{SectionF32, SectionF64};
 ///   `(s + P_k)(s + P_(k+1))` (or `g·(s + Z_k)` and `s + P_k`), so the poles and zeros are real
 ///   and negative, and every pole has a negative real part (the section is stable)
 ///   (`analog.slopeSections_real_dc`, `analog.pairSection_real_factor`,
+///   `analog.singleSection_real_factor`, `analog.poleAt_real_pos`, `analog.zeroAt_real_pos`,
 ///   `analog.slopeSection_real_stable`).
 ///
 /// Not proved: how close the slope is to `alpha` (measured above), and that
 /// [`fractional_slope_slope_f64`] is the derivative of `ln|H(jω)|` with respect to `ln ω`
-/// (eq. 7 of the paper; a standard result, not proved in Lean).
+/// (Smith and Smith, 2016, §V eq. (7); a standard result, not proved in Lean).
 pub fn fractional_slope_f64(
     alpha: f64,
     w_first: f64,
@@ -137,14 +146,14 @@ pub fn fractional_slope_f64(
 }
 
 /// The slope of `ln|H(jω)|` against `ln ω` of the filter of [`fractional_slope_f64`] with the
-/// same arguments, at one frequency `w`, in `f64`, from eq. 7 of Smith and Smith (2016, §V):
+/// same arguments, at one frequency `w`, in `f64`, from Smith and Smith (2016, §V eq. (7)):
 /// `Σ_k ω²/(ω² + Z_k²) - ω²/(ω² + P_k²)`. Each operation rounded in `f64`, with `t`, `P_k` and
 /// `Z_k` as in [`fractional_slope_f64`]: `w2 = w * w`, then, starting from `s = 0.0`, for
 /// `k = 0 .. n_pairs-1` in order, `s = s + (w2 / (w2 + Z_k * Z_k) - w2 / (w2 + P_k * P_k))`
 /// (`analog.fractional_slope_slope_f64_eq`). Returns `0.0` for `n_pairs = 0`.
 ///
 /// That this sum is the derivative of `ln|H(j·e^x)|` with respect to `x` at `x = ln ω` is
-/// eq. 7 of the paper (a standard result, not proved in Lean); the tests check it against
+/// §V eq. (7) of the paper (a standard result, not proved in Lean); the tests check it against
 /// central differences of [`super::cascade_power_f64`].
 pub fn fractional_slope_slope_f64(alpha: f64, w_first: f64, r: f64, n_pairs: usize, w: f64) -> f64 {
     let t = libm::pow(r, -alpha);
@@ -210,7 +219,7 @@ pub fn fractional_slope_f32(
     count
 }
 
-/// The slope from eq. 7, in `f32`: the same as [`fractional_slope_slope_f64`], with libm's
+/// The slope from eq. (7), in `f32`: the same as [`fractional_slope_slope_f64`], with libm's
 /// `powf` (`analog.fractional_slope_slope_f32_eq`).
 pub fn fractional_slope_slope_f32(alpha: f32, w_first: f32, r: f32, n_pairs: usize, w: f32) -> f32 {
     let t = libm::powf(r, -alpha);
@@ -292,6 +301,8 @@ mod tests {
 
     #[test]
     fn flat_when_alpha_is_zero() {
+        assert_eq!(libm::pow(1.7, -0.0), 1.0);
+        assert_eq!(libm::powf(1.7, -0.0), 1.0);
         for n in 1..12 {
             let mut out = [SectionF64::default(); 6];
             let m = fractional_slope_f64(0.0, 7.5, 1.7, n, &mut out);
@@ -324,6 +335,7 @@ mod tests {
             let fine = worst_slope_error(alpha, sqrt2, 24);
             assert!(coarse < 1.3e-5, "{alpha}: {coarse}");
             assert!(fine < 3e-8, "{alpha}: {fine}");
+            assert!(fine < coarse, "{alpha}: {fine} {coarse}");
         }
     }
 

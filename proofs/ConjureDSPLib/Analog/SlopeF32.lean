@@ -1,7 +1,7 @@
 module
 
 public import ConjureDSPLib.Code.Funs
-public import ConjureDSPLib.Analog.Slope
+public import ConjureDSPLib.Analog.SlopeExact
 public import ConjureDSPLib.Analog.BridgeF32
 public import ConjureDSPLib.Complex.BridgeF32
 public import ConjureDSPLib.Gain.SpecF32
@@ -18,21 +18,22 @@ function `libm.powModel_f32`. With `t = powf(r, -alpha)` (`slopeT_f32`),
 `P_k = w_first * powf(r, k as f32)` (`poleAt_f32`) and `Z_k = P_k * t` (`zeroAt_f32`), this file
 proves:
 
-1. `fractional_slope_f32_spec`: `fractional_slope_f32` never fails, for any arguments; it returns
-   `n_pairs / 2 + n_pairs % 2`; when `out` is shorter than that, `out` is unchanged; otherwise the
-   first sections of `out` become `slopeSections_f32` (pair sections `pairSection_f32` for pairs
-   `2i` and `2i + 1`, then `singleSection_f32` for pair `n_pairs - 1` when `n_pairs` is odd) and
-   the rest are unchanged.
+1. `fractional_slope_f32_spec` (with `length_slopeSections_f32`, the number of sections):
+   `fractional_slope_f32` never fails, for any arguments; it returns `n_pairs / 2 + n_pairs % 2`;
+   when `out` is shorter than that, `out` is unchanged; otherwise the first sections of `out` become
+   `slopeSections_f32` (pair sections `pairSection_f32` for pairs `2i` and `2i + 1`, then
+   `singleSection_f32` for pair `n_pairs - 1` when `n_pairs` is odd) and the rest are unchanged.
 2. `fractional_slope_slope_f32_eq`: `fractional_slope_slope_f32` never fails and returns exactly
    `slopeSum_f32`: from `0.0`, for `k = 0 .. n_pairs-1` in order,
    `s + (w2 / (w2 + Z_k * Z_k) - w2 / (w2 + P_k * P_k))` with `w2 = w * w`.
 3. `mul_one_f32`, `one_mul_f32`: `x * 1.0 = x` and `1.0 * x = x` for every `x`, NaN, infinities
-   and signed zeros included.
+   and signed zeros included (with `unpack_one_f32`, the unpacked form of `1.0`, and
+   `one_div_one_f32`, `1.0 / 1.0 = 1.0`).
 4. `fractional_slope_f32_flat`: when `powf(r, -alpha)` returns exactly `1.0`, every section's
    numerator coefficients equal its denominator coefficients, as Lean floats.
 5. `poleAt_f32_pos`, `zeroAt_f32_pos`: when `P_k` (or `Z_k`) is finite and the exact product of
-   the values of its two factors is at least `2η`, the smallest subnormal number `2^-149`, its value
-   is positive.
+   the values of its two factors is at least `2η`, the smallest subnormal number `2^-149`, its
+   value is positive (from `real_mul_pos_f32` in `Analog/BridgeF32.lean`).
 -/
 
 @[expose] public section
@@ -266,8 +267,9 @@ theorem mul_one_f32 (x : Float32) : x * one_f32 = x := by
 theorem one_mul_f32 (x : Float32) : one_f32 * x = x := by
   rw [mul_comm_f32]; exact mul_one_f32 x
 
-/-- **Flat when `powf(r, -alpha)` returns `1.0`** (as libm's `powf` does for `alpha = ±0`): every
-section's numerator coefficients equal its denominator coefficients, as Lean floats:
+/-- **Flat when `powf(r, -alpha)` returns `1.0`** (libm's `powf(x, ±0)` returns 1: a property of
+the code, not proved; checked by the tests): every section's numerator coefficients equal its
+denominator coefficients, as Lean floats:
 `n2 = d2`, `n1 = d1` and `n0 = d0`, for every `w_first`, `r` and `n`. -/
 theorem fractional_slope_f32_flat (alpha w_first r : Float32) (n : ℕ)
     (ht : libm.powModel_f32 r (-alpha) = one_f32) :
@@ -284,14 +286,6 @@ theorem fractional_slope_f32_flat (alpha w_first r : Float32) (n : ℕ)
       simp only [singleSection_f32, zeroAt_f32, ht', one_div_one_f32, mul_one_f32, one_mul_f32]
       exact ⟨trivial, trivial, trivial⟩
     · simp at h
-
-/-- A finite product whose exact value is at least `2η` (the smallest subnormal number,
-`2^-149`) is positive, in binary32. -/
-theorem real_mul_pos_f32 (x y : Float32) (h : (x * y).isFinite = true)
-    (hs : 2 * underflowErr_f32 ≤ real_f32 x * real_f32 y) : 0 < real_f32 (x * y) := by
-  obtain ⟨hx, hy⟩ := isFinite_of_mul_f32 x y h
-  exact pos_of_rounded _ _ _ _ unitRoundoff_f32_le (by rw [underflowErr_f32_eq]; positivity) hs
-    (abs_real_mul_sub_le_f32 x y hx hy h)
 
 /-- **Pole sizes are positive**, binary32: when `P_k` is finite and the exact product of the
 values of `w_first` and `powf(r, k as f32)` is at least `2η = 2^-149`, the value of `P_k` is

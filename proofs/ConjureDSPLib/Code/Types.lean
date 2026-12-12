@@ -100,6 +100,12 @@ structure linear_smoother.StateF32 where
   remaining : Std.Usize
   target : Float32
 
+/-- [conjure_dsp_lib::noise::LcgState]
+    Source: 'src/noise.rs', lines 69:0-72:1
+    Visibility: public -/
+structure noise.LcgState where
+  s : Std.U32
+
 /-- [conjure_dsp_lib::svf::CoeffsF64]
     Source: 'src/svf.rs', lines 77:0-91:1
     Visibility: public -/

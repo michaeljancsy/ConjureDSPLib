@@ -34,6 +34,42 @@ structure allpass1.StateF32 where
   x1 : Float32
   y1 : Float32
 
+/-- [conjure_dsp_lib::analog::SectionF64]
+    Source: 'src/analog.rs', lines 94:0-107:1
+    Visibility: public -/
+structure analog.SectionF64 where
+  n2 : Float
+  n1 : Float
+  n0 : Float
+  d2 : Float
+  d1 : Float
+  d0 : Float
+
+/-- [conjure_dsp_lib::analog::SectionF32]
+    Source: 'src/analog.rs', lines 112:0-125:1
+    Visibility: public -/
+structure analog.SectionF32 where
+  n2 : Float32
+  n1 : Float32
+  n0 : Float32
+  d2 : Float32
+  d1 : Float32
+  d0 : Float32
+
+/-- [conjure_dsp_lib::complex::ComplexF64]
+    Source: 'src/complex.rs', lines 136:0-141:1
+    Visibility: public -/
+structure complex.ComplexF64 where
+  re : Float
+  im : Float
+
+/-- [conjure_dsp_lib::complex::ComplexF32]
+    Source: 'src/complex.rs', lines 145:0-150:1
+    Visibility: public -/
+structure complex.ComplexF32 where
+  re : Float32
+  im : Float32
+
 /-- [conjure_dsp_lib::biquad::CoeffsF64]
     Source: 'src/biquad.rs', lines 59:0-70:1
     Visibility: public -/
@@ -67,20 +103,6 @@ structure biquad.CoeffsF32 where
 structure biquad.StateF32 where
   s1 : Float32
   s2 : Float32
-
-/-- [conjure_dsp_lib::complex::ComplexF64]
-    Source: 'src/complex.rs', lines 136:0-141:1
-    Visibility: public -/
-structure complex.ComplexF64 where
-  re : Float
-  im : Float
-
-/-- [conjure_dsp_lib::complex::ComplexF32]
-    Source: 'src/complex.rs', lines 145:0-150:1
-    Visibility: public -/
-structure complex.ComplexF32 where
-  re : Float32
-  im : Float32
 
 /-- [conjure_dsp_lib::linear_smoother::StateF64]
     Source: 'src/linear_smoother.rs', lines 54:0-63:1

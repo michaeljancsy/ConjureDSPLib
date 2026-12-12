@@ -33,6 +33,7 @@
 #![cfg_attr(not(feature = "std"), no_std)]
 
 pub mod allpass1;
+pub mod analog;
 pub mod biquad;
 pub mod complex;
 pub mod delay;

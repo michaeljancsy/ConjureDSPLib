@@ -12,7 +12,9 @@ Aeneas translates `x as usize`, for a float `x`, to `Float.toUScalar .Usize x` (
 `Float32.toUScalar .Usize x`), which is Lean's own conversion: round toward zero, NaN to 0, and
 saturate at the largest `usize`. This file proves, for every finite `x`, that the result is the
 integer part of the value of `x`, `⌊x⌋₊` (0 for a negative `x`), capped at the largest `usize`
-(`toUScalar_usize_val_f64`, `toUScalar_usize_val_f32`).
+(`toUScalar_usize_val_f64`, `toUScalar_usize_val_f32`). `toUSize_toNat_eq` gives Lean's
+conversion of an unpacked float (of either precision) for every float, and
+`toUScalar_usize_val_inf_f64` / `_f32` that `+∞` goes to the largest `usize`.
 -/
 
 @[expose] public section
@@ -93,6 +95,14 @@ theorem toUSize_toNat_of_isFinite (x : Float.Model.UnpackedFloat) (hfin : x.isFi
       show min (roundToInt .positive m e).toNat _ = _
       rw [roundToInt_positive, Int.toNat_natCast, floor_mul_zpow]
 
+/-- Lean's conversion of an unpacked float (of either precision) to `usize`, as a natural number:
+its conversion to an integer, with infinities sent to 0 and the largest `usize`, capped. -/
+theorem toUSize_toNat_eq (u : Float.Model.UnpackedFloat) :
+    u.toUSize.toNat = min (u.toInt 0 (USize.size - 1)).toNat (USize.size - 1) := by
+  unfold Float.Model.UnpackedFloat.toUSize
+  show (BitVec.ofNatClamp System.Platform.numBits _).toNat = _
+  rw [BitVec.toNat_ofNatClamp, USize.size_eq_two_pow]
+
 /-- The value of a binary64 number is the value of Lean's unpacked form of it. -/
 theorem real_f64_eq_unpack (d : Float) :
     real_f64 d = Model.unpackedToReal d.toModel.unpack := by
@@ -126,6 +136,26 @@ theorem toUScalar_usize_val_f32 (d : Float32) (hd : d.isFinite = true) :
   rw [real_f32_eq_unpack]
   exact toUSize_toNat_of_isFinite _
     (by simpa only [Float32.isFinite, Float32.Model.isFinite] using hd)
+
+open Aeneas Aeneas.Std in
+/-- `+∞ as usize` is the largest `usize`. -/
+theorem toUScalar_usize_val_inf_f64 (d : Float) (h : d.toModel.unpack = .infinity .positive) :
+    (Float.toUScalar .Usize d).val = USize.size - 1 := by
+  have hv : (Float.toUScalar .Usize d).val = d.toModel.unpack.toUSize.toNat := rfl
+  rw [hv, h, toUSize_toNat_eq]
+  change min (((USize.size : ℤ) - 1)).toNat (USize.size - 1) = USize.size - 1
+  have := USize.size_pos
+  omega
+
+open Aeneas Aeneas.Std in
+/-- `+∞ as usize` is the largest `usize`. -/
+theorem toUScalar_usize_val_inf_f32 (d : Float32) (h : d.toModel.unpack = .infinity .positive) :
+    (Float32.toUScalar .Usize d).val = USize.size - 1 := by
+  have hv : (Float32.toUScalar .Usize d).val = d.toModel.unpack.toUSize.toNat := rfl
+  rw [hv, h, toUSize_toNat_eq]
+  change min (((USize.size : ℤ) - 1)).toNat (USize.size - 1) = USize.size - 1
+  have := USize.size_pos
+  omega
 
 end conjure_dsp_lib
 

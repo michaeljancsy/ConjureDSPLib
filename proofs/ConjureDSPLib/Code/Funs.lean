@@ -1610,7 +1610,7 @@ def delay.read_interp_f32
       (Float32.ofBits 1065353216))) (Float32.ofBits 1086324736)) x2))
 
 /-- [conjure_dsp_lib::delay::read_interp_with_input_f64]:
-    Source: 'src/delay.rs', lines 412:0-448:1
+    Source: 'src/delay.rs', lines 416:0-452:1
     Visibility: public -/
 def delay.read_interp_with_input_f64
   (buffer : Slice Float) (position : Std.Usize) (delay : Float) (x : Float) :
@@ -1677,7 +1677,7 @@ def delay.read_interp_with_input_f64
     else ok x
 
 /-- [conjure_dsp_lib::delay::read_interp_with_input_f32]:
-    Source: 'src/delay.rs', lines 454:0-490:1
+    Source: 'src/delay.rs', lines 460:0-496:1
     Visibility: public -/
 def delay.read_interp_with_input_f32
   (buffer : Slice Float32) (position : Std.Usize) (delay : Float32)

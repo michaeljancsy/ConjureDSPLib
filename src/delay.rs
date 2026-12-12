@@ -81,8 +81,8 @@
 //! writing `x`. From a delay of 2 up it returns exactly what `read_interp` returns
 //! (`read_interp_with_input_f64_eq_read_interp`); with a buffer of at least 5 samples, at a delay
 //! of 0, below 0 (`-∞` included) or NaN it returns `x` (`read_interp_with_input_f64_nonpos`,
-//! `zero_lt_f64_iff`); at a whole-number delay from 1 to `L - 2`, under the
-//! conditions in its documentation, it returns the sample `read` returns, in value
+//! `zero_lt_f64_iff`); at a whole-number delay from 1 to `L - 2`, under the conditions in its
+//! documentation, it returns the sample `read` returns, in value
 //! (`read_interp_with_input_f64_whole_eq_read`). It never panics
 //! (`read_interp_with_input_f64_ok`).
 //!
@@ -380,8 +380,9 @@ pub fn read_interp_f32(buffer: &[f32], position: usize, delay: f32) -> f32 {
 /// - The weights and the sum are those of [`read_interp_f64`], every operation rounded in `f64`
 ///   in the same order.
 ///
-/// So the delay is clamped to the range from 0 to `L - 2` samples: a finite delay of `L - 2` or
-/// more reads at `L - 2` (`delay.read_interp_with_input_f64_frac`), and so does `+∞`
+/// So the delay is clamped to the range from 0 to `L - 2` samples: with `L <= 2^53`, a finite
+/// delay of `L - 2` or more reads at `L - 2` (`delay.read_interp_with_input_f64_frac`), and so does
+/// `+∞`
 /// (`delay.interpPointIn_f64_inf`). For delays of up to `D` samples, use a buffer of at least
 /// `D + 2` samples (and at least 5). Called before `write_f64` at the same `position`, the sample
 /// at delay `k >= 1` is the one written `k` writes ago (worked out outside Lean, not proved; see
@@ -391,9 +392,9 @@ pub fn read_interp_f32(buffer: &[f32], position: usize, delay: f32) -> f32 {
 /// when `delay > 0.0` is `delay.read_interp_with_input_f64_spec`. `delay > 0.0` is true exactly
 /// for a positive finite `delay` or `+∞` (`delay.zero_lt_f64_iff`). Otherwise, with `L >= 5`, it
 /// returns `x`, whatever `x` and the buffer hold (`delay.read_interp_with_input_f64_nonpos`); in
-/// particular at a delay of 0, of either sign (`delay.read_interp_with_input_f64_zero`). When `delay` is finite
-/// with a value `D >= 0` and `L <= 2^53`, `t` is between 0 and 1: `n = floor(D)` and `t` is
-/// exactly `D - n` below `L - 2`, and `t = 1` from `L - 2` up
+/// particular at a delay of 0, of either sign (`delay.read_interp_with_input_f64_zero`). When
+/// `delay` is finite with a value `D >= 0` and `L <= 2^53`, `t` is between 0 and 1:
+/// `n = floor(D)` and `t` is exactly `D - n` below `L - 2`, and `t = 1` from `L - 2` up
 /// (`delay.read_interp_with_input_f64_frac`).
 ///
 /// When `delay as usize` is at least 2 (for example a finite `delay` of value at least 2, or
@@ -403,12 +404,15 @@ pub fn read_interp_f32(buffer: &[f32], position: usize, delay: f32) -> f32 {
 /// `L - 2`, with `L <= 2^53`, the buffer's samples finite and, for `d = 1`, `x` finite, it returns
 /// a value equal to the sample `read_f64` returns at delay `d`
 /// (`delay.read_interp_with_input_f64_whole`, `delay.read_interp_with_input_f64_whole_eq_read`;
-/// equal in value, so a zero may come back with the other sign).
+/// equal in value, so a zero may come back with the other sign: worked out outside Lean, not
+/// proved).
 ///
 /// In exact arithmetic, write `s(k)` for the sample at delay `k` (`s(0) = x`) and `f(D)` for the
 /// formula above at a delay `D >= 0`, without the clamp at `L - 2`: `f(k) = s(k)` at every
-/// whole-number `k` (`delay.interpFromZero_real_natCast`), and `f` is continuous at every
-/// whole-number delay from 1 up, so at 1 and at 2 (`delay.interpFromZero_real_continuousAt`).
+/// whole-number `k` (`delay.interpIn_real_natCast`), and `f` is continuous at every
+/// whole-number delay from 1 up, so at 1 and at 2 (`delay.interpIn_real_continuousAt`). That
+/// `delay.interpIn_real` is this formula, in exact arithmetic, for `0 <= D < L - 2`, is worked out
+/// outside Lean, not proved. Continuity of the rounded result is not proved.
 pub fn read_interp_with_input_f64(buffer: &[f64], position: usize, delay: f64, x: f64) -> f64 {
     let len = buffer.len();
     if len < 5 {
@@ -450,7 +454,9 @@ pub fn read_interp_with_input_f64(buffer: &[f64], position: usize, delay: f64, x
 /// Reads the delay line between samples at any delay from 0 samples up, in `f32`: the same as
 /// [`read_interp_with_input_f64`], in `f32` (`delay.read_interp_with_input_f32_spec`). Its
 /// theorems about the fraction and whole-number delays (`delay.read_interp_with_input_f32_frac`,
-/// `delay.read_interp_with_input_f32_whole`) need `L <= 2^24` in place of `L <= 2^53`.
+/// `delay.read_interp_with_input_f32_whole`) need `L <= 2^24` in place of `L <= 2^53`. In `f32`
+/// the fraction of a long delay is coarse: near 96,000 samples, delays are stored to about 1/128
+/// of a sample (follows from IEEE 754 rounding, not proved).
 pub fn read_interp_with_input_f32(buffer: &[f32], position: usize, delay: f32, x: f32) -> f32 {
     let len = buffer.len();
     if len < 5 {
@@ -917,6 +923,31 @@ mod tests {
                                 + (t + 1.0) * (t - 1.0) * (t - 2.0) / 2.0 * xf
                                 - (t + 1.0) * t * (t - 2.0) / 2.0 * x1
                                 + (t + 1.0) * t * (t - 1.0) / 6.0 * x2;
+                            let got = $read_interp_in(&buffer, position, d, x) as f64;
+                            assert!((got - want).abs() <= 1.0e-4, "delay {d}: {got} vs {want}");
+                        }
+                    }
+                }
+
+                #[test]
+                fn read_with_input_between_one_and_two_uses_the_input_once() {
+                    // The formula on the points (x, x1, x2, x3), computed independently in f64,
+                    // with x far from the buffer's samples so a wrong first point shows.
+                    let mut rng = Rng(0x5851_f42d_4c95_7f2d);
+                    for _ in 0..100 {
+                        let (buffer, position) = random_line::<9>(&mut rng);
+                        let x = (rng.sample() + 20.0) as $t;
+                        let xf = x as f64;
+                        let x1 = $read(&buffer, position, 1) as f64;
+                        let x2 = $read(&buffer, position, 2) as f64;
+                        let x3 = $read(&buffer, position, 3) as f64;
+                        for step in 1..=19 {
+                            let d = (1.0 + (step as f64) * 0.05) as $t;
+                            let t = d as f64 - 1.0;
+                            let want = -(t * (t - 1.0) * (t - 2.0)) / 6.0 * xf
+                                + (t + 1.0) * (t - 1.0) * (t - 2.0) / 2.0 * x1
+                                - (t + 1.0) * t * (t - 2.0) / 2.0 * x2
+                                + (t + 1.0) * t * (t - 1.0) / 6.0 * x3;
                             let got = $read_interp_in(&buffer, position, d, x) as f64;
                             assert!((got - want).abs() <= 1.0e-4, "delay {d}: {got} vs {want}");
                         }

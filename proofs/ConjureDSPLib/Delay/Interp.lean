@@ -11,7 +11,7 @@ public import Mathlib.Topology.Order.OrderClosed
 public import Mathlib.Order.Filter.Basic
 
 /-!
-# The interpolated delay read: index facts shared by both precisions
+# The interpolated delay reads: facts shared by both precisions
 
 `tap_index_spec` and `wrap_index_spec` describe the index arithmetic of `read_interp_f64` and
 `read_interp_f32`: the index of the sample `k` samples back from the write index, and moving an
@@ -20,11 +20,10 @@ interpolation formula in exact arithmetic.
 
 For the read from delay 0 (`read_interp_with_input_f64` / `_f32`), `tapIn` names the sample at a
 delay, with the input at delay 0, and in exact arithmetic: `lagrange4_real_zero` and
-`lagrange4_real_one` (the formula at `t = 0` and `t = 1`), `interpFromZero_real` (the read as a
-function of a real delay `D ≥ 0`, before the clamp at `L - 2`), `interpFromZero_real_natCast` (at a
-whole-number delay it is the sample there) and `interpFromZero_real_continuousAt` (it is
-continuous at every whole-number delay from 1 up). `toUSize_toNat_eq` describes Lean's conversion
-of an unpacked float (of either precision) to `usize`.
+`lagrange4_real_one` (the formula at `t = 0` and `t = 1`), `interpIn_real` (the read as a
+function of a real delay `D ≥ 0`, before the clamp at `L - 2`), `interpIn_real_natCast` (at a
+whole-number delay it is the sample there) and `interpIn_real_continuousAt` (it is
+continuous at every whole-number delay from 1 up).
 -/
 
 @[expose] public section
@@ -135,14 +134,6 @@ theorem tapIn_of_ne_zero {α : Type} (buffer : Slice α) (position : Std.Usize) 
     tapIn buffer position x k = buffer.val[(position.val + buffer.length - k) % buffer.length]? := by
   simp [tapIn, hk]
 
-/-- Lean's conversion of an unpacked float (of either precision) to `usize`, as a natural number:
-its conversion to an integer, with infinities sent to 0 and the largest `usize`, capped. -/
-theorem toUSize_toNat_eq (u : Float.Model.UnpackedFloat) :
-    u.toUSize.toNat = min (u.toInt 0 (USize.size - 1)).toNat (USize.size - 1) := by
-  unfold Float.Model.UnpackedFloat.toUSize
-  show (BitVec.ofNatClamp System.Platform.numBits _).toNat = _
-  rw [BitVec.toNat_ofNatClamp, USize.size_eq_two_pow]
-
 /-- The exact formula at `t = 0` is the second sample. -/
 theorem lagrange4_real_zero (xm1 x0 x1 x2 : ℝ) : lagrange4_real 0 xm1 x0 x1 x2 = x0 := by
   unfold lagrange4_real; ring
@@ -155,20 +146,20 @@ theorem lagrange4_real_one (xm1 x0 x1 x2 : ℝ) : lagrange4_real 1 xm1 x0 x1 x2 
 delay `k` (`s 0` the input), `n = ⌊D⌋₊` and `t = D - n`, the exact formula over the samples at
 delays `n - 1`, `n`, `n + 1` and `n + 2`, where `n - 1` is subtraction of natural numbers, so the
 sample at delay 0 stands in for delay `-1` when `n = 0`. -/
-noncomputable def interpFromZero_real (s : ℕ → ℝ) (D : ℝ) : ℝ :=
+noncomputable def interpIn_real (s : ℕ → ℝ) (D : ℝ) : ℝ :=
   lagrange4_real (D - ⌊D⌋₊) (s (⌊D⌋₊ - 1)) (s ⌊D⌋₊) (s (⌊D⌋₊ + 1)) (s (⌊D⌋₊ + 2))
 
 /-- At a whole-number delay `k`, the exact read is the sample at delay `k`. -/
-theorem interpFromZero_real_natCast (s : ℕ → ℝ) (k : ℕ) : interpFromZero_real s k = s k := by
-  unfold interpFromZero_real
+theorem interpIn_real_natCast (s : ℕ → ℝ) (k : ℕ) : interpIn_real s k = s k := by
+  unfold interpIn_real
   rw [Nat.floor_natCast, sub_self, lagrange4_real_zero]
 
 /-- **Continuity, in exact arithmetic.** For any samples, the exact read is a continuous function of
 the delay at every whole-number delay `k ≥ 1` (so at 1 and at 2): from below it is the formula
 with `n = k - 1` at `t → 1`, from above the formula with `n = k` at `t → 0`, and both give the
 sample at delay `k`. -/
-theorem interpFromZero_real_continuousAt (s : ℕ → ℝ) (k : ℕ) (hk : 1 ≤ k) :
-    ContinuousAt (interpFromZero_real s) k := by
+theorem interpIn_real_continuousAt (s : ℕ → ℝ) (k : ℕ) (hk : 1 ≤ k) :
+    ContinuousAt (interpIn_real s) k := by
   have hcont : ∀ j : ℕ, Continuous fun D : ℝ =>
       lagrange4_real (D - j) (s (j - 1)) (s j) (s (j + 1)) (s (j + 2)) := by
     intro j
@@ -183,7 +174,7 @@ theorem interpFromZero_real_continuousAt (s : ℕ → ℝ) (k : ℕ) (hk : 1 ≤
         Ioc_mem_nhdsLE (by linarith)
       filter_upwards [hmem] with D hD
       rcases eq_or_lt_of_le hD.2 with h | h
-      · rw [h, interpFromZero_real_natCast, hk1, sub_sub_cancel, lagrange4_real_one,
+      · rw [h, interpIn_real_natCast, hk1, sub_sub_cancel, lagrange4_real_one,
           Nat.sub_add_cancel hk]
       · have hk1r : (1 : ℝ) ≤ k := by exact_mod_cast hk
         have hD0 : 0 ≤ D := by linarith [hD.1]
@@ -192,7 +183,7 @@ theorem interpFromZero_real_continuousAt (s : ℕ → ℝ) (k : ℕ) (hk : 1 ≤
           exact ⟨hD.1.le, by linarith⟩
         show lagrange4_real _ _ _ _ _ = _
         rw [hfl]
-    · rw [interpFromZero_real_natCast, hk1, sub_sub_cancel, lagrange4_real_one,
+    · rw [interpIn_real_natCast, hk1, sub_sub_cancel, lagrange4_real_one,
         Nat.sub_add_cancel hk]
   · -- On `[k, k + 1)` it is the formula with `n = k`.
     refine ((hcont k).continuousAt.continuousWithinAt).congr_of_eventuallyEq ?_ ?_
@@ -204,7 +195,7 @@ theorem interpFromZero_real_continuousAt (s : ℕ → ℝ) (k : ℕ) (hk : 1 ≤
         exact ⟨hD.1, hD.2⟩
       show lagrange4_real _ _ _ _ _ = _
       rw [hfl]
-    · rw [interpFromZero_real_natCast, sub_self, lagrange4_real_zero]
+    · rw [interpIn_real_natCast, sub_self, lagrange4_real_zero]
 
 end conjure_dsp_lib.delay
 

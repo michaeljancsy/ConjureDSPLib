@@ -11,15 +11,15 @@ buffer's length and `p` for the position. This file proves:
 
 1. `zero_lt_f32_iff`, `zero_lt_f32_iff_real`: which floats `d` pass the code's test `d > 0.0`
    (a positive finite one or `+∞`; for a finite `d`, exactly those of value above 0);
-   `zero_lt_of_toUScalar_f32`, `toUScalar_usize_val_inf_f32`: `d as usize ≥ 1` implies
-   `0 < d`, and `+∞ as usize` is the largest `usize`.
+   `zero_lt_of_toUScalar_f32`: `d as usize ≥ 1` implies `0 < d`.
 2. `read_interp_with_input_f32_short_buffer`, `read_interp_with_input_f32_nonpos`,
    `read_interp_with_input_f32_zero`, `read_interp_with_input_f32_ok`: with `L < 5` it returns
    `0`; with `L ≥ 5` and `delay > 0.0` false it returns `x`; it never fails.
 3. `read_interp_with_input_f32_spec`: for `L ≥ 5` and `delay > 0.0`, with
    `(n, t) = interpPointIn_f32 L delay`, the result is exactly `lagrange4_f32 t xm1 x0 x1 x2`, where
    `xm1`, `x0`, `x1`, `x2` are the samples at delays `n - 1`, `n`, `n + 1`, `n + 2` (`tapIn`: `x` at
-   delay 0, which also stands in for delay `-1` when `n = 0`).
+   delay 0, which also stands in for delay `-1` when `n = 0`; `n ≤ L - 3` by
+   `interpPointIn_f32_fst_le`).
 4. `read_interp_with_input_f32_frac`: for a finite `delay` of value `D ≥ 0` and `5 ≤ L ≤ 2^24`,
    `t` is finite with value between 0 and 1; `n = ⌊D⌋` and `t = D - n` exactly when `D < L - 2`,
    and `n = L - 3`, `t = 1` when `D ≥ L - 2`; `interpPointIn_f32_inf`: the same `n` and `t`
@@ -105,15 +105,6 @@ theorem zero_lt_of_toUScalar_f32 (d : Float32) (h : 1 ≤ (Float32.toUScalar .Us
       rw [roundToInt_negative_toNat] at h
       simp at h
     · exact Or.inl ⟨m, e, hm, rfl⟩
-
-/-- `+∞ as usize` is the largest `usize`. -/
-theorem toUScalar_usize_val_inf_f32 (d : Float32) (h : d.toModel.unpack = .infinity .positive) :
-    (Float32.toUScalar .Usize d).val = USize.size - 1 := by
-  have hv : (Float32.toUScalar .Usize d).val = d.toModel.unpack.toUSize.toNat := rfl
-  rw [hv, h, toUSize_toNat_eq]
-  change min (((USize.size : ℤ) - 1)).toNat (USize.size - 1) = USize.size - 1
-  have := USize.size_pos
-  omega
 
 /-! ### What it computes -/
 

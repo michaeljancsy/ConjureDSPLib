@@ -84,9 +84,20 @@
 //! `N0 - N2·W²` (`analog.magPart_f64_error`), and the same for `dr`; `ni` and `di` are each one
 //! rounded product.
 //!
+//! **Constant-slope filters.** [`fractional_slope_f64`] writes the sections of a filter whose
+//! magnitude follows a straight line of slope `6.02·alpha` dB per octave (`-1 < alpha < 1`) across a band,
+//! from interleaved real poles and zeros, and [`fractional_slope_slope_f64`] gives that slope at
+//! one frequency; their documentation says what they compute and what is proved.
+//!
 //! Call these through the module, as `analog::power_f32`.
 
 use crate::complex::{self, ComplexF32, ComplexF64};
+
+mod slope;
+pub use slope::{
+    fractional_slope_f32, fractional_slope_f64, fractional_slope_slope_f32,
+    fractional_slope_slope_f64,
+};
 
 /// An analog filter section `(n2·s² + n1·s + n0) / (d2·s² + d1·s + d0)`, in `f64`. A
 /// first-order section has `n2 = d2 = 0`.

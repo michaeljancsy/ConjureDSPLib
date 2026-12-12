@@ -355,15 +355,346 @@ def allpass1.process_fma_f32
   := do
   allpass1.process_fma_f32_loop c state buf 0#usize
 
+/-- [conjure_dsp_lib::analog::slope::fractional_slope_f64]: loop body 0:
+    Source: 'src/analog/slope.rs', lines 104:4-119:5
+    Visibility: public -/
+@[rust_loop_body]
+def analog.slope.fractional_slope_f64_loop.body
+  (w_first : Float) (r : Float) (half : Std.Usize) (t : Float) (c : Float)
+  (out : Slice analog.SectionF64) (i : Std.Usize) :
+  Result (ControlFlow ((Slice analog.SectionF64) × Std.Usize) (Slice
+    analog.SectionF64))
+  := do
+  if i < half
+  then
+    let k ← 2#usize * i
+    let fl ← lift (UScalar.toFloat k)
+    let fl1 ← libm.math.pow.pow r fl
+    let i1 ← k + 1#usize
+    let fl2 ← lift (UScalar.toFloat i1)
+    let fl3 ← libm.math.pow.pow r fl2
+    let s ←
+      Slice.update out i
+        ({
+           n2 := c,
+           n1 :=
+             (Float.mul
+               c
+               (Float.add
+               (Float.mul
+               (Float.mul
+               w_first
+               fl1)
+               t)
+               (Float.mul
+               (Float.mul
+               w_first
+               fl3)
+               t))),
+           n0 :=
+             (Float.mul
+               c
+               (Float.mul
+               (Float.mul
+               (Float.mul
+               w_first
+               fl1)
+               t)
+               (Float.mul
+               (Float.mul
+               w_first
+               fl3)
+               t))),
+           d2 := (Float.ofBits 4607182418800017408),
+           d1 := (Float.add (Float.mul w_first fl1) (Float.mul w_first fl3)),
+           d0 := (Float.mul (Float.mul w_first fl1) (Float.mul w_first fl3))
+         } : analog.SectionF64)
+    let i2 ← i + 1#usize
+    ok (cont (s, i2))
+  else ok (done out)
+
+/-- [conjure_dsp_lib::analog::slope::fractional_slope_f64]: loop 0:
+    Source: 'src/analog/slope.rs', lines 104:4-119:5
+    Visibility: public -/
+@[rust_loop]
+def analog.slope.fractional_slope_f64_loop
+  (w_first : Float) (r : Float) (out : Slice analog.SectionF64)
+  (half : Std.Usize) (t : Float) (c : Float) (i : Std.Usize) :
+  Result (Slice analog.SectionF64)
+  := do
+  loop
+    (fun (out1, i1) => analog.slope.fractional_slope_f64_loop.body w_first r
+      half t c out1 i1)
+    (out, i)
+
+/-- [conjure_dsp_lib::analog::slope::fractional_slope_f64]:
+    Source: 'src/analog/slope.rs', lines 88:0-133:1
+    Visibility: public -/
+def analog.slope.fractional_slope_f64
+  (alpha : Float) (w_first : Float) (r : Float) (n_pairs : Std.Usize)
+  (out : Slice analog.SectionF64) :
+  Result (Std.Usize × (Slice analog.SectionF64))
+  := do
+  let half ← n_pairs / 2#usize
+  let i ← n_pairs % 2#usize
+  let count ← half + i
+  let i1 := Slice.len out
+  if i1 < count
+  then ok (count, out)
+  else
+    let t ← libm.math.pow.pow r (Float.neg alpha)
+    let out1 ←
+      analog.slope.fractional_slope_f64_loop w_first r out half t (Float.div
+        (Float.ofBits 4607182418800017408) (Float.mul t t)) 0#usize
+    if half < count
+    then
+      let i2 ← n_pairs - 1#usize
+      let fl ← lift (UScalar.toFloat i2)
+      let fl1 ← libm.math.pow.pow r fl
+      let out2 ←
+        Slice.update out1 half
+          ({
+             n2 := (Float.ofBits 0),
+             n1 := (Float.div (Float.ofBits 4607182418800017408) t),
+             n0 :=
+               (Float.mul
+                 (Float.div
+                 (Float.ofBits 4607182418800017408)
+                 t)
+                 (Float.mul
+                 (Float.mul
+                 w_first
+                 fl1)
+                 t)),
+             d2 := (Float.ofBits 0),
+             d1 := (Float.ofBits 4607182418800017408),
+             d0 := (Float.mul w_first fl1)
+           } : analog.SectionF64)
+      ok (count, out2)
+    else ok (count, out1)
+
+/-- [conjure_dsp_lib::analog::slope::fractional_slope_slope_f64]: loop body 0:
+    Source: 'src/analog/slope.rs', lines 150:4-155:5
+    Visibility: public -/
+@[rust_loop_body]
+def analog.slope.fractional_slope_slope_f64_loop.body
+  (w_first : Float) (r : Float) (n_pairs : Std.Usize) (t : Float) (w2 : Float)
+  (s : Float) (k : Std.Usize) :
+  Result (ControlFlow (Float × Std.Usize) Float)
+  := do
+  if k < n_pairs
+  then
+    let fl ← lift (UScalar.toFloat k)
+    let fl1 ← libm.math.pow.pow r fl
+    let k1 ← k + 1#usize
+    ok (cont (Float.add s (Float.sub (Float.div w2 (Float.add w2 (Float.mul
+      (Float.mul (Float.mul w_first fl1) t) (Float.mul (Float.mul w_first fl1)
+      t)))) (Float.div w2 (Float.add w2 (Float.mul (Float.mul w_first fl1)
+      (Float.mul w_first fl1))))), k1))
+  else ok (done s)
+
+/-- [conjure_dsp_lib::analog::slope::fractional_slope_slope_f64]: loop 0:
+    Source: 'src/analog/slope.rs', lines 150:4-155:5
+    Visibility: public -/
+@[rust_loop]
+def analog.slope.fractional_slope_slope_f64_loop
+  (w_first : Float) (r : Float) (n_pairs : Std.Usize) (t : Float) (w2 : Float)
+  (s : Float) (k : Std.Usize) :
+  Result Float
+  := do
+  loop
+    (fun (s1, k1) => analog.slope.fractional_slope_slope_f64_loop.body w_first
+      r n_pairs t w2 s1 k1)
+    (s, k)
+
+/-- [conjure_dsp_lib::analog::slope::fractional_slope_slope_f64]:
+    Source: 'src/analog/slope.rs', lines 145:0-157:1
+    Visibility: public -/
+def analog.slope.fractional_slope_slope_f64
+  (alpha : Float) (w_first : Float) (r : Float) (n_pairs : Std.Usize)
+  (w : Float) :
+  Result Float
+  := do
+  let t ← libm.math.pow.pow r (Float.neg alpha)
+  analog.slope.fractional_slope_slope_f64_loop w_first r n_pairs t (Float.mul w
+    w) (Float.ofBits 0) 0#usize
+
+/-- [conjure_dsp_lib::analog::slope::fractional_slope_f32]: loop body 0:
+    Source: 'src/analog/slope.rs', lines 178:4-193:5
+    Visibility: public -/
+@[rust_loop_body]
+def analog.slope.fractional_slope_f32_loop.body
+  (w_first : Float32) (r : Float32) (half : Std.Usize) (t : Float32)
+  (c : Float32) (out : Slice analog.SectionF32) (i : Std.Usize) :
+  Result (ControlFlow ((Slice analog.SectionF32) × Std.Usize) (Slice
+    analog.SectionF32))
+  := do
+  if i < half
+  then
+    let k ← 2#usize * i
+    let fl ← lift (UScalar.toFloat32 k)
+    let fl1 ← libm.math.powf.powf r fl
+    let i1 ← k + 1#usize
+    let fl2 ← lift (UScalar.toFloat32 i1)
+    let fl3 ← libm.math.powf.powf r fl2
+    let s ←
+      Slice.update out i
+        ({
+           n2 := c,
+           n1 :=
+             (Float32.mul
+               c
+               (Float32.add
+               (Float32.mul
+               (Float32.mul
+               w_first
+               fl1)
+               t)
+               (Float32.mul
+               (Float32.mul
+               w_first
+               fl3)
+               t))),
+           n0 :=
+             (Float32.mul
+               c
+               (Float32.mul
+               (Float32.mul
+               (Float32.mul
+               w_first
+               fl1)
+               t)
+               (Float32.mul
+               (Float32.mul
+               w_first
+               fl3)
+               t))),
+           d2 := (Float32.ofBits 1065353216),
+           d1 :=
+             (Float32.add (Float32.mul w_first fl1) (Float32.mul w_first fl3)),
+           d0 :=
+             (Float32.mul (Float32.mul w_first fl1) (Float32.mul w_first fl3))
+         } : analog.SectionF32)
+    let i2 ← i + 1#usize
+    ok (cont (s, i2))
+  else ok (done out)
+
+/-- [conjure_dsp_lib::analog::slope::fractional_slope_f32]: loop 0:
+    Source: 'src/analog/slope.rs', lines 178:4-193:5
+    Visibility: public -/
+@[rust_loop]
+def analog.slope.fractional_slope_f32_loop
+  (w_first : Float32) (r : Float32) (out : Slice analog.SectionF32)
+  (half : Std.Usize) (t : Float32) (c : Float32) (i : Std.Usize) :
+  Result (Slice analog.SectionF32)
+  := do
+  loop
+    (fun (out1, i1) => analog.slope.fractional_slope_f32_loop.body w_first r
+      half t c out1 i1)
+    (out, i)
+
+/-- [conjure_dsp_lib::analog::slope::fractional_slope_f32]:
+    Source: 'src/analog/slope.rs', lines 162:0-207:1
+    Visibility: public -/
+def analog.slope.fractional_slope_f32
+  (alpha : Float32) (w_first : Float32) (r : Float32) (n_pairs : Std.Usize)
+  (out : Slice analog.SectionF32) :
+  Result (Std.Usize × (Slice analog.SectionF32))
+  := do
+  let half ← n_pairs / 2#usize
+  let i ← n_pairs % 2#usize
+  let count ← half + i
+  let i1 := Slice.len out
+  if i1 < count
+  then ok (count, out)
+  else
+    let t ← libm.math.powf.powf r (Float32.neg alpha)
+    let out1 ←
+      analog.slope.fractional_slope_f32_loop w_first r out half t (Float32.div
+        (Float32.ofBits 1065353216) (Float32.mul t t)) 0#usize
+    if half < count
+    then
+      let i2 ← n_pairs - 1#usize
+      let fl ← lift (UScalar.toFloat32 i2)
+      let fl1 ← libm.math.powf.powf r fl
+      let out2 ←
+        Slice.update out1 half
+          ({
+             n2 := (Float32.ofBits 0),
+             n1 := (Float32.div (Float32.ofBits 1065353216) t),
+             n0 :=
+               (Float32.mul
+                 (Float32.div
+                 (Float32.ofBits 1065353216)
+                 t)
+                 (Float32.mul
+                 (Float32.mul
+                 w_first
+                 fl1)
+                 t)),
+             d2 := (Float32.ofBits 0),
+             d1 := (Float32.ofBits 1065353216),
+             d0 := (Float32.mul w_first fl1)
+           } : analog.SectionF32)
+      ok (count, out2)
+    else ok (count, out1)
+
+/-- [conjure_dsp_lib::analog::slope::fractional_slope_slope_f32]: loop body 0:
+    Source: 'src/analog/slope.rs', lines 216:4-221:5
+    Visibility: public -/
+@[rust_loop_body]
+def analog.slope.fractional_slope_slope_f32_loop.body
+  (w_first : Float32) (r : Float32) (n_pairs : Std.Usize) (t : Float32)
+  (w2 : Float32) (s : Float32) (k : Std.Usize) :
+  Result (ControlFlow (Float32 × Std.Usize) Float32)
+  := do
+  if k < n_pairs
+  then
+    let fl ← lift (UScalar.toFloat32 k)
+    let fl1 ← libm.math.powf.powf r fl
+    let k1 ← k + 1#usize
+    ok (cont (Float32.add s (Float32.sub (Float32.div w2 (Float32.add w2
+      (Float32.mul (Float32.mul (Float32.mul w_first fl1) t) (Float32.mul
+      (Float32.mul w_first fl1) t)))) (Float32.div w2 (Float32.add w2
+      (Float32.mul (Float32.mul w_first fl1) (Float32.mul w_first fl1))))),
+      k1))
+  else ok (done s)
+
+/-- [conjure_dsp_lib::analog::slope::fractional_slope_slope_f32]: loop 0:
+    Source: 'src/analog/slope.rs', lines 216:4-221:5
+    Visibility: public -/
+@[rust_loop]
+def analog.slope.fractional_slope_slope_f32_loop
+  (w_first : Float32) (r : Float32) (n_pairs : Std.Usize) (t : Float32)
+  (w2 : Float32) (s : Float32) (k : Std.Usize) :
+  Result Float32
+  := do
+  loop
+    (fun (s1, k1) => analog.slope.fractional_slope_slope_f32_loop.body w_first
+      r n_pairs t w2 s1 k1)
+    (s, k)
+
+/-- [conjure_dsp_lib::analog::slope::fractional_slope_slope_f32]:
+    Source: 'src/analog/slope.rs', lines 211:0-223:1
+    Visibility: public -/
+def analog.slope.fractional_slope_slope_f32
+  (alpha : Float32) (w_first : Float32) (r : Float32) (n_pairs : Std.Usize)
+  (w : Float32) :
+  Result Float32
+  := do
+  let t ← libm.math.powf.powf r (Float32.neg alpha)
+  analog.slope.fractional_slope_slope_f32_loop w_first r n_pairs t (Float32.mul
+    w w) (Float32.ofBits 0) 0#usize
+
 /-- [conjure_dsp_lib::analog::{impl core::clone::Clone for conjure_dsp_lib::analog::SectionF64}::clone]:
-    Source: 'src/analog.rs', lines 93:9-93:14
+    Source: 'src/analog.rs', lines 104:9-104:14
     Visibility: public -/
 def analog.SectionF64.Insts.CoreCloneClone.clone
   (self : analog.SectionF64) : Result analog.SectionF64 := do
   ok self
 
 /-- Trait implementation: [conjure_dsp_lib::analog::{impl core::clone::Clone for conjure_dsp_lib::analog::SectionF64}]
-    Source: 'src/analog.rs', lines 93:9-93:14 -/
+    Source: 'src/analog.rs', lines 104:9-104:14 -/
 @[reducible]
 def analog.SectionF64.Insts.CoreCloneClone : core.clone.Clone analog.SectionF64
   := {
@@ -371,7 +702,7 @@ def analog.SectionF64.Insts.CoreCloneClone : core.clone.Clone analog.SectionF64
 }
 
 /-- Trait implementation: [conjure_dsp_lib::analog::{impl core::marker::Copy for conjure_dsp_lib::analog::SectionF64}]
-    Source: 'src/analog.rs', lines 93:16-93:20 -/
+    Source: 'src/analog.rs', lines 104:16-104:20 -/
 @[reducible]
 def analog.SectionF64.Insts.CoreMarkerCopy : core.marker.Copy analog.SectionF64
   := {
@@ -379,14 +710,14 @@ def analog.SectionF64.Insts.CoreMarkerCopy : core.marker.Copy analog.SectionF64
 }
 
 /-- Trait implementation: [conjure_dsp_lib::analog::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::analog::SectionF64}]
-    Source: 'src/analog.rs', lines 93:38-93:47 -/
+    Source: 'src/analog.rs', lines 104:38-104:47 -/
 @[reducible]
 def analog.SectionF64.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq analog.SectionF64 := {
 }
 
 /-- [conjure_dsp_lib::analog::{impl core::cmp::PartialEq<conjure_dsp_lib::analog::SectionF64> for conjure_dsp_lib::analog::SectionF64}::eq]:
-    Source: 'src/analog.rs', lines 93:38-93:47
+    Source: 'src/analog.rs', lines 104:38-104:47
     Visibility: public -/
 def analog.SectionF64.Insts.CoreCmpPartialEqSectionF64.eq
   (self : analog.SectionF64) (other : analog.SectionF64) : Result Bool := do
@@ -406,7 +737,7 @@ def analog.SectionF64.Insts.CoreCmpPartialEqSectionF64.eq
   else ok false
 
 /-- Trait implementation: [conjure_dsp_lib::analog::{impl core::cmp::PartialEq<conjure_dsp_lib::analog::SectionF64> for conjure_dsp_lib::analog::SectionF64}]
-    Source: 'src/analog.rs', lines 93:38-93:47 -/
+    Source: 'src/analog.rs', lines 104:38-104:47 -/
 @[reducible]
 def analog.SectionF64.Insts.CoreCmpPartialEqSectionF64 : core.cmp.PartialEq
   analog.SectionF64 analog.SectionF64 := {
@@ -414,14 +745,14 @@ def analog.SectionF64.Insts.CoreCmpPartialEqSectionF64 : core.cmp.PartialEq
 }
 
 /-- [conjure_dsp_lib::analog::{impl core::clone::Clone for conjure_dsp_lib::analog::SectionF32}::clone]:
-    Source: 'src/analog.rs', lines 111:9-111:14
+    Source: 'src/analog.rs', lines 122:9-122:14
     Visibility: public -/
 def analog.SectionF32.Insts.CoreCloneClone.clone
   (self : analog.SectionF32) : Result analog.SectionF32 := do
   ok self
 
 /-- Trait implementation: [conjure_dsp_lib::analog::{impl core::clone::Clone for conjure_dsp_lib::analog::SectionF32}]
-    Source: 'src/analog.rs', lines 111:9-111:14 -/
+    Source: 'src/analog.rs', lines 122:9-122:14 -/
 @[reducible]
 def analog.SectionF32.Insts.CoreCloneClone : core.clone.Clone analog.SectionF32
   := {
@@ -429,7 +760,7 @@ def analog.SectionF32.Insts.CoreCloneClone : core.clone.Clone analog.SectionF32
 }
 
 /-- Trait implementation: [conjure_dsp_lib::analog::{impl core::marker::Copy for conjure_dsp_lib::analog::SectionF32}]
-    Source: 'src/analog.rs', lines 111:16-111:20 -/
+    Source: 'src/analog.rs', lines 122:16-122:20 -/
 @[reducible]
 def analog.SectionF32.Insts.CoreMarkerCopy : core.marker.Copy analog.SectionF32
   := {
@@ -437,14 +768,14 @@ def analog.SectionF32.Insts.CoreMarkerCopy : core.marker.Copy analog.SectionF32
 }
 
 /-- Trait implementation: [conjure_dsp_lib::analog::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::analog::SectionF32}]
-    Source: 'src/analog.rs', lines 111:38-111:47 -/
+    Source: 'src/analog.rs', lines 122:38-122:47 -/
 @[reducible]
 def analog.SectionF32.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq analog.SectionF32 := {
 }
 
 /-- [conjure_dsp_lib::analog::{impl core::cmp::PartialEq<conjure_dsp_lib::analog::SectionF32> for conjure_dsp_lib::analog::SectionF32}::eq]:
-    Source: 'src/analog.rs', lines 111:38-111:47
+    Source: 'src/analog.rs', lines 122:38-122:47
     Visibility: public -/
 def analog.SectionF32.Insts.CoreCmpPartialEqSectionF32.eq
   (self : analog.SectionF32) (other : analog.SectionF32) : Result Bool := do
@@ -464,7 +795,7 @@ def analog.SectionF32.Insts.CoreCmpPartialEqSectionF32.eq
   else ok false
 
 /-- Trait implementation: [conjure_dsp_lib::analog::{impl core::cmp::PartialEq<conjure_dsp_lib::analog::SectionF32> for conjure_dsp_lib::analog::SectionF32}]
-    Source: 'src/analog.rs', lines 111:38-111:47 -/
+    Source: 'src/analog.rs', lines 122:38-122:47 -/
 @[reducible]
 def analog.SectionF32.Insts.CoreCmpPartialEqSectionF32 : core.cmp.PartialEq
   analog.SectionF32 analog.SectionF32 := {
@@ -558,7 +889,7 @@ def complex.div_f64
   else complex.div_unscaled_f64 z.re z.im w.re w.im
 
 /-- [conjure_dsp_lib::analog::response_f64]:
-    Source: 'src/analog.rs', lines 130:0-141:1
+    Source: 'src/analog.rs', lines 141:0-152:1
     Visibility: public -/
 def analog.response_f64
   (s : analog.SectionF64) (w : Float) : Result complex.ComplexF64 := do
@@ -573,7 +904,7 @@ def analog.response_f64
     }
 
 /-- [conjure_dsp_lib::analog::power_f64]:
-    Source: 'src/analog.rs', lines 146:0-153:1
+    Source: 'src/analog.rs', lines 157:0-164:1
     Visibility: public -/
 def analog.power_f64 (s : analog.SectionF64) (w : Float) : Result Float := do
   ok (Float.div (Float.add (Float.mul (Float.sub s.n0 (Float.mul s.n2
@@ -597,7 +928,7 @@ def complex.mul_f64
     }
 
 /-- [conjure_dsp_lib::analog::cascade_response_f64]: loop body 0:
-    Source: 'src/analog.rs', lines 161:4-164:5
+    Source: 'src/analog.rs', lines 172:4-175:5
     Visibility: public -/
 @[rust_loop_body]
 def analog.cascade_response_f64_loop.body
@@ -616,7 +947,7 @@ def analog.cascade_response_f64_loop.body
   else ok (done h)
 
 /-- [conjure_dsp_lib::analog::cascade_response_f64]: loop 0:
-    Source: 'src/analog.rs', lines 161:4-164:5
+    Source: 'src/analog.rs', lines 172:4-175:5
     Visibility: public -/
 @[rust_loop]
 def analog.cascade_response_f64_loop
@@ -629,7 +960,7 @@ def analog.cascade_response_f64_loop
     (h, i)
 
 /-- [conjure_dsp_lib::analog::cascade_response_f64]:
-    Source: 'src/analog.rs', lines 158:0-166:1
+    Source: 'src/analog.rs', lines 169:0-177:1
     Visibility: public -/
 @[reducible]
 def analog.cascade_response_f64
@@ -641,7 +972,7 @@ def analog.cascade_response_f64
     0#usize
 
 /-- [conjure_dsp_lib::analog::cascade_power_f64]: loop body 0:
-    Source: 'src/analog.rs', lines 173:4-176:5
+    Source: 'src/analog.rs', lines 184:4-187:5
     Visibility: public -/
 @[rust_loop_body]
 def analog.cascade_power_f64_loop.body
@@ -659,7 +990,7 @@ def analog.cascade_power_f64_loop.body
   else ok (done p)
 
 /-- [conjure_dsp_lib::analog::cascade_power_f64]: loop 0:
-    Source: 'src/analog.rs', lines 173:4-176:5
+    Source: 'src/analog.rs', lines 184:4-187:5
     Visibility: public -/
 @[rust_loop]
 def analog.cascade_power_f64_loop
@@ -672,7 +1003,7 @@ def analog.cascade_power_f64_loop
     (p, i)
 
 /-- [conjure_dsp_lib::analog::cascade_power_f64]:
-    Source: 'src/analog.rs', lines 170:0-178:1
+    Source: 'src/analog.rs', lines 181:0-189:1
     Visibility: public -/
 @[reducible]
 def analog.cascade_power_f64
@@ -767,7 +1098,7 @@ def complex.div_f32
   else complex.div_unscaled_f32 z.re z.im w.re w.im
 
 /-- [conjure_dsp_lib::analog::response_f32]:
-    Source: 'src/analog.rs', lines 182:0-193:1
+    Source: 'src/analog.rs', lines 193:0-204:1
     Visibility: public -/
 def analog.response_f32
   (s : analog.SectionF32) (w : Float32) : Result complex.ComplexF32 := do
@@ -782,7 +1113,7 @@ def analog.response_f32
     }
 
 /-- [conjure_dsp_lib::analog::power_f32]:
-    Source: 'src/analog.rs', lines 196:0-203:1
+    Source: 'src/analog.rs', lines 207:0-214:1
     Visibility: public -/
 def analog.power_f32
   (s : analog.SectionF32) (w : Float32) : Result Float32 := do
@@ -807,7 +1138,7 @@ def complex.mul_f32
     }
 
 /-- [conjure_dsp_lib::analog::cascade_response_f32]: loop body 0:
-    Source: 'src/analog.rs', lines 210:4-213:5
+    Source: 'src/analog.rs', lines 221:4-224:5
     Visibility: public -/
 @[rust_loop_body]
 def analog.cascade_response_f32_loop.body
@@ -826,7 +1157,7 @@ def analog.cascade_response_f32_loop.body
   else ok (done h)
 
 /-- [conjure_dsp_lib::analog::cascade_response_f32]: loop 0:
-    Source: 'src/analog.rs', lines 210:4-213:5
+    Source: 'src/analog.rs', lines 221:4-224:5
     Visibility: public -/
 @[rust_loop]
 def analog.cascade_response_f32_loop
@@ -839,7 +1170,7 @@ def analog.cascade_response_f32_loop
     (h, i)
 
 /-- [conjure_dsp_lib::analog::cascade_response_f32]:
-    Source: 'src/analog.rs', lines 207:0-215:1
+    Source: 'src/analog.rs', lines 218:0-226:1
     Visibility: public -/
 @[reducible]
 def analog.cascade_response_f32
@@ -850,7 +1181,7 @@ def analog.cascade_response_f32
     { re := (Float32.ofBits 1065353216), im := (Float32.ofBits 0) } 0#usize
 
 /-- [conjure_dsp_lib::analog::cascade_power_f32]: loop body 0:
-    Source: 'src/analog.rs', lines 222:4-225:5
+    Source: 'src/analog.rs', lines 233:4-236:5
     Visibility: public -/
 @[rust_loop_body]
 def analog.cascade_power_f32_loop.body
@@ -868,7 +1199,7 @@ def analog.cascade_power_f32_loop.body
   else ok (done p)
 
 /-- [conjure_dsp_lib::analog::cascade_power_f32]: loop 0:
-    Source: 'src/analog.rs', lines 222:4-225:5
+    Source: 'src/analog.rs', lines 233:4-236:5
     Visibility: public -/
 @[rust_loop]
 def analog.cascade_power_f32_loop
@@ -881,7 +1212,7 @@ def analog.cascade_power_f32_loop
     (p, i)
 
 /-- [conjure_dsp_lib::analog::cascade_power_f32]:
-    Source: 'src/analog.rs', lines 219:0-227:1
+    Source: 'src/analog.rs', lines 230:0-238:1
     Visibility: public -/
 @[reducible]
 def analog.cascade_power_f32

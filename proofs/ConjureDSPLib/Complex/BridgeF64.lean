@@ -3,6 +3,7 @@ module
 public import ConjureDSPLib.Complex.SpecF64
 public import ConjureDSPLib.Complex.Exact
 public import ConjureDSPLib.MidSide.BridgeF64
+public import ConjureDSPLib.Delay.InterpInputF64
 
 /-!
 # Complex numbers in f64: values and rounding errors
@@ -29,6 +30,9 @@ proves:
    each of the four `scalbn` calls gives a finite result with exactly its argument's value times
    `2^n` (`scalbn` is an unknown function in the model), with the same bound for the parts of the
    quotient except that the underflow term is `2^n·(5η/Q' + η)`, `Q'` the scaled denominator.
+7. `mul_one_f64`, `one_mul_f64`: `x * 1.0 = x` and `1.0 * x = x` for every `x`, NaN, infinities
+   and signed zeros included (with `unpack_one_f64`, the unpacked form of `1.0`, and
+   `one_div_one_f64`, `1.0 / 1.0 = 1.0`).
 -/
 
 @[expose] public section
@@ -101,6 +105,44 @@ theorem mul_one_exact_f64 (x : Float) (hx : x.isFinite = true) :
   have hf := isFinite_mul_f64 x one_f64 hx one_isFinite_f64 hb
   refine ⟨hf, ?_⟩
   rw [real_mul_f64 x one_f64 hx one_isFinite_f64 hf, real_f64_one, mul_one, roundAt_real_f64 x hx]
+
+/-- `1.0` unpacks to the finite positive value `2^52 · 2^-52`. -/
+theorem unpack_one_f64 :
+    one_f64.toModel.unpack = .finite .positive (2 ^ 52) (-52) (by decide) := by
+  rfl
+
+/-- `1.0 / 1.0 = 1.0` in binary64. -/
+theorem one_div_one_f64 : one_f64 / one_f64 = one_f64 := by
+  decide
+
+/-- **Multiplying by one changes nothing**, in binary64: `x * 1.0 = x` as Lean floats, for every
+`x`, NaN, infinities and both zeros included. -/
+theorem mul_one_f64 (x : Float) : x * one_f64 = x := by
+  by_cases hf : x.isFinite = true
+  · by_cases h0 : real_f64 x = 0
+    · obtain ⟨s, hs⟩ := delay.unpack_zero_of_real_eq_zero_f64 x hf h0
+      change Float.ofModel (Float.Model.pack (Float.Model.UnpackedFloat.mul _ x.toModel.unpack
+        one_f64.toModel.unpack)) = x
+      apply ofModel_pack_eq_of_unpack_f64
+      rw [hs, unpack_one_f64]
+      cases s <;> rfl
+    · obtain ⟨-, hr⟩ := mul_one_exact_f64 x hf
+      exact mid_side.eq_of_real_f64_eq _ _ hr (by rw [hr]; exact h0)
+  · have hu : x.toModel.unpack.isFinite = false := by
+      simpa [Float.isFinite, Float.Model.isFinite] using hf
+    change Float.ofModel (Float.Model.pack (Float.Model.UnpackedFloat.mul _ x.toModel.unpack
+      one_f64.toModel.unpack)) = x
+    apply ofModel_pack_eq_of_unpack_f64
+    rw [unpack_one_f64]
+    cases hx : x.toModel.unpack with
+    | infinity s => cases s <;> rfl
+    | notANumber => rfl
+    | zero s => rw [hx] at hu; simp [Float.Model.UnpackedFloat.isFinite] at hu
+    | finite s m e hm => rw [hx] at hu; simp [Float.Model.UnpackedFloat.isFinite] at hu
+
+/-- `1.0 * x = x` in binary64, for every `x`. -/
+theorem one_mul_f64 (x : Float) : one_f64 * x = x := by
+  rw [mul_comm_f64]; exact mul_one_f64 x
 
 /-- `x * 0` is finite with the value 0, for finite `x`. -/
 theorem mul_zero_exact_f64 (x : Float) (hx : x.isFinite = true) :

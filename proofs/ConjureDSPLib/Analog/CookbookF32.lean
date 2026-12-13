@@ -19,8 +19,9 @@ and `sqrt` are the unknown functions `libm.powModel_f32` and `libm.sqrtModel_f32
 2. `all_pass_f32_num_eq_den`: for every `q`, the all-pass section has `n1 = -d1`, `n2 = d2` and
    `n0 = d0`, bit for bit.
 3. `notch_f32_num`: for every `q`, the notch's numerator is exactly `(1, 0, 1)`.
-4. `peaking_f32_num_eq_den`: when `pow` returns exactly 1 and `q` is finite with a nonzero value,
-   the peaking section's numerator equals its denominator, bit for bit.
+4. `peaking_f32_num_eq_den`: when `pow` returns exactly 1, for every `q`, the peaking section's
+   numerator equals its denominator, bit for bit (from `complex.one_mul_f32`: `1.0 * x = x` for
+   every `x`).
 -/
 
 @[expose] public section
@@ -116,24 +117,16 @@ theorem notch_f32_num (q : Float32) (s : SectionF32) (h : notch_f32 q = ok s) :
   obtain rfl := Result.ok_injective h
   exact ⟨rfl, rfl, rfl⟩
 
-/-- `1 * q` is `q`, bit for bit, for a finite `q` of nonzero value. -/
-theorem one_mul_f32 (q : Float32) (hq : q.isFinite = true) (hq0 : real_f32 q ≠ 0) :
-    1 * q = q := by
-  have h1 : (1 : Float32) = one_f32 := rfl
-  rw [h1, mul_comm_f32]
-  obtain ⟨-, hr⟩ := mul_one_exact_f32 q hq
-  exact mid_side.eq_of_real_f32_eq _ _ hr (hr ▸ hq0)
-
 /-- **At 0 dB, the peaking numerator equals its denominator**: when `pow` returns exactly 1 for
 `gain_db` (`libm.powModel_f32 10 (gain_db / 40) = 1`, as an exact `pow` does for
-`gain_db = 0`) and `q` is finite with a nonzero value, the returned section has `n2 = d2`,
-`n1 = d1` and `n0 = d0`, bit for bit. -/
-theorem peaking_f32_num_eq_den (q gain_db : Float32) (hq : q.isFinite = true)
-    (hq0 : real_f32 q ≠ 0) (ha : libm.powModel_f32 10 (gain_db / 40) = 1) (s : SectionF32)
-    (h : peaking_f32 q gain_db = ok s) :
+`gain_db = 0`), for every `q`, the returned section has `n2 = d2`, `n1 = d1` and `n0 = d0`,
+bit for bit. -/
+theorem peaking_f32_num_eq_den (q gain_db : Float32) (ha : libm.powModel_f32 10 (gain_db / 40) = 1)
+    (s : SectionF32) (h : peaking_f32 q gain_db = ok s) :
     s.n2 = s.d2 ∧ s.n1 = s.d1 ∧ s.n0 = s.d0 := by
   rw [peaking_f32_eq] at h
-  simp only [ha, one_mul_f32 q hq hq0] at h
+  have h1 : (1 : Float32) = one_f32 := rfl
+  simp only [ha, h1, complex.one_mul_f32] at h
   obtain rfl := Result.ok_injective h
   exact ⟨rfl, rfl, rfl⟩
 

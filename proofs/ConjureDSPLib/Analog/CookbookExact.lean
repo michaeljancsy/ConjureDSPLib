@@ -26,9 +26,10 @@ imaginary unit (`Complex.I`). This file proves:
 
 1. `normSq_transfer_real_axis`: for any section and real `ω`, `|H(jω)|²` is
    `((n0 - n2·ω²)² + (n1·ω)²)/((d0 - d2·ω²)² + (d1·ω)²)`, and `normSq_transfer_real_at_j` its
-   case `ω = 1`; `transfer_real_zero`: `H(0) = n0/d0`; `tendsto_transfer_real_atTop`: when
-   `d2 ≠ 0`, `H(jω) → n2/d2` as `ω → ∞`. Helpers: `norm_eq_of_normSq_eq` (`|z| = q` from
-   `|z|² = q²`, `q ≥ 0`) and `exists_sq_of_pos` (`a > 0` is `t²` with `t > 0`).
+   case `ω = 1`; `tendsto_transfer_real_atTop`: when `d2 ≠ 0`, `H(jω) → n2/d2` as `ω → ∞`.
+   Helpers: `norm_eq_of_normSq_eq` (`|z| = q` from `|z|² = q²`, `q ≥ 0`) and `exists_sq_of_pos`
+   (`a > 0` is `t²` with `t > 0`). The values at `ω = 0` below use `transfer_real_zero`
+   (`H(0) = n0/d0`) from `Analog/Exact.lean`.
 2. `peaking_real_normSq_at_j`, `peaking_real_at_zero`, `tendsto_peaking_real_atTop`: the
    peaking EQ has `|H(j)|² = a⁴` (for `a ≠ 0`, `q ≠ 0`), `H(0) = 1` and `H(jω) → 1`.
 3. `lowShelf_real_at_zero`, `tendsto_lowShelf_real_atTop`, `lowShelf_real_normSq_at_j`: the low
@@ -97,10 +98,6 @@ theorem normSq_transfer_real_at_j (s : SectionReal) :
   have h := normSq_transfer_real_axis s 1
   simp only [Complex.ofReal_one, one_mul, one_pow, mul_one] at h
   exact h
-
-/-- `H(0) = n0/d0` for any section. -/
-theorem transfer_real_zero (s : SectionReal) : transfer_real s 0 = ((s.n0 / s.d0 : ℝ) : ℂ) := by
-  simp [transfer_real]
 
 /-- **The limit at high frequency**: when `d2 ≠ 0`, `H(jω) → n2/d2` as `ω → ∞`. -/
 theorem tendsto_transfer_real_atTop (s : SectionReal) (h : s.d2 ≠ 0) :

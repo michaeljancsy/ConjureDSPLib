@@ -20,6 +20,8 @@ and `E_N`, `E_D` their `magSqErr`; `u = 2^-53` and `η = 2^-1075`, this file pro
    finite and the denominator's bound `E_D` is below its exact value `DEN`, the value of
    `sectionPower_f64 s w` is within `u·P + (1 + u)·(E_N + P·E_D)/(DEN - E_D) + η` of
    `P = NUM/DEN`.
+4. `real_mul_pos_f64`: a finite product `x * y` whose exact value `X·Y` is at least `2η = 2^-1074`
+   (the smallest subnormal number) has a positive value.
 -/
 
 @[expose] public section
@@ -104,6 +106,14 @@ theorem power_f64_error (s : SectionF64) (w : Float)
   exact power_quotient_error _ _ _ _ _ _ _ _ _ (by rw [unitRoundoff_f64_eq]; positivity)
     (magSq_real_nonneg _ _ _ _) hsmall (magSq_f64_error _ _ _ _ hnum)
     (magSq_f64_error _ _ _ _ hden) (abs_real_div_sub_le_f64 _ _ hnum hden hr)
+
+/-- A finite product whose exact value is at least `2η` (the smallest subnormal number,
+`2^-1074`) is positive, in binary64. -/
+theorem real_mul_pos_f64 (x y : Float) (h : (x * y).isFinite = true)
+    (hs : 2 * underflowErr_f64 ≤ real_f64 x * real_f64 y) : 0 < real_f64 (x * y) := by
+  obtain ⟨hx, hy⟩ := isFinite_of_mul_f64 x y h
+  exact pos_of_rounded _ _ _ _ unitRoundoff_f64_le (by rw [underflowErr_f64_eq]; positivity) hs
+    (abs_real_mul_sub_le_f64 x y hx hy h)
 
 end conjure_dsp_lib.analog
 

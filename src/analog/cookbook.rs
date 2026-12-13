@@ -69,9 +69,9 @@
 //!   `analog.cookbook.q_from_shelf_slope_f64_eq`).
 //! - **Exact facts in floating point.** For every `q`, `all_pass`'s `n1` is `-d1`, `n2 = d2` and
 //!   `n0 = d0` (`analog.cookbook.all_pass_f64_num_eq_den`), and `notch`'s numerator is
-//!   `(1, 0, 1)` (`analog.cookbook.notch_f64_num`). When `pow` returns exactly 1 (as it should
-//!   for `gain_db = 0`) and `q` is finite and not zero, `peaking`'s numerator equals its
-//!   denominator (`analog.cookbook.peaking_f64_num_eq_den`).
+//!   `(1, 0, 1)` (`analog.cookbook.notch_f64_num`). When `pow` returns exactly 1 (libm's
+//!   `pow(x, ±0)` returns 1: a property of the code, not proved), `peaking`'s numerator equals
+//!   its denominator, for every `q` (`analog.cookbook.peaking_f64_num_eq_den`).
 //! - **The exact formulas**, on real numbers with exact `A > 0`, `√A` and `Q > 0`, and `j` the
 //!   imaginary unit (`proofs/ConjureDSPLib/Analog/CookbookExact.lean`): `peaking` has
 //!   `|H(j)|² = A⁴`, `H(0) = 1` and `H(jω) → 1` as `ω → ∞`; `low_shelf` has `H(0) = A²`,

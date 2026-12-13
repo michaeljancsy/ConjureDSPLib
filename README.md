@@ -45,7 +45,11 @@ precisions.
 - `analog`: analog filter sections `H(s) = (n2·s² + n1·s + n0)/(d2·s² + d1·s + d0)` of order one
   or two (`SectionF64`, `SectionF32`), and their frequency response at `s = jω` (`s` the Laplace
   variable, `j` the imaginary unit), for a frequency `ω`: `H(jω)` (`response`), `|H(jω)|²`
-  (`power`), and the same for sections in series (`cascade_response`, `cascade_power`).
+  (`power`), and the same for sections in series (`cascade_response`, `cascade_power`); and
+  the sections of a constant-slope filter (`fractional_slope`), whose magnitude approximately
+  follows a straight line of slope `α` (about `6.02·α` dB per octave, `-1 < α < 1`) across a
+  band, from real poles and zeros interleaved in log frequency, and the slope at one frequency
+  (`fractional_slope_slope`).
 - `analog::cookbook`: the analog prototype sections of R. Bristow-Johnson's *Audio EQ Cookbook*,
   normalized to 1 rad/s: low-pass, high-pass, two band-passes, notch, all-pass, peaking EQ, low
   shelf and high shelf, from a quality factor `Q` and (for the last three) a gain in decibels
@@ -190,14 +194,16 @@ substitute for them.
 | `delay` | Exact outputs for any buffer, position and delay; splitting a block changes nothing; reading then writing one sample matches a one-sample block when the delay used is at least 1 (a delay of at least 1 and a buffer of at least 2 samples); the interpolated read computes exactly the stated formula, and at a whole-number delay from 2 to `L - 2` returns the value of the sample `read` returns (a buffer of at most 2^53 samples in `f64`, 2^24 in `f32`, the delay and every sample finite); the read from delay 0 returns the input at a delay of 0 or below, `-∞` or NaN (a buffer of at least 5 samples), and from delay 2 up returns exactly what the interpolated read returns (a finite delay of at least 2, or `+∞`) |
 | `complex` | Addition and multiplication commute and conjugating twice gives the number back, bit for bit (a NaN part is only known to stay NaN); for a finite number, multiplying by one gives its value back; for finite parts and a finite result, each part of a product, and of a quotient (given a nonzero divisor, a finite computed denominator, a scaled denominator that is not tiny, and that libm's `scalbn` scales exactly), is within a stated bound of exact arithmetic |
 | `analog` | In exact arithmetic, the formulas are `H(jω)` and `\|H(jω)\|²`, for one section and for a cascade (given no denominator zero at `s = jω`); for finite computed results, `power`'s numerator, denominator and quotient are each within a stated bound of exact arithmetic (the quotient when the denominator's bound is below the exact denominator; the numerator's bound relative apart from underflow terms when `n0·n2 ≤ 0`, the denominator's when `d0·d2 ≤ 0`); no error bound for `response` or the cascades |
+| `analog` (`fractional_slope`) | When libm's `pow` returns exactly 1 for `r^(-α)` (`r` the spacing ratio of the poles), every section's numerator equals its denominator, bit for bit (a NaN is only known to stay NaN); in exact arithmetic, for a first pole `w_first > 0` and `r > 0`: gain 1 at DC, real negative poles and zeros, every section stable; for `r > 1` and `0 < \|α\| < 1`, the poles and zeros interleave; how close the slope is to `α` is measured, not proved |
 | `analog::cookbook` | Each function computes exactly the stated operations (libm modelled, see below); exact facts for the all-pass, the notch and the 0 dB peaking EQ (given an exact `pow`); in exact arithmetic (for `Q > 0` and `A > 0`), each section's value or level at `ω = 1`, the all-pass's level 1 at every `ω`, and the peaking EQ's and shelves' values at `ω = 0` and as `ω → ∞`; nothing about the stored coefficients' responses |
 | `noise` | Each value is exactly `(r - 16384)/16384` for the generator's output `r`, the same `r` as the C standard's example; from a state below `2^31` (every state after `new` or one step), the state repeats after exactly `2^31` steps; exact mean and mean square over those steps; how often each low bit of the state repeats |
 | `special` | `bessel_i0(±0.0)` is exactly 1, and `bessel_i0(-x)` gives the same bits as `bessel_i0(x)` (a NaN is only known to stay NaN); a finite result is at least 1; for a finite `x` with `\|x\| ≤ 700` (`85` in `f32`) the result is finite and within a relative error of `3.1e-13` (`2.7e-5`) of `I₀(x)`, the sum of the series |
 | fused `one_pole`, `smoother`, `allpass1`, `biquad`, `svf` (`std` feature) | Never fail; compute exactly the stated fused operations; the same whole-block error bounds (and, for the smoother, settling bounds) as the unfused version, with the same constants ((*) for the biquad and the SVF) |
 | fused `complex` multiplication (`std` feature) | Never fails; computes exactly the stated fused operations; no error bound proved |
 
-(†) Every public DSP function. For the SVF design functions, `allpass1::coeff_*` and
-`analog::cookbook`, "never fails" assumes libm's functions never panic.
+(†) Every public DSP function. For the SVF design functions, `allpass1::coeff_*`,
+`analog::fractional_slope_*` and `analog::cookbook`, "never fails" assumes libm's functions never
+panic.
 
 (*) Given a contraction for the stored coefficients: a way of measuring the filter's two state
 values under which each step, without input, multiplies the measure by at most a fixed factor
@@ -274,7 +280,11 @@ In the namespace `conjure_dsp_lib`; each `_f64` theorem here has an `_f32` count
   `analog.cascade_power_f64_spec`, `analog.magSq_f64_error`,
   `analog.magSqSize_real_eq_of_no_cancel`, `analog.power_f64_error`; in exact
   arithmetic, `analog.response_real_eq`, `analog.power_real_eq`,
-  `analog.cascadeResponse_real_eq`, `analog.cascadePower_real_eq_normSq`.
+  `analog.cascadeResponse_real_eq`, `analog.cascadePower_real_eq_normSq`; constant slope,
+  `analog.fractional_slope_f64_spec`, `analog.fractional_slope_slope_f64_eq`,
+  `analog.fractional_slope_f64_flat`, `analog.poleAt_f64_pos`; in exact arithmetic,
+  `analog.slopeSections_real_dc`, `analog.slopeSection_real_stable`,
+  `analog.slope_real_interleave_falling`, `analog.slope_real_interleave_rising`.
 - `analog::cookbook`: `analog.cookbook.low_pass_f64_eq` (and one for each other function),
   `analog.cookbook.all_pass_f64_num_eq_den`, `analog.cookbook.notch_f64_num`,
   `analog.cookbook.peaking_f64_num_eq_den`; in exact arithmetic,
@@ -352,6 +362,15 @@ In brief; the full list is in
   the axis whose frequency is exactly representable), `response_*` returns NaN in both parts, and
   when the computed denominator of `power_*` is zero it returns `+∞` or NaN (follows from IEEE 754
   rounding, not proved; checked by the tests).
+- **Constant-slope filters.** How close the slope of `analog::fractional_slope_*` is to `α` is
+  measured, not proved. That `fractional_slope_slope_*` is the derivative of `ln|H(jω)|` with
+  respect to `ln ω` is §V eq. (7) of J. O. Smith, H. F. Smith, "Closed Form Fractional
+  Integration and Differentiation via Real Exponentially Spaced Pole-Zero Pairs",
+  arXiv:1606.06154 [cs.CE], 7 June 2016 (a standard result, not proved in Lean). The
+  high-frequency gain, `r^(α·N)` for `N` poles spaced by the ratio `r`, is worked out outside
+  Lean, not proved. No error bound is proved for the computed sections against the exact ones.
+  With `|α| > 1` each zero passes the neighbouring pole (at `|α| = 1` it lands on it), so the
+  poles and zeros no longer interleave (worked out outside Lean, not proved).
 - **Cookbook sections.** The responses of `analog::cookbook`'s formulas are proved in exact
   arithmetic, not those of the stored coefficients, which depend on libm's `pow` and `sqrt`; that
   they are close at the frequencies tested is measured, not proved.

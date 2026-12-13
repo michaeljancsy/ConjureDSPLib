@@ -19,6 +19,10 @@ computes, on real numbers: with `nr = n0 - n2·ω²`, `ni = n1·ω`, `dr = d0 - 
    zero, the cascade's response formula (`mul_real` from `(1, 0)`, left to right over the list)
    is the product of the sections' `H(jω)`, and its power formula is `Complex.normSq` of its
    response formula.
+5. `power_real_zero_of_eq`: the power formula at `ω = 0` of a section whose constant terms are
+   equal and nonzero is 1.
+6. `re_neg_of_add_eq_zero`: a complex root of `z + P` with real `P > 0` has a negative real part.
+7. `transfer_real_zero`: `H(0) = n0/d0`, for any section.
 
 Here `j` is the imaginary unit (Mathlib's `Complex.I`).
 -/
@@ -146,6 +150,23 @@ theorem cascadePower_real_eq_normSq (l : List SectionReal) (w : ℝ)
     rw [List.map_cons, List.prod_cons, List.map_cons, List.prod_cons, map_mul,
       ih (fun t ht => h t (List.mem_cons_of_mem _ ht)),
       power_real_eq s w (h s List.mem_cons_self), response_real_eq s w (h s List.mem_cons_self)]
+
+/-- The power at `ω = 0` of a section whose constant terms are equal and nonzero is 1. -/
+theorem power_real_zero_of_eq (s : SectionReal) (h : s.n0 = s.d0) (hd : s.d0 ≠ 0) :
+    power_real s 0 = 1 := by
+  unfold power_real
+  rw [h]
+  simp [hd]
+
+/-- A root of `z + P` with `P > 0` has a negative real part. -/
+theorem re_neg_of_add_eq_zero {z : ℂ} {P : ℝ} (hP : 0 < P) (h : z + P = 0) : z.re < 0 := by
+  have := congrArg Complex.re h
+  simp at this
+  linarith
+
+/-- `H(0) = n0/d0` for any section. -/
+theorem transfer_real_zero (s : SectionReal) : transfer_real s 0 = ((s.n0 / s.d0 : ℝ) : ℂ) := by
+  simp [transfer_real]
 
 end conjure_dsp_lib.analog
 

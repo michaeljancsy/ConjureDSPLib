@@ -20,7 +20,10 @@ With `V = W²` and one rounding modelled as `|x̂ - x| ≤ u·|x| + η`, this fi
 6. `power_quotient_error`: a quotient `fl(n/d)` of an `n` within `EN` of `N ≥ 0` and a `d` within
    `ED < D` of `D` is within `u·N/D + (1 + u)·(EN + (N/D)·ED)/(D - ED) + η` of `N/D`.
 
-All for `0 ≤ u ≤ 1/32` and `η ≥ 0`.
+Items 1 to 6 for `0 ≤ u ≤ 1/32` and `η ≥ 0`, and:
+
+7. `pos_of_rounded`: a rounding `y` of an `x ≥ 2η` (`|y - x| ≤ u·|x| + η`, `u ≤ 1/16`,
+   `η > 0`) is positive.
 -/
 
 @[expose] public section
@@ -232,6 +235,15 @@ theorem power_quotient_error (u η N D n d x EN ED : ℝ) (hu : 0 ≤ u) (hN : 0
     rw [abs_of_nonneg (div_nonneg hN hD.le)] at this; linarith
   have htri : |x - N / D| ≤ |x - n / d| + |n / d - N / D| := abs_sub_le x (n / d) (N / D)
   nlinarith [mul_le_mul_of_nonneg_left hnd hu]
+
+/-- **A rounding of a value of at least `2η` is positive**: if `|y - x| ≤ u·|x| + η` with
+`u ≤ 1/16`, `η > 0` and `x ≥ 2η`, then `y > 0`. -/
+theorem pos_of_rounded (u η x y : ℝ) (hu : u ≤ 1 / 16) (hη : 0 < η) (hx : 2 * η ≤ x)
+    (h : |y - x| ≤ u * |x| + η) : 0 < y := by
+  have hx0 : 0 < x := by linarith
+  rw [abs_of_pos hx0] at h
+  have := (abs_le.mp h).1
+  nlinarith
 
 end conjure_dsp_lib.analog
 

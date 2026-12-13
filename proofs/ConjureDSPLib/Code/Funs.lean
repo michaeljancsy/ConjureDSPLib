@@ -670,6 +670,545 @@ def analog.cookbook.q_from_shelf_slope_f32
       (Float32.ofBits 1073741824))
   ok (Float32.div (Float32.ofBits 1065353216) fl)
 
+/-- [conjure_dsp_lib::analog::extrema::{impl core::clone::Clone for conjure_dsp_lib::analog::extrema::ExtremumF64}::clone]:
+    Source: 'src/analog/extrema.rs', lines 7:9-7:14
+    Visibility: public -/
+def analog.extrema.ExtremumF64.Insts.CoreCloneClone.clone
+  (self : analog.extrema.ExtremumF64) : Result analog.extrema.ExtremumF64 := do
+  ok self
+
+/-- Trait implementation: [conjure_dsp_lib::analog::extrema::{impl core::clone::Clone for conjure_dsp_lib::analog::extrema::ExtremumF64}]
+    Source: 'src/analog/extrema.rs', lines 7:9-7:14 -/
+@[reducible]
+def analog.extrema.ExtremumF64.Insts.CoreCloneClone : core.clone.Clone
+  analog.extrema.ExtremumF64 := {
+  clone := analog.extrema.ExtremumF64.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [conjure_dsp_lib::analog::extrema::{impl core::marker::Copy for conjure_dsp_lib::analog::extrema::ExtremumF64}]
+    Source: 'src/analog/extrema.rs', lines 7:16-7:20 -/
+@[reducible]
+def analog.extrema.ExtremumF64.Insts.CoreMarkerCopy : core.marker.Copy
+  analog.extrema.ExtremumF64 := {
+  cloneInst := analog.extrema.ExtremumF64.Insts.CoreCloneClone
+}
+
+/-- Trait implementation: [conjure_dsp_lib::analog::extrema::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::analog::extrema::ExtremumF64}]
+    Source: 'src/analog/extrema.rs', lines 7:38-7:47 -/
+@[reducible]
+def analog.extrema.ExtremumF64.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq analog.extrema.ExtremumF64 := {
+}
+
+/-- [conjure_dsp_lib::analog::extrema::{impl core::cmp::PartialEq<conjure_dsp_lib::analog::extrema::ExtremumF64> for conjure_dsp_lib::analog::extrema::ExtremumF64}::eq]:
+    Source: 'src/analog/extrema.rs', lines 7:38-7:47
+    Visibility: public -/
+def analog.extrema.ExtremumF64.Insts.CoreCmpPartialEqExtremumF64.eq
+  (self : analog.extrema.ExtremumF64) (other : analog.extrema.ExtremumF64) :
+  Result Bool
+  := do
+  if self.w == other.w
+  then
+    if self.power == other.power
+    then ok (self.is_peak = other.is_peak)
+    else ok false
+  else ok false
+
+/-- Trait implementation: [conjure_dsp_lib::analog::extrema::{impl core::cmp::PartialEq<conjure_dsp_lib::analog::extrema::ExtremumF64> for conjure_dsp_lib::analog::extrema::ExtremumF64}]
+    Source: 'src/analog/extrema.rs', lines 7:38-7:47 -/
+@[reducible]
+def analog.extrema.ExtremumF64.Insts.CoreCmpPartialEqExtremumF64 :
+  core.cmp.PartialEq analog.extrema.ExtremumF64 analog.extrema.ExtremumF64 := {
+  eq := analog.extrema.ExtremumF64.Insts.CoreCmpPartialEqExtremumF64.eq
+}
+
+/-- [conjure_dsp_lib::analog::extrema::{impl core::clone::Clone for conjure_dsp_lib::analog::extrema::ExtremumF32}::clone]:
+    Source: 'src/analog/extrema.rs', lines 18:9-18:14
+    Visibility: public -/
+def analog.extrema.ExtremumF32.Insts.CoreCloneClone.clone
+  (self : analog.extrema.ExtremumF32) : Result analog.extrema.ExtremumF32 := do
+  ok self
+
+/-- Trait implementation: [conjure_dsp_lib::analog::extrema::{impl core::clone::Clone for conjure_dsp_lib::analog::extrema::ExtremumF32}]
+    Source: 'src/analog/extrema.rs', lines 18:9-18:14 -/
+@[reducible]
+def analog.extrema.ExtremumF32.Insts.CoreCloneClone : core.clone.Clone
+  analog.extrema.ExtremumF32 := {
+  clone := analog.extrema.ExtremumF32.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [conjure_dsp_lib::analog::extrema::{impl core::marker::Copy for conjure_dsp_lib::analog::extrema::ExtremumF32}]
+    Source: 'src/analog/extrema.rs', lines 18:16-18:20 -/
+@[reducible]
+def analog.extrema.ExtremumF32.Insts.CoreMarkerCopy : core.marker.Copy
+  analog.extrema.ExtremumF32 := {
+  cloneInst := analog.extrema.ExtremumF32.Insts.CoreCloneClone
+}
+
+/-- Trait implementation: [conjure_dsp_lib::analog::extrema::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::analog::extrema::ExtremumF32}]
+    Source: 'src/analog/extrema.rs', lines 18:38-18:47 -/
+@[reducible]
+def analog.extrema.ExtremumF32.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq analog.extrema.ExtremumF32 := {
+}
+
+/-- [conjure_dsp_lib::analog::extrema::{impl core::cmp::PartialEq<conjure_dsp_lib::analog::extrema::ExtremumF32> for conjure_dsp_lib::analog::extrema::ExtremumF32}::eq]:
+    Source: 'src/analog/extrema.rs', lines 18:38-18:47
+    Visibility: public -/
+def analog.extrema.ExtremumF32.Insts.CoreCmpPartialEqExtremumF32.eq
+  (self : analog.extrema.ExtremumF32) (other : analog.extrema.ExtremumF32) :
+  Result Bool
+  := do
+  if self.w == other.w
+  then
+    if self.power == other.power
+    then ok (self.is_peak = other.is_peak)
+    else ok false
+  else ok false
+
+/-- Trait implementation: [conjure_dsp_lib::analog::extrema::{impl core::cmp::PartialEq<conjure_dsp_lib::analog::extrema::ExtremumF32> for conjure_dsp_lib::analog::extrema::ExtremumF32}]
+    Source: 'src/analog/extrema.rs', lines 18:38-18:47 -/
+@[reducible]
+def analog.extrema.ExtremumF32.Insts.CoreCmpPartialEqExtremumF32 :
+  core.cmp.PartialEq analog.extrema.ExtremumF32 analog.extrema.ExtremumF32 := {
+  eq := analog.extrema.ExtremumF32.Insts.CoreCmpPartialEqExtremumF32.eq
+}
+
+/-- [conjure_dsp_lib::analog::extrema::{impl core::clone::Clone for conjure_dsp_lib::analog::extrema::ExtremaF64}::clone]:
+    Source: 'src/analog/extrema.rs', lines 31:9-31:14
+    Visibility: public -/
+def analog.extrema.ExtremaF64.Insts.CoreCloneClone.clone
+  (self : analog.extrema.ExtremaF64) : Result analog.extrema.ExtremaF64 := do
+  ok self
+
+/-- Trait implementation: [conjure_dsp_lib::analog::extrema::{impl core::clone::Clone for conjure_dsp_lib::analog::extrema::ExtremaF64}]
+    Source: 'src/analog/extrema.rs', lines 31:9-31:14 -/
+@[reducible]
+def analog.extrema.ExtremaF64.Insts.CoreCloneClone : core.clone.Clone
+  analog.extrema.ExtremaF64 := {
+  clone := analog.extrema.ExtremaF64.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [conjure_dsp_lib::analog::extrema::{impl core::marker::Copy for conjure_dsp_lib::analog::extrema::ExtremaF64}]
+    Source: 'src/analog/extrema.rs', lines 31:16-31:20 -/
+@[reducible]
+def analog.extrema.ExtremaF64.Insts.CoreMarkerCopy : core.marker.Copy
+  analog.extrema.ExtremaF64 := {
+  cloneInst := analog.extrema.ExtremaF64.Insts.CoreCloneClone
+}
+
+/-- Trait implementation: [conjure_dsp_lib::analog::extrema::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::analog::extrema::ExtremaF64}]
+    Source: 'src/analog/extrema.rs', lines 31:38-31:47 -/
+@[reducible]
+def analog.extrema.ExtremaF64.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq analog.extrema.ExtremaF64 := {
+}
+
+/-- [conjure_dsp_lib::analog::extrema::{impl core::cmp::PartialEq<conjure_dsp_lib::analog::extrema::ExtremaF64> for conjure_dsp_lib::analog::extrema::ExtremaF64}::eq]:
+    Source: 'src/analog/extrema.rs', lines 31:38-31:47
+    Visibility: public -/
+def analog.extrema.ExtremaF64.Insts.CoreCmpPartialEqExtremaF64.eq
+  (self : analog.extrema.ExtremaF64) (other : analog.extrema.ExtremaF64) :
+  Result Bool
+  := do
+  if self.count = other.count
+  then
+    core.array.equality.PartialEqArray.eq
+      analog.extrema.ExtremumF64.Insts.CoreCmpPartialEqExtremumF64 self.e
+      other.e
+  else ok false
+
+/-- Trait implementation: [conjure_dsp_lib::analog::extrema::{impl core::cmp::PartialEq<conjure_dsp_lib::analog::extrema::ExtremaF64> for conjure_dsp_lib::analog::extrema::ExtremaF64}]
+    Source: 'src/analog/extrema.rs', lines 31:38-31:47 -/
+@[reducible]
+def analog.extrema.ExtremaF64.Insts.CoreCmpPartialEqExtremaF64 :
+  core.cmp.PartialEq analog.extrema.ExtremaF64 analog.extrema.ExtremaF64 := {
+  eq := analog.extrema.ExtremaF64.Insts.CoreCmpPartialEqExtremaF64.eq
+}
+
+/-- [conjure_dsp_lib::analog::extrema::{impl core::clone::Clone for conjure_dsp_lib::analog::extrema::ExtremaF32}::clone]:
+    Source: 'src/analog/extrema.rs', lines 40:9-40:14
+    Visibility: public -/
+def analog.extrema.ExtremaF32.Insts.CoreCloneClone.clone
+  (self : analog.extrema.ExtremaF32) : Result analog.extrema.ExtremaF32 := do
+  ok self
+
+/-- Trait implementation: [conjure_dsp_lib::analog::extrema::{impl core::clone::Clone for conjure_dsp_lib::analog::extrema::ExtremaF32}]
+    Source: 'src/analog/extrema.rs', lines 40:9-40:14 -/
+@[reducible]
+def analog.extrema.ExtremaF32.Insts.CoreCloneClone : core.clone.Clone
+  analog.extrema.ExtremaF32 := {
+  clone := analog.extrema.ExtremaF32.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [conjure_dsp_lib::analog::extrema::{impl core::marker::Copy for conjure_dsp_lib::analog::extrema::ExtremaF32}]
+    Source: 'src/analog/extrema.rs', lines 40:16-40:20 -/
+@[reducible]
+def analog.extrema.ExtremaF32.Insts.CoreMarkerCopy : core.marker.Copy
+  analog.extrema.ExtremaF32 := {
+  cloneInst := analog.extrema.ExtremaF32.Insts.CoreCloneClone
+}
+
+/-- Trait implementation: [conjure_dsp_lib::analog::extrema::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::analog::extrema::ExtremaF32}]
+    Source: 'src/analog/extrema.rs', lines 40:38-40:47 -/
+@[reducible]
+def analog.extrema.ExtremaF32.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq analog.extrema.ExtremaF32 := {
+}
+
+/-- [conjure_dsp_lib::analog::extrema::{impl core::cmp::PartialEq<conjure_dsp_lib::analog::extrema::ExtremaF32> for conjure_dsp_lib::analog::extrema::ExtremaF32}::eq]:
+    Source: 'src/analog/extrema.rs', lines 40:38-40:47
+    Visibility: public -/
+def analog.extrema.ExtremaF32.Insts.CoreCmpPartialEqExtremaF32.eq
+  (self : analog.extrema.ExtremaF32) (other : analog.extrema.ExtremaF32) :
+  Result Bool
+  := do
+  if self.count = other.count
+  then
+    core.array.equality.PartialEqArray.eq
+      analog.extrema.ExtremumF32.Insts.CoreCmpPartialEqExtremumF32 self.e
+      other.e
+  else ok false
+
+/-- Trait implementation: [conjure_dsp_lib::analog::extrema::{impl core::cmp::PartialEq<conjure_dsp_lib::analog::extrema::ExtremaF32> for conjure_dsp_lib::analog::extrema::ExtremaF32}]
+    Source: 'src/analog/extrema.rs', lines 40:38-40:47 -/
+@[reducible]
+def analog.extrema.ExtremaF32.Insts.CoreCmpPartialEqExtremaF32 :
+  core.cmp.PartialEq analog.extrema.ExtremaF32 analog.extrema.ExtremaF32 := {
+  eq := analog.extrema.ExtremaF32.Insts.CoreCmpPartialEqExtremaF32.eq
+}
+
+/-- [conjure_dsp_lib::analog::power_f64]:
+    Source: 'src/analog.rs', lines 163:0-170:1
+    Visibility: public -/
+def analog.power_f64 (s : analog.SectionF64) (w : Float) : Result Float := do
+  ok (Float.div (Float.add (Float.mul (Float.sub s.n0 (Float.mul s.n2
+    (Float.mul w w))) (Float.sub s.n0 (Float.mul s.n2 (Float.mul w w))))
+    (Float.mul (Float.mul s.n1 w) (Float.mul s.n1 w))) (Float.add (Float.mul
+    (Float.sub s.d0 (Float.mul s.d2 (Float.mul w w))) (Float.sub s.d0
+    (Float.mul s.d2 (Float.mul w w)))) (Float.mul (Float.mul s.d1 w) (Float.mul
+    s.d1 w))))
+
+/-- [conjure_dsp_lib::analog::extrema::extremum_f64]:
+    Source: 'src/analog/extrema.rs', lines 270:0-277:1 -/
+def analog.extrema.extremum_f64
+  (s : analog.SectionF64) (u : Float) (is_peak : Bool) :
+  Result analog.extrema.ExtremumF64
+  := do
+  let w ← libm.math.sqrt.sqrt u
+  let fl ← analog.power_f64 s w
+  ok { w, power := fl, is_peak }
+
+/-- [conjure_dsp_lib::analog::extrema::keep_f64]:
+    Source: 'src/analog/extrema.rs', lines 265:0-267:1 -/
+def analog.extrema.keep_f64 (u : Float) : Result Bool := do
+  if u > (Float.ofBits 0)
+  then ok (core.f64.is_finite u)
+  else ok false
+
+/-- [conjure_dsp_lib::analog::extrema::roots_f64]:
+    Source: 'src/analog/extrema.rs', lines 220:0-262:1 -/
+def analog.extrema.roots_f64
+  (p2 : Float) (p1 : Float) (p0 : Float) : Result analog.extrema.RootsF64 := do
+  if p2 == (Float.ofBits 0)
+  then
+    if p1 != (Float.ofBits 0)
+    then
+      ok
+        {
+          ua := (Float.div (Float.neg p0) p1),
+          pa := (p1 < (Float.ofBits 0)),
+          ub := (Float.ofBits 0),
+          pb := false
+        }
+    else
+      ok
+        {
+          ua := (Float.ofBits 0),
+          pa := false,
+          ub := (Float.ofBits 0),
+          pb := false
+        }
+  else
+    if (Float.sub (Float.mul p1 p1) (Float.mul
+      (Float.ofBits 4616189618054758400) (Float.mul p2 p0))) > (Float.ofBits 0)
+    then
+      let r ←
+        libm.math.sqrt.sqrt (Float.sub (Float.mul p1 p1) (Float.mul
+          (Float.ofBits 4616189618054758400) (Float.mul p2 p0)))
+      let q ←
+        if p1 >= (Float.ofBits 0)
+        then
+          ok (Float.mul (Float.ofBits 13826050856027422720) (Float.add p1 r))
+        else
+          ok (Float.mul (Float.ofBits 13826050856027422720) (Float.sub p1 r))
+      ok
+        {
+          ua := (Float.div q p2),
+          pa := (p1 >= (Float.ofBits 0)),
+          ub := (Float.div p0 q),
+          pb := (¬ (p1 >= (Float.ofBits 0)))
+        }
+    else
+      ok
+        {
+          ua := (Float.ofBits 0),
+          pa := false,
+          ub := (Float.ofBits 0),
+          pb := false
+        }
+
+/-- [conjure_dsp_lib::analog::extrema::extrema_f64]:
+    Source: 'src/analog/extrema.rs', lines 147:0-199:1
+    Visibility: public -/
+def analog.extrema.extrema_f64
+  (s : analog.SectionF64) : Result analog.extrema.ExtremaF64 := do
+  let roots ←
+    analog.extrema.roots_f64 (Float.sub (Float.mul (Float.mul s.n2 s.n2)
+      (Float.sub (Float.mul s.d1 s.d1) (Float.mul
+      (Float.ofBits 4611686018427387904) (Float.mul s.d2 s.d0)))) (Float.mul
+      (Float.sub (Float.mul s.n1 s.n1) (Float.mul
+      (Float.ofBits 4611686018427387904) (Float.mul s.n2 s.n0))) (Float.mul
+      s.d2 s.d2))) (Float.mul (Float.ofBits 4611686018427387904) (Float.sub
+      (Float.mul (Float.mul s.n2 s.n2) (Float.mul s.d0 s.d0)) (Float.mul
+      (Float.mul s.n0 s.n0) (Float.mul s.d2 s.d2)))) (Float.sub (Float.mul
+      (Float.sub (Float.mul s.n1 s.n1) (Float.mul
+      (Float.ofBits 4611686018427387904) (Float.mul s.n2 s.n0))) (Float.mul
+      s.d0 s.d0)) (Float.mul (Float.mul s.n0 s.n0) (Float.sub (Float.mul 
+      s.d1 s.d1) (Float.mul (Float.ofBits 4611686018427387904) (Float.mul 
+      s.d2 s.d0)))))
+  let ka ← analog.extrema.keep_f64 roots.ua
+  let kb ← analog.extrema.keep_f64 roots.ub
+  if ka
+  then
+    if kb
+    then
+      if roots.ub < roots.ua
+      then
+        let ef ← analog.extrema.extremum_f64 s roots.ub roots.pb
+        let ef1 ← analog.extrema.extremum_f64 s roots.ua roots.pa
+        ok { count := 2#usize, e := (Array.make 2#usize [ ef, ef1 ]) }
+      else
+        let ef ← analog.extrema.extremum_f64 s roots.ua roots.pa
+        let ef1 ← analog.extrema.extremum_f64 s roots.ub roots.pb
+        ok { count := 2#usize, e := (Array.make 2#usize [ ef, ef1 ]) }
+    else
+      let ef ← analog.extrema.extremum_f64 s roots.ua roots.pa
+      ok
+        {
+          count := 1#usize,
+          e :=
+            (Array.make 2#usize [
+              ef,
+              {
+                w := (Float.ofBits 0),
+                power := (Float.ofBits 0),
+                is_peak := false
+              }
+              ])
+        }
+  else
+    if kb
+    then
+      let ef ← analog.extrema.extremum_f64 s roots.ub roots.pb
+      ok
+        {
+          count := 1#usize,
+          e :=
+            (Array.make 2#usize [
+              ef,
+              {
+                w := (Float.ofBits 0),
+                power := (Float.ofBits 0),
+                is_peak := false
+              }
+              ])
+        }
+    else
+      ok
+        {
+          count := 0#usize,
+          e :=
+            (Array.make 2#usize [
+              {
+                w := (Float.ofBits 0),
+                power := (Float.ofBits 0),
+                is_peak := false
+              },
+              {
+                w := (Float.ofBits 0),
+                power := (Float.ofBits 0),
+                is_peak := false
+              }
+              ])
+        }
+
+/-- [conjure_dsp_lib::analog::power_f32]:
+    Source: 'src/analog.rs', lines 213:0-220:1
+    Visibility: public -/
+def analog.power_f32
+  (s : analog.SectionF32) (w : Float32) : Result Float32 := do
+  ok (Float32.div (Float32.add (Float32.mul (Float32.sub s.n0 (Float32.mul 
+    s.n2 (Float32.mul w w))) (Float32.sub s.n0 (Float32.mul s.n2 (Float32.mul w
+    w)))) (Float32.mul (Float32.mul s.n1 w) (Float32.mul s.n1 w))) (Float32.add
+    (Float32.mul (Float32.sub s.d0 (Float32.mul s.d2 (Float32.mul w w)))
+    (Float32.sub s.d0 (Float32.mul s.d2 (Float32.mul w w)))) (Float32.mul
+    (Float32.mul s.d1 w) (Float32.mul s.d1 w))))
+
+/-- [conjure_dsp_lib::analog::extrema::extremum_f32]:
+    Source: 'src/analog/extrema.rs', lines 387:0-394:1 -/
+def analog.extrema.extremum_f32
+  (s : analog.SectionF32) (u : Float32) (is_peak : Bool) :
+  Result analog.extrema.ExtremumF32
+  := do
+  let w ← libm.math.sqrt.sqrtf u
+  let fl ← analog.power_f32 s w
+  ok { w, power := fl, is_peak }
+
+/-- [conjure_dsp_lib::analog::extrema::keep_f32]:
+    Source: 'src/analog/extrema.rs', lines 382:0-384:1 -/
+def analog.extrema.keep_f32 (u : Float32) : Result Bool := do
+  if u > (Float32.ofBits 0)
+  then ok (core.f32.is_finite u)
+  else ok false
+
+/-- [conjure_dsp_lib::analog::extrema::roots_f32]:
+    Source: 'src/analog/extrema.rs', lines 337:0-379:1 -/
+def analog.extrema.roots_f32
+  (p2 : Float32) (p1 : Float32) (p0 : Float32) :
+  Result analog.extrema.RootsF32
+  := do
+  if p2 == (Float32.ofBits 0)
+  then
+    if p1 != (Float32.ofBits 0)
+    then
+      ok
+        {
+          ua := (Float32.div (Float32.neg p0) p1),
+          pa := (p1 < (Float32.ofBits 0)),
+          ub := (Float32.ofBits 0),
+          pb := false
+        }
+    else
+      ok
+        {
+          ua := (Float32.ofBits 0),
+          pa := false,
+          ub := (Float32.ofBits 0),
+          pb := false
+        }
+  else
+    if (Float32.sub (Float32.mul p1 p1) (Float32.mul
+      (Float32.ofBits 1082130432) (Float32.mul p2 p0))) > (Float32.ofBits 0)
+    then
+      let r ←
+        libm.math.sqrt.sqrtf (Float32.sub (Float32.mul p1 p1) (Float32.mul
+          (Float32.ofBits 1082130432) (Float32.mul p2 p0)))
+      let q ←
+        if p1 >= (Float32.ofBits 0)
+        then ok (Float32.mul (Float32.ofBits 3204448256) (Float32.add p1 r))
+        else ok (Float32.mul (Float32.ofBits 3204448256) (Float32.sub p1 r))
+      ok
+        {
+          ua := (Float32.div q p2),
+          pa := (p1 >= (Float32.ofBits 0)),
+          ub := (Float32.div p0 q),
+          pb := (¬ (p1 >= (Float32.ofBits 0)))
+        }
+    else
+      ok
+        {
+          ua := (Float32.ofBits 0),
+          pa := false,
+          ub := (Float32.ofBits 0),
+          pb := false
+        }
+
+/-- [conjure_dsp_lib::analog::extrema::extrema_f32]:
+    Source: 'src/analog/extrema.rs', lines 282:0-334:1
+    Visibility: public -/
+def analog.extrema.extrema_f32
+  (s : analog.SectionF32) : Result analog.extrema.ExtremaF32 := do
+  let roots ←
+    analog.extrema.roots_f32 (Float32.sub (Float32.mul (Float32.mul s.n2 
+      s.n2) (Float32.sub (Float32.mul s.d1 s.d1) (Float32.mul
+      (Float32.ofBits 1073741824) (Float32.mul s.d2 s.d0)))) (Float32.mul
+      (Float32.sub (Float32.mul s.n1 s.n1) (Float32.mul
+      (Float32.ofBits 1073741824) (Float32.mul s.n2 s.n0))) (Float32.mul 
+      s.d2 s.d2))) (Float32.mul (Float32.ofBits 1073741824) (Float32.sub
+      (Float32.mul (Float32.mul s.n2 s.n2) (Float32.mul s.d0 s.d0))
+      (Float32.mul (Float32.mul s.n0 s.n0) (Float32.mul s.d2 s.d2))))
+      (Float32.sub (Float32.mul (Float32.sub (Float32.mul s.n1 s.n1)
+      (Float32.mul (Float32.ofBits 1073741824) (Float32.mul s.n2 s.n0)))
+      (Float32.mul s.d0 s.d0)) (Float32.mul (Float32.mul s.n0 s.n0)
+      (Float32.sub (Float32.mul s.d1 s.d1) (Float32.mul
+      (Float32.ofBits 1073741824) (Float32.mul s.d2 s.d0)))))
+  let ka ← analog.extrema.keep_f32 roots.ua
+  let kb ← analog.extrema.keep_f32 roots.ub
+  if ka
+  then
+    if kb
+    then
+      if roots.ub < roots.ua
+      then
+        let ef ← analog.extrema.extremum_f32 s roots.ub roots.pb
+        let ef1 ← analog.extrema.extremum_f32 s roots.ua roots.pa
+        ok { count := 2#usize, e := (Array.make 2#usize [ ef, ef1 ]) }
+      else
+        let ef ← analog.extrema.extremum_f32 s roots.ua roots.pa
+        let ef1 ← analog.extrema.extremum_f32 s roots.ub roots.pb
+        ok { count := 2#usize, e := (Array.make 2#usize [ ef, ef1 ]) }
+    else
+      let ef ← analog.extrema.extremum_f32 s roots.ua roots.pa
+      ok
+        {
+          count := 1#usize,
+          e :=
+            (Array.make 2#usize [
+              ef,
+              {
+                w := (Float32.ofBits 0),
+                power := (Float32.ofBits 0),
+                is_peak := false
+              }
+              ])
+        }
+  else
+    if kb
+    then
+      let ef ← analog.extrema.extremum_f32 s roots.ub roots.pb
+      ok
+        {
+          count := 1#usize,
+          e :=
+            (Array.make 2#usize [
+              ef,
+              {
+                w := (Float32.ofBits 0),
+                power := (Float32.ofBits 0),
+                is_peak := false
+              }
+              ])
+        }
+    else
+      ok
+        {
+          count := 0#usize,
+          e :=
+            (Array.make 2#usize [
+              {
+                w := (Float32.ofBits 0),
+                power := (Float32.ofBits 0),
+                is_peak := false
+              },
+              {
+                w := (Float32.ofBits 0),
+                power := (Float32.ofBits 0),
+                is_peak := false
+              }
+              ])
+        }
+
 /-- [conjure_dsp_lib::analog::slope::fractional_slope_f64]: loop body 0:
     Source: 'src/analog/slope.rs', lines 117:4-132:5
     Visibility: public -/
@@ -1002,14 +1541,14 @@ def analog.slope.fractional_slope_slope_f32
     w w) (Float32.ofBits 0) 0#usize
 
 /-- [conjure_dsp_lib::analog::{impl core::clone::Clone for conjure_dsp_lib::analog::SectionF64}::clone]:
-    Source: 'src/analog.rs', lines 107:9-107:14
+    Source: 'src/analog.rs', lines 110:9-110:14
     Visibility: public -/
 def analog.SectionF64.Insts.CoreCloneClone.clone
   (self : analog.SectionF64) : Result analog.SectionF64 := do
   ok self
 
 /-- Trait implementation: [conjure_dsp_lib::analog::{impl core::clone::Clone for conjure_dsp_lib::analog::SectionF64}]
-    Source: 'src/analog.rs', lines 107:9-107:14 -/
+    Source: 'src/analog.rs', lines 110:9-110:14 -/
 @[reducible]
 def analog.SectionF64.Insts.CoreCloneClone : core.clone.Clone analog.SectionF64
   := {
@@ -1017,7 +1556,7 @@ def analog.SectionF64.Insts.CoreCloneClone : core.clone.Clone analog.SectionF64
 }
 
 /-- Trait implementation: [conjure_dsp_lib::analog::{impl core::marker::Copy for conjure_dsp_lib::analog::SectionF64}]
-    Source: 'src/analog.rs', lines 107:16-107:20 -/
+    Source: 'src/analog.rs', lines 110:16-110:20 -/
 @[reducible]
 def analog.SectionF64.Insts.CoreMarkerCopy : core.marker.Copy analog.SectionF64
   := {
@@ -1025,14 +1564,14 @@ def analog.SectionF64.Insts.CoreMarkerCopy : core.marker.Copy analog.SectionF64
 }
 
 /-- Trait implementation: [conjure_dsp_lib::analog::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::analog::SectionF64}]
-    Source: 'src/analog.rs', lines 107:38-107:47 -/
+    Source: 'src/analog.rs', lines 110:38-110:47 -/
 @[reducible]
 def analog.SectionF64.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq analog.SectionF64 := {
 }
 
 /-- [conjure_dsp_lib::analog::{impl core::cmp::PartialEq<conjure_dsp_lib::analog::SectionF64> for conjure_dsp_lib::analog::SectionF64}::eq]:
-    Source: 'src/analog.rs', lines 107:38-107:47
+    Source: 'src/analog.rs', lines 110:38-110:47
     Visibility: public -/
 def analog.SectionF64.Insts.CoreCmpPartialEqSectionF64.eq
   (self : analog.SectionF64) (other : analog.SectionF64) : Result Bool := do
@@ -1052,7 +1591,7 @@ def analog.SectionF64.Insts.CoreCmpPartialEqSectionF64.eq
   else ok false
 
 /-- Trait implementation: [conjure_dsp_lib::analog::{impl core::cmp::PartialEq<conjure_dsp_lib::analog::SectionF64> for conjure_dsp_lib::analog::SectionF64}]
-    Source: 'src/analog.rs', lines 107:38-107:47 -/
+    Source: 'src/analog.rs', lines 110:38-110:47 -/
 @[reducible]
 def analog.SectionF64.Insts.CoreCmpPartialEqSectionF64 : core.cmp.PartialEq
   analog.SectionF64 analog.SectionF64 := {
@@ -1060,14 +1599,14 @@ def analog.SectionF64.Insts.CoreCmpPartialEqSectionF64 : core.cmp.PartialEq
 }
 
 /-- [conjure_dsp_lib::analog::{impl core::clone::Clone for conjure_dsp_lib::analog::SectionF32}::clone]:
-    Source: 'src/analog.rs', lines 125:9-125:14
+    Source: 'src/analog.rs', lines 128:9-128:14
     Visibility: public -/
 def analog.SectionF32.Insts.CoreCloneClone.clone
   (self : analog.SectionF32) : Result analog.SectionF32 := do
   ok self
 
 /-- Trait implementation: [conjure_dsp_lib::analog::{impl core::clone::Clone for conjure_dsp_lib::analog::SectionF32}]
-    Source: 'src/analog.rs', lines 125:9-125:14 -/
+    Source: 'src/analog.rs', lines 128:9-128:14 -/
 @[reducible]
 def analog.SectionF32.Insts.CoreCloneClone : core.clone.Clone analog.SectionF32
   := {
@@ -1075,7 +1614,7 @@ def analog.SectionF32.Insts.CoreCloneClone : core.clone.Clone analog.SectionF32
 }
 
 /-- Trait implementation: [conjure_dsp_lib::analog::{impl core::marker::Copy for conjure_dsp_lib::analog::SectionF32}]
-    Source: 'src/analog.rs', lines 125:16-125:20 -/
+    Source: 'src/analog.rs', lines 128:16-128:20 -/
 @[reducible]
 def analog.SectionF32.Insts.CoreMarkerCopy : core.marker.Copy analog.SectionF32
   := {
@@ -1083,14 +1622,14 @@ def analog.SectionF32.Insts.CoreMarkerCopy : core.marker.Copy analog.SectionF32
 }
 
 /-- Trait implementation: [conjure_dsp_lib::analog::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::analog::SectionF32}]
-    Source: 'src/analog.rs', lines 125:38-125:47 -/
+    Source: 'src/analog.rs', lines 128:38-128:47 -/
 @[reducible]
 def analog.SectionF32.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq analog.SectionF32 := {
 }
 
 /-- [conjure_dsp_lib::analog::{impl core::cmp::PartialEq<conjure_dsp_lib::analog::SectionF32> for conjure_dsp_lib::analog::SectionF32}::eq]:
-    Source: 'src/analog.rs', lines 125:38-125:47
+    Source: 'src/analog.rs', lines 128:38-128:47
     Visibility: public -/
 def analog.SectionF32.Insts.CoreCmpPartialEqSectionF32.eq
   (self : analog.SectionF32) (other : analog.SectionF32) : Result Bool := do
@@ -1110,7 +1649,7 @@ def analog.SectionF32.Insts.CoreCmpPartialEqSectionF32.eq
   else ok false
 
 /-- Trait implementation: [conjure_dsp_lib::analog::{impl core::cmp::PartialEq<conjure_dsp_lib::analog::SectionF32> for conjure_dsp_lib::analog::SectionF32}]
-    Source: 'src/analog.rs', lines 125:38-125:47 -/
+    Source: 'src/analog.rs', lines 128:38-128:47 -/
 @[reducible]
 def analog.SectionF32.Insts.CoreCmpPartialEqSectionF32 : core.cmp.PartialEq
   analog.SectionF32 analog.SectionF32 := {
@@ -1204,7 +1743,7 @@ def complex.div_f64
   else complex.div_unscaled_f64 z.re z.im w.re w.im
 
 /-- [conjure_dsp_lib::analog::response_f64]:
-    Source: 'src/analog.rs', lines 144:0-155:1
+    Source: 'src/analog.rs', lines 147:0-158:1
     Visibility: public -/
 def analog.response_f64
   (s : analog.SectionF64) (w : Float) : Result complex.ComplexF64 := do
@@ -1217,17 +1756,6 @@ def analog.response_f64
       re := (Float.sub s.d0 (Float.mul s.d2 (Float.mul w w))),
       im := (Float.mul s.d1 w)
     }
-
-/-- [conjure_dsp_lib::analog::power_f64]:
-    Source: 'src/analog.rs', lines 160:0-167:1
-    Visibility: public -/
-def analog.power_f64 (s : analog.SectionF64) (w : Float) : Result Float := do
-  ok (Float.div (Float.add (Float.mul (Float.sub s.n0 (Float.mul s.n2
-    (Float.mul w w))) (Float.sub s.n0 (Float.mul s.n2 (Float.mul w w))))
-    (Float.mul (Float.mul s.n1 w) (Float.mul s.n1 w))) (Float.add (Float.mul
-    (Float.sub s.d0 (Float.mul s.d2 (Float.mul w w))) (Float.sub s.d0
-    (Float.mul s.d2 (Float.mul w w)))) (Float.mul (Float.mul s.d1 w) (Float.mul
-    s.d1 w))))
 
 /-- [conjure_dsp_lib::complex::mul_f64]:
     Source: 'src/complex.rs', lines 223:0-232:1
@@ -1243,7 +1771,7 @@ def complex.mul_f64
     }
 
 /-- [conjure_dsp_lib::analog::cascade_response_f64]: loop body 0:
-    Source: 'src/analog.rs', lines 175:4-178:5
+    Source: 'src/analog.rs', lines 178:4-181:5
     Visibility: public -/
 @[rust_loop_body]
 def analog.cascade_response_f64_loop.body
@@ -1262,7 +1790,7 @@ def analog.cascade_response_f64_loop.body
   else ok (done h)
 
 /-- [conjure_dsp_lib::analog::cascade_response_f64]: loop 0:
-    Source: 'src/analog.rs', lines 175:4-178:5
+    Source: 'src/analog.rs', lines 178:4-181:5
     Visibility: public -/
 @[rust_loop]
 def analog.cascade_response_f64_loop
@@ -1275,7 +1803,7 @@ def analog.cascade_response_f64_loop
     (h, i)
 
 /-- [conjure_dsp_lib::analog::cascade_response_f64]:
-    Source: 'src/analog.rs', lines 172:0-180:1
+    Source: 'src/analog.rs', lines 175:0-183:1
     Visibility: public -/
 @[reducible]
 def analog.cascade_response_f64
@@ -1287,7 +1815,7 @@ def analog.cascade_response_f64
     0#usize
 
 /-- [conjure_dsp_lib::analog::cascade_power_f64]: loop body 0:
-    Source: 'src/analog.rs', lines 187:4-190:5
+    Source: 'src/analog.rs', lines 190:4-193:5
     Visibility: public -/
 @[rust_loop_body]
 def analog.cascade_power_f64_loop.body
@@ -1305,7 +1833,7 @@ def analog.cascade_power_f64_loop.body
   else ok (done p)
 
 /-- [conjure_dsp_lib::analog::cascade_power_f64]: loop 0:
-    Source: 'src/analog.rs', lines 187:4-190:5
+    Source: 'src/analog.rs', lines 190:4-193:5
     Visibility: public -/
 @[rust_loop]
 def analog.cascade_power_f64_loop
@@ -1318,7 +1846,7 @@ def analog.cascade_power_f64_loop
     (p, i)
 
 /-- [conjure_dsp_lib::analog::cascade_power_f64]:
-    Source: 'src/analog.rs', lines 184:0-192:1
+    Source: 'src/analog.rs', lines 187:0-195:1
     Visibility: public -/
 @[reducible]
 def analog.cascade_power_f64
@@ -1413,7 +1941,7 @@ def complex.div_f32
   else complex.div_unscaled_f32 z.re z.im w.re w.im
 
 /-- [conjure_dsp_lib::analog::response_f32]:
-    Source: 'src/analog.rs', lines 196:0-207:1
+    Source: 'src/analog.rs', lines 199:0-210:1
     Visibility: public -/
 def analog.response_f32
   (s : analog.SectionF32) (w : Float32) : Result complex.ComplexF32 := do
@@ -1426,18 +1954,6 @@ def analog.response_f32
       re := (Float32.sub s.d0 (Float32.mul s.d2 (Float32.mul w w))),
       im := (Float32.mul s.d1 w)
     }
-
-/-- [conjure_dsp_lib::analog::power_f32]:
-    Source: 'src/analog.rs', lines 210:0-217:1
-    Visibility: public -/
-def analog.power_f32
-  (s : analog.SectionF32) (w : Float32) : Result Float32 := do
-  ok (Float32.div (Float32.add (Float32.mul (Float32.sub s.n0 (Float32.mul 
-    s.n2 (Float32.mul w w))) (Float32.sub s.n0 (Float32.mul s.n2 (Float32.mul w
-    w)))) (Float32.mul (Float32.mul s.n1 w) (Float32.mul s.n1 w))) (Float32.add
-    (Float32.mul (Float32.sub s.d0 (Float32.mul s.d2 (Float32.mul w w)))
-    (Float32.sub s.d0 (Float32.mul s.d2 (Float32.mul w w)))) (Float32.mul
-    (Float32.mul s.d1 w) (Float32.mul s.d1 w))))
 
 /-- [conjure_dsp_lib::complex::mul_f32]:
     Source: 'src/complex.rs', lines 330:0-339:1
@@ -1453,7 +1969,7 @@ def complex.mul_f32
     }
 
 /-- [conjure_dsp_lib::analog::cascade_response_f32]: loop body 0:
-    Source: 'src/analog.rs', lines 224:4-227:5
+    Source: 'src/analog.rs', lines 227:4-230:5
     Visibility: public -/
 @[rust_loop_body]
 def analog.cascade_response_f32_loop.body
@@ -1472,7 +1988,7 @@ def analog.cascade_response_f32_loop.body
   else ok (done h)
 
 /-- [conjure_dsp_lib::analog::cascade_response_f32]: loop 0:
-    Source: 'src/analog.rs', lines 224:4-227:5
+    Source: 'src/analog.rs', lines 227:4-230:5
     Visibility: public -/
 @[rust_loop]
 def analog.cascade_response_f32_loop
@@ -1485,7 +2001,7 @@ def analog.cascade_response_f32_loop
     (h, i)
 
 /-- [conjure_dsp_lib::analog::cascade_response_f32]:
-    Source: 'src/analog.rs', lines 221:0-229:1
+    Source: 'src/analog.rs', lines 224:0-232:1
     Visibility: public -/
 @[reducible]
 def analog.cascade_response_f32
@@ -1496,7 +2012,7 @@ def analog.cascade_response_f32
     { re := (Float32.ofBits 1065353216), im := (Float32.ofBits 0) } 0#usize
 
 /-- [conjure_dsp_lib::analog::cascade_power_f32]: loop body 0:
-    Source: 'src/analog.rs', lines 236:4-239:5
+    Source: 'src/analog.rs', lines 239:4-242:5
     Visibility: public -/
 @[rust_loop_body]
 def analog.cascade_power_f32_loop.body
@@ -1514,7 +2030,7 @@ def analog.cascade_power_f32_loop.body
   else ok (done p)
 
 /-- [conjure_dsp_lib::analog::cascade_power_f32]: loop 0:
-    Source: 'src/analog.rs', lines 236:4-239:5
+    Source: 'src/analog.rs', lines 239:4-242:5
     Visibility: public -/
 @[rust_loop]
 def analog.cascade_power_f32_loop
@@ -1527,7 +2043,7 @@ def analog.cascade_power_f32_loop
     (p, i)
 
 /-- [conjure_dsp_lib::analog::cascade_power_f32]:
-    Source: 'src/analog.rs', lines 233:0-241:1
+    Source: 'src/analog.rs', lines 236:0-244:1
     Visibility: public -/
 @[reducible]
 def analog.cascade_power_f32

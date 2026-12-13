@@ -89,6 +89,9 @@ public import ConjureDSPLib.Analog.BridgeF32
 public import ConjureDSPLib.Analog.CookbookExact
 public import ConjureDSPLib.Analog.CookbookF64
 public import ConjureDSPLib.Analog.CookbookF32
+public import ConjureDSPLib.Analog.ExtremaExact
+public import ConjureDSPLib.Analog.ExtremaF64
+public import ConjureDSPLib.Analog.ExtremaF32
 public import ConjureDSPLib.Analog.SlopeExact
 public import ConjureDSPLib.Analog.SlopeF64
 public import ConjureDSPLib.Analog.SlopeF32

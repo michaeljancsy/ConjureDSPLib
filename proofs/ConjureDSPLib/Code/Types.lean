@@ -35,7 +35,7 @@ structure allpass1.StateF32 where
   y1 : Float32
 
 /-- [conjure_dsp_lib::analog::SectionF64]
-    Source: 'src/analog.rs', lines 108:0-121:1
+    Source: 'src/analog.rs', lines 111:0-124:1
     Visibility: public -/
 structure analog.SectionF64 where
   n2 : Float
@@ -46,7 +46,7 @@ structure analog.SectionF64 where
   d0 : Float
 
 /-- [conjure_dsp_lib::analog::SectionF32]
-    Source: 'src/analog.rs', lines 126:0-139:1
+    Source: 'src/analog.rs', lines 129:0-142:1
     Visibility: public -/
 structure analog.SectionF32 where
   n2 : Float32
@@ -55,6 +55,52 @@ structure analog.SectionF32 where
   d2 : Float32
   d1 : Float32
   d0 : Float32
+
+/-- [conjure_dsp_lib::analog::extrema::ExtremumF64]
+    Source: 'src/analog/extrema.rs', lines 8:0-15:1
+    Visibility: public -/
+structure analog.extrema.ExtremumF64 where
+  w : Float
+  power : Float
+  is_peak : Bool
+
+/-- [conjure_dsp_lib::analog::extrema::ExtremumF32]
+    Source: 'src/analog/extrema.rs', lines 19:0-26:1
+    Visibility: public -/
+structure analog.extrema.ExtremumF32 where
+  w : Float32
+  power : Float32
+  is_peak : Bool
+
+/-- [conjure_dsp_lib::analog::extrema::ExtremaF64]
+    Source: 'src/analog/extrema.rs', lines 32:0-37:1
+    Visibility: public -/
+structure analog.extrema.ExtremaF64 where
+  count : Std.Usize
+  e : Array analog.extrema.ExtremumF64 2#usize
+
+/-- [conjure_dsp_lib::analog::extrema::ExtremaF32]
+    Source: 'src/analog/extrema.rs', lines 41:0-46:1
+    Visibility: public -/
+structure analog.extrema.ExtremaF32 where
+  count : Std.Usize
+  e : Array analog.extrema.ExtremumF32 2#usize
+
+/-- [conjure_dsp_lib::analog::extrema::RootsF64]
+    Source: 'src/analog/extrema.rs', lines 203:0-208:1 -/
+structure analog.extrema.RootsF64 where
+  ua : Float
+  pa : Bool
+  ub : Float
+  pb : Bool
+
+/-- [conjure_dsp_lib::analog::extrema::RootsF32]
+    Source: 'src/analog/extrema.rs', lines 211:0-216:1 -/
+structure analog.extrema.RootsF32 where
+  ua : Float32
+  pa : Bool
+  ub : Float32
+  pb : Bool
 
 /-- [conjure_dsp_lib::complex::ComplexF64]
     Source: 'src/complex.rs', lines 136:0-141:1

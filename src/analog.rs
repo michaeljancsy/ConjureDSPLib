@@ -175,10 +175,10 @@
 //! or NaN, so its response is infinite or NaN (a property of the code, not proved; checked by the
 //! tests for one finite case).
 //!
-//! **Accuracy (measured, not proved).** In the tests, over three decades either side of `w0`, the
-//! low-pass and high-pass `|H(jω)|²` are within a relative `1e-13` of the prototype's; over two
-//! decades, the band-pass within `1e-12` (with `q` from 0.3 to 20) and the `f32` versions within
-//! `1e-4`; and the band-pass poles of the Butterworth prototype within `1e-14·|ρ|`.
+//! **Accuracy (measured, not proved).** At the sections, `w0`, `q` and frequencies the tests list,
+//! each transform's `|H(jω)|²` is within a relative `1e-13` of the prototype's for low-pass and
+//! high-pass, `1e-12` for band-pass and `1e-4` in `f32`, and the band-pass poles of the
+//! Butterworth prototype are within `1e-14·|ρ|`.
 //!
 //! Proved in Lean (`proofs/ConjureDSPLib/Analog/Transform*.lean`), under the assumptions in
 //! `proofs/README.md`; each `_f64` theorem named here has an `_f32` version:

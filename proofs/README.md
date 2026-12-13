@@ -201,10 +201,10 @@ index, no arithmetic overflow on indices, and it terminates.
 | `special::bessel_i0_f32` | the `_f32` versions of the rows above (`special.bessel_i0_f32_eq`, `special.i0_f32_eq_sum`, `special.bessel_i0_f32_zero`, `special.bessel_i0_f32_negZero`, `special.bessel_i0_f32_neg`, `special.one_le_real_i0_f32`, `special.i0_f32_error`, `special.i0_f32_error_le`) | `Special/BesselF32.lean` | The same in binary32, with `0.5 * f32::EPSILON = 2⁻²⁴`, for `\|X\| ≤ 85`: `m ≤ 79`, `u = 2⁻²⁴ + 2⁻⁴⁰` (`special.i0U_f32`), the bound `i0Bound u 2⁻²⁴ m`, and `i0Bound u 2⁻²⁴ m ≤ 2.7·10⁻⁵` for every `m ≤ 79`. |
 | (`I₀` on real numbers) | `special.one_le_besselI0_real`, `special.besselI0_real_le_exp`, `special.sum_le_besselI0_real`, `special.besselI0_real_sub_sum_le` | `Special/Basic.lean` | `1 ≤ I₀(x) ≤ e^\|x\|`; every partial sum of the series is at most `I₀(x)`; when `x²/4 < m²`, the terms after term `m` add up to at most `m/2` times term `m`. |
 
-For the SVF design functions (`low_pass` to `high_shelf`), `analog::extrema_*`,
-`analog::fractional_slope_*` and the functions of `analog::cookbook`, "never fails" holds given
-the libm model in `Code/FunsExternal.lean`, which assumes that libm's functions never panic (see
-"What is assumed, not proved").
+For the SVF design functions (`low_pass` to `high_shelf`), `complex::sqrt_*`,
+`complex::quad_roots_*`, `analog::extrema_*`, `analog::fractional_slope_*` and the functions of
+`analog::cookbook`, "never fails" holds given the libm model in `Code/FunsExternal.lean`, which
+assumes that libm's functions never panic (see "What is assumed, not proved").
 
 For the biquad whole-block theorems (`Biquad/Block.lean`, `Biquad/BlockF64.lean`), every
 quantity below is computed from the real values of the stored coefficients, with `u` and `η` of
@@ -1070,10 +1070,13 @@ Also measured, not proved:
   and `analog.transfer_real_axis` and `analog.transfer_real_zero` from `Exact.lean`.
   `ExtremaF64.lean`/`ExtremaF32.lean` say what `extrema_*` computes, and `ExtremaExact.lean` (real
   numbers only) the squared magnitude as a ratio of quadratics in `ω²`, the stationary polynomial
-  `P`, the strict local extrema, the roots of the code's formulas and the low-pass peak; they
-  reuse `complex.zero_f64` from `Complex/SpecF64.lean`, `analog.sectionPower_f64` and
-  `analog.power_f64_eq` from `SpecF64.lean`, and `analog.cookbook.normSq_transfer_real_axis` and
-  `analog.cookbook.lowPass_real` from `CookbookExact.lean` (and their `f32` versions).
+  `P`, the strict local extrema, the roots of the code's formulas, the all-pass and the low-pass
+  peak; they reuse `complex.zero_f64` from `Complex/SpecF64.lean`, `complex.quadQ_real`,
+  `complex.quadQ_real_eq`, `complex.quadQ_real_eq_zero`, `complex.quadX1_real_root` and
+  `complex.quadX2_real_root` from `Complex/RootsExact.lean`, `analog.sectionPower_f64` and
+  `analog.power_f64_eq` from `SpecF64.lean`, and `analog.cookbook.normSq_transfer_real_axis`,
+  `analog.cookbook.lowPass_real` and `analog.cookbook.allPass_real` from `CookbookExact.lean` (and
+  their `f32` versions).
 - `Noise/` has `Basic.lean` (natural and real numbers only, shared by both precisions: the
   generator's step and output, the C example, the low bits, the full period, the mean and mean
   square over a period, and the list facts of the block loops), `Spec.lean` (what the translated

@@ -106,7 +106,8 @@ pub struct ExtremaF32 {
 /// when `p2` and `p1` are zero, or when the computed `disc` is not above zero
 /// (`analog.extrema_f64_spec`). An exact double root of `P` can still give a computed `disc`
 /// above zero; then two nearly equal `w` are reported, one peak and one dip (worked out outside
-/// Lean, not proved). For an all-pass, `P` is identically zero (`analog.allPass_statPoly_eq_zero`).
+/// Lean, not proved). For the Cookbook all-pass `(1, -1/Q, 1)/(1, 1/Q, 1)`, `P` is identically zero
+/// (`analog.allPass_statPoly_eq_zero`).
 ///
 /// In exact arithmetic, with `p2 ≠ 0` and `disc > 0`, `q ≠ 0`, `q/p2` and `p0/q` are the roots of
 /// `P`, `P'` is negative at `q/p2` exactly when `p1 >= 0`, and `P'(p0/q) = -P'(q/p2)`
@@ -124,17 +125,17 @@ pub struct ExtremaF32 {
 /// nearly coincide. Each can cost the computed `w` digits (worked out outside Lean, not proved).
 /// The tests check, for 200 values of `Q` spaced evenly in log, from 0.75 to 100 for the
 /// low-pass and from 0.1 to 100 for the Cookbook peaking EQ at ±12 dB, that `w` and `power` are
-/// within `8·ε` of the closed forms in `f64`, and within `5·ε` of the `f64` results in `f32`,
-/// relative, with `ε` the format's machine epsilon (measured, not proved).
+/// within `8·ε` of the closed forms in `f64` and, in `f32`, within `5·ε` of `extrema_f64` of the
+/// same coefficient values, relative, with `ε` the format's machine epsilon (measured, not proved).
 ///
 /// **Range.** For a section placed at `ω₀` (`n1`, `d1` times `ω₀`, `n0`, `d0` times `ω₀²`), `disc`
 /// grows as `ω₀⁸`, so a section placed at a high frequency can overflow and lose its extrema,
 /// especially in `f32` (worked out outside Lean, not proved). The tests check one case: a peaking
 /// EQ placed at `1e5` rad/s loses its extremum in `f32` but not in `f64`. So call this on the
 /// prototype normalized to 1 rad/s and multiply each `w` by `ω₀`; `power` is unchanged (worked out
-/// outside Lean, not proved). With a NaN or infinite coefficient,
-/// `count = 0`: every coefficient enters `p2`, which is then not finite, and no root passes the
-/// test above (a property of the code, not proved; checked by the tests). At a pole on the axis
+/// outside Lean, not proved). With a NaN or infinite coefficient, `count = 0`: every coefficient
+/// enters `p2`, which is then not finite, and no root passes the test above (a property of the
+/// code, not proved; checked by the tests). At a pole on the axis
 /// (`d1 = 0`, `d2·d0 > 0`), `D` has a double root, so `P` vanishes there too and the pole's
 /// frequency can be reported as a peak, with `power` very large or infinite (worked out outside
 /// Lean, not proved; checked by the tests).

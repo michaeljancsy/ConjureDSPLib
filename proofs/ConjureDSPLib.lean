@@ -57,9 +57,7 @@ public import ConjureDSPLib.Biquad.Contraction
 public import ConjureDSPLib.Biquad.Fma
 public import ConjureDSPLib.Biquad.FmaF64
 public import ConjureDSPLib.Biquad.FmaF32
-public import ConjureDSPLib.Biquad.BilinearF64
-public import ConjureDSPLib.Biquad.BilinearF32
-public import ConjureDSPLib.Biquad.BilinearExact
+public import ConjureDSPLib.Biquad.Exact
 public import ConjureDSPLib.Svf.SpecF64
 public import ConjureDSPLib.Svf.SpecF32
 public import ConjureDSPLib.Svf.Block

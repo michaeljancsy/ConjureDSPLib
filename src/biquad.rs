@@ -79,49 +79,41 @@
 //! `proofs/README.md`, where libm's `tan` is an unknown function that always returns).
 //!
 //! Proved in Lean of the formulas above in exact arithmetic, for real coefficients and a real
-//! `K`, when `a0 ≠ 0` (`proofs/ConjureDSPLib/Biquad/BilinearExact.lean`):
+//! `K`, when `a0 ≠ 0` (`proofs/ConjureDSPLib/Biquad/Exact.lean`):
 //!
-//! - **It is the bilinear transform.** For `K ≠ 0` and every complex `z ≠ 0, -1`,
-//!   `(b0 + b1·z⁻¹ + b2·z⁻²)/(1 + a1·z⁻¹ + a2·z⁻²) = H(s)` with
-//!   `s = (1/K)·(1 - z⁻¹)/(1 + z⁻¹)` (`biquad.bilinear_real_transfer`). The digital numerator and
-//!   denominator are `K²·(1 + z⁻¹)²/a0` times `H`'s, so the digital denominator is zero exactly
-//!   when `H`'s is (`biquad.bilinear_real_num_eq`, `biquad.bilinear_real_den_eq`).
-//! - **DC and Nyquist.** `(b0 + b1 + b2)/(1 + a1 + a2) = n0/d0` (for `K ≠ 0`) and
-//!   `(b0 - b1 + b2)/(1 - a1 + a2) = n2/d2` (`biquad.bilinear_real_dc`,
-//!   `biquad.bilinear_real_nyquist`): the gains at `z = 1` and `z = -1` are `H(0)` and, when
-//!   `d2 ≠ 0`, the limit of `H(jω)` as `ω → ∞` (`analog.transfer_real_zero`,
+//! - **It is the bilinear transform.** For `K ≠ 0` and every complex `z ≠ 0, -1` at which `H`'s
+//!   denominator is nonzero, `(b0 + b1·z⁻¹ + b2·z⁻²)/(1 + a1·z⁻¹ + a2·z⁻²) = H(s)` with
+//!   `s = (1/K)·(1 - z⁻¹)/(1 + z⁻¹)` (`biquad.bilinear_real_transfer`).
+//! - **DC and Nyquist.** `(b0 + b1 + b2)/(1 + a1 + a2) = n0/d0` (for `K ≠ 0` and `d0 ≠ 0`) and
+//!   `(b0 - b1 + b2)/(1 - a1 + a2) = n2/d2` (for `d2 ≠ 0`) (`biquad.bilinear_real_dc`,
+//!   `biquad.bilinear_real_nyquist`): the gains at `z = 1` and `z = -1` are `H(0)` and the limit
+//!   of `H(jω)` as `ω → ∞` (`analog.transfer_real_zero`,
 //!   `analog.cookbook.tendsto_transfer_real_atTop`).
 //! - **The matching frequency.** For `0 < ω0 < π` and `K = tan(ω0/2)`, the response at
-//!   `z = e^{jω0}` is `H(j)` (`biquad.bilinear_real_match`).
+//!   `z = e^{jω0}` is `H(j)`, when `H`'s denominator at `j` is nonzero
+//!   (`biquad.bilinear_real_match`).
 //! - **Stability carries over.** For `K > 0` and `d2, d1, d0 > 0`, `|a2| < 1` and
 //!   `|a1| < 1 + a2` (`biquad.bilinear_real_stable`), the stability conditions above.
 //! - **First order.** The same for `bilinear1`, with `(n1·s + n0)/(d1·s + d0)` in place of `H`,
-//!   `(b0 + b1)/(1 + a1) = n0/d0` (for `K ≠ 0`), `(b0 - b1)/(1 - a1) = n1/d1`, and `|a1| < 1` for
-//!   `K > 0` and `d1, d0 > 0` (`biquad.bilinear1_real_transfer`, `biquad.bilinear1_real_dc`,
-//!   `biquad.bilinear1_real_nyquist`, `biquad.bilinear1_real_match`,
+//!   `(b0 + b1)/(1 + a1) = n0/d0` (for `K ≠ 0` and `d0 ≠ 0`), `(b0 - b1)/(1 - a1) = n1/d1` (for
+//!   `d1 ≠ 0`), and `|a1| < 1` for `K > 0` and `d1, d0 > 0` (`biquad.bilinear1_real_transfer`,
+//!   `biquad.bilinear1_real_dc`, `biquad.bilinear1_real_nyquist`, `biquad.bilinear1_real_match`,
 //!   `biquad.bilinear1_real_stable`).
 //!
 //! Not proved: the frequency response of the stored floating-point coefficients, that rounding
 //! keeps the poles inside the unit circle, and anything that depends on how accurate libm's `tan`
-//! is. Measured, not proved (by the tests): for `1/(s² + √2·s + 1)` at 1 kHz and 48 kHz, the
-//! magnitude of the stored `f64` coefficients is within `1e-14` of 1 at DC and of `1/√2` at
-//! 1 kHz, and at most `1e-15` at Nyquist (in `f32`, `1e-5`, `1e-6` and `1e-7`), and each `f64`
-//! coefficient is within a relative `1e-14` of the Cookbook's low-pass formula. The stored `f64`
-//! coefficients of `1/(s² + s/Q + 1)` meet both stability conditions at 44.1, 48, 96 and
-//! 192 kHz, at 200 frequencies from 0.5 Hz to 0.499 times the sample rate and 50 values of `Q`
-//! from 0.1 to 100; in `f32` at 48 kHz they fail `|a1| < 1 + a2` at 0.5, 1 and 2 Hz for `Q` =
-//! 0.5, 1/√2, 2 and 10.
+//! is. Measured, not proved: in `f32` at 48 kHz, the stored coefficients of `1/(s² + s/Q + 1)`
+//! fail `|a1| < 1 + a2` at 0.5, 1 and 2 Hz for `Q` = 0.5, 1/√2, 2 and 10.
 //!
 //! Intended arguments: `0 < freq_hz < sample_rate_hz / 2`, and finite section coefficients with
 //! `a0 ≠ 0`. Nothing is checked. Outside these ranges the coefficients may be infinite or NaN:
-//! `a0 = 0` divides by zero, and a NaN `freq_hz` or `sample_rate_hz` gives NaN coefficients
-//! (but `bilinear1`'s `b2 = a2 = 0`; follows from IEEE 754 rounding, not proved; checked by the
-//! tests). At 0 Hz, `K = 0`, and a section with `d2 ≠ 0` gets `a1 = -2` and `a2 = 1`, both
-//! poles at `z = 1` (worked out outside Lean, not proved; checked by the tests for one section).
-//! As `freq_hz` nears `sample_rate_hz / 2`, `K` grows without bound and depends more and more on
-//! the rounding of `π·freq_hz/sample_rate_hz`; at or above it, that rounded value can fall on
-//! either side of `π/2`, and the result is not the intended filter (worked out outside Lean, not
-//! proved).
+//! `a0 = 0` divides by zero (follows from IEEE 754 rounding, not proved; checked by the tests),
+//! and a NaN `freq_hz` or `sample_rate_hz` gives NaN coefficients, but `bilinear1`'s
+//! `b2 = a2 = 0` (a property of the code, not proved; checked by the tests). At 0 Hz, `K = 0`,
+//! and a section with finite coefficients and `d2 ≠ 0` gets `a1 = -2` and `a2 = 1`, both poles at
+//! `z = 1` (worked out outside Lean, not proved; checked by the tests for one section). At or
+//! near `sample_rate_hz / 2`, `K` is very large or of either sign, and the result is not the
+//! intended filter (worked out outside Lean, not proved).
 //!
 //! Flushing subnormal numbers to zero is the caller's job (if the caller turns on the processor's
 //! flush-to-zero mode, the error bounds are not proved for that mode; see `proofs/README.md`).
@@ -809,8 +801,8 @@ mod bilinear_tests {
                     let c = $coeffs::bilinear1(&s, 1000.0, <$t>::NAN);
                     assert!(c.b0.is_nan() && c.b1.is_nan() && c.a1.is_nan());
                     assert_eq!((c.b2, c.a2), (0.0, 0.0));
-                    // At 0 Hz, K = 0: the Butterworth low-pass gives b = 0 and both poles at
-                    // z = 1 (a1 = -2, a2 = 1).
+                    // At 0 Hz, K = 0: a low-pass `1/(s² + 1.5·s + 1)` gives b = 0 and both
+                    // poles at z = 1 (a1 = -2, a2 = 1).
                     let butter = analog::$section {
                         n2: 0.0,
                         n1: 0.0,

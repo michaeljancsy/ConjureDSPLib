@@ -57,14 +57,14 @@ structure analog.SectionF32 where
   d0 : Float32
 
 /-- [conjure_dsp_lib::complex::ComplexF64]
-    Source: 'src/complex.rs', lines 223:0-228:1
+    Source: 'src/complex.rs', lines 232:0-237:1
     Visibility: public -/
 structure complex.ComplexF64 where
   re : Float
   im : Float
 
 /-- [conjure_dsp_lib::complex::ComplexF32]
-    Source: 'src/complex.rs', lines 232:0-237:1
+    Source: 'src/complex.rs', lines 241:0-246:1
     Visibility: public -/
 structure complex.ComplexF32 where
   re : Float32
@@ -105,7 +105,7 @@ structure biquad.StateF32 where
   s2 : Float32
 
 /-- [conjure_dsp_lib::complex::QuadRootsF64]
-    Source: 'src/complex.rs', lines 365:0-372:1
+    Source: 'src/complex.rs', lines 374:0-381:1
     Visibility: public -/
 structure complex.QuadRootsF64 where
   count : Std.Usize
@@ -113,7 +113,7 @@ structure complex.QuadRootsF64 where
   x2 : complex.ComplexF64
 
 /-- [conjure_dsp_lib::complex::QuadRootsF32]
-    Source: 'src/complex.rs', lines 548:0-555:1
+    Source: 'src/complex.rs', lines 558:0-565:1
     Visibility: public -/
 structure complex.QuadRootsF32 where
   count : Std.Usize

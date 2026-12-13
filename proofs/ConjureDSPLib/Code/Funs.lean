@@ -1118,7 +1118,7 @@ def analog.SectionF32.Insts.CoreCmpPartialEqSectionF32 : core.cmp.PartialEq
 }
 
 /-- [conjure_dsp_lib::complex::div_unscaled_f64]:
-    Source: 'src/complex.rs', lines 335:0-341:1 -/
+    Source: 'src/complex.rs', lines 344:0-350:1 -/
 def complex.div_unscaled_f64
   (a : Float) (b : Float) (c : Float) (d : Float) :
   Result complex.ComplexF64
@@ -1160,7 +1160,7 @@ def complex.div_unscaled_f64
     }
 
 /-- [conjure_dsp_lib::complex::div_f64]:
-    Source: 'src/complex.rs', lines 347:0-361:1
+    Source: 'src/complex.rs', lines 356:0-370:1
     Visibility: public -/
 def complex.div_f64
   (z : complex.ComplexF64) (w : complex.ComplexF64) :
@@ -1230,7 +1230,7 @@ def analog.power_f64 (s : analog.SectionF64) (w : Float) : Result Float := do
     s.d1 w))))
 
 /-- [conjure_dsp_lib::complex::mul_f64]:
-    Source: 'src/complex.rs', lines 310:0-319:1
+    Source: 'src/complex.rs', lines 319:0-328:1
     Visibility: public -/
 def complex.mul_f64
   (z : complex.ComplexF64) (w : complex.ComplexF64) :
@@ -1327,7 +1327,7 @@ def analog.cascade_power_f64
     0#usize
 
 /-- [conjure_dsp_lib::complex::div_unscaled_f32]:
-    Source: 'src/complex.rs', lines 520:0-526:1 -/
+    Source: 'src/complex.rs', lines 530:0-536:1 -/
 def complex.div_unscaled_f32
   (a : Float32) (b : Float32) (c : Float32) (d : Float32) :
   Result complex.ComplexF32
@@ -1369,7 +1369,7 @@ def complex.div_unscaled_f32
     }
 
 /-- [conjure_dsp_lib::complex::div_f32]:
-    Source: 'src/complex.rs', lines 530:0-544:1
+    Source: 'src/complex.rs', lines 540:0-554:1
     Visibility: public -/
 def complex.div_f32
   (z : complex.ComplexF32) (w : complex.ComplexF32) :
@@ -1440,7 +1440,7 @@ def analog.power_f32
     (Float32.mul s.d1 w) (Float32.mul s.d1 w))))
 
 /-- [conjure_dsp_lib::complex::mul_f32]:
-    Source: 'src/complex.rs', lines 496:0-505:1
+    Source: 'src/complex.rs', lines 506:0-515:1
     Visibility: public -/
 def complex.mul_f32
   (z : complex.ComplexF32) (w : complex.ComplexF32) :
@@ -2037,14 +2037,14 @@ def biquad.process_fma_f32
   biquad.process_fma_f32_loop c state buf 0#usize
 
 /-- [conjure_dsp_lib::complex::{impl core::clone::Clone for conjure_dsp_lib::complex::ComplexF64}::clone]:
-    Source: 'src/complex.rs', lines 222:9-222:14
+    Source: 'src/complex.rs', lines 231:9-231:14
     Visibility: public -/
 def complex.ComplexF64.Insts.CoreCloneClone.clone
   (self : complex.ComplexF64) : Result complex.ComplexF64 := do
   ok self
 
 /-- Trait implementation: [conjure_dsp_lib::complex::{impl core::clone::Clone for conjure_dsp_lib::complex::ComplexF64}]
-    Source: 'src/complex.rs', lines 222:9-222:14 -/
+    Source: 'src/complex.rs', lines 231:9-231:14 -/
 @[reducible]
 def complex.ComplexF64.Insts.CoreCloneClone : core.clone.Clone
   complex.ComplexF64 := {
@@ -2052,7 +2052,7 @@ def complex.ComplexF64.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [conjure_dsp_lib::complex::{impl core::marker::Copy for conjure_dsp_lib::complex::ComplexF64}]
-    Source: 'src/complex.rs', lines 222:16-222:20 -/
+    Source: 'src/complex.rs', lines 231:16-231:20 -/
 @[reducible]
 def complex.ComplexF64.Insts.CoreMarkerCopy : core.marker.Copy
   complex.ComplexF64 := {
@@ -2060,14 +2060,14 @@ def complex.ComplexF64.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- Trait implementation: [conjure_dsp_lib::complex::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::complex::ComplexF64}]
-    Source: 'src/complex.rs', lines 222:38-222:47 -/
+    Source: 'src/complex.rs', lines 231:38-231:47 -/
 @[reducible]
 def complex.ComplexF64.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq complex.ComplexF64 := {
 }
 
 /-- [conjure_dsp_lib::complex::{impl core::cmp::PartialEq<conjure_dsp_lib::complex::ComplexF64> for conjure_dsp_lib::complex::ComplexF64}::eq]:
-    Source: 'src/complex.rs', lines 222:38-222:47
+    Source: 'src/complex.rs', lines 231:38-231:47
     Visibility: public -/
 def complex.ComplexF64.Insts.CoreCmpPartialEqComplexF64.eq
   (self : complex.ComplexF64) (other : complex.ComplexF64) : Result Bool := do
@@ -2076,7 +2076,7 @@ def complex.ComplexF64.Insts.CoreCmpPartialEqComplexF64.eq
   else ok false
 
 /-- Trait implementation: [conjure_dsp_lib::complex::{impl core::cmp::PartialEq<conjure_dsp_lib::complex::ComplexF64> for conjure_dsp_lib::complex::ComplexF64}]
-    Source: 'src/complex.rs', lines 222:38-222:47 -/
+    Source: 'src/complex.rs', lines 231:38-231:47 -/
 @[reducible]
 def complex.ComplexF64.Insts.CoreCmpPartialEqComplexF64 : core.cmp.PartialEq
   complex.ComplexF64 complex.ComplexF64 := {
@@ -2084,14 +2084,14 @@ def complex.ComplexF64.Insts.CoreCmpPartialEqComplexF64 : core.cmp.PartialEq
 }
 
 /-- [conjure_dsp_lib::complex::{impl core::clone::Clone for conjure_dsp_lib::complex::ComplexF32}::clone]:
-    Source: 'src/complex.rs', lines 231:9-231:14
+    Source: 'src/complex.rs', lines 240:9-240:14
     Visibility: public -/
 def complex.ComplexF32.Insts.CoreCloneClone.clone
   (self : complex.ComplexF32) : Result complex.ComplexF32 := do
   ok self
 
 /-- Trait implementation: [conjure_dsp_lib::complex::{impl core::clone::Clone for conjure_dsp_lib::complex::ComplexF32}]
-    Source: 'src/complex.rs', lines 231:9-231:14 -/
+    Source: 'src/complex.rs', lines 240:9-240:14 -/
 @[reducible]
 def complex.ComplexF32.Insts.CoreCloneClone : core.clone.Clone
   complex.ComplexF32 := {
@@ -2099,7 +2099,7 @@ def complex.ComplexF32.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [conjure_dsp_lib::complex::{impl core::marker::Copy for conjure_dsp_lib::complex::ComplexF32}]
-    Source: 'src/complex.rs', lines 231:16-231:20 -/
+    Source: 'src/complex.rs', lines 240:16-240:20 -/
 @[reducible]
 def complex.ComplexF32.Insts.CoreMarkerCopy : core.marker.Copy
   complex.ComplexF32 := {
@@ -2107,14 +2107,14 @@ def complex.ComplexF32.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- Trait implementation: [conjure_dsp_lib::complex::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::complex::ComplexF32}]
-    Source: 'src/complex.rs', lines 231:38-231:47 -/
+    Source: 'src/complex.rs', lines 240:38-240:47 -/
 @[reducible]
 def complex.ComplexF32.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq complex.ComplexF32 := {
 }
 
 /-- [conjure_dsp_lib::complex::{impl core::cmp::PartialEq<conjure_dsp_lib::complex::ComplexF32> for conjure_dsp_lib::complex::ComplexF32}::eq]:
-    Source: 'src/complex.rs', lines 231:38-231:47
+    Source: 'src/complex.rs', lines 240:38-240:47
     Visibility: public -/
 def complex.ComplexF32.Insts.CoreCmpPartialEqComplexF32.eq
   (self : complex.ComplexF32) (other : complex.ComplexF32) : Result Bool := do
@@ -2123,7 +2123,7 @@ def complex.ComplexF32.Insts.CoreCmpPartialEqComplexF32.eq
   else ok false
 
 /-- Trait implementation: [conjure_dsp_lib::complex::{impl core::cmp::PartialEq<conjure_dsp_lib::complex::ComplexF32> for conjure_dsp_lib::complex::ComplexF32}]
-    Source: 'src/complex.rs', lines 231:38-231:47 -/
+    Source: 'src/complex.rs', lines 240:38-240:47 -/
 @[reducible]
 def complex.ComplexF32.Insts.CoreCmpPartialEqComplexF32 : core.cmp.PartialEq
   complex.ComplexF32 complex.ComplexF32 := {
@@ -2131,21 +2131,21 @@ def complex.ComplexF32.Insts.CoreCmpPartialEqComplexF32 : core.cmp.PartialEq
 }
 
 /-- [conjure_dsp_lib::complex::{conjure_dsp_lib::complex::ComplexF64}::new]:
-    Source: 'src/complex.rs', lines 242:4-244:5
+    Source: 'src/complex.rs', lines 251:4-253:5
     Visibility: public -/
 def complex.ComplexF64.new
   (re : Float) (im : Float) : Result complex.ComplexF64 := do
   ok { re, im }
 
 /-- [conjure_dsp_lib::complex::{conjure_dsp_lib::complex::ComplexF32}::new]:
-    Source: 'src/complex.rs', lines 250:4-252:5
+    Source: 'src/complex.rs', lines 259:4-261:5
     Visibility: public -/
 def complex.ComplexF32.new
   (re : Float32) (im : Float32) : Result complex.ComplexF32 := do
   ok { re, im }
 
 /-- [conjure_dsp_lib::complex::add_f64]:
-    Source: 'src/complex.rs', lines 258:0-263:1
+    Source: 'src/complex.rs', lines 267:0-272:1
     Visibility: public -/
 def complex.add_f64
   (z : complex.ComplexF64) (w : complex.ComplexF64) :
@@ -2154,7 +2154,7 @@ def complex.add_f64
   ok { re := (Float.add z.re w.re), im := (Float.add z.im w.im) }
 
 /-- [conjure_dsp_lib::complex::sub_f64]:
-    Source: 'src/complex.rs', lines 267:0-272:1
+    Source: 'src/complex.rs', lines 276:0-281:1
     Visibility: public -/
 def complex.sub_f64
   (z : complex.ComplexF64) (w : complex.ComplexF64) :
@@ -2163,32 +2163,32 @@ def complex.sub_f64
   ok { re := (Float.sub z.re w.re), im := (Float.sub z.im w.im) }
 
 /-- [conjure_dsp_lib::complex::neg_f64]:
-    Source: 'src/complex.rs', lines 276:0-281:1
+    Source: 'src/complex.rs', lines 285:0-290:1
     Visibility: public -/
 def complex.neg_f64 (z : complex.ComplexF64) : Result complex.ComplexF64 := do
   ok { re := (Float.neg z.re), im := (Float.neg z.im) }
 
 /-- [conjure_dsp_lib::complex::conj_f64]:
-    Source: 'src/complex.rs', lines 285:0-290:1
+    Source: 'src/complex.rs', lines 294:0-299:1
     Visibility: public -/
 def complex.conj_f64 (z : complex.ComplexF64) : Result complex.ComplexF64 := do
   ok { z with im := (Float.neg z.im) }
 
 /-- [conjure_dsp_lib::complex::scale_f64]:
-    Source: 'src/complex.rs', lines 294:0-299:1
+    Source: 'src/complex.rs', lines 303:0-308:1
     Visibility: public -/
 def complex.scale_f64
   (z : complex.ComplexF64) (r : Float) : Result complex.ComplexF64 := do
   ok { re := (Float.mul z.re r), im := (Float.mul z.im r) }
 
 /-- [conjure_dsp_lib::complex::norm_sqr_f64]:
-    Source: 'src/complex.rs', lines 303:0-305:1
+    Source: 'src/complex.rs', lines 312:0-314:1
     Visibility: public -/
 def complex.norm_sqr_f64 (z : complex.ComplexF64) : Result Float := do
   ok (Float.add (Float.mul z.re z.re) (Float.mul z.im z.im))
 
 /-- [conjure_dsp_lib::complex::mul_fma_f64]:
-    Source: 'src/complex.rs', lines 325:0-330:1
+    Source: 'src/complex.rs', lines 334:0-339:1
     Visibility: public -/
 def complex.mul_fma_f64
   (z : complex.ComplexF64) (w : complex.ComplexF64) :
@@ -2199,14 +2199,14 @@ def complex.mul_fma_f64
   ok { re := fl, im := fl1 }
 
 /-- [conjure_dsp_lib::complex::{impl core::clone::Clone for conjure_dsp_lib::complex::QuadRootsF64}::clone]:
-    Source: 'src/complex.rs', lines 364:9-364:14
+    Source: 'src/complex.rs', lines 373:9-373:14
     Visibility: public -/
 def complex.QuadRootsF64.Insts.CoreCloneClone.clone
   (self : complex.QuadRootsF64) : Result complex.QuadRootsF64 := do
   ok self
 
 /-- Trait implementation: [conjure_dsp_lib::complex::{impl core::clone::Clone for conjure_dsp_lib::complex::QuadRootsF64}]
-    Source: 'src/complex.rs', lines 364:9-364:14 -/
+    Source: 'src/complex.rs', lines 373:9-373:14 -/
 @[reducible]
 def complex.QuadRootsF64.Insts.CoreCloneClone : core.clone.Clone
   complex.QuadRootsF64 := {
@@ -2214,7 +2214,7 @@ def complex.QuadRootsF64.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [conjure_dsp_lib::complex::{impl core::marker::Copy for conjure_dsp_lib::complex::QuadRootsF64}]
-    Source: 'src/complex.rs', lines 364:16-364:20 -/
+    Source: 'src/complex.rs', lines 373:16-373:20 -/
 @[reducible]
 def complex.QuadRootsF64.Insts.CoreMarkerCopy : core.marker.Copy
   complex.QuadRootsF64 := {
@@ -2222,14 +2222,14 @@ def complex.QuadRootsF64.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- Trait implementation: [conjure_dsp_lib::complex::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::complex::QuadRootsF64}]
-    Source: 'src/complex.rs', lines 364:29-364:38 -/
+    Source: 'src/complex.rs', lines 373:29-373:38 -/
 @[reducible]
 def complex.QuadRootsF64.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq complex.QuadRootsF64 := {
 }
 
 /-- [conjure_dsp_lib::complex::{impl core::cmp::PartialEq<conjure_dsp_lib::complex::QuadRootsF64> for conjure_dsp_lib::complex::QuadRootsF64}::eq]:
-    Source: 'src/complex.rs', lines 364:29-364:38
+    Source: 'src/complex.rs', lines 373:29-373:38
     Visibility: public -/
 def complex.QuadRootsF64.Insts.CoreCmpPartialEqQuadRootsF64.eq
   (self : complex.QuadRootsF64) (other : complex.QuadRootsF64) :
@@ -2246,7 +2246,7 @@ def complex.QuadRootsF64.Insts.CoreCmpPartialEqQuadRootsF64.eq
   else ok false
 
 /-- Trait implementation: [conjure_dsp_lib::complex::{impl core::cmp::PartialEq<conjure_dsp_lib::complex::QuadRootsF64> for conjure_dsp_lib::complex::QuadRootsF64}]
-    Source: 'src/complex.rs', lines 364:29-364:38 -/
+    Source: 'src/complex.rs', lines 373:29-373:38 -/
 @[reducible]
 def complex.QuadRootsF64.Insts.CoreCmpPartialEqQuadRootsF64 :
   core.cmp.PartialEq complex.QuadRootsF64 complex.QuadRootsF64 := {
@@ -2254,7 +2254,7 @@ def complex.QuadRootsF64.Insts.CoreCmpPartialEqQuadRootsF64 :
 }
 
 /-- [conjure_dsp_lib::complex::sqrt_f64]:
-    Source: 'src/complex.rs', lines 377:0-400:1
+    Source: 'src/complex.rs', lines 387:0-410:1
     Visibility: public -/
 def complex.sqrt_f64 (w : complex.ComplexF64) : Result complex.ComplexF64 := do
   if w.re == (Float.ofBits 0)
@@ -2391,7 +2391,7 @@ def complex.sqrt_f64 (w : complex.ComplexF64) : Result complex.ComplexF64 := do
             }
 
 /-- [conjure_dsp_lib::complex::quad_roots_f64]:
-    Source: 'src/complex.rs', lines 406:0-440:1
+    Source: 'src/complex.rs', lines 416:0-450:1
     Visibility: public -/
 def complex.quad_roots_f64
   (a : complex.ComplexF64) (b : complex.ComplexF64) (c : complex.ComplexF64) :
@@ -2485,7 +2485,7 @@ def complex.quad_roots_f64
          ok { count := 2#usize, x1, x2 }
 
 /-- [conjure_dsp_lib::complex::add_f32]:
-    Source: 'src/complex.rs', lines 444:0-449:1
+    Source: 'src/complex.rs', lines 454:0-459:1
     Visibility: public -/
 def complex.add_f32
   (z : complex.ComplexF32) (w : complex.ComplexF32) :
@@ -2494,7 +2494,7 @@ def complex.add_f32
   ok { re := (Float32.add z.re w.re), im := (Float32.add z.im w.im) }
 
 /-- [conjure_dsp_lib::complex::sub_f32]:
-    Source: 'src/complex.rs', lines 453:0-458:1
+    Source: 'src/complex.rs', lines 463:0-468:1
     Visibility: public -/
 def complex.sub_f32
   (z : complex.ComplexF32) (w : complex.ComplexF32) :
@@ -2503,32 +2503,32 @@ def complex.sub_f32
   ok { re := (Float32.sub z.re w.re), im := (Float32.sub z.im w.im) }
 
 /-- [conjure_dsp_lib::complex::neg_f32]:
-    Source: 'src/complex.rs', lines 462:0-467:1
+    Source: 'src/complex.rs', lines 472:0-477:1
     Visibility: public -/
 def complex.neg_f32 (z : complex.ComplexF32) : Result complex.ComplexF32 := do
   ok { re := (Float32.neg z.re), im := (Float32.neg z.im) }
 
 /-- [conjure_dsp_lib::complex::conj_f32]:
-    Source: 'src/complex.rs', lines 471:0-476:1
+    Source: 'src/complex.rs', lines 481:0-486:1
     Visibility: public -/
 def complex.conj_f32 (z : complex.ComplexF32) : Result complex.ComplexF32 := do
   ok { z with im := (Float32.neg z.im) }
 
 /-- [conjure_dsp_lib::complex::scale_f32]:
-    Source: 'src/complex.rs', lines 480:0-485:1
+    Source: 'src/complex.rs', lines 490:0-495:1
     Visibility: public -/
 def complex.scale_f32
   (z : complex.ComplexF32) (r : Float32) : Result complex.ComplexF32 := do
   ok { re := (Float32.mul z.re r), im := (Float32.mul z.im r) }
 
 /-- [conjure_dsp_lib::complex::norm_sqr_f32]:
-    Source: 'src/complex.rs', lines 490:0-492:1
+    Source: 'src/complex.rs', lines 500:0-502:1
     Visibility: public -/
 def complex.norm_sqr_f32 (z : complex.ComplexF32) : Result Float32 := do
   ok (Float32.add (Float32.mul z.re z.re) (Float32.mul z.im z.im))
 
 /-- [conjure_dsp_lib::complex::mul_fma_f32]:
-    Source: 'src/complex.rs', lines 511:0-516:1
+    Source: 'src/complex.rs', lines 521:0-526:1
     Visibility: public -/
 def complex.mul_fma_f32
   (z : complex.ComplexF32) (w : complex.ComplexF32) :
@@ -2540,14 +2540,14 @@ def complex.mul_fma_f32
   ok { re := fl, im := fl1 }
 
 /-- [conjure_dsp_lib::complex::{impl core::clone::Clone for conjure_dsp_lib::complex::QuadRootsF32}::clone]:
-    Source: 'src/complex.rs', lines 547:9-547:14
+    Source: 'src/complex.rs', lines 557:9-557:14
     Visibility: public -/
 def complex.QuadRootsF32.Insts.CoreCloneClone.clone
   (self : complex.QuadRootsF32) : Result complex.QuadRootsF32 := do
   ok self
 
 /-- Trait implementation: [conjure_dsp_lib::complex::{impl core::clone::Clone for conjure_dsp_lib::complex::QuadRootsF32}]
-    Source: 'src/complex.rs', lines 547:9-547:14 -/
+    Source: 'src/complex.rs', lines 557:9-557:14 -/
 @[reducible]
 def complex.QuadRootsF32.Insts.CoreCloneClone : core.clone.Clone
   complex.QuadRootsF32 := {
@@ -2555,7 +2555,7 @@ def complex.QuadRootsF32.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [conjure_dsp_lib::complex::{impl core::marker::Copy for conjure_dsp_lib::complex::QuadRootsF32}]
-    Source: 'src/complex.rs', lines 547:16-547:20 -/
+    Source: 'src/complex.rs', lines 557:16-557:20 -/
 @[reducible]
 def complex.QuadRootsF32.Insts.CoreMarkerCopy : core.marker.Copy
   complex.QuadRootsF32 := {
@@ -2563,14 +2563,14 @@ def complex.QuadRootsF32.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- Trait implementation: [conjure_dsp_lib::complex::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::complex::QuadRootsF32}]
-    Source: 'src/complex.rs', lines 547:29-547:38 -/
+    Source: 'src/complex.rs', lines 557:29-557:38 -/
 @[reducible]
 def complex.QuadRootsF32.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq complex.QuadRootsF32 := {
 }
 
 /-- [conjure_dsp_lib::complex::{impl core::cmp::PartialEq<conjure_dsp_lib::complex::QuadRootsF32> for conjure_dsp_lib::complex::QuadRootsF32}::eq]:
-    Source: 'src/complex.rs', lines 547:29-547:38
+    Source: 'src/complex.rs', lines 557:29-557:38
     Visibility: public -/
 def complex.QuadRootsF32.Insts.CoreCmpPartialEqQuadRootsF32.eq
   (self : complex.QuadRootsF32) (other : complex.QuadRootsF32) :
@@ -2587,7 +2587,7 @@ def complex.QuadRootsF32.Insts.CoreCmpPartialEqQuadRootsF32.eq
   else ok false
 
 /-- Trait implementation: [conjure_dsp_lib::complex::{impl core::cmp::PartialEq<conjure_dsp_lib::complex::QuadRootsF32> for conjure_dsp_lib::complex::QuadRootsF32}]
-    Source: 'src/complex.rs', lines 547:29-547:38 -/
+    Source: 'src/complex.rs', lines 557:29-557:38 -/
 @[reducible]
 def complex.QuadRootsF32.Insts.CoreCmpPartialEqQuadRootsF32 :
   core.cmp.PartialEq complex.QuadRootsF32 complex.QuadRootsF32 := {
@@ -2595,7 +2595,7 @@ def complex.QuadRootsF32.Insts.CoreCmpPartialEqQuadRootsF32 :
 }
 
 /-- [conjure_dsp_lib::complex::sqrt_f32]:
-    Source: 'src/complex.rs', lines 560:0-583:1
+    Source: 'src/complex.rs', lines 571:0-594:1
     Visibility: public -/
 def complex.sqrt_f32 (w : complex.ComplexF32) : Result complex.ComplexF32 := do
   if w.re == (Float32.ofBits 0)
@@ -2710,7 +2710,7 @@ def complex.sqrt_f32 (w : complex.ComplexF32) : Result complex.ComplexF32 := do
             }
 
 /-- [conjure_dsp_lib::complex::quad_roots_f32]:
-    Source: 'src/complex.rs', lines 589:0-623:1
+    Source: 'src/complex.rs', lines 600:0-634:1
     Visibility: public -/
 def complex.quad_roots_f32
   (a : complex.ComplexF32) (b : complex.ComplexF32) (c : complex.ComplexF32) :

@@ -112,7 +112,7 @@
 //! `b2 = a2 = 0` (a property of the code, not proved; checked by the tests). At 0 Hz, `K = 0`,
 //! and a section with finite coefficients and `d2 ≠ 0` gets `a1 = -2` and `a2 = 1`, both poles at
 //! `z = 1` (worked out outside Lean, not proved; checked by the tests for one section). At or
-//! near `sample_rate_hz / 2`, `K` is very large or of either sign, and the result is not the
+//! above `sample_rate_hz / 2`, `K` can be very large or of either sign, and the result is not the
 //! intended filter (worked out outside Lean, not proved).
 //!
 //! Flushing subnormal numbers to zero is the caller's job (if the caller turns on the processor's

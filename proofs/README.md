@@ -1003,22 +1003,23 @@ Also measured, not proved:
   `OnePole/`, `Smoother/`, `MidSide/`, `Complex/`, `Analog/`, `Biquad/`) proves what the filter (or
   the matrix, or the complex, analog-section or bilinear-transform formulas) does in exact
   arithmetic; `Textbook.lean` (real numbers only) shows the code's form of a filter equals the
-  textbook formula; `Contraction.lean` (real numbers only) builds a `Contraction` for biquads with complex poles, distinct real poles or a
-  repeated real pole inside the unit circle, or with poles close together when its `ρ < 1`
-  (`Biquad/`), or for the SVF with complex poles or from a biquad one (`Svf/`); `Basic.lean` holds
-  facts that both precisions' files use: in `Delay/`, about lists, natural numbers and Aeneas's
-  `Result`; in `MidSide/`, about lists, values on a format's grid and the real-number rounding-error
-  argument; in `Complex/`, about Lean's float model (commuting, negating twice) and the real-number
-  rounding-error arguments; in `Analog/`, the real-number rounding-error arguments of one part, of
-  the squared magnitude and of its quotient; in `Noise/`, the generator on natural and real numbers
-  (its period, low bits, sums over a period, and the C example) and the list facts of the block
-  loops; in `Special/`, about Aeneas's `Result`, Lean's float model (multiplying two negated values,
-  canonical unpacked values and their order), the series `I₀` on real numbers and the real-number
-  rounding-error argument; `Spec.lean` (`Noise/`) says what translated code with no floats computes,
-  shared by both precisions; `BesselF64.lean`/`BesselF32.lean` (`Special/`) each hold, for one
-  function, what the translated code computes, the exact facts and the error bound; `Line.lean`
-  (real numbers only, `Gain/`) holds the gain ramp's straight line and the error of one ramp gain
-  and of the step, shared by both precisions' `Bridge` files.
+  textbook formula; `Contraction.lean` (real numbers only) builds a `Contraction` for biquads with
+  complex poles, distinct real poles or a repeated real pole inside the unit circle, or with poles
+  close together when its `ρ < 1` (`Biquad/`), or for the SVF with complex poles or from a biquad
+  one (`Svf/`); `Basic.lean` holds facts that both precisions' files use: in `Delay/`, about lists,
+  natural numbers and Aeneas's `Result`; in `MidSide/`, about lists, values on a format's grid and
+  the real-number rounding-error argument; in `Complex/`, about Lean's float model (commuting,
+  negating twice) and the real-number rounding-error arguments; in `Analog/`, the real-number
+  rounding-error arguments of one part, of the squared magnitude and of its quotient; in `Noise/`,
+  the generator on natural and real numbers (its period, low bits, sums over a period, and the C
+  example) and the list facts of the block loops; in `Special/`, about Aeneas's `Result`, Lean's
+  float model (multiplying two negated values, canonical unpacked values and their order), the
+  series `I₀` on real numbers and the real-number rounding-error argument; `Spec.lean` (`Noise/`)
+  says what translated code with no floats computes, shared by both precisions;
+  `BesselF64.lean`/`BesselF32.lean` (`Special/`) each hold, for one function, what the translated
+  code computes, the exact facts and the error bound; `Line.lean` (real numbers only, `Gain/`) holds
+  the gain ramp's straight line and the error of one ramp gain and of the step, shared by both
+  precisions' `Bridge` files.
 - Names: Lean names about one precision end in `_f64` or `_f32`, like the Rust names
   (`filt_f64`, `real_f32`, `NoOverflow_f64`), and the filter functions keep the `filt_` prefix
   (`filt_real`). Otherwise Lean names follow Mathlib: definitions that are statements start with

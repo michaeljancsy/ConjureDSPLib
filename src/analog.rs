@@ -88,6 +88,8 @@
 
 use crate::complex::{self, ComplexF32, ComplexF64};
 
+pub mod cookbook;
+
 /// An analog filter section `(n2·s² + n1·s + n0) / (d2·s² + d1·s + d0)`, in `f64`. A
 /// first-order section has `n2 = d2 = 0`.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]

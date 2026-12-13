@@ -497,7 +497,7 @@ mod tests {
                     for (out, x) in buf.iter().zip(input) {
                         let y = reference_step(&c, &mut z, x);
                         assert_eq!(out.to_bits(), y.to_bits());
-                        // The same maths in another order: s1 = (b1·x + s2) - a1·y.
+                        // The same math in another order: s1 = (b1·x + s2) - a1·y.
                         let y2 = c.b0 * x + reordered[0];
                         reordered[0] = c.b1 * x + reordered[1] - c.a1 * y2;
                         reordered[1] = c.b2 * x - c.a2 * y2;

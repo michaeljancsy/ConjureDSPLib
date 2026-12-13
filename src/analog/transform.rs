@@ -769,7 +769,7 @@ mod tests {
     }
 
     #[test]
-    fn band_pass_centre_and_band_edges() {
+    fn band_pass_center_and_band_edges() {
         let proto = [sec([0.0, 0.0, 1.0], [1.0, SQRT2, 1.0])];
         for (w0, q) in [(1.0, 1.0), (3.0, 0.5), (6283.0, 10.0)] {
             let mut out = [SectionF64::default(); 2];

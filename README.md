@@ -416,7 +416,7 @@ In brief; the full list is in
   arXiv:1606.06154 [cs.CE], 7 June 2016 (a standard result, not proved in Lean). The
   high-frequency gain, `r^(α·N)` for `N` poles spaced by the ratio `r`, is worked out outside
   Lean, not proved. No error bound is proved for the computed sections against the exact ones.
-  With `|α| > 1` each zero passes the neighbouring pole (at `|α| = 1` it lands on it), so the
+  With `|α| > 1` each zero passes the neighboring pole (at `|α| = 1` it lands on it), so the
   poles and zeros no longer interleave (worked out outside Lean, not proved).
 - **Frequency transforms.** No error bound is proved for the sections `analog::lp_to_lp_*`,
   `lp_to_hp_*`, `lp_to_bp_*` and `sections_from_poles_*` compute; the band-pass sections depend
@@ -509,7 +509,7 @@ the Rust that moves source lines or columns, even in a comment, means regenerati
 (`ALLOW_REGENERATED=1 scripts/prove.sh`) and committing it. One file there,
 `Code/FunsExternal.lean`, is written by hand: the models of the `libm` functions.
 
-## Licence
+## License
 
 Licensed under the [Apache License, Version 2.0](https://github.com/michaeljancsy/ConjureDSPLib/blob/v0.1.1/LICENSE-APACHE). The
 [NOTICE](https://github.com/michaeljancsy/ConjureDSPLib/blob/v0.1.1/NOTICE) file holds the attribution notices that section 4(d) of

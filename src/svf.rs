@@ -574,7 +574,7 @@ mod tests {
                     for (out, x) in buf.iter().zip(input) {
                         let y = reference_step(&c, &mut z, x);
                         assert_eq!(out.to_bits(), y.to_bits());
-                        // The same maths in another order: hp = (x - (k·s1 + g·s1 + s2))·d.
+                        // The same math in another order: hp = (x - (k·s1 + g·s1 + s2))·d.
                         let hp =
                             (x - (c.k * reordered[0] + c.g * reordered[0] + reordered[1])) * c.d;
                         let bp = c.g * hp + reordered[0];

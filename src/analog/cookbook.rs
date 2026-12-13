@@ -470,7 +470,7 @@ mod tests {
     }
 
     #[test]
-    fn responses_at_the_centre_and_the_limits_f64() {
+    fn responses_at_the_center_and_the_limits_f64() {
         for q in [0.5, Q, 1.0, 2.5, 10.0] {
             for db in [-24.0, -6.0, -0.5, 0.5, 6.0, 24.0] {
                 let a: f64 = libm::pow(10.0, db / 40.0);
@@ -505,7 +505,7 @@ mod tests {
     }
 
     #[test]
-    fn responses_at_the_centre_and_the_limits_f32() {
+    fn responses_at_the_center_and_the_limits_f32() {
         for q in [0.5f32, Q as f32, 1.0, 2.5, 10.0] {
             for db in [-24.0f32, -6.0, -0.5, 0.5, 6.0, 24.0] {
                 let a = libm::powf(10.0, db / 40.0) as f64;

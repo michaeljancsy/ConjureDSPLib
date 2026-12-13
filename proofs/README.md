@@ -776,7 +776,7 @@ Also measured, not proved:
   let a proof depend on which. No proof here relies on which zero `min`/`max` returns.
 - Not modeled: `sin`, `exp` and other transcendental functions from Rust's standard library,
   and the `NAN` constant. This crate uses none of them.
-- The crate's one dependency, `libm` 0.2.16 (a pure-Rust port of the musl and FreeBSD maths
+- The crate's one dependency, `libm` 0.2.16 (a pure-Rust port of the musl and FreeBSD math
   libraries, pinned exactly, default features off), is not translated. Its `tan`, `pow`, `sqrt`,
   `hypot`, `ilogb` and `scalbn` (and the binary32 `tanf`, `powf`, `sqrtf`, `hypotf`, `ilogbf` and
   `scalbnf`) are modeled in the hand-written `Code/FunsExternal.lean` as unknown functions that
@@ -893,7 +893,7 @@ Also measured, not proved:
   7 June 2016; a standard result, not proved in Lean); any error bound of the computed sections
   against the exact ones; the high-frequency gain `r^(alpha·n_pairs)` (worked out outside Lean,
   not proved; checked by the tests); and that with `|alpha| > 1` each zero passes the
-  neighbouring pole (at `|alpha| = 1` it lands on it), so the poles and zeros no longer
+  neighboring pole (at `|alpha| = 1` it lands on it), so the poles and zeros no longer
   interleave (worked out outside Lean, not proved).
 - For the frequency transforms (`analog::lp_to_lp_*`, `lp_to_hp_*`, `lp_to_bp_*`,
   `sections_from_poles_*`), not proved: any error bound of the computed sections against the

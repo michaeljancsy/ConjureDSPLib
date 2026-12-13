@@ -81,7 +81,7 @@ use super::{SectionF32, SectionF64};
 ///   returns 1: a property of the code, not proved; checked by the tests), every section's `n2`,
 ///   `n1` and `n0` equal its `d2`, `d1` and `d0` as Lean floats (bit for bit, except that the model
 ///   has a single NaN), for every `w_first`, `r` and `n_pairs` (`analog.fractional_slope_f64_flat`,
-///   which uses `analog.mul_one_f64`: `x * 1.0 = x` for every `x`).
+///   which uses `complex.mul_one_f64`: `x * 1.0 = x` for every `x`).
 /// - **Positive pole and zero frequencies.** When the computed `P_k` is finite and the exact
 ///   product of the values of `w_first` and `pow(r, k as f64)` is at least `2^-1074` (the
 ///   smallest subnormal number), the value of `P_k` is positive; the same for `Z_k`, from the

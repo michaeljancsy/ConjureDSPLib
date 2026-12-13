@@ -1,0 +1,135 @@
+module
+
+public import ConjureDSPLib.Code.Funs
+public import ConjureDSPLib.Complex.BridgeF64
+
+/-!
+# The Audio EQ Cookbook's analog sections in f64: what the translated Rust does
+
+About the functions of `src/analog/cookbook.rs` in `f64`, as Aeneas translated them, each
+operation in Lean's `Float` (IEEE binary64), with `k = 1 / q`,
+`a = libm.powModel_f64 10 (gain_db / 40)` and `ks = libm.sqrtModel_f64 a / q`. libm's `pow`
+and `sqrt` are the unknown functions `libm.powModel_f64` and `libm.sqrtModel_f64`
+(`Code/FunsExternal.lean`). This file proves:
+
+1. `low_pass_f64_eq`, `high_pass_f64_eq`, `band_pass_skirt_f64_eq`, `band_pass_peak_f64_eq`,
+   `notch_f64_eq`, `all_pass_f64_eq`, `peaking_f64_eq`, `low_shelf_f64_eq`, `high_shelf_f64_eq`,
+   `q_from_shelf_slope_f64_eq`: each function never fails and returns exactly its section (or
+   `Q`), in the Rust code's order and grouping.
+2. `all_pass_f64_num_eq_den`: for every `q`, the all-pass section has `n1 = -d1`, `n2 = d2` and
+   `n0 = d0`, bit for bit.
+3. `notch_f64_num`: for every `q`, the notch's numerator is exactly `(1, 0, 1)`.
+4. `peaking_f64_num_eq_den`: when `pow` returns exactly 1, for every `q`, the peaking section's
+   numerator equals its denominator, bit for bit (from `complex.one_mul_f64`: `1.0 * x = x` for
+   every `x`).
+-/
+
+@[expose] public section
+
+open Aeneas Aeneas.Std Result
+open conjure_dsp_lib.complex
+
+namespace conjure_dsp_lib.analog.cookbook
+
+/-- Low-pass: never fails, and returns exactly `(0, 0, 1) / (1, 1 / q, 1)` in binary64. -/
+theorem low_pass_f64_eq (q : Float) :
+    low_pass_f64 q = ok { n2 := 0, n1 := 0, n0 := 1, d2 := 1, d1 := 1 / q, d0 := 1 } := rfl
+
+/-- High-pass: never fails, and returns exactly `(1, 0, 0) / (1, 1 / q, 1)` in binary64. -/
+theorem high_pass_f64_eq (q : Float) :
+    high_pass_f64 q = ok { n2 := 1, n1 := 0, n0 := 0, d2 := 1, d1 := 1 / q, d0 := 1 } := rfl
+
+/-- Band-pass with constant skirt gain: never fails, and returns exactly
+`(0, 1, 0) / (1, 1 / q, 1)` in binary64. -/
+theorem band_pass_skirt_f64_eq (q : Float) :
+    band_pass_skirt_f64 q =
+      ok { n2 := 0, n1 := 1, n0 := 0, d2 := 1, d1 := 1 / q, d0 := 1 } := rfl
+
+/-- Band-pass with constant 0 dB peak gain: never fails, and returns exactly
+`(0, k, 0) / (1, k, 1)` with `k = 1 / q` in binary64. -/
+theorem band_pass_peak_f64_eq (q : Float) :
+    band_pass_peak_f64 q =
+      ok { n2 := 0, n1 := 1 / q, n0 := 0, d2 := 1, d1 := 1 / q, d0 := 1 } := rfl
+
+/-- Notch: never fails, and returns exactly `(1, 0, 1) / (1, 1 / q, 1)` in binary64. -/
+theorem notch_f64_eq (q : Float) :
+    notch_f64 q = ok { n2 := 1, n1 := 0, n0 := 1, d2 := 1, d1 := 1 / q, d0 := 1 } := rfl
+
+/-- All-pass: never fails, and returns exactly `(1, -k, 1) / (1, k, 1)` with `k = 1 / q` in
+binary64. -/
+theorem all_pass_f64_eq (q : Float) :
+    all_pass_f64 q =
+      ok { n2 := 1, n1 := -(1 / q), n0 := 1, d2 := 1, d1 := 1 / q, d0 := 1 } := rfl
+
+/-- Peaking EQ: never fails, and returns exactly `(1, a / q, 1) / (1, 1 / (a * q), 1)` with
+`a = libm.powModel_f64 10 (gain_db / 40)`, each operation in binary64. -/
+theorem peaking_f64_eq (q gain_db : Float) :
+    peaking_f64 q gain_db =
+      let a := libm.powModel_f64 10 (gain_db / 40)
+      ok { n2 := 1, n1 := a / q, n0 := 1, d2 := 1, d1 := 1 / (a * q), d0 := 1 } := by
+  simp only [peaking_f64, libm.math.pow.pow, bind_ok]
+  rfl
+
+/-- Low shelf: never fails, and returns exactly `(a, a * ks, a * a) / (a, ks, 1)` with
+`a = libm.powModel_f64 10 (gain_db / 40)` and `ks = libm.sqrtModel_f64 a / q`, each operation
+in binary64. -/
+theorem low_shelf_f64_eq (q gain_db : Float) :
+    low_shelf_f64 q gain_db =
+      let a := libm.powModel_f64 10 (gain_db / 40)
+      let ks := libm.sqrtModel_f64 a / q
+      ok { n2 := a, n1 := a * ks, n0 := a * a, d2 := a, d1 := ks, d0 := 1 } := by
+  simp only [low_shelf_f64, libm.math.pow.pow, libm.math.sqrt.sqrt, bind_ok]
+  rfl
+
+/-- High shelf: never fails, and returns exactly `(a * a, a * ks, a) / (1, ks, a)` with
+`a = libm.powModel_f64 10 (gain_db / 40)` and `ks = libm.sqrtModel_f64 a / q`, each operation
+in binary64. -/
+theorem high_shelf_f64_eq (q gain_db : Float) :
+    high_shelf_f64 q gain_db =
+      let a := libm.powModel_f64 10 (gain_db / 40)
+      let ks := libm.sqrtModel_f64 a / q
+      ok { n2 := a * a, n1 := a * ks, n0 := a, d2 := 1, d1 := ks, d0 := a } := by
+  simp only [high_shelf_f64, libm.math.pow.pow, libm.math.sqrt.sqrt, bind_ok]
+  rfl
+
+/-- `Q` from the shelf slope: never fails, and returns exactly
+`1 / libm.sqrtModel_f64 ((a + 1 / a) * (1 / slope - 1) + 2)` with
+`a = libm.powModel_f64 10 (gain_db / 40)`, each operation in binary64. -/
+theorem q_from_shelf_slope_f64_eq (gain_db slope : Float) :
+    q_from_shelf_slope_f64 gain_db slope =
+      let a := libm.powModel_f64 10 (gain_db / 40)
+      ok (1 / libm.sqrtModel_f64 ((a + 1 / a) * (1 / slope - 1) + 2)) := by
+  simp only [q_from_shelf_slope_f64, libm.math.pow.pow, libm.math.sqrt.sqrt, bind_ok]
+  rfl
+
+/-- **The all-pass numerator mirrors its denominator**: for every `q`, the returned section has
+`n1 = -d1`, `n2 = d2` and `n0 = d0`, bit for bit. -/
+theorem all_pass_f64_num_eq_den (q : Float) (s : SectionF64) (h : all_pass_f64 q = ok s) :
+    s.n1 = -s.d1 ∧ s.n2 = s.d2 ∧ s.n0 = s.d0 := by
+  rw [all_pass_f64_eq] at h
+  obtain rfl := Result.ok_injective h
+  exact ⟨rfl, rfl, rfl⟩
+
+/-- **The notch's numerator is exactly `(1, 0, 1)`**, for every `q` (`0` is `+0`). -/
+theorem notch_f64_num (q : Float) (s : SectionF64) (h : notch_f64 q = ok s) :
+    s.n2 = 1 ∧ s.n1 = 0 ∧ s.n0 = 1 := by
+  rw [notch_f64_eq] at h
+  obtain rfl := Result.ok_injective h
+  exact ⟨rfl, rfl, rfl⟩
+
+/-- **At 0 dB, the peaking numerator equals its denominator**: when `pow` returns exactly 1 for
+`gain_db` (`libm.powModel_f64 10 (gain_db / 40) = 1`, as an exact `pow` does for
+`gain_db = 0`), for every `q`, the returned section has `n2 = d2`, `n1 = d1` and `n0 = d0`,
+bit for bit. -/
+theorem peaking_f64_num_eq_den (q gain_db : Float) (ha : libm.powModel_f64 10 (gain_db / 40) = 1)
+    (s : SectionF64) (h : peaking_f64 q gain_db = ok s) :
+    s.n2 = s.d2 ∧ s.n1 = s.d1 ∧ s.n0 = s.d0 := by
+  rw [peaking_f64_eq] at h
+  have h1 : (1 : Float) = one_f64 := rfl
+  simp only [ha, h1, complex.one_mul_f64] at h
+  obtain rfl := Result.ok_injective h
+  exact ⟨rfl, rfl, rfl⟩
+
+end conjure_dsp_lib.analog.cookbook
+
+end

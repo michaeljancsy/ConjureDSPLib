@@ -167,10 +167,15 @@ index, no arithmetic overflow on indices, and it terminates.
 | (analog sections, exact arithmetic) | `analog.response_real_eq`, `analog.power_real_eq`, `analog.cascadeResponse_real_eq`, `analog.cascadePower_real_eq`, `analog.cascadePower_real_eq_normSq` | `Analog/Exact.lean` | For a section with real coefficients (`SectionReal`) and a real `ω`, with `nr = n0 - n2·ω²`, `ni = n1·ω`, `dr = d0 - d2·ω²`, `di = d1·ω` and `j` the imaginary unit: `response_real` (`div_real nr ni dr di`) is `H(s) = (n2·s² + n1·s + n0)/(d2·s² + d1·s + d0)` (`transfer_real`, on Mathlib's complex numbers) at `s = jω`, and `power_real` (`(nr·nr + ni·ni)/(dr·dr + di·di)`) is `Complex.normSq` of `response_real`, when `dr + j·di ≠ 0` (`denAt`). For any list of sections, the cascade's power formula (`cascadePower_real`, products from 1, left to right) is the product of their `power_real`; when no section's `dr + j·di` is zero, the cascade's response formula (`cascadeResponse_real`, `mul_real` from `(1, 0)`, left to right) is the product of their `H(jω)`, and the power formula is `Complex.normSq` of the response formula. |
 | `analog::fractional_slope_f64` | `analog.fractional_slope_f64_spec` (and `analog.length_slopeSections_f64`) | `Analog/SlopeF64.lean` | Never fails, for any arguments, and returns `n_pairs / 2 + n_pairs % 2`. When `out` is shorter than that, `out` is unchanged; otherwise its first sections become `slopeSections_f64` and the rest are unchanged. With `t = pow(r, -alpha)` (`slopeT_f64`), `P_k = w_first * pow(r, castNat_f64 k)` (`poleAt_f64`), `Z_k = P_k * t` (`zeroAt_f64`) and `c = 1.0 / (t * t)`, section `i < n_pairs / 2` is `pairSection_f64` of `k = 2i`: `(c, c * (Z_k + Z_(k+1)), c * (Z_k * Z_(k+1)))` over `(1.0, P_k + P_(k+1), P_k * P_(k+1))`; when `n_pairs` is odd, the last is `singleSection_f64` of `k = n_pairs - 1`: `(0.0, 1.0 / t, (1.0 / t) * Z_k)` over `(0.0, 1.0, P_k)`; each operation in binary64, libm's `pow` the unknown function `libm.powModel_f64`. |
 | `analog::fractional_slope_slope_f64` | `analog.fractional_slope_slope_f64_eq` | `Analog/SlopeF64.lean` | Never fails, and returns exactly `slopeSum_f64`: from `0.0`, for `k = 0 .. n_pairs-1` in order, `s + (w2 / (w2 + Z_k * Z_k) - w2 / (w2 + P_k * P_k))` with `w2 = w * w` and `P_k`, `Z_k` as in the row above. |
-| `analog::fractional_slope_f64` | `analog.fractional_slope_f64_flat`, `analog.mul_one_f64`, `analog.one_mul_f64` (and `analog.unpack_one_f64`, `analog.one_div_one_f64`) | `Analog/SlopeF64.lean` | **Flat.** `x * 1.0 = x` and `1.0 * x = x` as Lean floats for every `x` (bit for bit, except that the model has a single NaN). So when `pow(r, -alpha)` returns exactly `1.0` (libm's `pow(x, ±0)` returns 1: a property of the code, not proved; checked by the tests), every section of `slopeSections_f64` has `n2 = d2`, `n1 = d1` and `n0 = d0` as Lean floats, for every `w_first`, `r` and `n_pairs`. |
+| `analog::fractional_slope_f64` | `analog.fractional_slope_f64_flat` (and `complex.mul_one_f64`, `complex.one_mul_f64`, `complex.unpack_one_f64`, `complex.one_div_one_f64` in `Complex/BridgeF64.lean`) | `Analog/SlopeF64.lean` | **Flat.** `x * 1.0 = x` and `1.0 * x = x` as Lean floats for every `x` (bit for bit, except that the model has a single NaN). So when `pow(r, -alpha)` returns exactly `1.0` (libm's `pow(x, ±0)` returns 1: a property of the code, not proved; checked by the tests), every section of `slopeSections_f64` has `n2 = d2`, `n1 = d1` and `n0 = d0` as Lean floats, for every `w_first`, `r` and `n_pairs`. |
 | `analog::fractional_slope_f64` | `analog.poleAt_f64_pos`, `analog.zeroAt_f64_pos` (and `analog.real_mul_pos_f64` in `Analog/BridgeF64.lean`; `analog.pos_of_rounded`, real numbers, in `Analog/Basic.lean`) | `Analog/SlopeF64.lean` | **Positive.** When `P_k` is finite and the exact product of the values of `w_first` and `pow(r, castNat_f64 k)` is at least `2η = 2⁻¹⁰⁷⁴` (the smallest subnormal number), the value of `P_k` is positive; the same for `Z_k` from the values of `P_k` and `t`. |
-| `analog::fractional_slope_f32`, `fractional_slope_slope_f32` | the `_f32` versions of the four rows above (`analog.fractional_slope_f32_spec`, `analog.length_slopeSections_f32`, `analog.fractional_slope_slope_f32_eq`, `analog.fractional_slope_f32_flat`, `analog.mul_one_f32`, `analog.one_mul_f32`, `analog.unpack_one_f32`, `analog.one_div_one_f32`, `analog.poleAt_f32_pos`, `analog.zeroAt_f32_pos`, `analog.real_mul_pos_f32`) | `Analog/SlopeF32.lean`, `Analog/BridgeF32.lean` | The same in binary32, with libm's `powf` (`libm.powModel_f32`), `castNat_f32`, and `2η = 2⁻¹⁴⁹`. |
+| `analog::fractional_slope_f32`, `fractional_slope_slope_f32` | the `_f32` versions of the four rows above (`analog.fractional_slope_f32_spec`, `analog.length_slopeSections_f32`, `analog.fractional_slope_slope_f32_eq`, `analog.fractional_slope_f32_flat`, `complex.mul_one_f32`, `complex.one_mul_f32`, `complex.unpack_one_f32`, `complex.one_div_one_f32`, `analog.poleAt_f32_pos`, `analog.zeroAt_f32_pos`, `analog.real_mul_pos_f32`) | `Analog/SlopeF32.lean`, `Analog/BridgeF32.lean`, `Complex/BridgeF32.lean` | The same in binary32, with libm's `powf` (`libm.powModel_f32`), `castNat_f32`, and `2η = 2⁻¹⁴⁹`. |
 | (constant-slope sections, exact arithmetic) | `analog.slopeSections_real_dc`, `analog.pairSection_real_factor`, `analog.singleSection_real_factor`, `analog.slopeSection_real_stable`, `analog.poleAt_real_pos`, `analog.zeroAt_real_pos`, `analog.inv_slopeT_sq_real`, `analog.inv_slopeT_real`, `analog.slope_real_interleave_falling`, `analog.slope_real_interleave_rising` (and `analog.power_real_zero_of_eq`, `analog.re_neg_of_add_eq_zero` in `Analog/Exact.lean`) | `Analog/SlopeExact.lean` | The sections on real numbers (`slopeSections_real`, the formulas of the code with every operation exact and `pow(r, x) = r^x`): `t = r^(-α)`, `P_k = W·r^k`, `Z_k = P_k·t`. For `W > 0` and `r > 0`: every `P_k` and `Z_k` is positive; every section's `H(0)` is 1, so the product of the sections' `H(0)` and the cascade's power formula at `ω = 0` are 1; a pair section's denominator is `(s + P_k)(s + P_(k+1))` and its numerator `c·(s + Z_k)(s + Z_(k+1))`, the first-order one's `s + P_k` and `g·(s + Z_k)`, for every complex `s` (with `c = 1/(t·t) = r^(2α)` and `g = 1/t = r^α`); every complex root of every section's denominator has a negative real part. For `W > 0` and `r > 1`: `P_k < Z_k < P_(k+1)` when `-1 < α < 0`, and `P_k < Z_(k+1) < P_(k+1)` when `0 < α < 1`. |
+| `analog::cookbook::low_pass_f64` … `high_shelf_f64`, `q_from_shelf_slope_f64` | `analog.cookbook.low_pass_f64_eq`, `high_pass_f64_eq`, `band_pass_skirt_f64_eq`, `band_pass_peak_f64_eq`, `notch_f64_eq`, `all_pass_f64_eq`, `peaking_f64_eq`, `low_shelf_f64_eq`, `high_shelf_f64_eq`, `q_from_shelf_slope_f64_eq` | `Analog/CookbookF64.lean` | Never fail, and return exactly, with `k = 1 / q`, `a = libm.powModel_f64 10 (gain_db / 40)` and `ks = libm.sqrtModel_f64 a / q`, the sections `(n2, n1, n0) / (d2, d1, d0)`: low-pass `(0, 0, 1) / (1, k, 1)`, high-pass `(1, 0, 0) / (1, k, 1)`, band-passes `(0, 1, 0) / (1, k, 1)` (constant skirt gain) and `(0, k, 0) / (1, k, 1)` (constant 0 dB peak gain), notch `(1, 0, 1) / (1, k, 1)`, all-pass `(1, -k, 1) / (1, k, 1)`, peaking EQ `(1, a / q, 1) / (1, 1 / (a * q), 1)`, low shelf `(a, a * ks, a * a) / (a, ks, 1)` and high shelf `(a * a, a * ks, a) / (1, ks, a)`; and `1 / libm.sqrtModel_f64 ((a + 1 / a) * (1 / slope - 1) + 2)` for `q_from_shelf_slope_f64`; each operation in binary64, in that order and grouping. `libm.powModel_f64` and `libm.sqrtModel_f64` are unknown functions standing for libm's `pow` and `sqrt`. |
+| `analog::cookbook::all_pass_f64`, `notch_f64`, `peaking_f64` | `analog.cookbook.all_pass_f64_num_eq_den`, `analog.cookbook.notch_f64_num`, `analog.cookbook.peaking_f64_num_eq_den` (and `complex.one_mul_f64` in `Complex/BridgeF64.lean`) | `Analog/CookbookF64.lean` | **Exact facts.** For every `q`, the all-pass section has `n1 = -d1`, `n2 = d2` and `n0 = d0`, and the notch's numerator is `(1, 0, 1)` (`0` is `+0`), as Lean floats. When `libm.powModel_f64 10 (gain_db / 40) = 1` (as an exact `pow` gives for `gain_db = 0`), for every `q`, the peaking EQ's `n2`, `n1`, `n0` equal its `d2`, `d1`, `d0` as Lean floats (`1.0 * x` is `x` for every `x`). |
+| `analog::cookbook::low_pass_f32` … `q_from_shelf_slope_f32` | the `_f32` versions of the two rows above (`analog.cookbook.low_pass_f32_eq` … `analog.cookbook.q_from_shelf_slope_f32_eq`, `analog.cookbook.all_pass_f32_num_eq_den`, `analog.cookbook.notch_f32_num`, `analog.cookbook.peaking_f32_num_eq_den`) | `Analog/CookbookF32.lean` | The same in binary32, with `libm.powModel_f32` and `libm.sqrtModel_f32` standing for libm's `powf` and `sqrtf`. |
+| (Cookbook sections, exact arithmetic) | `analog.cookbook.normSq_transfer_real_axis`, `analog.cookbook.normSq_transfer_real_at_j`, `analog.transfer_real_zero` (in `Analog/Exact.lean`), `analog.cookbook.tendsto_transfer_real_atTop` | `Analog/CookbookExact.lean` | For any section with real coefficients and real `ω`: `\|H(jω)\|²` (`Complex.normSq`) is `((n0 - n2·ω²)² + (n1·ω)²)/((d0 - d2·ω²)² + (d1·ω)²)`, and `\|H(j)\|²` is `((n0 - n2)² + n1²)/((d0 - d2)² + d1²)`; `H(0) = n0/d0`; when `d2 ≠ 0`, `H(jω) → n2/d2` as `ω → ∞` (`Filter.atTop`). |
+| (Cookbook sections, exact arithmetic) | `analog.cookbook.peaking_real_normSq_at_j`, `peaking_real_at_zero`, `tendsto_peaking_real_atTop`, `lowShelf_real_at_zero`, `tendsto_lowShelf_real_atTop`, `lowShelf_real_normSq_at_j`, `highShelf_real_at_zero`, `tendsto_highShelf_real_atTop`, `highShelf_real_normSq_at_j`, `notch_real_at_j`, `allPass_real_norm`, `bandPassPeak_real_norm_at_j`, `bandPassSkirt_real_norm_at_j`, `lowPass_real_norm_at_j`, `highPass_real_norm_at_j` (and the helpers `analog.cookbook.norm_eq_of_normSq_eq`, `analog.cookbook.exists_sq_of_pos`) | `Analog/CookbookExact.lean` | The sections above with real coefficients, exact `a` (the Cookbook's `A`) and `√a` (`Real.sqrt`): `lowPass_real q` … `highShelf_real q a`. The peaking EQ has `\|H(j)\|² = a⁴` (for `a ≠ 0`, `q ≠ 0`), `H(0) = 1` and `H(jω) → 1`. The low shelf has `H(0) = a²`, `H(jω) → 1` (for `a ≠ 0`) and `\|H(j)\|² = a²` (for `a > 0`, `q ≠ 0`); the high shelf `H(0) = 1` (for `a ≠ 0`), `H(jω) → a²` and `\|H(j)\|² = a²` (for `a > 0`, `q ≠ 0`). The notch has `H(j) = 0`, for every `q`. For `q ≠ 0`, the all-pass has `\|H(jω)\| = 1` for every real `ω`, and the 0 dB band-pass `\|H(j)\| = 1`; for `q > 0`, the other band-pass, the low-pass and the high-pass have `\|H(j)\| = q`. |
 | `noise::LcgState::new`, `next_u15` | `noise.LcgState.new_eq`, `noise.next_u15_eq`, `noise.next_u15_lt` (and `noise.lcgStep_lt`, `noise.lcgStep_iterate_lt`, `noise.lcgStep_mod`, `Noise/Basic.lean`) | `Noise/Spec.lean` | Never fail. `new(seed)` stores a state of value `seed mod 2^31`. For any state `s`, `next_u15` sets the state to `lcgStep s = (1103515245·s + 12345) mod 2^31` (as natural numbers) and returns `out s' = ⌊s'/2^16⌋` of the new state `s'`, which is below `2^15`. The state after a step is below `2^31` (`lcgStep_lt`), and from a state below `2^31` it stays below (`lcgStep_iterate_lt`). Only `s mod 2^31` affects the step: `lcgStep (s mod 2^31) = lcgStep s` (`lcgStep_mod`). |
 | `noise::next_f64` | `noise.next_f64_eq`, `noise.next_f64_exact` (and `noise.u32_toFloat_eq_castNat_f64`) | `Noise/SpecF64.lean`, `Noise/BridgeF64.lean` | Never fails; advances the state as `next_u15` does and returns `noise_f64 r = (castNat_f64 r - 16384) / 16384` in binary64 (`16384` is `c16384_f64`, bits `0x40D0000000000000`; `castNat_f64` is Rust's `r as f64`), with `r` the new state's output. That value is finite and exactly `noise_real r = (r - 16384)/16384`. |
 | (noise values) | `noise.real_noise_f64`, `noise.noise_f64_range` (and `noise.noise_real_range`, `noise.noise_real_mul`, `Noise/Basic.lean`) | `Noise/BridgeF64.lean` | For every `r < 2^15`, `noise_f64 r` is finite with value exactly `(r - 16384)/16384` (the conversion, the subtraction and the division are each exact), so `-1 ≤ value < 1` and `16384·value` is the whole number `r - 16384`. |
@@ -187,9 +192,10 @@ index, no arithmetic overflow on indices, and it terminates.
 | `special::bessel_i0_f32` | the `_f32` versions of the rows above (`special.bessel_i0_f32_eq`, `special.i0_f32_eq_sum`, `special.bessel_i0_f32_zero`, `special.bessel_i0_f32_negZero`, `special.bessel_i0_f32_neg`, `special.one_le_real_i0_f32`, `special.i0_f32_error`, `special.i0_f32_error_le`) | `Special/BesselF32.lean` | The same in binary32, with `0.5 * f32::EPSILON = 2⁻²⁴`, for `\|X\| ≤ 85`: `m ≤ 79`, `u = 2⁻²⁴ + 2⁻⁴⁰` (`special.i0U_f32`), the bound `i0Bound u 2⁻²⁴ m`, and `i0Bound u 2⁻²⁴ m ≤ 2.7·10⁻⁵` for every `m ≤ 79`. |
 | (`I₀` on real numbers) | `special.one_le_besselI0_real`, `special.besselI0_real_le_exp`, `special.sum_le_besselI0_real`, `special.besselI0_real_sub_sum_le` | `Special/Basic.lean` | `1 ≤ I₀(x) ≤ e^\|x\|`; every partial sum of the series is at most `I₀(x)`; when `x²/4 < m²`, the terms after term `m` add up to at most `m/2` times term `m`. |
 
-For the SVF design functions (`low_pass` to `high_shelf`) and `analog::fractional_slope_*`, "never
-fails" holds given the libm model in `Code/FunsExternal.lean`, which assumes that libm's functions
-never panic (see "What is assumed, not proved").
+For the SVF design functions (`low_pass` to `high_shelf`), `analog::fractional_slope_*` and the
+functions of `analog::cookbook`, "never fails" holds given the libm model in
+`Code/FunsExternal.lean`, which assumes that libm's functions never panic (see "What is
+assumed, not proved").
 
 For the biquad whole-block theorems (`Biquad/Block.lean`, `Biquad/BlockF64.lean`), every
 quantity below is computed from the real values of the stored coefficients, with `u` and `η` of
@@ -850,6 +856,22 @@ Also measured, not proved:
   not proved; checked by the tests); and that with `|alpha| > 1` each zero passes the
   neighbouring pole (at `|alpha| = 1` it lands on it), so the poles and zeros no longer
   interleave (worked out outside Lean, not proved).
+- For the Cookbook sections (`analog::cookbook::*`), not proved: that the stored coefficients'
+  responses are within a bound of the exact formulas' values above (it needs error bounds for libm's
+  `pow` and `sqrt`, unknown functions here); the tests find them within their tolerances at the
+  frequencies tested (measured, not proved). Also not proved: that a shelf slope `S = 1` is the
+  steepest whose level stays monotonic (the Cookbook's statement; a standard result, not proved in
+  Lean). Worked out outside Lean, not proved: that in exact arithmetic `S = 1` gives `Q = 1/√2` for
+  every gain; that `|H(j)|² = A⁴` is a level of `gain_db` decibels (and `A²` half of it); that
+  replacing `s` by `s/ω₀` moves a section to `ω₀`; that `a * a` overflows to `+∞` above about 6165
+  dB (770 dB in `f32`) and is subnormal below about -6153 dB (-759 dB in `f32`); that `pow` and
+  `1 / a` overflow beyond about ±12330 dB (±1541 dB in `f32`), where `q_from_shelf_slope_*` returns
+  NaN even for `slope = 1`; and that a `q` at or below `2^-1024` (`2^-128` in `f32`) makes `1 / q`
+  infinite. Outside the intended range (`q > 0` and finite, `gain_db` finite, `0 < slope <= 1`):
+  `q = 0` makes every coefficient that divides by `q` infinite, a NaN argument makes those computed
+  from it NaN, `slope = +0.0` gives `0.0` and `-0.0` gives NaN, and for `slope > 1` the result is
+  NaN when `(a + 1/a)·(1 - 1/slope) > 2` (follows from IEEE 754 rounding, not proved; checked by the
+  tests).
 - For noise (`noise::*`), not proved: any statistical property of the output beyond the exact
   facts in the table above, such as the independence of successive values or a flat spectrum
   (none is measured here either); that `2^31` samples at 48 kHz last about 12.4 hours (worked
@@ -926,31 +948,35 @@ Also measured, not proved:
   for it declaring those functions as axioms; `scripts/prove.sh` moves the template to
   `target/FunsExternal_Template.lean`, outside the Lean library.
 - One file per Rust module while it has one proof file; a folder once it has more (`OnePole/`,
-  `Gain/`). Inside a folder: `SpecF64.lean`/`SpecF32.lean` say what the translated code
-  computes; `BridgeF64.lean`/`BridgeF32.lean` relate one step to real numbers; `Block.lean` holds
-  the whole-block argument on real numbers only, shared by both precisions, and
-  `BlockF64.lean`/`BlockF32.lean` apply it to the Rust functions; `Exact.lean` (real numbers
-  only, `OnePole/`, `Smoother/`, `MidSide/`, `Complex/`, `Analog/`) proves what the filter (or the
-  matrix, or the complex or analog-section formulas) does in exact arithmetic;
-  `Textbook.lean` (real numbers only) shows the code's form of a filter equals the textbook formula;
-  `Contraction.lean` (real numbers only) builds a `Contraction` for biquads with complex poles,
-  distinct real poles or a repeated real pole inside the unit circle, or with poles close together
-  when its `ρ < 1`
-  (`Biquad/`), or for the SVF with complex poles or from a biquad one (`Svf/`); `Basic.lean`
-  holds facts that both precisions' files use: in `Delay/`, about lists, natural numbers and
-  Aeneas's `Result`; in `MidSide/`, about lists, values on a format's grid and the real-number
-  rounding-error argument; in `Complex/`, about Lean's float model (commuting, negating twice)
-  and the real-number rounding-error arguments; in `Analog/`, the real-number rounding-error
-  arguments of one part, of the squared magnitude and of its quotient; in `Noise/`, the
-  generator on natural and real numbers (its period, low bits, sums over a period, and the C
-  example) and the list facts of the block loops; in `Special/`, about Aeneas's `Result`, Lean's
-  float model (multiplying two negated values, canonical unpacked values and their order), the
-  series `I₀` on real numbers and the real-number rounding-error argument; `Spec.lean`
-  (`Noise/`) says what translated code with no floats computes, shared by both precisions;
-  `BesselF64.lean`/`BesselF32.lean` (`Special/`) each hold, for one function, what the
-  translated code computes, the exact facts and the error bound; `Line.lean` (real numbers
-  only, `Gain/`) holds the gain ramp's straight line and the error of one ramp gain and of the
-  step, shared by both precisions' `Bridge` files.
+  `Gain/`). A submodule's proofs go in its parent module's folder, in files named after it
+  (`src/analog/cookbook.rs`: `Analog/CookbookF64.lean`/`CookbookF32.lean` for what the translated
+  code computes, `Analog/CookbookExact.lean` for exact arithmetic; `src/analog/slope.rs`:
+  `Analog/SlopeF64.lean`/`SlopeF32.lean` and `Analog/SlopeExact.lean`). A submodule whose names are
+  unique in its parent is private and re-exported by the parent (`slope`, used as
+  `analog::fractional_slope_f64`); otherwise it is public (`analog::cookbook`), as issues #15 and
+  #17 specify. Inside a folder: `SpecF64.lean`/`SpecF32.lean` say what the translated code computes;
+  `BridgeF64.lean`/`BridgeF32.lean` relate one step to real numbers; `Block.lean` holds the
+  whole-block argument on real numbers only, shared by both precisions, and
+  `BlockF64.lean`/`BlockF32.lean` apply it to the Rust functions; `Exact.lean` (real numbers only,
+  `OnePole/`, `Smoother/`, `MidSide/`, `Complex/`, `Analog/`) proves what the filter (or the matrix,
+  or the complex or analog-section formulas) does in exact arithmetic; `Textbook.lean` (real numbers
+  only) shows the code's form of a filter equals the textbook formula; `Contraction.lean` (real
+  numbers only) builds a `Contraction` for biquads with complex poles, distinct real poles or a
+  repeated real pole inside the unit circle, or with poles close together when its `ρ < 1`
+  (`Biquad/`), or for the SVF with complex poles or from a biquad one (`Svf/`); `Basic.lean` holds
+  facts that both precisions' files use: in `Delay/`, about lists, natural numbers and Aeneas's
+  `Result`; in `MidSide/`, about lists, values on a format's grid and the real-number rounding-error
+  argument; in `Complex/`, about Lean's float model (commuting, negating twice) and the real-number
+  rounding-error arguments; in `Analog/`, the real-number rounding-error arguments of one part, of
+  the squared magnitude and of its quotient; in `Noise/`, the generator on natural and real numbers
+  (its period, low bits, sums over a period, and the C example) and the list facts of the block
+  loops; in `Special/`, about Aeneas's `Result`, Lean's float model (multiplying two negated values,
+  canonical unpacked values and their order), the series `I₀` on real numbers and the real-number
+  rounding-error argument; `Spec.lean` (`Noise/`) says what translated code with no floats computes,
+  shared by both precisions; `BesselF64.lean`/`BesselF32.lean` (`Special/`) each hold, for one
+  function, what the translated code computes, the exact facts and the error bound; `Line.lean`
+  (real numbers only, `Gain/`) holds the gain ramp's straight line and the error of one ramp gain
+  and of the step, shared by both precisions' `Bridge` files.
 - Names: Lean names about one precision end in `_f64` or `_f32`, like the Rust names
   (`filt_f64`, `real_f32`, `NoOverflow_f64`), and the filter functions keep the `filt_` prefix
   (`filt_real`). Otherwise Lean names follow Mathlib: definitions that are statements start with
@@ -978,37 +1004,39 @@ Also measured, not proved:
   rounding-error argument of both round trips on real numbers, shared by both precisions) and
   `BridgeF64.lean`/`BridgeF32.lean` (exact round trips, the fixed-point case, the counterexamples
   and the error bounds).
-- `Complex/` has `SpecF64.lean`/`SpecF32.lean` (what the translated code computes, and the
-  exact identities: conjugate twice, commuting sums and products), `Exact.lean` (real numbers
-  only: the formulas are Mathlib's complex product and quotient), `Basic.lean` (Lean's float
-  model: addition and multiplication commute and negation undoes itself, shared by both
-  precisions; and the real-number rounding-error arguments of a sum of two products and of the
-  quotient, and the scaling of the quotient) and `BridgeF64.lean`/`BridgeF32.lean` (multiplying
-  by one, the squared magnitude's sign, and the error bounds of the product and the quotient).
-  As in `Allpass1/`, there are no separate `Fma` files: the fused product's spec theorem
-  (`complex.mul_fma_f64_eq`) is in the `Spec` files. It reuses
-  `mid_side.genericFormat_real_f64` and `mid_side.eq_of_real_f64_eq` from `MidSide/BridgeF64.lean`.
+- `Complex/` has `SpecF64.lean`/`SpecF32.lean` (what the translated code computes, and the exact
+  identities: conjugate twice, commuting sums and products), `Exact.lean` (real numbers only: the
+  formulas are Mathlib's complex product and quotient), `Basic.lean` (Lean's float model: addition
+  and multiplication commute and negation undoes itself, shared by both precisions; and the
+  real-number rounding-error arguments of a sum of two products and of the quotient, and the scaling
+  of the quotient) and `BridgeF64.lean`/`BridgeF32.lean` (multiplying by one, of a float and of a
+  complex number, the squared magnitude's sign, and the error bounds of the product and the
+  quotient). As in `Allpass1/`, there are no separate `Fma` files: the fused product's spec theorem
+  (`complex.mul_fma_f64_eq`) is in the `Spec` files. It reuses `mid_side.genericFormat_real_f64` and
+  `mid_side.eq_of_real_f64_eq` from `MidSide/BridgeF64.lean`, and
+  `delay.unpack_zero_of_real_eq_zero_f64` from `Delay/InterpInputF64.lean`.
 - `Analog/` has `SpecF64.lean`/`SpecF32.lean` (what the translated code computes), `Exact.lean`
   (real numbers only: the formulas are `H(jω)`, its squared magnitude, and the cascade's products;
-  the power at `ω = 0`, and the root of `z + P`), `Basic.lean` (the real-number rounding-error
-  arguments of one part, of the squared magnitude and of its quotient, and the positivity of a
-  rounding, shared by both precisions) and `BridgeF64.lean`/`BridgeF32.lean` (the error bounds of a
-  part, of `power`'s numerator and denominator, and of `power`, and the positivity of a product). It
-  reuses `complex.zero_f64` from `Complex/SpecF64.lean`, `complex.one_f64`,
+  `H(0)`, the power at `ω = 0`, and the root of `z + P`), `Basic.lean` (the real-number
+  rounding-error arguments of one part, of the squared magnitude and of its quotient, and the
+  positivity of a rounding, shared by both precisions) and `BridgeF64.lean`/`BridgeF32.lean` (the
+  error bounds of a part, of `power`'s numerator and denominator, and of `power`, and the positivity
+  of a product). It reuses `complex.zero_f64` from `Complex/SpecF64.lean`, `complex.one_f64`,
   `complex.unitRoundoff_f64_le_32` and the finiteness facts `complex.isFinite_of_add_f64`,
   `isFinite_of_sub_f64`, `isFinite_of_div_f64` from `Complex/BridgeF64.lean`, and
   `complex.div_real`, `complex.mul_real` and their theorems from `Complex/Exact.lean`. The
   constant-slope filters have `SlopeExact.lean` (real numbers only: the exact sections, their gain
   at DC, poles, zeros, stability and interleaving) and `SlopeF64.lean`/`SlopeF32.lean` (what the
-  translated code computes, multiplying by one, the flat case and positive pole and zero sizes);
-  they reuse `noise.set_append_drop` from `Noise/Basic.lean`, `special.eq_ok_of_spec` from
-  `Special/Basic.lean`, `delay.exists_ok_of_spec` from `Delay/Basic.lean`,
-  `delay.unpack_zero_of_real_eq_zero_f64` from `Delay/InterpInputF64.lean`,
-  `mid_side.eq_of_real_f64_eq` from `MidSide/BridgeF64.lean`, `complex.mul_one_exact_f64` and
-  `complex.one_f64` from `Complex/BridgeF64.lean`, `complex.mul_comm_f64` and `complex.zero_f64`
-  from `Complex/SpecF64.lean`, and `gain.castNat_f64` and `gain.usize_toFloat_eq_castNat_f64` from
-  `Gain/SpecF64.lean` (and
-  their `f32` versions).
+  translated code computes, the flat case and positive pole and zero sizes); they reuse
+  `noise.set_append_drop` from `Noise/Basic.lean`, `special.eq_ok_of_spec` from
+  `Special/Basic.lean`, `delay.exists_ok_of_spec` from `Delay/Basic.lean`, `complex.one_f64`,
+  `complex.mul_one_f64`, `complex.one_mul_f64` and `complex.one_div_one_f64` from
+  `Complex/BridgeF64.lean`, `complex.zero_f64` from `Complex/SpecF64.lean`, and `gain.castNat_f64`
+  and `gain.usize_toFloat_eq_castNat_f64` from `Gain/SpecF64.lean` (and their `f32` versions).
+  `CookbookF64.lean`/`CookbookF32.lean` say what the Cookbook design functions compute, with their
+  exact facts, and `CookbookExact.lean` (real numbers only) the Cookbook sections' values at chosen
+  frequencies; they reuse `complex.one_f64` and `complex.one_mul_f64` from `Complex/BridgeF64.lean`,
+  and `analog.transfer_real_axis` and `analog.transfer_real_zero` from `Exact.lean`.
 - `Noise/` has `Basic.lean` (natural and real numbers only, shared by both precisions: the
   generator's step and output, the C example, the low bits, the full period, the mean and mean
   square over a period, and the list facts of the block loops), `Spec.lean` (what the translated

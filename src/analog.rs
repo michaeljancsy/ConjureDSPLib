@@ -94,6 +94,8 @@
 
 use crate::complex::{self, ComplexF32, ComplexF64};
 
+pub mod cookbook;
+
 mod slope;
 pub use slope::{
     fractional_slope_f32, fractional_slope_f64, fractional_slope_slope_f32,

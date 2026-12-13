@@ -355,6 +355,321 @@ def allpass1.process_fma_f32
   := do
   allpass1.process_fma_f32_loop c state buf 0#usize
 
+/-- [conjure_dsp_lib::analog::cookbook::low_pass_f64]:
+    Source: 'src/analog/cookbook.rs', lines 95:0-105:1
+    Visibility: public -/
+def analog.cookbook.low_pass_f64 (q : Float) : Result analog.SectionF64 := do
+  ok
+    {
+      n2 := (Float.ofBits 0),
+      n1 := (Float.ofBits 0),
+      n0 := (Float.ofBits 4607182418800017408),
+      d2 := (Float.ofBits 4607182418800017408),
+      d1 := (Float.div (Float.ofBits 4607182418800017408) q),
+      d0 := (Float.ofBits 4607182418800017408)
+    }
+
+/-- [conjure_dsp_lib::analog::cookbook::high_pass_f64]:
+    Source: 'src/analog/cookbook.rs', lines 109:0-119:1
+    Visibility: public -/
+def analog.cookbook.high_pass_f64 (q : Float) : Result analog.SectionF64 := do
+  ok
+    {
+      n2 := (Float.ofBits 4607182418800017408),
+      n1 := (Float.ofBits 0),
+      n0 := (Float.ofBits 0),
+      d2 := (Float.ofBits 4607182418800017408),
+      d1 := (Float.div (Float.ofBits 4607182418800017408) q),
+      d0 := (Float.ofBits 4607182418800017408)
+    }
+
+/-- [conjure_dsp_lib::analog::cookbook::band_pass_skirt_f64]:
+    Source: 'src/analog/cookbook.rs', lines 123:0-133:1
+    Visibility: public -/
+def analog.cookbook.band_pass_skirt_f64
+  (q : Float) : Result analog.SectionF64 := do
+  ok
+    {
+      n2 := (Float.ofBits 0),
+      n1 := (Float.ofBits 4607182418800017408),
+      n0 := (Float.ofBits 0),
+      d2 := (Float.ofBits 4607182418800017408),
+      d1 := (Float.div (Float.ofBits 4607182418800017408) q),
+      d0 := (Float.ofBits 4607182418800017408)
+    }
+
+/-- [conjure_dsp_lib::analog::cookbook::band_pass_peak_f64]:
+    Source: 'src/analog/cookbook.rs', lines 137:0-147:1
+    Visibility: public -/
+def analog.cookbook.band_pass_peak_f64
+  (q : Float) : Result analog.SectionF64 := do
+  ok
+    {
+      n2 := (Float.ofBits 0),
+      n1 := (Float.div (Float.ofBits 4607182418800017408) q),
+      n0 := (Float.ofBits 0),
+      d2 := (Float.ofBits 4607182418800017408),
+      d1 := (Float.div (Float.ofBits 4607182418800017408) q),
+      d0 := (Float.ofBits 4607182418800017408)
+    }
+
+/-- [conjure_dsp_lib::analog::cookbook::notch_f64]:
+    Source: 'src/analog/cookbook.rs', lines 151:0-161:1
+    Visibility: public -/
+def analog.cookbook.notch_f64 (q : Float) : Result analog.SectionF64 := do
+  ok
+    {
+      n2 := (Float.ofBits 4607182418800017408),
+      n1 := (Float.ofBits 0),
+      n0 := (Float.ofBits 4607182418800017408),
+      d2 := (Float.ofBits 4607182418800017408),
+      d1 := (Float.div (Float.ofBits 4607182418800017408) q),
+      d0 := (Float.ofBits 4607182418800017408)
+    }
+
+/-- [conjure_dsp_lib::analog::cookbook::all_pass_f64]:
+    Source: 'src/analog/cookbook.rs', lines 165:0-175:1
+    Visibility: public -/
+def analog.cookbook.all_pass_f64 (q : Float) : Result analog.SectionF64 := do
+  ok
+    {
+      n2 := (Float.ofBits 4607182418800017408),
+      n1 := (Float.neg (Float.div (Float.ofBits 4607182418800017408) q)),
+      n0 := (Float.ofBits 4607182418800017408),
+      d2 := (Float.ofBits 4607182418800017408),
+      d1 := (Float.div (Float.ofBits 4607182418800017408) q),
+      d0 := (Float.ofBits 4607182418800017408)
+    }
+
+/-- [conjure_dsp_lib::analog::cookbook::peaking_f64]:
+    Source: 'src/analog/cookbook.rs', lines 179:0-189:1
+    Visibility: public -/
+def analog.cookbook.peaking_f64
+  (q : Float) (gain_db : Float) : Result analog.SectionF64 := do
+  let a ←
+    libm.math.pow.pow (Float.ofBits 4621819117588971520) (Float.div gain_db
+      (Float.ofBits 4630826316843712512))
+  ok
+    {
+      n2 := (Float.ofBits 4607182418800017408),
+      n1 := (Float.div a q),
+      n0 := (Float.ofBits 4607182418800017408),
+      d2 := (Float.ofBits 4607182418800017408),
+      d1 := (Float.div (Float.ofBits 4607182418800017408) (Float.mul a q)),
+      d0 := (Float.ofBits 4607182418800017408)
+    }
+
+/-- [conjure_dsp_lib::analog::cookbook::low_shelf_f64]:
+    Source: 'src/analog/cookbook.rs', lines 194:0-205:1
+    Visibility: public -/
+def analog.cookbook.low_shelf_f64
+  (q : Float) (gain_db : Float) : Result analog.SectionF64 := do
+  let a ←
+    libm.math.pow.pow (Float.ofBits 4621819117588971520) (Float.div gain_db
+      (Float.ofBits 4630826316843712512))
+  let fl ← libm.math.sqrt.sqrt a
+  ok
+    {
+      n2 := a,
+      n1 := (Float.mul a (Float.div fl q)),
+      n0 := (Float.mul a a),
+      d2 := a,
+      d1 := (Float.div fl q),
+      d0 := (Float.ofBits 4607182418800017408)
+    }
+
+/-- [conjure_dsp_lib::analog::cookbook::high_shelf_f64]:
+    Source: 'src/analog/cookbook.rs', lines 210:0-221:1
+    Visibility: public -/
+def analog.cookbook.high_shelf_f64
+  (q : Float) (gain_db : Float) : Result analog.SectionF64 := do
+  let a ←
+    libm.math.pow.pow (Float.ofBits 4621819117588971520) (Float.div gain_db
+      (Float.ofBits 4630826316843712512))
+  let fl ← libm.math.sqrt.sqrt a
+  ok
+    {
+      n2 := (Float.mul a a),
+      n1 := (Float.mul a (Float.div fl q)),
+      n0 := a,
+      d2 := (Float.ofBits 4607182418800017408),
+      d1 := (Float.div fl q),
+      d0 := a
+    }
+
+/-- [conjure_dsp_lib::analog::cookbook::q_from_shelf_slope_f64]:
+    Source: 'src/analog/cookbook.rs', lines 227:0-230:1
+    Visibility: public -/
+def analog.cookbook.q_from_shelf_slope_f64
+  (gain_db : Float) (slope : Float) : Result Float := do
+  let a ←
+    libm.math.pow.pow (Float.ofBits 4621819117588971520) (Float.div gain_db
+      (Float.ofBits 4630826316843712512))
+  let fl ←
+    libm.math.sqrt.sqrt (Float.add (Float.mul (Float.add a (Float.div
+      (Float.ofBits 4607182418800017408) a)) (Float.sub (Float.div
+      (Float.ofBits 4607182418800017408) slope)
+      (Float.ofBits 4607182418800017408))) (Float.ofBits 4611686018427387904))
+  ok (Float.div (Float.ofBits 4607182418800017408) fl)
+
+/-- [conjure_dsp_lib::analog::cookbook::low_pass_f32]:
+    Source: 'src/analog/cookbook.rs', lines 233:0-243:1
+    Visibility: public -/
+def analog.cookbook.low_pass_f32 (q : Float32) : Result analog.SectionF32 := do
+  ok
+    {
+      n2 := (Float32.ofBits 0),
+      n1 := (Float32.ofBits 0),
+      n0 := (Float32.ofBits 1065353216),
+      d2 := (Float32.ofBits 1065353216),
+      d1 := (Float32.div (Float32.ofBits 1065353216) q),
+      d0 := (Float32.ofBits 1065353216)
+    }
+
+/-- [conjure_dsp_lib::analog::cookbook::high_pass_f32]:
+    Source: 'src/analog/cookbook.rs', lines 246:0-256:1
+    Visibility: public -/
+def analog.cookbook.high_pass_f32
+  (q : Float32) : Result analog.SectionF32 := do
+  ok
+    {
+      n2 := (Float32.ofBits 1065353216),
+      n1 := (Float32.ofBits 0),
+      n0 := (Float32.ofBits 0),
+      d2 := (Float32.ofBits 1065353216),
+      d1 := (Float32.div (Float32.ofBits 1065353216) q),
+      d0 := (Float32.ofBits 1065353216)
+    }
+
+/-- [conjure_dsp_lib::analog::cookbook::band_pass_skirt_f32]:
+    Source: 'src/analog/cookbook.rs', lines 259:0-269:1
+    Visibility: public -/
+def analog.cookbook.band_pass_skirt_f32
+  (q : Float32) : Result analog.SectionF32 := do
+  ok
+    {
+      n2 := (Float32.ofBits 0),
+      n1 := (Float32.ofBits 1065353216),
+      n0 := (Float32.ofBits 0),
+      d2 := (Float32.ofBits 1065353216),
+      d1 := (Float32.div (Float32.ofBits 1065353216) q),
+      d0 := (Float32.ofBits 1065353216)
+    }
+
+/-- [conjure_dsp_lib::analog::cookbook::band_pass_peak_f32]:
+    Source: 'src/analog/cookbook.rs', lines 272:0-282:1
+    Visibility: public -/
+def analog.cookbook.band_pass_peak_f32
+  (q : Float32) : Result analog.SectionF32 := do
+  ok
+    {
+      n2 := (Float32.ofBits 0),
+      n1 := (Float32.div (Float32.ofBits 1065353216) q),
+      n0 := (Float32.ofBits 0),
+      d2 := (Float32.ofBits 1065353216),
+      d1 := (Float32.div (Float32.ofBits 1065353216) q),
+      d0 := (Float32.ofBits 1065353216)
+    }
+
+/-- [conjure_dsp_lib::analog::cookbook::notch_f32]:
+    Source: 'src/analog/cookbook.rs', lines 285:0-295:1
+    Visibility: public -/
+def analog.cookbook.notch_f32 (q : Float32) : Result analog.SectionF32 := do
+  ok
+    {
+      n2 := (Float32.ofBits 1065353216),
+      n1 := (Float32.ofBits 0),
+      n0 := (Float32.ofBits 1065353216),
+      d2 := (Float32.ofBits 1065353216),
+      d1 := (Float32.div (Float32.ofBits 1065353216) q),
+      d0 := (Float32.ofBits 1065353216)
+    }
+
+/-- [conjure_dsp_lib::analog::cookbook::all_pass_f32]:
+    Source: 'src/analog/cookbook.rs', lines 298:0-308:1
+    Visibility: public -/
+def analog.cookbook.all_pass_f32 (q : Float32) : Result analog.SectionF32 := do
+  ok
+    {
+      n2 := (Float32.ofBits 1065353216),
+      n1 := (Float32.neg (Float32.div (Float32.ofBits 1065353216) q)),
+      n0 := (Float32.ofBits 1065353216),
+      d2 := (Float32.ofBits 1065353216),
+      d1 := (Float32.div (Float32.ofBits 1065353216) q),
+      d0 := (Float32.ofBits 1065353216)
+    }
+
+/-- [conjure_dsp_lib::analog::cookbook::peaking_f32]:
+    Source: 'src/analog/cookbook.rs', lines 311:0-321:1
+    Visibility: public -/
+def analog.cookbook.peaking_f32
+  (q : Float32) (gain_db : Float32) : Result analog.SectionF32 := do
+  let a ←
+    libm.math.powf.powf (Float32.ofBits 1092616192) (Float32.div gain_db
+      (Float32.ofBits 1109393408))
+  ok
+    {
+      n2 := (Float32.ofBits 1065353216),
+      n1 := (Float32.div a q),
+      n0 := (Float32.ofBits 1065353216),
+      d2 := (Float32.ofBits 1065353216),
+      d1 := (Float32.div (Float32.ofBits 1065353216) (Float32.mul a q)),
+      d0 := (Float32.ofBits 1065353216)
+    }
+
+/-- [conjure_dsp_lib::analog::cookbook::low_shelf_f32]:
+    Source: 'src/analog/cookbook.rs', lines 325:0-336:1
+    Visibility: public -/
+def analog.cookbook.low_shelf_f32
+  (q : Float32) (gain_db : Float32) : Result analog.SectionF32 := do
+  let a ←
+    libm.math.powf.powf (Float32.ofBits 1092616192) (Float32.div gain_db
+      (Float32.ofBits 1109393408))
+  let fl ← libm.math.sqrt.sqrtf a
+  ok
+    {
+      n2 := a,
+      n1 := (Float32.mul a (Float32.div fl q)),
+      n0 := (Float32.mul a a),
+      d2 := a,
+      d1 := (Float32.div fl q),
+      d0 := (Float32.ofBits 1065353216)
+    }
+
+/-- [conjure_dsp_lib::analog::cookbook::high_shelf_f32]:
+    Source: 'src/analog/cookbook.rs', lines 340:0-351:1
+    Visibility: public -/
+def analog.cookbook.high_shelf_f32
+  (q : Float32) (gain_db : Float32) : Result analog.SectionF32 := do
+  let a ←
+    libm.math.powf.powf (Float32.ofBits 1092616192) (Float32.div gain_db
+      (Float32.ofBits 1109393408))
+  let fl ← libm.math.sqrt.sqrtf a
+  ok
+    {
+      n2 := (Float32.mul a a),
+      n1 := (Float32.mul a (Float32.div fl q)),
+      n0 := a,
+      d2 := (Float32.ofBits 1065353216),
+      d1 := (Float32.div fl q),
+      d0 := a
+    }
+
+/-- [conjure_dsp_lib::analog::cookbook::q_from_shelf_slope_f32]:
+    Source: 'src/analog/cookbook.rs', lines 355:0-358:1
+    Visibility: public -/
+def analog.cookbook.q_from_shelf_slope_f32
+  (gain_db : Float32) (slope : Float32) : Result Float32 := do
+  let a ←
+    libm.math.powf.powf (Float32.ofBits 1092616192) (Float32.div gain_db
+      (Float32.ofBits 1109393408))
+  let fl ←
+    libm.math.sqrt.sqrtf (Float32.add (Float32.mul (Float32.add a (Float32.div
+      (Float32.ofBits 1065353216) a)) (Float32.sub (Float32.div
+      (Float32.ofBits 1065353216) slope) (Float32.ofBits 1065353216)))
+      (Float32.ofBits 1073741824))
+  ok (Float32.div (Float32.ofBits 1065353216) fl)
+
 /-- [conjure_dsp_lib::analog::slope::fractional_slope_f64]: loop body 0:
     Source: 'src/analog/slope.rs', lines 117:4-132:5
     Visibility: public -/
@@ -687,14 +1002,14 @@ def analog.slope.fractional_slope_slope_f32
     w w) (Float32.ofBits 0) 0#usize
 
 /-- [conjure_dsp_lib::analog::{impl core::clone::Clone for conjure_dsp_lib::analog::SectionF64}::clone]:
-    Source: 'src/analog.rs', lines 105:9-105:14
+    Source: 'src/analog.rs', lines 107:9-107:14
     Visibility: public -/
 def analog.SectionF64.Insts.CoreCloneClone.clone
   (self : analog.SectionF64) : Result analog.SectionF64 := do
   ok self
 
 /-- Trait implementation: [conjure_dsp_lib::analog::{impl core::clone::Clone for conjure_dsp_lib::analog::SectionF64}]
-    Source: 'src/analog.rs', lines 105:9-105:14 -/
+    Source: 'src/analog.rs', lines 107:9-107:14 -/
 @[reducible]
 def analog.SectionF64.Insts.CoreCloneClone : core.clone.Clone analog.SectionF64
   := {
@@ -702,7 +1017,7 @@ def analog.SectionF64.Insts.CoreCloneClone : core.clone.Clone analog.SectionF64
 }
 
 /-- Trait implementation: [conjure_dsp_lib::analog::{impl core::marker::Copy for conjure_dsp_lib::analog::SectionF64}]
-    Source: 'src/analog.rs', lines 105:16-105:20 -/
+    Source: 'src/analog.rs', lines 107:16-107:20 -/
 @[reducible]
 def analog.SectionF64.Insts.CoreMarkerCopy : core.marker.Copy analog.SectionF64
   := {
@@ -710,14 +1025,14 @@ def analog.SectionF64.Insts.CoreMarkerCopy : core.marker.Copy analog.SectionF64
 }
 
 /-- Trait implementation: [conjure_dsp_lib::analog::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::analog::SectionF64}]
-    Source: 'src/analog.rs', lines 105:38-105:47 -/
+    Source: 'src/analog.rs', lines 107:38-107:47 -/
 @[reducible]
 def analog.SectionF64.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq analog.SectionF64 := {
 }
 
 /-- [conjure_dsp_lib::analog::{impl core::cmp::PartialEq<conjure_dsp_lib::analog::SectionF64> for conjure_dsp_lib::analog::SectionF64}::eq]:
-    Source: 'src/analog.rs', lines 105:38-105:47
+    Source: 'src/analog.rs', lines 107:38-107:47
     Visibility: public -/
 def analog.SectionF64.Insts.CoreCmpPartialEqSectionF64.eq
   (self : analog.SectionF64) (other : analog.SectionF64) : Result Bool := do
@@ -737,7 +1052,7 @@ def analog.SectionF64.Insts.CoreCmpPartialEqSectionF64.eq
   else ok false
 
 /-- Trait implementation: [conjure_dsp_lib::analog::{impl core::cmp::PartialEq<conjure_dsp_lib::analog::SectionF64> for conjure_dsp_lib::analog::SectionF64}]
-    Source: 'src/analog.rs', lines 105:38-105:47 -/
+    Source: 'src/analog.rs', lines 107:38-107:47 -/
 @[reducible]
 def analog.SectionF64.Insts.CoreCmpPartialEqSectionF64 : core.cmp.PartialEq
   analog.SectionF64 analog.SectionF64 := {
@@ -745,14 +1060,14 @@ def analog.SectionF64.Insts.CoreCmpPartialEqSectionF64 : core.cmp.PartialEq
 }
 
 /-- [conjure_dsp_lib::analog::{impl core::clone::Clone for conjure_dsp_lib::analog::SectionF32}::clone]:
-    Source: 'src/analog.rs', lines 123:9-123:14
+    Source: 'src/analog.rs', lines 125:9-125:14
     Visibility: public -/
 def analog.SectionF32.Insts.CoreCloneClone.clone
   (self : analog.SectionF32) : Result analog.SectionF32 := do
   ok self
 
 /-- Trait implementation: [conjure_dsp_lib::analog::{impl core::clone::Clone for conjure_dsp_lib::analog::SectionF32}]
-    Source: 'src/analog.rs', lines 123:9-123:14 -/
+    Source: 'src/analog.rs', lines 125:9-125:14 -/
 @[reducible]
 def analog.SectionF32.Insts.CoreCloneClone : core.clone.Clone analog.SectionF32
   := {
@@ -760,7 +1075,7 @@ def analog.SectionF32.Insts.CoreCloneClone : core.clone.Clone analog.SectionF32
 }
 
 /-- Trait implementation: [conjure_dsp_lib::analog::{impl core::marker::Copy for conjure_dsp_lib::analog::SectionF32}]
-    Source: 'src/analog.rs', lines 123:16-123:20 -/
+    Source: 'src/analog.rs', lines 125:16-125:20 -/
 @[reducible]
 def analog.SectionF32.Insts.CoreMarkerCopy : core.marker.Copy analog.SectionF32
   := {
@@ -768,14 +1083,14 @@ def analog.SectionF32.Insts.CoreMarkerCopy : core.marker.Copy analog.SectionF32
 }
 
 /-- Trait implementation: [conjure_dsp_lib::analog::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::analog::SectionF32}]
-    Source: 'src/analog.rs', lines 123:38-123:47 -/
+    Source: 'src/analog.rs', lines 125:38-125:47 -/
 @[reducible]
 def analog.SectionF32.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq analog.SectionF32 := {
 }
 
 /-- [conjure_dsp_lib::analog::{impl core::cmp::PartialEq<conjure_dsp_lib::analog::SectionF32> for conjure_dsp_lib::analog::SectionF32}::eq]:
-    Source: 'src/analog.rs', lines 123:38-123:47
+    Source: 'src/analog.rs', lines 125:38-125:47
     Visibility: public -/
 def analog.SectionF32.Insts.CoreCmpPartialEqSectionF32.eq
   (self : analog.SectionF32) (other : analog.SectionF32) : Result Bool := do
@@ -795,7 +1110,7 @@ def analog.SectionF32.Insts.CoreCmpPartialEqSectionF32.eq
   else ok false
 
 /-- Trait implementation: [conjure_dsp_lib::analog::{impl core::cmp::PartialEq<conjure_dsp_lib::analog::SectionF32> for conjure_dsp_lib::analog::SectionF32}]
-    Source: 'src/analog.rs', lines 123:38-123:47 -/
+    Source: 'src/analog.rs', lines 125:38-125:47 -/
 @[reducible]
 def analog.SectionF32.Insts.CoreCmpPartialEqSectionF32 : core.cmp.PartialEq
   analog.SectionF32 analog.SectionF32 := {
@@ -889,7 +1204,7 @@ def complex.div_f64
   else complex.div_unscaled_f64 z.re z.im w.re w.im
 
 /-- [conjure_dsp_lib::analog::response_f64]:
-    Source: 'src/analog.rs', lines 142:0-153:1
+    Source: 'src/analog.rs', lines 144:0-155:1
     Visibility: public -/
 def analog.response_f64
   (s : analog.SectionF64) (w : Float) : Result complex.ComplexF64 := do
@@ -904,7 +1219,7 @@ def analog.response_f64
     }
 
 /-- [conjure_dsp_lib::analog::power_f64]:
-    Source: 'src/analog.rs', lines 158:0-165:1
+    Source: 'src/analog.rs', lines 160:0-167:1
     Visibility: public -/
 def analog.power_f64 (s : analog.SectionF64) (w : Float) : Result Float := do
   ok (Float.div (Float.add (Float.mul (Float.sub s.n0 (Float.mul s.n2
@@ -928,7 +1243,7 @@ def complex.mul_f64
     }
 
 /-- [conjure_dsp_lib::analog::cascade_response_f64]: loop body 0:
-    Source: 'src/analog.rs', lines 173:4-176:5
+    Source: 'src/analog.rs', lines 175:4-178:5
     Visibility: public -/
 @[rust_loop_body]
 def analog.cascade_response_f64_loop.body
@@ -947,7 +1262,7 @@ def analog.cascade_response_f64_loop.body
   else ok (done h)
 
 /-- [conjure_dsp_lib::analog::cascade_response_f64]: loop 0:
-    Source: 'src/analog.rs', lines 173:4-176:5
+    Source: 'src/analog.rs', lines 175:4-178:5
     Visibility: public -/
 @[rust_loop]
 def analog.cascade_response_f64_loop
@@ -960,7 +1275,7 @@ def analog.cascade_response_f64_loop
     (h, i)
 
 /-- [conjure_dsp_lib::analog::cascade_response_f64]:
-    Source: 'src/analog.rs', lines 170:0-178:1
+    Source: 'src/analog.rs', lines 172:0-180:1
     Visibility: public -/
 @[reducible]
 def analog.cascade_response_f64
@@ -972,7 +1287,7 @@ def analog.cascade_response_f64
     0#usize
 
 /-- [conjure_dsp_lib::analog::cascade_power_f64]: loop body 0:
-    Source: 'src/analog.rs', lines 185:4-188:5
+    Source: 'src/analog.rs', lines 187:4-190:5
     Visibility: public -/
 @[rust_loop_body]
 def analog.cascade_power_f64_loop.body
@@ -990,7 +1305,7 @@ def analog.cascade_power_f64_loop.body
   else ok (done p)
 
 /-- [conjure_dsp_lib::analog::cascade_power_f64]: loop 0:
-    Source: 'src/analog.rs', lines 185:4-188:5
+    Source: 'src/analog.rs', lines 187:4-190:5
     Visibility: public -/
 @[rust_loop]
 def analog.cascade_power_f64_loop
@@ -1003,7 +1318,7 @@ def analog.cascade_power_f64_loop
     (p, i)
 
 /-- [conjure_dsp_lib::analog::cascade_power_f64]:
-    Source: 'src/analog.rs', lines 182:0-190:1
+    Source: 'src/analog.rs', lines 184:0-192:1
     Visibility: public -/
 @[reducible]
 def analog.cascade_power_f64
@@ -1098,7 +1413,7 @@ def complex.div_f32
   else complex.div_unscaled_f32 z.re z.im w.re w.im
 
 /-- [conjure_dsp_lib::analog::response_f32]:
-    Source: 'src/analog.rs', lines 194:0-205:1
+    Source: 'src/analog.rs', lines 196:0-207:1
     Visibility: public -/
 def analog.response_f32
   (s : analog.SectionF32) (w : Float32) : Result complex.ComplexF32 := do
@@ -1113,7 +1428,7 @@ def analog.response_f32
     }
 
 /-- [conjure_dsp_lib::analog::power_f32]:
-    Source: 'src/analog.rs', lines 208:0-215:1
+    Source: 'src/analog.rs', lines 210:0-217:1
     Visibility: public -/
 def analog.power_f32
   (s : analog.SectionF32) (w : Float32) : Result Float32 := do
@@ -1138,7 +1453,7 @@ def complex.mul_f32
     }
 
 /-- [conjure_dsp_lib::analog::cascade_response_f32]: loop body 0:
-    Source: 'src/analog.rs', lines 222:4-225:5
+    Source: 'src/analog.rs', lines 224:4-227:5
     Visibility: public -/
 @[rust_loop_body]
 def analog.cascade_response_f32_loop.body
@@ -1157,7 +1472,7 @@ def analog.cascade_response_f32_loop.body
   else ok (done h)
 
 /-- [conjure_dsp_lib::analog::cascade_response_f32]: loop 0:
-    Source: 'src/analog.rs', lines 222:4-225:5
+    Source: 'src/analog.rs', lines 224:4-227:5
     Visibility: public -/
 @[rust_loop]
 def analog.cascade_response_f32_loop
@@ -1170,7 +1485,7 @@ def analog.cascade_response_f32_loop
     (h, i)
 
 /-- [conjure_dsp_lib::analog::cascade_response_f32]:
-    Source: 'src/analog.rs', lines 219:0-227:1
+    Source: 'src/analog.rs', lines 221:0-229:1
     Visibility: public -/
 @[reducible]
 def analog.cascade_response_f32
@@ -1181,7 +1496,7 @@ def analog.cascade_response_f32
     { re := (Float32.ofBits 1065353216), im := (Float32.ofBits 0) } 0#usize
 
 /-- [conjure_dsp_lib::analog::cascade_power_f32]: loop body 0:
-    Source: 'src/analog.rs', lines 234:4-237:5
+    Source: 'src/analog.rs', lines 236:4-239:5
     Visibility: public -/
 @[rust_loop_body]
 def analog.cascade_power_f32_loop.body
@@ -1199,7 +1514,7 @@ def analog.cascade_power_f32_loop.body
   else ok (done p)
 
 /-- [conjure_dsp_lib::analog::cascade_power_f32]: loop 0:
-    Source: 'src/analog.rs', lines 234:4-237:5
+    Source: 'src/analog.rs', lines 236:4-239:5
     Visibility: public -/
 @[rust_loop]
 def analog.cascade_power_f32_loop
@@ -1212,7 +1527,7 @@ def analog.cascade_power_f32_loop
     (p, i)
 
 /-- [conjure_dsp_lib::analog::cascade_power_f32]:
-    Source: 'src/analog.rs', lines 231:0-239:1
+    Source: 'src/analog.rs', lines 233:0-241:1
     Visibility: public -/
 @[reducible]
 def analog.cascade_power_f32

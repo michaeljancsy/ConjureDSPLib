@@ -22,6 +22,7 @@ computes, on real numbers: with `nr = n0 - n2·ω²`, `ni = n1·ω`, `dr = d0 - 
 5. `power_real_zero_of_eq`: the power formula at `ω = 0` of a section whose constant terms are
    equal and nonzero is 1.
 6. `re_neg_of_add_eq_zero`: a complex root of `z + P` with real `P > 0` has a negative real part.
+7. `transfer_real_zero`: `H(0) = n0/d0`, for any section.
 
 Here `j` is the imaginary unit (Mathlib's `Complex.I`).
 -/
@@ -162,6 +163,10 @@ theorem re_neg_of_add_eq_zero {z : ℂ} {P : ℝ} (hP : 0 < P) (h : z + P = 0) :
   have := congrArg Complex.re h
   simp at this
   linarith
+
+/-- `H(0) = n0/d0` for any section. -/
+theorem transfer_real_zero (s : SectionReal) : transfer_real s 0 = ((s.n0 / s.d0 : ℝ) : ℂ) := by
+  simp [transfer_real]
 
 end conjure_dsp_lib.analog
 

@@ -109,9 +109,7 @@ theorem inv_slopeT_real (α : ℝ) {r : ℝ} (hr : 0 < r) : 1 / slopeT_real α r
 /-- `H(0)` of a section whose constant terms are equal and nonzero is 1. -/
 theorem transfer_real_zero_of_eq (s : SectionReal) (h : s.n0 = s.d0) (hd : s.d0 ≠ 0) :
     transfer_real s 0 = 1 := by
-  unfold transfer_real
-  rw [h]
-  simp [hd]
+  rw [transfer_real_zero, h, div_self hd, Complex.ofReal_one]
 
 /-- Every section's constant terms are equal and nonzero, for `W > 0` and `r > 0`. -/
 theorem slopeSection_real_n0_eq {α W r : ℝ} (hW : 0 < W) (hr : 0 < r) {n : ℕ} {s : SectionReal}

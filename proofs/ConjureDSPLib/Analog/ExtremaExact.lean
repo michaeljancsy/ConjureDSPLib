@@ -1,6 +1,7 @@
 module
 
 public import ConjureDSPLib.Analog.CookbookExact
+public import ConjureDSPLib.Complex.RootsExact
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Analysis.Calculus.Deriv.Pow
 public import Mathlib.Analysis.Calculus.Deriv.Inv
@@ -30,14 +31,16 @@ For a section with real coefficients (`SectionReal`) and `u = ω²`, `|H(jω)|²
    `strictLocalMax_of_deriv`; `statPoly_near_root`, the sign of `P` near such a root;
    `powerPoly_near_root`, the continuity and derivative of `N/D` there; and
    `normSq_transfer_real_sqrt`, `|H(j√v)|² = N(v)/D(v)` for `v ≥ 0`).
-5. The roots the code computes, on real numbers (`quadQ_real`, `quadRoot1_real`,
+5. The roots the code computes, on real numbers (`extremaQ_real`, `quadRoot1_real`,
    `quadRoot2_real`): with `p2 ≠ 0` and `disc = p1·p1 - 4·(p2·p0) > 0`, `r = √disc` and
-   `q = -(1/2)·(p1 + r)` if `p1 ≥ 0`, `-(1/2)·(p1 - r)` if not, `q² + p1·q + p2·p0 = 0`
-   (`quadQ_real_sq`, for `disc ≥ 0`), `q ≠ 0` (`quadQ_real_ne_zero`),
-   `q/p2` and `p0/q` are roots of `P` (`quadRoot1_real_isRoot`, `quadRoot2_real_isRoot`),
-   `P'(q/p2) < 0` exactly when `p1 ≥ 0` (`statDeriv_quadRoot1_neg_iff`), and
-   `P'(p0/q) = -P'(q/p2)` (`statDeriv_quadRoot2_eq_neg`); with `p1 ≠ 0`, `-p0/p1` is the root
-   of `p1·u + p0` (`linRoot_real_isRoot`).
+   `q = -(1/2)·(p1 + r)` if `p1 ≥ 0`, `-(1/2)·(p1 - r)` if not, `q` is the general quadratic's
+   `complex.quadQ_real` for `b = p1` (`extremaQ_real_ofReal`; `discSqrt_sq`, `r² = p1² - 4·p2·p0`
+   for `disc ≥ 0`), so, from `Complex/RootsExact.lean`, `q² + p1·q + p2·p0 = 0`
+   (`extremaQ_real_sq`, for `disc ≥ 0`), `q ≠ 0` (`extremaQ_real_ne_zero`), and
+   `q/p2` and `p0/q` are roots of `P` (`quadRoot1_real_isRoot`, for `disc ≥ 0`, and
+   `quadRoot2_real_isRoot`); `P'(q/p2) < 0` exactly when `p1 ≥ 0`
+   (`statDeriv_quadRoot1_neg_iff`), and `P'(p0/q) = -P'(q/p2)` (`statDeriv_quadRoot2_eq_neg`);
+   with `p1 ≠ 0`, `-p0/p1` is the root of `p1·u + p0` (`linRoot_real_isRoot`).
 6. The low-pass `(0, 0, 1)/(1, 1/q, 1)` (`cookbook.lowPass_real`): `P(u) = -2·(u - (1 - 1/(2q²)))`
    for every `u` (`lowPass_statPoly_eq`); for `q > 0`, its root `u₀ = 1 - 1/(2q²)` is positive
    exactly when `q > 1/√2` (`lowPass_root_pos_iff`); for `q > 1/√2`, `u₀ > 0`,
@@ -259,48 +262,77 @@ theorem statPoly_root_strictLocalMin (s : SectionReal) (hD : ∀ v, 0 < v → 0 
 
 /-- `q = -(1/2)·(p1 + √disc)` if `p1 ≥ 0`, `-(1/2)·(p1 - √disc)` if not, with
 `disc = p1·p1 - 4·(p2·p0)`. -/
-noncomputable def quadQ_real (p2 p1 p0 : ℝ) : ℝ :=
+noncomputable def extremaQ_real (p2 p1 p0 : ℝ) : ℝ :=
   if 0 ≤ p1 then -(1 / 2) * (p1 + Real.sqrt (p1 * p1 - 4 * (p2 * p0)))
   else -(1 / 2) * (p1 - Real.sqrt (p1 * p1 - 4 * (p2 * p0)))
 
 /-- The first root the code computes, `q/p2`. -/
-noncomputable def quadRoot1_real (p2 p1 p0 : ℝ) : ℝ := quadQ_real p2 p1 p0 / p2
+noncomputable def quadRoot1_real (p2 p1 p0 : ℝ) : ℝ := extremaQ_real p2 p1 p0 / p2
 
 /-- The second root the code computes, `p0/q`. -/
-noncomputable def quadRoot2_real (p2 p1 p0 : ℝ) : ℝ := p0 / quadQ_real p2 p1 p0
+noncomputable def quadRoot2_real (p2 p1 p0 : ℝ) : ℝ := p0 / extremaQ_real p2 p1 p0
 
-/-- `q² + p1·q + p2·p0 = 0`, when `disc ≥ 0`. -/
-theorem quadQ_real_sq (p2 p1 p0 : ℝ) (hd : 0 ≤ p1 * p1 - 4 * (p2 * p0)) :
-    quadQ_real p2 p1 p0 ^ 2 + p1 * quadQ_real p2 p1 p0 + p2 * p0 = 0 := by
-  have hr := Real.sq_sqrt hd
-  unfold quadQ_real
-  split_ifs <;> linear_combination (1 / 4) * hr
+/-- **`q` is the general quadratic's `q`** (`complex.quadQ_real`) for `b = p1` and
+`r = √disc`. -/
+theorem extremaQ_real_ofReal (p2 p1 p0 : ℝ) :
+    (extremaQ_real p2 p1 p0 : ℂ) =
+      complex.quadQ_real p1 (Real.sqrt (p1 * p1 - 4 * (p2 * p0))) := by
+  have hr := Real.sqrt_nonneg (p1 * p1 - 4 * (p2 * p0))
+  unfold extremaQ_real complex.quadQ_real complex.quadT_real
+  simp only [Complex.ofReal_re, Complex.ofReal_im, mul_zero, add_zero]
+  split_ifs with h1 h2 h2
+  · push_cast; ring
+  · exact absurd (mul_nonneg h1 hr) h2
+  · have h0 : Real.sqrt (p1 * p1 - 4 * (p2 * p0)) = 0 := by
+      push Not at h1; exact le_antisymm (by nlinarith) hr
+    rw [h0]; push_cast; ring
+  · push_cast; ring
 
-/-- `q ≠ 0`, when `disc > 0`. -/
-theorem quadQ_real_ne_zero (p2 p1 p0 : ℝ) (hd : 0 < p1 * p1 - 4 * (p2 * p0)) :
-    quadQ_real p2 p1 p0 ≠ 0 := by
-  have hr := Real.sqrt_pos.mpr hd
-  unfold quadQ_real
-  split_ifs with h
-  · intro h0; nlinarith
-  · intro h0; push Not at h; nlinarith
+/-- `(√disc)² = p1² - 4·p2·p0` as complex numbers, when `disc ≥ 0`. -/
+theorem discSqrt_sq (p2 p1 p0 : ℝ) (hd : 0 ≤ p1 * p1 - 4 * (p2 * p0)) :
+    ((Real.sqrt (p1 * p1 - 4 * (p2 * p0)) : ℝ) : ℂ) ^ 2 = (p1 : ℂ) ^ 2 - 4 * (p2 : ℂ) * p0 := by
+  rw [← Complex.ofReal_pow, Real.sq_sqrt hd]; push_cast; ring
 
-/-- **`q/p2` is a root of `P`**, when `p2 ≠ 0` and `disc ≥ 0`. -/
+/-- `q² + p1·q + p2·p0 = 0`, when `disc ≥ 0` (from `complex.quadQ_real_eq`). -/
+theorem extremaQ_real_sq (p2 p1 p0 : ℝ) (hd : 0 ≤ p1 * p1 - 4 * (p2 * p0)) :
+    extremaQ_real p2 p1 p0 ^ 2 + p1 * extremaQ_real p2 p1 p0 + p2 * p0 = 0 := by
+  have h := complex.quadQ_real_eq p2 p1 p0 _ (discSqrt_sq p2 p1 p0 hd)
+  rw [← extremaQ_real_ofReal] at h
+  exact_mod_cast h
+
+/-- `q ≠ 0`, when `p2 ≠ 0` and `disc > 0` (from `complex.quadQ_real_eq_zero`). -/
+theorem extremaQ_real_ne_zero (p2 p1 p0 : ℝ) (h2 : p2 ≠ 0) (hd : 0 < p1 * p1 - 4 * (p2 * p0)) :
+    extremaQ_real p2 p1 p0 ≠ 0 := by
+  intro h0
+  have hz := complex.quadQ_real_eq_zero p2 p1 p0 _ (by exact_mod_cast h2)
+    (discSqrt_sq p2 p1 p0 hd.le) (by rw [← extremaQ_real_ofReal, h0, Complex.ofReal_zero])
+  exact (Real.sqrt_pos.mpr hd).ne' (Complex.ofReal_eq_zero.mp hz.2.1)
+
+/-- **`q/p2` is a root of `P`**, when `p2 ≠ 0` and `disc ≥ 0` (from `complex.quadX1_real_root`). -/
 theorem quadRoot1_real_isRoot (p2 p1 p0 : ℝ) (h2 : p2 ≠ 0) (hd : 0 ≤ p1 * p1 - 4 * (p2 * p0)) :
     p2 * quadRoot1_real p2 p1 p0 ^ 2 + p1 * quadRoot1_real p2 p1 p0 + p0 = 0 := by
-  have hq := quadQ_real_sq p2 p1 p0 hd
-  unfold quadRoot1_real
-  field_simp
-  linear_combination hq
+  have h := complex.quadX1_real_root p2 p1 p0 _ (by exact_mod_cast h2) (discSqrt_sq p2 p1 p0 hd)
+  have hx : complex.quadX1_real p2 p1 (Real.sqrt (p1 * p1 - 4 * (p2 * p0))) =
+      (quadRoot1_real p2 p1 p0 : ℂ) := by
+    unfold complex.quadX1_real quadRoot1_real
+    rw [← extremaQ_real_ofReal]; exact (Complex.ofReal_div _ _).symm
+  rw [hx] at h
+  exact_mod_cast h
 
-/-- **`p0/q` is a root of `P`**, when `disc > 0`. -/
-theorem quadRoot2_real_isRoot (p2 p1 p0 : ℝ) (hd : 0 < p1 * p1 - 4 * (p2 * p0)) :
+/-- **`p0/q` is a root of `P`**, when `p2 ≠ 0` and `disc > 0` (from
+`complex.quadX2_real_root`). -/
+theorem quadRoot2_real_isRoot (p2 p1 p0 : ℝ) (h2 : p2 ≠ 0) (hd : 0 < p1 * p1 - 4 * (p2 * p0)) :
     p2 * quadRoot2_real p2 p1 p0 ^ 2 + p1 * quadRoot2_real p2 p1 p0 + p0 = 0 := by
-  have hq := quadQ_real_sq p2 p1 p0 hd.le
-  have hq0 := quadQ_real_ne_zero p2 p1 p0 hd
-  unfold quadRoot2_real
-  field_simp
-  linear_combination p0 * hq
+  have h := complex.quadX2_real_root p2 p1 p0 _ (by exact_mod_cast h2)
+    (discSqrt_sq p2 p1 p0 hd.le)
+  have hq0 : (extremaQ_real p2 p1 p0 : ℂ) ≠ 0 :=
+    Complex.ofReal_ne_zero.mpr (extremaQ_real_ne_zero p2 p1 p0 h2 hd)
+  have hx : complex.quadX2_real p1 p0 (Real.sqrt (p1 * p1 - 4 * (p2 * p0))) =
+      (quadRoot2_real p2 p1 p0 : ℂ) := by
+    unfold complex.quadX2_real quadRoot2_real
+    rw [← extremaQ_real_ofReal, ite_eq_right hq0]; exact (Complex.ofReal_div _ _).symm
+  rw [hx] at h
+  exact_mod_cast h
 
 /-- **The classification of `q/p2`**: `P'(q/p2) = 2·p2·(q/p2) + p1 < 0` exactly when `p1 ≥ 0`,
 when `p2 ≠ 0` and `disc > 0`. -/
@@ -308,10 +340,10 @@ theorem statDeriv_quadRoot1_neg_iff (p2 p1 p0 : ℝ) (h2 : p2 ≠ 0)
     (hd : 0 < p1 * p1 - 4 * (p2 * p0)) :
     2 * p2 * quadRoot1_real p2 p1 p0 + p1 < 0 ↔ 0 ≤ p1 := by
   have hr := Real.sqrt_pos.mpr hd
-  have : 2 * p2 * quadRoot1_real p2 p1 p0 + p1 = 2 * quadQ_real p2 p1 p0 + p1 := by
+  have : 2 * p2 * quadRoot1_real p2 p1 p0 + p1 = 2 * extremaQ_real p2 p1 p0 + p1 := by
     unfold quadRoot1_real; field_simp
   rw [this]
-  unfold quadQ_real
+  unfold extremaQ_real
   split_ifs with h
   · simp only [h, iff_true]; linarith
   · simp only [h, iff_false, not_lt]; linarith
@@ -320,8 +352,8 @@ theorem statDeriv_quadRoot1_neg_iff (p2 p1 p0 : ℝ) (h2 : p2 ≠ 0)
 theorem statDeriv_quadRoot2_eq_neg (p2 p1 p0 : ℝ) (h2 : p2 ≠ 0)
     (hd : 0 < p1 * p1 - 4 * (p2 * p0)) :
     2 * p2 * quadRoot2_real p2 p1 p0 + p1 = -(2 * p2 * quadRoot1_real p2 p1 p0 + p1) := by
-  have hq := quadQ_real_sq p2 p1 p0 hd.le
-  have hq0 := quadQ_real_ne_zero p2 p1 p0 hd
+  have hq := extremaQ_real_sq p2 p1 p0 hd.le
+  have hq0 := extremaQ_real_ne_zero p2 p1 p0 h2 hd
   unfold quadRoot1_real quadRoot2_real
   field_simp
   linear_combination 2 * hq

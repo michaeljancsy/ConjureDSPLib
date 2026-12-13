@@ -110,7 +110,7 @@ pub struct ExtremaF32 {
 ///
 /// In exact arithmetic, with `p2 ≠ 0` and `disc > 0`, `q ≠ 0`, `q/p2` and `p0/q` are the roots of
 /// `P`, `P'` is negative at `q/p2` exactly when `p1 >= 0`, and `P'(p0/q) = -P'(q/p2)`
-/// (`analog.quadQ_real_ne_zero`, `analog.quadRoot1_real_isRoot`,
+/// (`analog.extremaQ_real_ne_zero`, `analog.quadRoot1_real_isRoot`,
 /// `analog.quadRoot2_real_isRoot`, `analog.statDeriv_quadRoot1_neg_iff`,
 /// `analog.statDeriv_quadRoot2_eq_neg`); with `p2 = 0` and `p1 ≠ 0`, `-p0/p1` is the root and
 /// `P' = p1` (`analog.linRoot_real_isRoot`). So the classification uses the sign of `p1` rather
@@ -128,12 +128,11 @@ pub struct ExtremaF32 {
 /// relative, with `ε` the format's machine epsilon (measured, not proved).
 ///
 /// **Range.** For a section placed at `ω₀` (`n1`, `d1` times `ω₀`, `n0`, `d0` times `ω₀²`), `disc`
-/// scales as `ω₀⁸` (worked out outside Lean, not proved), so it overflows or reaches zero and the
-/// extrema are lost: for the Cookbook peaking EQ with `Q` from 0.3 to 10 at 3 and ±12 dB, above
-/// `ω₀` of about `2e4` to `2e5` rad/s in `f32` (`1e38` to `1e39` in `f64`) and below about `1e-6`
-/// to `1e-5` (`1e-41` to `1e-40` in `f64`) (measured, not proved; one `f32` case is checked by the
-/// tests). So call this on the prototype normalized to 1 rad/s and multiply each `w` by `ω₀`;
-/// `power` is unchanged (worked out outside Lean, not proved). With a NaN or infinite coefficient,
+/// grows as `ω₀⁸`, so a section placed at a high frequency can overflow and lose its extrema,
+/// especially in `f32` (worked out outside Lean, not proved). The tests check one case: a peaking
+/// EQ placed at `1e5` rad/s loses its extremum in `f32` but not in `f64`. So call this on the
+/// prototype normalized to 1 rad/s and multiply each `w` by `ω₀`; `power` is unchanged (worked out
+/// outside Lean, not proved). With a NaN or infinite coefficient,
 /// `count = 0`: every coefficient enters `p2`, which is then not finite, and no root passes the
 /// test above (a property of the code, not proved; checked by the tests). At a pole on the axis
 /// (`d1 = 0`, `d2·d0 > 0`), `D` has a double root, so `P` vanishes there too and the pole's

@@ -21,8 +21,8 @@ operation in Lean's `Float` (IEEE binary64). libm's `sqrt` and `hypot` are the u
    imaginary part has a zero imaginary part) and `cdiv_f64_im_zero` (a real number divided by a real
    number has a zero imaginary part).
 3. Facts about single binary64 numbers: `beq_zero_f64` (comparing with `+0`),
-   `isNaN_false_of_beq_zero_f64` and `is_sign_negative_of_beq_zero_f64` (a number equal to `+0` is
-   not a NaN, so Rust's `is_sign_negative` returns its sign bit), `mul_zero_f64`, `zero_mul_f64`,
+   `isNaN_false_of_beq_zero_f64` (a number equal to `+0` is not a NaN, so Rust's
+   `is_sign_negative` does not fail on it), `mul_zero_f64`, `zero_mul_f64`,
    `add_zero_zero_f64`, `sub_zero_zero_f64`, `zero_div_f64` (zeros stay zeros), `two_eta_le_abs_f64`
    (a nonzero finite number is at least `2η` in size) and `abs_eq_self_f64` (Rust's `abs` of a
    positive number is the number).
@@ -109,11 +109,6 @@ theorem isNaN_false_of_beq_zero_f64 (y : Float) (h : (y == zero_f64) = true) :
   rw [hu] at h
   exact absurd h (by decide)
 
-/-- For a number that compares equal to `+0`, Rust's `is_sign_negative` returns its sign bit. -/
-theorem is_sign_negative_of_beq_zero_f64 (y : Float) (h : (y == zero_f64) = true) :
-    core.f64.is_sign_negative y = ok (core.f64.signBit y) := by
-  simp [core.f64.is_sign_negative, isNaN_false_of_beq_zero_f64 y h]
-
 /-- The Rust square root is exactly `csqrt_f64`, and cannot fail (with libm's `sqrt` and `hypot`
 modelled as unknown functions that always return). -/
 theorem sqrt_f64_eq (w : ComplexF64) : sqrt_f64 w = ok (csqrt_f64 w) := by
@@ -122,7 +117,7 @@ theorem sqrt_f64_eq (w : ComplexF64) : sqrt_f64 w = ok (csqrt_f64 w) := by
     cases h1 : (w.re == zero_f64) <;> cases h2 : (w.im == zero_f64) <;>
     cases h3 : (w.re >= zero_f64 : Bool) <;>
     simp_all [lift, zero_f64, two_f64, libm.math.hypot.hypot, libm.math.sqrt.sqrt,
-      is_sign_negative_of_beq_zero_f64] <;>
+      core.f64.is_sign_negative, isNaN_false_of_beq_zero_f64] <;>
     first
     | exact ⟨rfl, rfl⟩
     | (by_cases h5 : core.f64.signBit w.im = true <;>

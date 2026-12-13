@@ -21,8 +21,8 @@ operation in Lean's `Float32` (IEEE binary32). libm's `sqrtf` and `hypotf` are t
    zero imaginary part has a zero imaginary part) and `cdiv_f32_im_zero` (a real number divided by a
    real number has a zero imaginary part).
 3. Facts about single binary32 numbers: `beq_zero_f32` (comparing with `+0`),
-   `isNaN_false_of_beq_zero_f32` and `is_sign_negative_of_beq_zero_f32` (a number equal to `+0` is
-   not a NaN, so Rust's `is_sign_negative` returns its sign bit), `mul_zero_f32`, `zero_mul_f32`,
+   `isNaN_false_of_beq_zero_f32` (a number equal to `+0` is not a NaN, so Rust's
+   `is_sign_negative` does not fail on it), `mul_zero_f32`, `zero_mul_f32`,
    `add_zero_zero_f32`, `sub_zero_zero_f32`, `zero_div_f32` (zeros stay zeros), `two_eta_le_abs_f32`
    (a nonzero finite number is at least `2η` in size) and `abs_eq_self_f32` (Rust's `abs` of a
    positive number is the number).
@@ -109,11 +109,6 @@ theorem isNaN_false_of_beq_zero_f32 (y : Float32) (h : (y == zero_f32) = true) :
   rw [hu] at h
   exact absurd h (by decide)
 
-/-- For a number that compares equal to `+0`, Rust's `is_sign_negative` returns its sign bit. -/
-theorem is_sign_negative_of_beq_zero_f32 (y : Float32) (h : (y == zero_f32) = true) :
-    core.f32.is_sign_negative y = ok (core.f32.signBit y) := by
-  simp [core.f32.is_sign_negative, isNaN_false_of_beq_zero_f32 y h]
-
 /-- The Rust square root is exactly `csqrt_f32`, and cannot fail (with libm's `sqrtf` and `hypotf`
 modelled as unknown functions that always return). -/
 theorem sqrt_f32_eq (w : ComplexF32) : sqrt_f32 w = ok (csqrt_f32 w) := by
@@ -122,7 +117,7 @@ theorem sqrt_f32_eq (w : ComplexF32) : sqrt_f32 w = ok (csqrt_f32 w) := by
     cases h1 : (w.re == zero_f32) <;> cases h2 : (w.im == zero_f32) <;>
     cases h3 : (w.re >= zero_f32 : Bool) <;>
     simp_all [lift, zero_f32, two_f32, libm.math.hypotf.hypotf, libm.math.sqrt.sqrtf,
-      is_sign_negative_of_beq_zero_f32] <;>
+      core.f32.is_sign_negative, isNaN_false_of_beq_zero_f32] <;>
     first
     | exact ⟨rfl, rfl⟩
     | (by_cases h5 : core.f32.signBit w.im = true <;>

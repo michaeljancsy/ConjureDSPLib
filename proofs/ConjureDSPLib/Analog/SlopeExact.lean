@@ -28,7 +28,8 @@ with `c = 1/(t·t)` and `k = 2i`, and, when `n` is odd, the last is
    zeros interleave: `P_k < Z_k < P_(k+1)` when `-1 < α < 0`, and `P_k < Z_(k+1) < P_(k+1)`
    when `0 < α < 1`.
 
-It uses `power_real_zero_of_eq` and `re_neg_of_add_eq_zero` from `Analog/Exact.lean`.
+It uses `transfer_real_zero`, `power_real_zero_of_eq` and `re_neg_of_add_eq_zero` from
+`Analog/Exact.lean`.
 -/
 
 @[expose] public section

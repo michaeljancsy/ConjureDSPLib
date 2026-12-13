@@ -50,7 +50,6 @@ precisions.
   follows a straight line of slope `α` (about `6.02·α` dB per octave, `-1 < α < 1`) across a
   band, from real poles and zeros interleaved in log frequency, and the slope at one frequency
   (`fractional_slope_slope`).
-  (`power`), and the same for sections in series (`cascade_response`, `cascade_power`).
 - `analog::cookbook`: the analog prototype sections of R. Bristow-Johnson's *Audio EQ Cookbook*,
   normalized to 1 rad/s: low-pass, high-pass, two band-passes, notch, all-pass, peaking EQ, low
   shelf and high shelf, from a quality factor `Q` and (for the last three) a gain in decibels

@@ -953,8 +953,8 @@ Also measured, not proved:
   code computes, `Analog/CookbookExact.lean` for exact arithmetic; `src/analog/slope.rs`:
   `Analog/SlopeF64.lean`/`SlopeF32.lean` and `Analog/SlopeExact.lean`). A submodule whose names are
   unique in its parent is private and re-exported by the parent (`slope`, used as
-  `analog::fractional_slope_f64`); otherwise it is public (`analog::cookbook`), as issues #15 and
-  #17 specify. Inside a folder: `SpecF64.lean`/`SpecF32.lean` say what the translated code computes;
+  `analog::fractional_slope_f64`); otherwise it is public (`analog::cookbook`). Inside a folder:
+  `SpecF64.lean`/`SpecF32.lean` say what the translated code computes;
   `BridgeF64.lean`/`BridgeF32.lean` relate one step to real numbers; `Block.lean` holds the
   whole-block argument on real numbers only, shared by both precisions, and
   `BlockF64.lean`/`BlockF32.lean` apply it to the Rust functions; `Exact.lean` (real numbers only,

@@ -205,11 +205,6 @@ theorem bessel_i0_f64_negZero : special.bessel_i0_f64 (-0) = ok 1 := by
 
 /-! ## Real values -/
 
-/-- The real value of a positive finite binary64 number read from its unpacked form. -/
-theorem real_f64_of_unpack {d : Float} {m : ℕ} {e : ℤ} {h : 0 < m}
-    (hu : d.toModel.unpack = .finite .positive m e h) : real_f64 d = (m : ℝ) * 2 ^ e := by
-  rw [real_f64_eq_unpack, hu, unpackedToReal_finite_pos]
-
 theorem isFinite_i0One_f64 : i0One_f64.isFinite = true := by decide
 
 theorem real_i0One_f64 : real_f64 i0One_f64 = 1 := by
@@ -225,18 +220,6 @@ theorem isFinite_i0Tol_f64 : i0Tol_f64.isFinite = true := by decide
 /-- The threshold `0.5·ε` is exactly `2⁻⁵³`. -/
 theorem real_i0Tol_f64 : real_f64 i0Tol_f64 = 2 ^ (-53 : ℤ) := by
   rw [real_f64_of_unpack (m := 2 ^ 52) (e := -105) (h := by norm_num) rfl]; norm_num
-
-/-- **The code's test, on values at least 0.** For finite binary64 numbers of value at least 0,
-the IEEE comparison `a ≤ b` holds exactly when the value of `a` is at most that of `b`. -/
-theorem le_iff_real_f64 (a b : Float) (ha : a.isFinite = true) (hb : b.isFinite = true)
-    (ha0 : 0 ≤ real_f64 a) (hb0 : 0 ≤ real_f64 b) : a ≤ b ↔ real_f64 a ≤ real_f64 b := by
-  have hca := unpack_canonical Float.Model.Format.binary64 a.toModel.toBits.toBitVec ha
-  have hcb := unpack_canonical Float.Model.Format.binary64 b.toModel.toBits.toBitVec hb
-  rw [real_f64_eq_unpack] at ha0 hb0 ⊢
-  rw [real_f64_eq_unpack]
-  show decide (a.toModel.unpack.le b.toModel.unpack = true) = true ↔ _
-  rw [decide_eq_true_iff]
-  exact unpacked_le_iff _ _ _ _ hca hcb ha0 hb0
 
 /-- `k·k` with `kf = k as f64`, for `k ≤ 2^26`, is finite and exact: its value is `k²`. -/
 theorem kk_f64 (k : ℕ) (hk : k ≤ 2 ^ 26) :

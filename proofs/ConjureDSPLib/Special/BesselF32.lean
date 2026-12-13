@@ -205,11 +205,6 @@ theorem bessel_i0_f32_negZero : special.bessel_i0_f32 (-0) = ok 1 := by
 
 /-! ## Real values -/
 
-/-- The real value of a positive finite binary32 number read from its unpacked form. -/
-theorem real_f32_of_unpack {d : Float32} {m : ℕ} {e : ℤ} {h : 0 < m}
-    (hu : d.toModel.unpack = .finite .positive m e h) : real_f32 d = (m : ℝ) * 2 ^ e := by
-  rw [real_f32_eq_unpack, hu, unpackedToReal_finite_pos]
-
 theorem isFinite_i0One_f32 : i0One_f32.isFinite = true := by decide
 
 theorem real_i0One_f32 : real_f32 i0One_f32 = 1 := by
@@ -225,18 +220,6 @@ theorem isFinite_i0Tol_f32 : i0Tol_f32.isFinite = true := by decide
 /-- The threshold `0.5·ε` is exactly `2⁻²⁴`. -/
 theorem real_i0Tol_f32 : real_f32 i0Tol_f32 = 2 ^ (-24 : ℤ) := by
   rw [real_f32_of_unpack (m := 2 ^ 23) (e := -47) (h := by norm_num) rfl]; norm_num
-
-/-- **The code's test, on values at least 0.** For finite binary32 numbers of value at least 0,
-the IEEE comparison `a ≤ b` holds exactly when the value of `a` is at most that of `b`. -/
-theorem le_iff_real_f32 (a b : Float32) (ha : a.isFinite = true) (hb : b.isFinite = true)
-    (ha0 : 0 ≤ real_f32 a) (hb0 : 0 ≤ real_f32 b) : a ≤ b ↔ real_f32 a ≤ real_f32 b := by
-  have hca := unpack_canonical Float.Model.Format.binary32 a.toModel.toBits.toBitVec ha
-  have hcb := unpack_canonical Float.Model.Format.binary32 b.toModel.toBits.toBitVec hb
-  rw [real_f32_eq_unpack] at ha0 hb0 ⊢
-  rw [real_f32_eq_unpack]
-  show decide (a.toModel.unpack.le b.toModel.unpack = true) = true ↔ _
-  rw [decide_eq_true_iff]
-  exact unpacked_le_iff _ _ _ _ hca hcb ha0 hb0
 
 /-- `k·k` with `kf = k as f32`, for `k ≤ 2^12`, is finite and exact: its value is `k²`. -/
 theorem kk_f32 (k : ℕ) (hk : k ≤ 2 ^ 12) :

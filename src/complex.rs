@@ -1,5 +1,6 @@
 //! Complex numbers, [`ComplexF64`] and [`ComplexF32`]: addition, subtraction, negation,
-//! conjugate, scaling by a real number, squared magnitude, multiplication and division.
+//! conjugate, scaling by a real number, squared magnitude, multiplication, division, the square
+//! root, and the roots of a quadratic `a·x² + b·x + c` with complex coefficients.
 //!
 //! This is the crate's complex-number type, for filter design: frequency responses `H(jω)` and
 //! the poles and zeros of analog prototypes are complex numbers. The operations are plain
@@ -126,6 +127,101 @@
 //! most `2u·|z·w|` (C.-P. Jeannerod, P. Kornerup, N. Louvet and J.-M. Muller, "Error bounds on
 //! complex floating-point multiplication with an FMA", Mathematics of Computation 86(304),
 //! 881–898, 2017) is a standard result, not proved in Lean.
+//!
+//! **Square root.** [`sqrt_f64`] returns the principal square root of `w = x + iy`, the root
+//! with real part at least 0: `√((|w| + x)/2) + i·sgn(y)·√((|w| - x)/2)` (P. Friedland,
+//! "Algorithm 312: Absolute value and square root of a complex number", Communications of the
+//! ACM 10(10):665, 1967). One of those two square roots cancels when `|x|` is much larger than
+//! `|y|`, so the code computes the larger part and gets the other from `re·im = y/2`, each
+//! operation rounded in `f64`:
+//!
+//! ```text
+//! if x == 0 && y == 0 { (0, y) }                     keeps the sign of a zero y
+//! t = sqrt((|x| + hypot(x, y)) / 2)                  (libm sqrt and hypot)
+//! if x >= 0 { (t, y / (2 * t)) }
+//! else      { (|y| / (2 * t), s) }
+//!   with s = -t if y < 0 || (y == 0 && y.is_sign_negative()), else t
+//! ```
+//!
+//! `|x|` and `|y|` are Rust's `abs`; the comparisons are IEEE, so `-0 == 0`. A NaN `y` gives `+t`:
+//! the result never depends on a NaN's sign bit. Intended range: finite `x` and `y` with
+//! `|x| + hypot(x, y)` finite (about `|w| < f64::MAX / 2`). Near or below `f64::MIN_POSITIVE`
+//! the result can lose most of its digits (follows from IEEE 754 rounding, not proved). With an
+//! infinite or NaN part: `+∞ + iy` gives `+∞ ± i0` and `-∞ + iy` gives `0 ± i∞` for finite `y`;
+//! `-∞ + i·NaN` gives `NaN + i∞`; an infinite `y` with finite `x` gives NaN in one part; a NaN
+//! part with the other part finite gives NaN in both parts (a property of the code, not proved;
+//! checked by the tests).
+//!
+//! **Roots of a quadratic.** [`quad_roots_f64`] returns the roots of `a·x² + b·x + c = 0` for
+//! complex `a`, `b`, `c`, in the form that avoids cancellation (W. H. Press, S. A. Teukolsky,
+//! W. T. Vetterling, B. P. Flannery, *Numerical Recipes in C*, 2nd ed., Cambridge University
+//! Press, 1992, §5.6, eqs. 5.6.4–5.6.5; W. Kahan, "On the Cost of Floating-Point Computation
+//! Without Extra-Precise Arithmetic", 2004, §1), with the operations above:
+//!
+//! ```text
+//! a == 0 (both parts):  b == 0 (both parts): count 0
+//!                       otherwise:           count 1, x1 = div(neg(c), b)
+//! otherwise, count 2:
+//!   d  = sub(mul(b, b), scale(mul(a, c), 4.0))         b² - 4ac
+//!   r  = sqrt(d)
+//!   s  = b.re * r.re + b.im * r.im                      Re(conj(b)·r)
+//!   t  = if s >= 0 { add(b, r) } else { sub(b, r) }
+//!   q  = scale(t, -0.5)                                 -(b ± r)/2
+//!   x1 = div(q, a)
+//!   x2 = if q == 0 (both parts) { (0, 0) } else { div(c, q) }
+//! ```
+//!
+//! Roots that are not set are `(0, 0)`. The tests for zero are IEEE comparisons, so a part that is
+//! NaN counts as nonzero. The sign rule: `|b + r|² - |b - r|² = 4·Re(conj(b)·r)`, so the chosen `t`
+//! has `|t|² ≥ |b|² + |r|²`: `b ± r` does not cancel. In exact arithmetic `|t| ≥ |b|`, so
+//! `|q| ≥ |b|/2` (`complex.norm_le_quadT_real`). For real `b` and `r` it picks the sign of `b`
+//! (worked out outside Lean, not proved). The second root uses `x1·x2 = c/a`. Real coefficients are
+//! passed as `ComplexF64 { re, im: 0.0 }`.
+//!
+//! Not fixed: when the two roots nearly coincide, `b² - 4ac` itself cancels, and the roots can lose
+//! up to half their digits (Kahan, §1; a standard result, not proved in Lean). Fixing that needs
+//! `b² - 4ac` computed more precisely than `f64`. Intended range: `b·b` and `4·a·c` are normal
+//! numbers, neither overflowing nor underflowing; outside it the roots can be wrong, for example
+//! `a = c = 1e-200`, `b = 0` gives `0` and `0` instead of `±i`, and `a = c = 1e200` gives roots
+//! with NaN parts (a property of the code, not proved; checked by the tests). With an infinite or
+//! NaN part in a coefficient, roots can be infinite or NaN (a property of the code, not proved).
+//!
+//! Proved in Lean, under the assumptions in `proofs/README.md`:
+//!
+//! - **The operations.** [`sqrt_f64`] and [`quad_roots_f64`] compute exactly the operations above
+//!   and never panic, for any arguments (`complex.sqrt_f64_eq`, `complex.quad_roots_f64_eq` and
+//!   the `_f32` ones), assuming that libm's `sqrt`, `hypot`, `ilogb` and `scalbn` never panic.
+//! - **Exact arithmetic.** With an exact square root and `hypot(x, y) = √(x² + y²)`, the square
+//!   root formula gives `ρ` with `ρ² = w` and `Re ρ ≥ 0`, and `Im ρ` has the sign of `y` when
+//!   `y ≠ 0` (`complex.csqrt_real_sq`, `complex.csqrt_real_re_nonneg`,
+//!   `complex.csqrt_real_im_pos`, `complex.csqrt_real_im_neg`). The sign rule above
+//!   (`complex.normSq_add_sub_normSq_sub`, `complex.normSq_le_quadT_real`,
+//!   `complex.norm_le_quadT_real`). For `a ≠ 0` and any `r` with `r² = b² - 4ac`: `x1` and `x2`
+//!   solve `a·x² + b·x + c = 0`, `x1 + x2 = -b/a` and `x1·x2 = c/a`; in exact arithmetic `q = 0`
+//!   only when `b = c = 0` (`complex.quadX1_real_root`, `complex.quadX2_real_root`,
+//!   `complex.quadRoots_real_sum`, `complex.quadRoots_real_prod`,
+//!   `complex.quadQ_real_eq_zero`).
+//! - **Real coefficients give real roots.** Suppose `a`, `b`, `c` have finite real parts and
+//!   imaginary parts `+0` or `-0`, `a.re ≠ 0`, the computed `d` has a finite real part `D` with
+//!   `0 ≤ D ≤ f64::MAX / 2`, and the computed `q` has a finite real part. Then `count` is 2 and
+//!   both roots have imaginary part `+0` or `-0`, so `x.im == 0.0`
+//!   (`complex.cquadRoots_f64_real_im_zero`).
+//!   The theorem also takes as hypotheses that libm's `sqrt` is correctly rounded on finite
+//!   arguments of at least 0, that `hypot(x, ±0)` is `|x|`, that `scalbn` of a zero is a zero,
+//!   and that `div`'s scaling of the divisor (`a`, and `q` when `q.re ≠ 0`) is exact with a
+//!   finite scaled denominator that is not tiny (`complex.SqrtRounded_f64`,
+//!   `complex.HypotOfZero_f64`, `complex.ScalbnKeepsZero_f64`, `complex.DividesExactly_f64`).
+//!
+//! No error bound is proved for the roots: their accuracy depends on how close together they are
+//! (Kahan, §1). The tests use pseudo-random coefficient parts of size about `2⁻³⁰` to `2³¹` in
+//! `f64` (`2⁻¹⁰` to `2¹¹` in `f32`). In them, each root `x` has
+//! `|a·x² + b·x + c| / (|a||x|² + |b||x| + |c|)` below `8ε`, `x1·x2` is within `8ε` of `c/a`
+//! relatively (`ε` the machine epsilon); and roots with whole-number parts below `2²⁰` (`2¹⁰` in
+//! `f32`), at least `(|x1| + |x2|)/4` apart, are computed within `8ε·|x|` (measured, not
+//! proved).
+//!
+//! The `f32` functions are the same in `f32`, with libm's `sqrtf` and `hypotf`, and
+//! `f32::MIN_POSITIVE` in place of `f64::MIN_POSITIVE`.
 //!
 //! Nothing is checked at run time (a property of the code, not proved).
 //!
@@ -273,6 +369,86 @@ pub fn div_f64(z: ComplexF64, w: ComplexF64) -> ComplexF64 {
     }
 }
 
+/// The two roots of `a·x² + b·x + c = 0`, in `f64`, from [`quad_roots_f64`].
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct QuadRootsF64 {
+    /// How many roots are set: 2 (`a ≠ 0`), 1 (`a = 0`, `b ≠ 0`: only `x1`) or 0 (`a = b = 0`).
+    pub count: usize,
+    /// The first root, or `(0, 0)` when `count` is 0.
+    pub x1: ComplexF64,
+    /// The second root, or `(0, 0)` when `count` is below 2.
+    pub x2: ComplexF64,
+}
+
+/// The principal square root of `w = x + iy`, in `f64` (`complex.sqrt_f64_eq`): `(0, y)` when
+/// `x == 0` and `y == 0`; otherwise, with `t = sqrt((|x| + hypot(x, y)) / 2)`, `(t, y / (2 * t))`
+/// when `x >= 0` and `(|y| / (2 * t), ±t)`, with the sign of `y`, when not (`+t` for a NaN `y`).
+/// See the module documentation.
+pub fn sqrt_f64(w: ComplexF64) -> ComplexF64 {
+    let x = w.re;
+    let y = w.im;
+    if x == 0.0 && y == 0.0 {
+        ComplexF64 { re: 0.0, im: y }
+    } else {
+        let t = libm::sqrt((x.abs() + libm::hypot(x, y)) / 2.0);
+        if x >= 0.0 {
+            ComplexF64 {
+                re: t,
+                im: y / (2.0 * t),
+            }
+        } else {
+            ComplexF64 {
+                re: y.abs() / (2.0 * t),
+                im: if y < 0.0 || (y == 0.0 && y.is_sign_negative()) {
+                    -t
+                } else {
+                    t
+                },
+            }
+        }
+    }
+}
+
+/// The roots of `a·x² + b·x + c = 0`, in `f64` (`complex.quad_roots_f64_eq`). For `a ≠ 0`: with
+/// `d = b² - 4ac` and `r = sqrt(d)`, `q = -(b ± r)/2` with the sign that avoids cancellation,
+/// `x1 = q/a` and `x2 = c/q` (`0` when `q == 0`). For `a = 0`: `-c/b`, or no root when `b = 0`.
+/// The exact operations are in the module documentation.
+pub fn quad_roots_f64(a: ComplexF64, b: ComplexF64, c: ComplexF64) -> QuadRootsF64 {
+    let zero = ComplexF64 { re: 0.0, im: 0.0 };
+    if a.re == 0.0 && a.im == 0.0 {
+        if b.re == 0.0 && b.im == 0.0 {
+            QuadRootsF64 {
+                count: 0,
+                x1: zero,
+                x2: zero,
+            }
+        } else {
+            QuadRootsF64 {
+                count: 1,
+                x1: div_f64(neg_f64(c), b),
+                x2: zero,
+            }
+        }
+    } else {
+        let d = sub_f64(mul_f64(b, b), scale_f64(mul_f64(a, c), 4.0));
+        let r = sqrt_f64(d);
+        let s = b.re * r.re + b.im * r.im;
+        let t = if s >= 0.0 {
+            add_f64(b, r)
+        } else {
+            sub_f64(b, r)
+        };
+        let q = scale_f64(t, -0.5);
+        let x1 = div_f64(q, a);
+        let x2 = if q.re == 0.0 && q.im == 0.0 {
+            zero
+        } else {
+            div_f64(c, q)
+        };
+        QuadRootsF64 { count: 2, x1, x2 }
+    }
+}
+
 /// `z + w`, in `f32`: the same as [`add_f64`] (`complex.add_f32_eq`).
 #[inline]
 pub fn add_f32(z: ComplexF32, w: ComplexF32) -> ComplexF32 {
@@ -374,6 +550,86 @@ pub fn div_f32(z: ComplexF32, w: ComplexF32) -> ComplexF32 {
         }
     } else {
         div_unscaled_f32(z.re, z.im, w.re, w.im)
+    }
+}
+
+/// The two roots of `a·x² + b·x + c = 0`, in `f32`, from [`quad_roots_f32`].
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct QuadRootsF32 {
+    /// How many roots are set: 2 (`a ≠ 0`), 1 (`a = 0`, `b ≠ 0`: only `x1`) or 0 (`a = b = 0`).
+    pub count: usize,
+    /// The first root, or `(0, 0)` when `count` is 0.
+    pub x1: ComplexF32,
+    /// The second root, or `(0, 0)` when `count` is below 2.
+    pub x2: ComplexF32,
+}
+
+/// The principal square root of `w = x + iy`, in `f32` (`complex.sqrt_f32_eq`): `(0, y)` when
+/// `x == 0` and `y == 0`; otherwise, with `t = sqrt((|x| + hypot(x, y)) / 2)`, `(t, y / (2 * t))`
+/// when `x >= 0` and `(|y| / (2 * t), ±t)`, with the sign of `y`, when not (`+t` for a NaN `y`).
+/// See the module documentation.
+pub fn sqrt_f32(w: ComplexF32) -> ComplexF32 {
+    let x = w.re;
+    let y = w.im;
+    if x == 0.0 && y == 0.0 {
+        ComplexF32 { re: 0.0, im: y }
+    } else {
+        let t = libm::sqrtf((x.abs() + libm::hypotf(x, y)) / 2.0);
+        if x >= 0.0 {
+            ComplexF32 {
+                re: t,
+                im: y / (2.0 * t),
+            }
+        } else {
+            ComplexF32 {
+                re: y.abs() / (2.0 * t),
+                im: if y < 0.0 || (y == 0.0 && y.is_sign_negative()) {
+                    -t
+                } else {
+                    t
+                },
+            }
+        }
+    }
+}
+
+/// The roots of `a·x² + b·x + c = 0`, in `f32` (`complex.quad_roots_f32_eq`). For `a ≠ 0`: with
+/// `d = b² - 4ac` and `r = sqrt(d)`, `q = -(b ± r)/2` with the sign that avoids cancellation,
+/// `x1 = q/a` and `x2 = c/q` (`0` when `q == 0`). For `a = 0`: `-c/b`, or no root when `b = 0`.
+/// The exact operations are in the module documentation.
+pub fn quad_roots_f32(a: ComplexF32, b: ComplexF32, c: ComplexF32) -> QuadRootsF32 {
+    let zero = ComplexF32 { re: 0.0, im: 0.0 };
+    if a.re == 0.0 && a.im == 0.0 {
+        if b.re == 0.0 && b.im == 0.0 {
+            QuadRootsF32 {
+                count: 0,
+                x1: zero,
+                x2: zero,
+            }
+        } else {
+            QuadRootsF32 {
+                count: 1,
+                x1: div_f32(neg_f32(c), b),
+                x2: zero,
+            }
+        }
+    } else {
+        let d = sub_f32(mul_f32(b, b), scale_f32(mul_f32(a, c), 4.0));
+        let r = sqrt_f32(d);
+        let s = b.re * r.re + b.im * r.im;
+        let t = if s >= 0.0 {
+            add_f32(b, r)
+        } else {
+            sub_f32(b, r)
+        };
+        let q = scale_f32(t, -0.5);
+        let x1 = div_f32(q, a);
+        let x2 = if q.re == 0.0 && q.im == 0.0 {
+            zero
+        } else {
+            div_f32(c, q)
+        };
+        QuadRootsF32 { count: 2, x1, x2 }
     }
 }
 
@@ -707,6 +963,366 @@ mod tests {
             let q = div_f64(c64(a, b), c64(c, d));
             let r = div_unscaled_f64(a, b, c, d);
             assert_eq!((q.re, q.im), (r.re, r.im), "{a} {b} {c} {d}");
+        }
+    }
+
+    fn close64(z: ComplexF64, re: f64, im: f64, ulps: f64) -> bool {
+        let size = re.abs().max(im.abs()).max(f64::MIN_POSITIVE);
+        (z.re - re).abs() <= ulps * f64::EPSILON * size
+            && (z.im - im).abs() <= ulps * f64::EPSILON * size
+    }
+
+    fn close32(z: ComplexF32, re: f32, im: f32, ulps: f32) -> bool {
+        let size = re.abs().max(im.abs()).max(f32::MIN_POSITIVE);
+        (z.re - re).abs() <= ulps * f32::EPSILON * size
+            && (z.im - im).abs() <= ulps * f32::EPSILON * size
+    }
+
+    /// The two roots in either order.
+    fn roots_are64(r: QuadRootsF64, a: (f64, f64), b: (f64, f64)) -> bool {
+        r.count == 2
+            && ((close64(r.x1, a.0, a.1, 4.0) && close64(r.x2, b.0, b.1, 4.0))
+                || (close64(r.x1, b.0, b.1, 4.0) && close64(r.x2, a.0, a.1, 4.0)))
+    }
+
+    fn roots_are32(r: QuadRootsF32, a: (f32, f32), b: (f32, f32)) -> bool {
+        r.count == 2
+            && ((close32(r.x1, a.0, a.1, 4.0) && close32(r.x2, b.0, b.1, 4.0))
+                || (close32(r.x1, b.0, b.1, 4.0) && close32(r.x2, a.0, a.1, 4.0)))
+    }
+
+    #[test]
+    fn square_root_closed_forms() {
+        assert_eq!(sqrt_f64(c64(-4.0, 0.0)), c64(0.0, 2.0));
+        assert_eq!(sqrt_f64(c64(3.0, 4.0)), c64(2.0, 1.0));
+        let h = core::f64::consts::FRAC_1_SQRT_2;
+        assert!(close64(sqrt_f64(c64(0.0, 1.0)), h, h, 2.0));
+        assert!(close64(sqrt_f64(c64(0.0, -1.0)), h, -h, 2.0));
+        assert!(close64(sqrt_f64(c64(-3.0, -4.0)), 1.0, -2.0, 2.0));
+        // The sign of a zero imaginary part is kept.
+        let r = sqrt_f64(c64(-1.0, -0.0));
+        assert_eq!((r.re, r.im), (0.0, -1.0));
+        assert_eq!(r.re.to_bits(), 0.0f64.to_bits());
+        let r = sqrt_f64(c64(0.0, -0.0));
+        assert_eq!((r.re.to_bits(), r.im.to_bits()), (0, (-0.0f64).to_bits()));
+        let r = sqrt_f64(c64(4.0, -0.0));
+        assert_eq!((r.re, r.im.to_bits()), (2.0, (-0.0f64).to_bits()));
+        // Cancellation case: the imaginary part 1/(2·√1e300) = 0.5e-150.
+        let r = sqrt_f64(c64(1e300, 1.0));
+        assert!(close64(r, 1e150, 0.0, 2.0));
+        assert!((r.im - 0.5e-150).abs() <= 2.0 * f64::EPSILON * 0.5e-150);
+
+        assert_eq!(sqrt_f32(c32(-4.0, 0.0)), c32(0.0, 2.0));
+        assert_eq!(sqrt_f32(c32(3.0, 4.0)), c32(2.0, 1.0));
+        let h = core::f32::consts::FRAC_1_SQRT_2;
+        assert!(close32(sqrt_f32(c32(0.0, 1.0)), h, h, 2.0));
+        let r = sqrt_f32(c32(-1.0, -0.0));
+        assert_eq!((r.re, r.im), (0.0, -1.0));
+        let r = sqrt_f32(c32(1e30, 1.0));
+        assert!((r.im - 0.5e-15).abs() <= 2.0 * f32::EPSILON * 0.5e-15);
+    }
+
+    #[test]
+    fn square_root_squares_back() {
+        let mut rng = Rng(21);
+        let (mut worst64, mut worst32) = (0.0f64, 0.0f64);
+        for _ in 0..200_000 {
+            let w = c64(rng.finite_f64(300), rng.finite_f64(300));
+            let r = sqrt_f64(w);
+            assert!(r.re >= 0.0);
+            assert_eq!(r.im.is_sign_negative(), w.im.is_sign_negative());
+            let s = mul_f64(r, r);
+            let size = w.re.abs().max(w.im.abs());
+            worst64 = worst64.max((s.re - w.re).abs().max((s.im - w.im).abs()) / size);
+
+            let w = c32(rng.finite_f64(60) as f32, rng.finite_f64(60) as f32);
+            let r = sqrt_f32(w);
+            assert!(r.re >= 0.0);
+            assert_eq!(r.im.is_sign_negative(), w.im.is_sign_negative());
+            let (re, im) = (r.re as f64, r.im as f64);
+            let (sre, sim) = (re * re - im * im, 2.0 * re * im);
+            let size = (w.re.abs().max(w.im.abs())) as f64;
+            let err = (sre - w.re as f64).abs().max((sim - w.im as f64).abs()) / size;
+            worst32 = worst32.max(err);
+        }
+        assert!(worst64 < 8.0 * f64::EPSILON, "{worst64}");
+        assert!(worst32 < 8.0 * f32::EPSILON as f64, "{worst32}");
+    }
+
+    #[test]
+    fn square_root_of_infinities_and_nan() {
+        let inf = f64::INFINITY;
+        let r = sqrt_f64(c64(inf, 1.0));
+        assert_eq!((r.re, r.im), (inf, 0.0));
+        let r = sqrt_f64(c64(-inf, -1.0));
+        assert_eq!((r.re, r.im), (0.0, -inf));
+        let r = sqrt_f64(c64(1.0, inf));
+        assert!(r.re == inf && r.im.is_nan());
+        let r = sqrt_f64(c64(-1.0, inf));
+        assert!(r.re.is_nan() && r.im == inf);
+        for w in [c64(f64::NAN, 1.0), c64(1.0, f64::NAN), c64(-1.0, f64::NAN)] {
+            let r = sqrt_f64(w);
+            assert!(r.re.is_nan() && r.im.is_nan());
+        }
+        let r = sqrt_f32(c32(f32::INFINITY, 1.0));
+        assert_eq!((r.re, r.im), (f32::INFINITY, 0.0));
+        let r = sqrt_f32(c32(f32::NAN, 1.0));
+        assert!(r.re.is_nan() && r.im.is_nan());
+        // -∞ + i·NaN: the sign of the imaginary part does not depend on the NaN's sign bit.
+        for nan in [f64::NAN, -f64::NAN] {
+            let r = sqrt_f64(c64(-inf, nan));
+            assert!(r.re.is_nan() && r.im == inf);
+        }
+        for nan in [f32::NAN, -f32::NAN] {
+            let r = sqrt_f32(c32(f32::NEG_INFINITY, nan));
+            assert!(r.re.is_nan() && r.im == f32::INFINITY);
+        }
+    }
+
+    #[test]
+    fn quadratic_closed_forms() {
+        let q = |a: (f64, f64), b: (f64, f64), c: (f64, f64)| {
+            quad_roots_f64(c64(a.0, a.1), c64(b.0, b.1), c64(c.0, c.1))
+        };
+        let r = q((1.0, 0.0), (-3.0, 0.0), (2.0, 0.0));
+        assert!(roots_are64(r, (1.0, 0.0), (2.0, 0.0)));
+        assert_eq!((r.x1.im, r.x2.im), (0.0, 0.0));
+        assert!(roots_are64(
+            q((1.0, 0.0), (0.0, 0.0), (1.0, 0.0)),
+            (0.0, 1.0),
+            (0.0, -1.0)
+        ));
+        assert!(roots_are64(
+            q((1.0, 0.0), (-1.0, -1.0), (0.0, 1.0)),
+            (1.0, 0.0),
+            (0.0, 1.0)
+        ));
+        let r = q((1.0, 0.0), (2.0, 0.0), (1.0, 0.0));
+        assert_eq!((r.count, r.x1, r.x2), (2, c64(-1.0, 0.0), c64(-1.0, 0.0)));
+        // b = c = 0: q = 0, both roots 0.
+        let r = q((2.0, 0.0), (0.0, 0.0), (0.0, 0.0));
+        assert_eq!((r.count, r.x1, r.x2), (2, c64(0.0, 0.0), c64(0.0, 0.0)));
+
+        let q = |a: (f32, f32), b: (f32, f32), c: (f32, f32)| {
+            quad_roots_f32(c32(a.0, a.1), c32(b.0, b.1), c32(c.0, c.1))
+        };
+        assert!(roots_are32(
+            q((1.0, 0.0), (-3.0, 0.0), (2.0, 0.0)),
+            (1.0, 0.0),
+            (2.0, 0.0)
+        ));
+        assert!(roots_are32(
+            q((1.0, 0.0), (0.0, 0.0), (1.0, 0.0)),
+            (0.0, 1.0),
+            (0.0, -1.0)
+        ));
+        assert!(roots_are32(
+            q((1.0, 0.0), (-1.0, -1.0), (0.0, 1.0)),
+            (1.0, 0.0),
+            (0.0, 1.0)
+        ));
+        let r = q((1.0, 0.0), (2.0, 0.0), (1.0, 0.0));
+        assert_eq!((r.count, r.x1, r.x2), (2, c32(-1.0, 0.0), c32(-1.0, 0.0)));
+    }
+
+    #[test]
+    fn quadratic_without_cancellation() {
+        // x² - 1e8·x + 1: the small root is 1/(1e8 - 1e-8) to well within an ulp.
+        let r = quad_roots_f64(c64(1.0, 0.0), c64(-1e8, 0.0), c64(1.0, 0.0));
+        let small = 1.0 / (1e8 - 1e-8);
+        let got = if r.x1.re.abs() < r.x2.re.abs() {
+            r.x1
+        } else {
+            r.x2
+        };
+        assert!(
+            (got.re - small).abs() <= 2.0 * f64::EPSILON * small,
+            "{}",
+            got.re
+        );
+        // The naive formula (-b - √(b² - 4ac))/2a loses most digits here.
+        let naive = (1e8 - (1e16f64 - 4.0).sqrt()) / 2.0;
+        assert!((naive - small).abs() > 1e-3 * small);
+
+        let r = quad_roots_f32(c32(1.0, 0.0), c32(-1e8, 0.0), c32(1.0, 0.0));
+        let small = 1.0 / (1e8f64 - 1e-8);
+        let got = if r.x1.re.abs() < r.x2.re.abs() {
+            r.x1
+        } else {
+            r.x2
+        };
+        assert!((got.re as f64 - small).abs() <= 2.0 * f32::EPSILON as f64 * small);
+    }
+
+    #[test]
+    fn quadratic_counts() {
+        let z = c64(0.0, 0.0);
+        let r = quad_roots_f64(z, c64(2.0, 0.0), c64(-4.0, 2.0));
+        assert_eq!((r.count, r.x1, r.x2), (1, c64(2.0, -1.0), z));
+        let r = quad_roots_f64(c64(-0.0, 0.0), z, c64(1.0, 0.0));
+        assert_eq!((r.count, r.x1, r.x2), (0, z, z));
+        let z = c32(0.0, 0.0);
+        let r = quad_roots_f32(z, c32(2.0, 0.0), c32(-4.0, 2.0));
+        assert_eq!((r.count, r.x1, r.x2), (1, c32(2.0, -1.0), z));
+        let r = quad_roots_f32(z, z, c32(1.0, 0.0));
+        assert_eq!((r.count, r.x1, r.x2), (0, z, z));
+        // Outside the intended range: underflow gives 0 and 0, not ±i; overflow gives NaN parts.
+        let (tiny, huge) = (c64(1e-200, 0.0), c64(1e200, 0.0));
+        let r = quad_roots_f64(tiny, c64(0.0, 0.0), tiny);
+        assert!(r.x1.re == 0.0 && r.x1.im == 0.0 && r.x2.re == 0.0 && r.x2.im == 0.0);
+        let r = quad_roots_f64(huge, c64(0.0, 0.0), huge);
+        assert!(r.x1.re.is_nan() && r.x2.re.is_nan());
+    }
+
+    /// `|a·x² + b·x + c| / (|a||x|² + |b||x| + |c|)`, in f64 (exact enough for f32 roots).
+    fn residual(a: (f64, f64), b: (f64, f64), c: (f64, f64), x: (f64, f64)) -> f64 {
+        let m = |p: (f64, f64), q: (f64, f64)| (p.0 * q.0 - p.1 * q.1, p.0 * q.1 + p.1 * q.0);
+        let n = |p: (f64, f64)| p.0.hypot(p.1);
+        let x2 = m(x, x);
+        let (t1, t2) = (m(a, x2), m(b, x));
+        let v = (t1.0 + t2.0 + c.0, t1.1 + t2.1 + c.1);
+        n(v) / (n(a) * n(x2) + n(b) * n(x) + n(c))
+    }
+
+    #[test]
+    fn quadratic_residuals_and_products() {
+        let mut rng = Rng(77);
+        let (mut res64, mut prod64, mut res32, mut prod32) = (0.0f64, 0.0f64, 0.0f64, 0.0f64);
+        for _ in 0..100_000 {
+            let [ar, ai, br, bi, cr, ci] = [0; 6].map(|_| rng.finite_f64(30));
+            let r = quad_roots_f64(c64(ar, ai), c64(br, bi), c64(cr, ci));
+            assert_eq!(r.count, 2);
+            for x in [r.x1, r.x2] {
+                let e = residual((ar, ai), (br, bi), (cr, ci), (x.re, x.im));
+                res64 = res64.max(e / f64::EPSILON);
+            }
+            let p = mul_f64(r.x1, r.x2);
+            let ca = div_f64(c64(cr, ci), c64(ar, ai));
+            let e = (p.re - ca.re).hypot(p.im - ca.im) / ca.re.hypot(ca.im);
+            prod64 = prod64.max(e / f64::EPSILON);
+
+            let [ar, ai, br, bi, cr, ci] = [0; 6].map(|_| rng.finite_f64(10) as f32);
+            let r = quad_roots_f32(c32(ar, ai), c32(br, bi), c32(cr, ci));
+            let f = |v: f32| v as f64;
+            for x in [r.x1, r.x2] {
+                let e = residual(
+                    (f(ar), f(ai)),
+                    (f(br), f(bi)),
+                    (f(cr), f(ci)),
+                    (f(x.re), f(x.im)),
+                );
+                res32 = res32.max(e / f32::EPSILON as f64);
+            }
+            let (pr, pi) = (
+                f(r.x1.re) * f(r.x2.re) - f(r.x1.im) * f(r.x2.im),
+                f(r.x1.re) * f(r.x2.im) + f(r.x1.im) * f(r.x2.re),
+            );
+            let den = f(ar) * f(ar) + f(ai) * f(ai);
+            let car = (f(cr) * f(ar) + f(ci) * f(ai)) / den;
+            let cai = (f(ci) * f(ar) - f(cr) * f(ai)) / den;
+            let e = (pr - car).hypot(pi - cai) / car.hypot(cai);
+            prod32 = prod32.max(e / f32::EPSILON as f64);
+        }
+        assert!(res64 < 8.0, "{res64}");
+        assert!(prod64 < 8.0, "{prod64}");
+        assert!(res32 < 8.0, "{res32}");
+        assert!(prod32 < 8.0, "{prod32}");
+    }
+
+    #[test]
+    fn well_separated_roots_are_accurate() {
+        // Roots m + in with whole-number parts, so b = -(x1 + x2) and c = x1·x2 are exact.
+        let mut rng = Rng(31);
+        let (mut worst64, mut worst32) = (0.0f64, 0.0f64);
+        let mut tried = 0;
+        while tried < 50_000 {
+            let [m1, n1, m2, n2] = [0; 4].map(|_| rng.int(20) as f64);
+            let (s1, s2) = (m1.hypot(n1), m2.hypot(n2));
+            let sep = (m1 - m2).hypot(n1 - n2);
+            if s1 == 0.0 || s2 == 0.0 || sep < (s1 + s2) / 4.0 {
+                continue;
+            }
+            tried += 1;
+            let b = c64(-(m1 + m2), -(n1 + n2));
+            let c = c64(m1 * m2 - n1 * n2, m1 * n2 + n1 * m2);
+            let r = quad_roots_f64(c64(1.0, 0.0), b, c);
+            let err = |x: ComplexF64, m: f64, n: f64| (x.re - m).hypot(x.im - n) / m.hypot(n);
+            let e = (err(r.x1, m1, n1).max(err(r.x2, m2, n2)))
+                .min(err(r.x1, m2, n2).max(err(r.x2, m1, n1)));
+            worst64 = worst64.max(e / f64::EPSILON);
+
+            let [m1, n1, m2, n2] = [m1, n1, m2, n2].map(|v| (v / 1024.0).trunc() as f32);
+            let (s1, s2) = (m1.hypot(n1), m2.hypot(n2));
+            if s1 == 0.0 || s2 == 0.0 || (m1 - m2).hypot(n1 - n2) < (s1 + s2) / 4.0 {
+                continue;
+            }
+            let b = c32(-(m1 + m2), -(n1 + n2));
+            let c = c32(m1 * m2 - n1 * n2, m1 * n2 + n1 * m2);
+            let r = quad_roots_f32(c32(1.0, 0.0), b, c);
+            let err = |x: ComplexF32, m: f32, n: f32| {
+                ((x.re - m) as f64).hypot((x.im - n) as f64) / (m as f64).hypot(n as f64)
+            };
+            let e = (err(r.x1, m1, n1).max(err(r.x2, m2, n2)))
+                .min(err(r.x1, m2, n2).max(err(r.x2, m1, n1)));
+            worst32 = worst32.max(e / f32::EPSILON as f64);
+        }
+        assert!(worst64 < 8.0, "{worst64}");
+        assert!(worst32 < 8.0, "{worst32}");
+    }
+
+    #[test]
+    fn real_coefficients_give_real_roots() {
+        let mut rng = Rng(55);
+        let mut checked = 0;
+        while checked < 100_000 {
+            let [a, b, c] = [0; 3].map(|_| rng.finite_f64(40));
+            if b * b < 4.0 * a * c {
+                continue;
+            }
+            checked += 1;
+            let r = quad_roots_f64(c64(a, 0.0), c64(b, 0.0), c64(c, 0.0));
+            assert!(
+                r.count == 2 && r.x1.im == 0.0 && r.x2.im == 0.0,
+                "{a} {b} {c}"
+            );
+            let [a, b, c] = [a, b, c].map(|v| v as f32);
+            if b * b >= 4.0 * a * c {
+                let r = quad_roots_f32(c32(a, 0.0), c32(b, 0.0), c32(c, 0.0));
+                assert!(
+                    r.count == 2 && r.x1.im == 0.0 && r.x2.im == 0.0,
+                    "{a} {b} {c}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn roots_never_panic_on_special_values() {
+        let special = [
+            0.0,
+            -0.0,
+            1.0,
+            -3.0,
+            f64::INFINITY,
+            f64::NEG_INFINITY,
+            f64::NAN,
+            f64::MAX,
+            pow2_f64(-1074),
+        ];
+        for &p in &special {
+            for &q in &special {
+                let w = c64(p, q);
+                let _ = sqrt_f64(w);
+                let _ = sqrt_f32(c32(p as f32, q as f32));
+                for &s in &special {
+                    let _ = quad_roots_f64(w, c64(q, s), c64(s, p));
+                    let _ = quad_roots_f32(
+                        c32(p as f32, q as f32),
+                        c32(q as f32, s as f32),
+                        c32(s as f32, p as f32),
+                    );
+                }
+            }
         }
     }
 

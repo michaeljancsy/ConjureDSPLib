@@ -35,7 +35,7 @@ structure allpass1.StateF32 where
   y1 : Float32
 
 /-- [conjure_dsp_lib::analog::SectionF64]
-    Source: 'src/analog.rs', lines 245:0-258:1
+    Source: 'src/analog.rs', lines 248:0-261:1
     Visibility: public -/
 structure analog.SectionF64 where
   n2 : Float
@@ -46,7 +46,7 @@ structure analog.SectionF64 where
   d0 : Float
 
 /-- [conjure_dsp_lib::analog::SectionF32]
-    Source: 'src/analog.rs', lines 263:0-276:1
+    Source: 'src/analog.rs', lines 266:0-279:1
     Visibility: public -/
 structure analog.SectionF32 where
   n2 : Float32
@@ -149,7 +149,7 @@ structure complex.QuadRootsF32 where
   x2 : complex.ComplexF32
 
 /-- [conjure_dsp_lib::biquad::CoeffsF64]
-    Source: 'src/biquad.rs', lines 59:0-70:1
+    Source: 'src/biquad.rs', lines 129:0-140:1
     Visibility: public -/
 structure biquad.CoeffsF64 where
   b0 : Float
@@ -159,14 +159,14 @@ structure biquad.CoeffsF64 where
   a2 : Float
 
 /-- [conjure_dsp_lib::biquad::StateF64]
-    Source: 'src/biquad.rs', lines 89:0-94:1
+    Source: 'src/biquad.rs', lines 205:0-210:1
     Visibility: public -/
 structure biquad.StateF64 where
   s1 : Float
   s2 : Float
 
 /-- [conjure_dsp_lib::biquad::CoeffsF32]
-    Source: 'src/biquad.rs', lines 118:0-129:1
+    Source: 'src/biquad.rs', lines 234:0-245:1
     Visibility: public -/
 structure biquad.CoeffsF32 where
   b0 : Float32
@@ -176,7 +176,7 @@ structure biquad.CoeffsF32 where
   a2 : Float32
 
 /-- [conjure_dsp_lib::biquad::StateF32]
-    Source: 'src/biquad.rs', lines 148:0-153:1
+    Source: 'src/biquad.rs', lines 293:0-298:1
     Visibility: public -/
 structure biquad.StateF32 where
   s1 : Float32

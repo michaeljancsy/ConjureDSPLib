@@ -1,31 +1,34 @@
 module
 
 public import ConjureDSPLib.Complex.BridgeF64
-public import ConjureDSPLib.Special.BesselF64
+public import ConjureDSPLib.Special.Basic
 
 /-!
 # Square root and quadratic roots in f64: what the translated Rust does
 
 About `sqrt_f64` and `quad_roots_f64` from `src/complex.rs`, as Aeneas translated them, each
-operation in Lean's `Float` (IEEE binary64). libm's `sqrt`, `hypot` and `copysign` are the
-unknown functions `libm.sqrtModel_f64`, `libm.hypotModel_f64` and `libm.copysignModel_f64`
-(`Code/FunsExternal.lean`). This file proves:
+operation in Lean's `Float` (IEEE binary64). libm's `sqrt` and `hypot` are the unknown functions
+`libm.sqrtModel_f64` and `libm.hypotModel_f64` (`Code/FunsExternal.lean`). This file proves:
 
 1. `sqrt_f64_eq`, `quad_roots_f64_eq`: each function never fails and returns exactly the formula
    below (`csqrt_f64`, `cquadRoots_f64`), in the code's order and grouping.
-2. `cquadRoots_f64_real_im_zero`: for real coefficients (finite real parts, imaginary parts
-   zeros), `a.re` of nonzero value, a computed `d` whose real part is finite with a value from 0
-   to `maxFinite/2`, and a finite computed `q.re`, there are two roots, both with an imaginary
-   part that is a zero (finite, of value 0), under hypotheses about libm's
-   `sqrt`, `hypot` and `scalbn` (`SqrtRounded_f64`, `HypotOfZero_f64`, `ScalbnKeepsZero_f64`,
-   `DividesExactly_f64`). On the way:
+2. `cquadRoots_f64_real_im_zero`: for real coefficients (finite real parts, imaginary parts zeros),
+   `a.re` of nonzero value, a computed `d` whose real part is finite with a value from 0 to
+   `maxFinite/2`, and a finite computed `q.re`, there are two roots, both with an imaginary part
+   that is a zero (finite, of value 0), under hypotheses about libm's `sqrt`, `hypot` and `scalbn`
+   (`SqrtRounded_f64`, `HypotOfZero_f64`, `ScalbnKeepsZero_f64`, `DividesExactly_f64`). On the way:
    `csqrt_f64_im_zero` (the square root of a number of value from 0 to `maxFinite/2` with a zero
-   imaginary part has a zero imaginary part) and `cdiv_f64_im_zero` (a real number divided by a
-   real number has a zero imaginary part).
-3. Facts about single binary64 numbers: `beq_zero_f64`, `beq_zero_false_f64` (comparing with
-   `+0`), `mul_zero_f64`, `zero_mul_f64`, `add_zero_zero_f64`, `sub_zero_zero_f64`,
-   `zero_div_f64` (zeros stay zeros), `two_eta_le_abs_f64` (a nonzero finite number is at least
-   `2η` in size) and `abs_eq_self_f64` (Rust's `abs` of a positive number is the number).
+   imaginary part has a zero imaginary part) and `cdiv_f64_im_zero` (a real number divided by a real
+   number has a zero imaginary part).
+3. Facts about single binary64 numbers: `beq_zero_f64` (comparing with `+0`),
+   `isNaN_false_of_beq_zero_f64` and `is_sign_negative_of_beq_zero_f64` (a number equal to `+0` is
+   not a NaN, so Rust's `is_sign_negative` returns its sign bit), `mul_zero_f64`, `zero_mul_f64`,
+   `add_zero_zero_f64`, `sub_zero_zero_f64`, `zero_div_f64` (zeros stay zeros), `two_eta_le_abs_f64`
+   (a nonzero finite number is at least `2η` in size) and `abs_eq_self_f64` (Rust's `abs` of a
+   positive number is the number).
+4. Facts about the constants: `two_isFinite_f64`, `four_isFinite_f64`, `negHalf_isFinite_f64` (2, 4
+   and `-0.5` are finite), `real_two_f64` (2 has the value 2) and `maxFinite_f64_pos` (the largest
+   finite value is positive).
 -/
 
 @[expose] public section
@@ -52,11 +55,15 @@ def czero_f64 : ComplexF64 := { re := zero_f64, im := zero_f64 }
 
 /-- The square root when `x` and `y` are not both zero: with
 `t = sqrt((|x| + hypot(x, y)) / 2)`, `(t, y / (2 * t))` when `x >= 0`, else
-`(|y| / (2 * t), copysign(t, y))`; libm's `sqrt`, `hypot`, `copysign` are unknown functions. -/
+`(|y| / (2 * t), s)` with `s = -t` when `y < 0`, or `y == 0` and the sign bit of `y` is set,
+and `s = t` otherwise (so `+t` for a NaN `y`); libm's `sqrt` and `hypot` are unknown functions. -/
 def csqrtMain_f64 (x y : Float) : ComplexF64 :=
   let t := libm.sqrtModel_f64 ((core.f64.abs x + libm.hypotModel_f64 x y) / two_f64)
   if x >= zero_f64 then { re := t, im := y / (two_f64 * t) }
-  else { re := core.f64.abs y / (two_f64 * t), im := libm.copysignModel_f64 t y }
+  else
+    { re := core.f64.abs y / (two_f64 * t),
+      im := if y < zero_f64 then -t
+        else if (y == zero_f64 && core.f64.signBit y) = true then -t else t }
 
 /-- The principal square root in binary64: `(+0, y)` when `x == 0` and `y == 0` (IEEE
 comparisons), else `csqrtMain_f64 x y`. -/
@@ -91,14 +98,35 @@ def cquadRoots_f64 (a b c : ComplexF64) : QuadRootsF64 :=
 
 /-! ## What the translated code computes -/
 
-/-- The Rust square root is exactly `csqrt_f64`, and cannot fail (with libm's `sqrt`, `hypot`
-and `copysign` modelled as unknown functions that always return). -/
+/-- A number that compares equal to `+0` is not a NaN. -/
+theorem isNaN_false_of_beq_zero_f64 (y : Float) (h : (y == zero_f64) = true) :
+    y.isNaN = false := by
+  change y.toModel.unpack.beq zero_f64.toModel.unpack = true at h
+  rw [unpack_zero_f64] at h
+  unfold Float.isNaN
+  cases hu : y.toModel.unpack <;>
+    simp only [Float.Model.isNaN, hu, Float.Model.UnpackedFloat.isNaN]
+  rw [hu] at h
+  exact absurd h (by decide)
+
+/-- For a number that compares equal to `+0`, Rust's `is_sign_negative` returns its sign bit. -/
+theorem is_sign_negative_of_beq_zero_f64 (y : Float) (h : (y == zero_f64) = true) :
+    core.f64.is_sign_negative y = ok (core.f64.signBit y) := by
+  simp [core.f64.is_sign_negative, isNaN_false_of_beq_zero_f64 y h]
+
+/-- The Rust square root is exactly `csqrt_f64`, and cannot fail (with libm's `sqrt` and `hypot`
+modelled as unknown functions that always return). -/
 theorem sqrt_f64_eq (w : ComplexF64) : sqrt_f64 w = ok (csqrt_f64 w) := by
   unfold sqrt_f64 csqrt_f64 csqrtMain_f64
-  cases h1 : (w.re == zero_f64) <;> cases h2 : (w.im == zero_f64) <;>
+  by_cases h4 : w.im < zero_f64 <;>
+    cases h1 : (w.re == zero_f64) <;> cases h2 : (w.im == zero_f64) <;>
     cases h3 : (w.re >= zero_f64 : Bool) <;>
     simp_all [lift, zero_f64, two_f64, libm.math.hypot.hypot, libm.math.sqrt.sqrt,
-      libm.math.copysign.copysign] <;> exact ⟨rfl, rfl⟩
+      is_sign_negative_of_beq_zero_f64] <;>
+    first
+    | exact ⟨rfl, rfl⟩
+    | (by_cases h5 : core.f64.signBit w.im = true <;>
+        simp only [h5, ↓reduceIte, Bool.false_eq_true] <;> rfl)
 
 /-- The Rust roots are exactly `cquadRoots_f64`, and cannot fail. -/
 theorem quad_roots_f64_eq (a b c : ComplexF64) :
@@ -175,12 +203,6 @@ theorem beq_zero_f64 (x : Float) (hx : x.isFinite = true) (h : real_f64 x = 0) :
   change x.toModel.unpack.beq zero_f64.toModel.unpack = true
   rw [hs, unpack_zero_f64]
   cases s <;> rfl
-
-/-- A finite number of nonzero value compares unequal to `+0`. -/
-theorem beq_zero_false_f64 (x : Float) (hx : x.isFinite = true) (h : real_f64 x ≠ 0) :
-    (x == zero_f64) = false := by
-  have := bne_zero_f64 x hx h
-  simpa [bne] using this
 
 /-- `x * y` is a zero (finite, of value 0) when `x` is finite and `y` a zero. -/
 theorem mul_zero_f64 (x y : Float) (hx : x.isFinite = true) (hy : y.isFinite = true)
@@ -261,7 +283,8 @@ theorem csqrt_f64_im_zero (w : ComplexF64) (hx : w.re.isFinite = true)
     (csqrt_f64 w).im.isFinite = true ∧ real_f64 (csqrt_f64 w).im = 0 := by
   unfold csqrt_f64
   rcases hX.lt_or_eq with hpos | hzero
-  · rw [beq_zero_false_f64 _ hx hpos.ne', Bool.false_and]
+  · rw [show (w.re == zero_f64) = false by simpa [bne] using bne_zero_f64 _ hx hpos.ne',
+      Bool.false_and]
     simp only [Bool.false_eq_true, ↓reduceIte]
     unfold csqrtMain_f64
     have hge : w.re >= zero_f64 := by
@@ -459,7 +482,8 @@ theorem cquadRoots_f64_real_im_zero (a b c : ComplexF64)
       · exact sub_zero_zero_f64 _ _ hbi hbi0 hri hri0
     exact zero_mul_f64 _ negHalf_f64 hti.1 hti.2 negHalf_isFinite_f64
   have hnz : (a.re == zero_f64 && a.im == zero_f64) = false := by
-    rw [beq_zero_false_f64 _ ha ha0, Bool.false_and]
+    rw [show (a.re == zero_f64) = false by simpa [bne] using bne_zero_f64 _ ha ha0,
+      Bool.false_and]
   have hx1 := cdiv_f64_im_zero _ _ hq hqi.1 hqi.2 ha ha0 hai hai0 hdiva hscal
   have hx2 : (if ((quadQ_f64 a b c).re == zero_f64 && (quadQ_f64 a b c).im == zero_f64) = true
       then czero_f64 else cdiv_f64 c (quadQ_f64 a b c)).im.isFinite = true ∧

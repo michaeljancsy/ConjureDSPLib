@@ -1,31 +1,34 @@
 module
 
 public import ConjureDSPLib.Complex.BridgeF32
-public import ConjureDSPLib.Special.BesselF32
+public import ConjureDSPLib.Special.Basic
 
 /-!
 # Square root and quadratic roots in f32: what the translated Rust does
 
 About `sqrt_f32` and `quad_roots_f32` from `src/complex.rs`, as Aeneas translated them, each
-operation in Lean's `Float32` (IEEE binary32). libm's `sqrtf`, `hypotf` and `copysignf` are the
-unknown functions `libm.sqrtModel_f32`, `libm.hypotModel_f32` and `libm.copysignModel_f32`
-(`Code/FunsExternal.lean`). This file proves:
+operation in Lean's `Float32` (IEEE binary32). libm's `sqrtf` and `hypotf` are the unknown functions
+`libm.sqrtModel_f32` and `libm.hypotModel_f32` (`Code/FunsExternal.lean`). This file proves:
 
 1. `sqrt_f32_eq`, `quad_roots_f32_eq`: each function never fails and returns exactly the formula
    below (`csqrt_f32`, `cquadRoots_f32`), in the code's order and grouping.
-2. `cquadRoots_f32_real_im_zero`: for real coefficients (finite real parts, imaginary parts
-   zeros), `a.re` of nonzero value, a computed `d` whose real part is finite with a value from 0
-   to `maxFinite/2`, and a finite computed `q.re`, there are two roots, both with an imaginary
-   part that is a zero (finite, of value 0), under hypotheses about libm's
-   `sqrtf`, `hypotf` and `scalbnf` (`SqrtRounded_f32`, `HypotOfZero_f32`, `ScalbnKeepsZero_f32`,
-   `DividesExactly_f32`). On the way:
-   `csqrt_f32_im_zero` (the square root of a number of value from 0 to `maxFinite/2` with a zero
-   imaginary part has a zero imaginary part) and `cdiv_f32_im_zero` (a real number divided by a
+2. `cquadRoots_f32_real_im_zero`: for real coefficients (finite real parts, imaginary parts zeros),
+   `a.re` of nonzero value, a computed `d` whose real part is finite with a value from 0 to
+   `maxFinite/2`, and a finite computed `q.re`, there are two roots, both with an imaginary part
+   that is a zero (finite, of value 0), under hypotheses about libm's `sqrtf`, `hypotf` and
+   `scalbnf` (`SqrtRounded_f32`, `HypotOfZero_f32`, `ScalbnKeepsZero_f32`, `DividesExactly_f32`). On
+   the way: `csqrt_f32_im_zero` (the square root of a number of value from 0 to `maxFinite/2` with a
+   zero imaginary part has a zero imaginary part) and `cdiv_f32_im_zero` (a real number divided by a
    real number has a zero imaginary part).
-3. Facts about single binary32 numbers: `beq_zero_f32`, `beq_zero_false_f32` (comparing with
-   `+0`), `mul_zero_f32`, `zero_mul_f32`, `add_zero_zero_f32`, `sub_zero_zero_f32`,
-   `zero_div_f32` (zeros stay zeros), `two_eta_le_abs_f32` (a nonzero finite number is at least
-   `2η` in size) and `abs_eq_self_f32` (Rust's `abs` of a positive number is the number).
+3. Facts about single binary32 numbers: `beq_zero_f32` (comparing with `+0`),
+   `isNaN_false_of_beq_zero_f32` and `is_sign_negative_of_beq_zero_f32` (a number equal to `+0` is
+   not a NaN, so Rust's `is_sign_negative` returns its sign bit), `mul_zero_f32`, `zero_mul_f32`,
+   `add_zero_zero_f32`, `sub_zero_zero_f32`, `zero_div_f32` (zeros stay zeros), `two_eta_le_abs_f32`
+   (a nonzero finite number is at least `2η` in size) and `abs_eq_self_f32` (Rust's `abs` of a
+   positive number is the number).
+4. Facts about the constants: `two_isFinite_f32`, `four_isFinite_f32`, `negHalf_isFinite_f32` (2, 4
+   and `-0.5` are finite), `real_two_f32` (2 has the value 2) and `maxFinite_f32_pos` (the largest
+   finite value is positive).
 -/
 
 @[expose] public section
@@ -52,12 +55,15 @@ def czero_f32 : ComplexF32 := { re := zero_f32, im := zero_f32 }
 
 /-- The square root when `x` and `y` are not both zero: with
 `t = sqrtf((|x| + hypotf(x, y)) / 2)`, `(t, y / (2 * t))` when `x >= 0`, else
-`(|y| / (2 * t), copysignf(t, y))`; libm's `sqrtf`, `hypotf`, `copysignf` are unknown
-functions. -/
+`(|y| / (2 * t), s)` with `s = -t` when `y < 0`, or `y == 0` and the sign bit of `y` is set,
+and `s = t` otherwise (so `+t` for a NaN `y`); libm's `sqrtf` and `hypotf` are unknown functions. -/
 def csqrtMain_f32 (x y : Float32) : ComplexF32 :=
   let t := libm.sqrtModel_f32 ((core.f32.abs x + libm.hypotModel_f32 x y) / two_f32)
   if x >= zero_f32 then { re := t, im := y / (two_f32 * t) }
-  else { re := core.f32.abs y / (two_f32 * t), im := libm.copysignModel_f32 t y }
+  else
+    { re := core.f32.abs y / (two_f32 * t),
+      im := if y < zero_f32 then -t
+        else if (y == zero_f32 && core.f32.signBit y) = true then -t else t }
 
 /-- The principal square root in binary32: `(+0, y)` when `x == 0` and `y == 0` (IEEE
 comparisons), else `csqrtMain_f32 x y`. -/
@@ -92,14 +98,35 @@ def cquadRoots_f32 (a b c : ComplexF32) : QuadRootsF32 :=
 
 /-! ## What the translated code computes -/
 
-/-- The Rust square root is exactly `csqrt_f32`, and cannot fail (with libm's `sqrtf`, `hypotf`
-and `copysignf` modelled as unknown functions that always return). -/
+/-- A number that compares equal to `+0` is not a NaN. -/
+theorem isNaN_false_of_beq_zero_f32 (y : Float32) (h : (y == zero_f32) = true) :
+    y.isNaN = false := by
+  change y.toModel.unpack.beq zero_f32.toModel.unpack = true at h
+  rw [unpack_zero_f32] at h
+  unfold Float32.isNaN
+  cases hu : y.toModel.unpack <;>
+    simp only [Float32.Model.isNaN, hu, Float.Model.UnpackedFloat.isNaN]
+  rw [hu] at h
+  exact absurd h (by decide)
+
+/-- For a number that compares equal to `+0`, Rust's `is_sign_negative` returns its sign bit. -/
+theorem is_sign_negative_of_beq_zero_f32 (y : Float32) (h : (y == zero_f32) = true) :
+    core.f32.is_sign_negative y = ok (core.f32.signBit y) := by
+  simp [core.f32.is_sign_negative, isNaN_false_of_beq_zero_f32 y h]
+
+/-- The Rust square root is exactly `csqrt_f32`, and cannot fail (with libm's `sqrtf` and `hypotf`
+modelled as unknown functions that always return). -/
 theorem sqrt_f32_eq (w : ComplexF32) : sqrt_f32 w = ok (csqrt_f32 w) := by
   unfold sqrt_f32 csqrt_f32 csqrtMain_f32
-  cases h1 : (w.re == zero_f32) <;> cases h2 : (w.im == zero_f32) <;>
+  by_cases h4 : w.im < zero_f32 <;>
+    cases h1 : (w.re == zero_f32) <;> cases h2 : (w.im == zero_f32) <;>
     cases h3 : (w.re >= zero_f32 : Bool) <;>
     simp_all [lift, zero_f32, two_f32, libm.math.hypotf.hypotf, libm.math.sqrt.sqrtf,
-      libm.math.copysign.copysignf] <;> exact ⟨rfl, rfl⟩
+      is_sign_negative_of_beq_zero_f32] <;>
+    first
+    | exact ⟨rfl, rfl⟩
+    | (by_cases h5 : core.f32.signBit w.im = true <;>
+        simp only [h5, ↓reduceIte, Bool.false_eq_true] <;> rfl)
 
 /-- The Rust roots are exactly `cquadRoots_f32`, and cannot fail. -/
 theorem quad_roots_f32_eq (a b c : ComplexF32) :
@@ -176,12 +203,6 @@ theorem beq_zero_f32 (x : Float32) (hx : x.isFinite = true) (h : real_f32 x = 0)
   change x.toModel.unpack.beq zero_f32.toModel.unpack = true
   rw [hs, unpack_zero_f32]
   cases s <;> rfl
-
-/-- A finite number of nonzero value compares unequal to `+0`. -/
-theorem beq_zero_false_f32 (x : Float32) (hx : x.isFinite = true) (h : real_f32 x ≠ 0) :
-    (x == zero_f32) = false := by
-  have := bne_zero_f32 x hx h
-  simpa [bne] using this
 
 /-- `x * y` is a zero (finite, of value 0) when `x` is finite and `y` a zero. -/
 theorem mul_zero_f32 (x y : Float32) (hx : x.isFinite = true) (hy : y.isFinite = true)
@@ -262,7 +283,8 @@ theorem csqrt_f32_im_zero (w : ComplexF32) (hx : w.re.isFinite = true)
     (csqrt_f32 w).im.isFinite = true ∧ real_f32 (csqrt_f32 w).im = 0 := by
   unfold csqrt_f32
   rcases hX.lt_or_eq with hpos | hzero
-  · rw [beq_zero_false_f32 _ hx hpos.ne', Bool.false_and]
+  · rw [show (w.re == zero_f32) = false by simpa [bne] using bne_zero_f32 _ hx hpos.ne',
+      Bool.false_and]
     simp only [Bool.false_eq_true, ↓reduceIte]
     unfold csqrtMain_f32
     have hge : w.re >= zero_f32 := by
@@ -460,7 +482,8 @@ theorem cquadRoots_f32_real_im_zero (a b c : ComplexF32)
       · exact sub_zero_zero_f32 _ _ hbi hbi0 hri hri0
     exact zero_mul_f32 _ negHalf_f32 hti.1 hti.2 negHalf_isFinite_f32
   have hnz : (a.re == zero_f32 && a.im == zero_f32) = false := by
-    rw [beq_zero_false_f32 _ ha ha0, Bool.false_and]
+    rw [show (a.re == zero_f32) = false by simpa [bne] using bne_zero_f32 _ ha ha0,
+      Bool.false_and]
   have hx1 := cdiv_f32_im_zero _ _ hq hqi.1 hqi.2 ha ha0 hai hai0 hdiva hscal
   have hx2 : (if ((quadQ_f32 a b c).re == zero_f32 && (quadQ_f32 a b c).im == zero_f32) = true
       then czero_f32 else cdiv_f32 c (quadQ_f32 a b c)).im.isFinite = true ∧

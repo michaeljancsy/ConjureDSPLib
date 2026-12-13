@@ -1327,7 +1327,7 @@ def analog.cascade_power_f64
     0#usize
 
 /-- [conjure_dsp_lib::complex::div_unscaled_f32]:
-    Source: 'src/complex.rs', lines 516:0-522:1 -/
+    Source: 'src/complex.rs', lines 520:0-526:1 -/
 def complex.div_unscaled_f32
   (a : Float32) (b : Float32) (c : Float32) (d : Float32) :
   Result complex.ComplexF32
@@ -1369,7 +1369,7 @@ def complex.div_unscaled_f32
     }
 
 /-- [conjure_dsp_lib::complex::div_f32]:
-    Source: 'src/complex.rs', lines 526:0-540:1
+    Source: 'src/complex.rs', lines 530:0-544:1
     Visibility: public -/
 def complex.div_f32
   (z : complex.ComplexF32) (w : complex.ComplexF32) :
@@ -1440,7 +1440,7 @@ def analog.power_f32
     (Float32.mul s.d1 w) (Float32.mul s.d1 w))))
 
 /-- [conjure_dsp_lib::complex::mul_f32]:
-    Source: 'src/complex.rs', lines 492:0-501:1
+    Source: 'src/complex.rs', lines 496:0-505:1
     Visibility: public -/
 def complex.mul_f32
   (z : complex.ComplexF32) (w : complex.ComplexF32) :
@@ -2254,7 +2254,7 @@ def complex.QuadRootsF64.Insts.CoreCmpPartialEqQuadRootsF64 :
 }
 
 /-- [conjure_dsp_lib::complex::sqrt_f64]:
-    Source: 'src/complex.rs', lines 377:0-396:1
+    Source: 'src/complex.rs', lines 377:0-400:1
     Visibility: public -/
 def complex.sqrt_f64 (w : complex.ComplexF64) : Result complex.ComplexF64 := do
   if w.re == (Float.ofBits 0)
@@ -2277,13 +2277,56 @@ def complex.sqrt_f64 (w : complex.ComplexF64) : Result complex.ComplexF64 := do
           }
       else
         let fl2 ← lift (core.f64.abs w.im)
-        let fl3 ← libm.math.copysign.copysign t w.im
-        ok
-          {
-            re :=
-              (Float.div fl2 (Float.mul (Float.ofBits 4611686018427387904) t)),
-            im := fl3
-          }
+        if w.im < (Float.ofBits 0)
+        then
+          ok
+            {
+              re :=
+                (Float.div
+                  fl2
+                  (Float.mul
+                  (Float.ofBits 4611686018427387904)
+                  t)),
+              im := (Float.neg t)
+            }
+        else
+          if w.im == (Float.ofBits 0)
+          then
+            let b ← core.f64.is_sign_negative w.im
+            if b
+            then
+              ok
+                {
+                  re :=
+                    (Float.div
+                      fl2
+                      (Float.mul
+                      (Float.ofBits 4611686018427387904)
+                      t)),
+                  im := (Float.neg t)
+                }
+            else
+              ok
+                {
+                  re :=
+                    (Float.div
+                      fl2
+                      (Float.mul
+                      (Float.ofBits 4611686018427387904)
+                      t)),
+                  im := t
+                }
+          else
+            ok
+              {
+                re :=
+                  (Float.div
+                    fl2
+                    (Float.mul
+                    (Float.ofBits 4611686018427387904)
+                    t)),
+                im := t
+              }
   else
     let fl ← lift (core.f64.abs w.re)
     let fl1 ← libm.math.hypot.hypot w.re w.im
@@ -2300,16 +2343,55 @@ def complex.sqrt_f64 (w : complex.ComplexF64) : Result complex.ComplexF64 := do
         }
     else
       let fl2 ← lift (core.f64.abs w.im)
-      let fl3 ← libm.math.copysign.copysign t w.im
-      ok
-        {
-          re :=
-            (Float.div fl2 (Float.mul (Float.ofBits 4611686018427387904) t)),
-          im := fl3
-        }
+      if w.im < (Float.ofBits 0)
+      then
+        ok
+          {
+            re :=
+              (Float.div fl2 (Float.mul (Float.ofBits 4611686018427387904) t)),
+            im := (Float.neg t)
+          }
+      else
+        if w.im == (Float.ofBits 0)
+        then
+          let b ← core.f64.is_sign_negative w.im
+          if b
+          then
+            ok
+              {
+                re :=
+                  (Float.div
+                    fl2
+                    (Float.mul
+                    (Float.ofBits 4611686018427387904)
+                    t)),
+                im := (Float.neg t)
+              }
+          else
+            ok
+              {
+                re :=
+                  (Float.div
+                    fl2
+                    (Float.mul
+                    (Float.ofBits 4611686018427387904)
+                    t)),
+                im := t
+              }
+        else
+          ok
+            {
+              re :=
+                (Float.div
+                  fl2
+                  (Float.mul
+                  (Float.ofBits 4611686018427387904)
+                  t)),
+              im := t
+            }
 
 /-- [conjure_dsp_lib::complex::quad_roots_f64]:
-    Source: 'src/complex.rs', lines 402:0-436:1
+    Source: 'src/complex.rs', lines 406:0-440:1
     Visibility: public -/
 def complex.quad_roots_f64
   (a : complex.ComplexF64) (b : complex.ComplexF64) (c : complex.ComplexF64) :
@@ -2403,7 +2485,7 @@ def complex.quad_roots_f64
          ok { count := 2#usize, x1, x2 }
 
 /-- [conjure_dsp_lib::complex::add_f32]:
-    Source: 'src/complex.rs', lines 440:0-445:1
+    Source: 'src/complex.rs', lines 444:0-449:1
     Visibility: public -/
 def complex.add_f32
   (z : complex.ComplexF32) (w : complex.ComplexF32) :
@@ -2412,7 +2494,7 @@ def complex.add_f32
   ok { re := (Float32.add z.re w.re), im := (Float32.add z.im w.im) }
 
 /-- [conjure_dsp_lib::complex::sub_f32]:
-    Source: 'src/complex.rs', lines 449:0-454:1
+    Source: 'src/complex.rs', lines 453:0-458:1
     Visibility: public -/
 def complex.sub_f32
   (z : complex.ComplexF32) (w : complex.ComplexF32) :
@@ -2421,32 +2503,32 @@ def complex.sub_f32
   ok { re := (Float32.sub z.re w.re), im := (Float32.sub z.im w.im) }
 
 /-- [conjure_dsp_lib::complex::neg_f32]:
-    Source: 'src/complex.rs', lines 458:0-463:1
+    Source: 'src/complex.rs', lines 462:0-467:1
     Visibility: public -/
 def complex.neg_f32 (z : complex.ComplexF32) : Result complex.ComplexF32 := do
   ok { re := (Float32.neg z.re), im := (Float32.neg z.im) }
 
 /-- [conjure_dsp_lib::complex::conj_f32]:
-    Source: 'src/complex.rs', lines 467:0-472:1
+    Source: 'src/complex.rs', lines 471:0-476:1
     Visibility: public -/
 def complex.conj_f32 (z : complex.ComplexF32) : Result complex.ComplexF32 := do
   ok { z with im := (Float32.neg z.im) }
 
 /-- [conjure_dsp_lib::complex::scale_f32]:
-    Source: 'src/complex.rs', lines 476:0-481:1
+    Source: 'src/complex.rs', lines 480:0-485:1
     Visibility: public -/
 def complex.scale_f32
   (z : complex.ComplexF32) (r : Float32) : Result complex.ComplexF32 := do
   ok { re := (Float32.mul z.re r), im := (Float32.mul z.im r) }
 
 /-- [conjure_dsp_lib::complex::norm_sqr_f32]:
-    Source: 'src/complex.rs', lines 486:0-488:1
+    Source: 'src/complex.rs', lines 490:0-492:1
     Visibility: public -/
 def complex.norm_sqr_f32 (z : complex.ComplexF32) : Result Float32 := do
   ok (Float32.add (Float32.mul z.re z.re) (Float32.mul z.im z.im))
 
 /-- [conjure_dsp_lib::complex::mul_fma_f32]:
-    Source: 'src/complex.rs', lines 507:0-512:1
+    Source: 'src/complex.rs', lines 511:0-516:1
     Visibility: public -/
 def complex.mul_fma_f32
   (z : complex.ComplexF32) (w : complex.ComplexF32) :
@@ -2458,14 +2540,14 @@ def complex.mul_fma_f32
   ok { re := fl, im := fl1 }
 
 /-- [conjure_dsp_lib::complex::{impl core::clone::Clone for conjure_dsp_lib::complex::QuadRootsF32}::clone]:
-    Source: 'src/complex.rs', lines 543:9-543:14
+    Source: 'src/complex.rs', lines 547:9-547:14
     Visibility: public -/
 def complex.QuadRootsF32.Insts.CoreCloneClone.clone
   (self : complex.QuadRootsF32) : Result complex.QuadRootsF32 := do
   ok self
 
 /-- Trait implementation: [conjure_dsp_lib::complex::{impl core::clone::Clone for conjure_dsp_lib::complex::QuadRootsF32}]
-    Source: 'src/complex.rs', lines 543:9-543:14 -/
+    Source: 'src/complex.rs', lines 547:9-547:14 -/
 @[reducible]
 def complex.QuadRootsF32.Insts.CoreCloneClone : core.clone.Clone
   complex.QuadRootsF32 := {
@@ -2473,7 +2555,7 @@ def complex.QuadRootsF32.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [conjure_dsp_lib::complex::{impl core::marker::Copy for conjure_dsp_lib::complex::QuadRootsF32}]
-    Source: 'src/complex.rs', lines 543:16-543:20 -/
+    Source: 'src/complex.rs', lines 547:16-547:20 -/
 @[reducible]
 def complex.QuadRootsF32.Insts.CoreMarkerCopy : core.marker.Copy
   complex.QuadRootsF32 := {
@@ -2481,14 +2563,14 @@ def complex.QuadRootsF32.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- Trait implementation: [conjure_dsp_lib::complex::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::complex::QuadRootsF32}]
-    Source: 'src/complex.rs', lines 543:29-543:38 -/
+    Source: 'src/complex.rs', lines 547:29-547:38 -/
 @[reducible]
 def complex.QuadRootsF32.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq complex.QuadRootsF32 := {
 }
 
 /-- [conjure_dsp_lib::complex::{impl core::cmp::PartialEq<conjure_dsp_lib::complex::QuadRootsF32> for conjure_dsp_lib::complex::QuadRootsF32}::eq]:
-    Source: 'src/complex.rs', lines 543:29-543:38
+    Source: 'src/complex.rs', lines 547:29-547:38
     Visibility: public -/
 def complex.QuadRootsF32.Insts.CoreCmpPartialEqQuadRootsF32.eq
   (self : complex.QuadRootsF32) (other : complex.QuadRootsF32) :
@@ -2505,7 +2587,7 @@ def complex.QuadRootsF32.Insts.CoreCmpPartialEqQuadRootsF32.eq
   else ok false
 
 /-- Trait implementation: [conjure_dsp_lib::complex::{impl core::cmp::PartialEq<conjure_dsp_lib::complex::QuadRootsF32> for conjure_dsp_lib::complex::QuadRootsF32}]
-    Source: 'src/complex.rs', lines 543:29-543:38 -/
+    Source: 'src/complex.rs', lines 547:29-547:38 -/
 @[reducible]
 def complex.QuadRootsF32.Insts.CoreCmpPartialEqQuadRootsF32 :
   core.cmp.PartialEq complex.QuadRootsF32 complex.QuadRootsF32 := {
@@ -2513,7 +2595,7 @@ def complex.QuadRootsF32.Insts.CoreCmpPartialEqQuadRootsF32 :
 }
 
 /-- [conjure_dsp_lib::complex::sqrt_f32]:
-    Source: 'src/complex.rs', lines 556:0-575:1
+    Source: 'src/complex.rs', lines 560:0-583:1
     Visibility: public -/
 def complex.sqrt_f32 (w : complex.ComplexF32) : Result complex.ComplexF32 := do
   if w.re == (Float32.ofBits 0)
@@ -2536,12 +2618,48 @@ def complex.sqrt_f32 (w : complex.ComplexF32) : Result complex.ComplexF32 := do
           }
       else
         let fl2 ← lift (core.f32.abs w.im)
-        let fl3 ← libm.math.copysign.copysignf t w.im
-        ok
-          {
-            re := (Float32.div fl2 (Float32.mul (Float32.ofBits 1073741824) t)),
-            im := fl3
-          }
+        if w.im < (Float32.ofBits 0)
+        then
+          ok
+            {
+              re :=
+                (Float32.div fl2 (Float32.mul (Float32.ofBits 1073741824) t)),
+              im := (Float32.neg t)
+            }
+        else
+          if w.im == (Float32.ofBits 0)
+          then
+            let b ← core.f32.is_sign_negative w.im
+            if b
+            then
+              ok
+                {
+                  re :=
+                    (Float32.div
+                      fl2
+                      (Float32.mul
+                      (Float32.ofBits 1073741824)
+                      t)),
+                  im := (Float32.neg t)
+                }
+            else
+              ok
+                {
+                  re :=
+                    (Float32.div
+                      fl2
+                      (Float32.mul
+                      (Float32.ofBits 1073741824)
+                      t)),
+                  im := t
+                }
+          else
+            ok
+              {
+                re :=
+                  (Float32.div fl2 (Float32.mul (Float32.ofBits 1073741824) t)),
+                im := t
+              }
   else
     let fl ← lift (core.f32.abs w.re)
     let fl1 ← libm.math.hypotf.hypotf w.re w.im
@@ -2557,15 +2675,42 @@ def complex.sqrt_f32 (w : complex.ComplexF32) : Result complex.ComplexF32 := do
         }
     else
       let fl2 ← lift (core.f32.abs w.im)
-      let fl3 ← libm.math.copysign.copysignf t w.im
-      ok
-        {
-          re := (Float32.div fl2 (Float32.mul (Float32.ofBits 1073741824) t)),
-          im := fl3
-        }
+      if w.im < (Float32.ofBits 0)
+      then
+        ok
+          {
+            re := (Float32.div fl2 (Float32.mul (Float32.ofBits 1073741824) t)),
+            im := (Float32.neg t)
+          }
+      else
+        if w.im == (Float32.ofBits 0)
+        then
+          let b ← core.f32.is_sign_negative w.im
+          if b
+          then
+            ok
+              {
+                re :=
+                  (Float32.div fl2 (Float32.mul (Float32.ofBits 1073741824) t)),
+                im := (Float32.neg t)
+              }
+          else
+            ok
+              {
+                re :=
+                  (Float32.div fl2 (Float32.mul (Float32.ofBits 1073741824) t)),
+                im := t
+              }
+        else
+          ok
+            {
+              re :=
+                (Float32.div fl2 (Float32.mul (Float32.ofBits 1073741824) t)),
+              im := t
+            }
 
 /-- [conjure_dsp_lib::complex::quad_roots_f32]:
-    Source: 'src/complex.rs', lines 581:0-615:1
+    Source: 'src/complex.rs', lines 589:0-623:1
     Visibility: public -/
 def complex.quad_roots_f32
   (a : complex.ComplexF32) (b : complex.ComplexF32) (c : complex.ComplexF32) :

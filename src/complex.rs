@@ -139,14 +139,18 @@
 //! if x == 0 && y == 0 { (0, y) }                     keeps the sign of a zero y
 //! t = sqrt((|x| + hypot(x, y)) / 2)                  (libm sqrt and hypot)
 //! if x >= 0 { (t, y / (2 * t)) }
-//! else      { (|y| / (2 * t), copysign(t, y)) }      (libm copysign)
+//! else      { (|y| / (2 * t), s) }
+//!   with s = -t if y < 0 || (y == 0 && y.is_sign_negative()), else t
 //! ```
 //!
-//! `|x|` and `|y|` are Rust's `abs`; the comparisons are IEEE, so `-0 == 0`. Intended range:
-//! finite `x` and `y` with `|x| + hypot(x, y)` finite (about `|w| < f64::MAX / 2`). With an
+//! `|x|` and `|y|` are Rust's `abs`; the comparisons are IEEE, so `-0 == 0`. A NaN `y` gives `+t`:
+//! the result never depends on a NaN's sign bit. Intended range: finite `x` and `y` with
+//! `|x| + hypot(x, y)` finite (about `|w| < f64::MAX / 2`). Near or below `f64::MIN_POSITIVE`
+//! the result can lose most of its digits (follows from IEEE 754 rounding, not proved). With an
 //! infinite or NaN part: `+∞ + iy` gives `+∞ ± i0` and `-∞ + iy` gives `0 ± i∞` for finite `y`;
-//! an infinite `y` with finite `x` gives NaN in one part; a NaN part with the other part finite
-//! gives NaN in both parts (a property of the code, not proved; checked by the tests).
+//! `-∞ + i·NaN` gives `NaN + i∞`; an infinite `y` with finite `x` gives NaN in one part; a NaN
+//! part with the other part finite gives NaN in both parts (a property of the code, not proved;
+//! checked by the tests).
 //!
 //! **Roots of a quadratic.** [`quad_roots_f64`] returns the roots of `a·x² + b·x + c = 0` for
 //! complex `a`, `b`, `c`, in the form that avoids cancellation (W. H. Press, S. A. Teukolsky,
@@ -169,30 +173,32 @@
 //!
 //! Roots that are not set are `(0, 0)`. The tests for zero are IEEE comparisons, so a part that is
 //! NaN counts as nonzero. The sign rule: `|b + r|² - |b - r|² = 4·Re(conj(b)·r)`, so the chosen
-//! `t` has `|t|² ≥ |b|² + |r|²`: `b ± r` does not cancel, and `|q| ≥ |b|/2`. For real `b` and
+//! `t` has `|t|² ≥ |b|² + |r|²`: `b ± r` does not cancel. In exact arithmetic `|t| ≥ |b|`, so
+//! `|q| ≥ |b|/2` (`complex.norm_le_quadT_real`). For real `b` and
 //! `r` it picks the sign of `b` (worked out outside Lean, not proved). The second root uses
 //! `x1·x2 = c/a`. Real coefficients are passed as `ComplexF64 { re, im: 0.0 }`.
 //!
 //! Not fixed: when the two roots nearly coincide, `b² - 4ac` itself cancels, and the roots can
 //! lose up to half their digits (Kahan, §1; a standard result, not proved in Lean). Fixing that
-//! needs `b² - 4ac` computed more precisely than `f64`. With an infinite or NaN part in a
-//! coefficient, or when an intermediate result overflows, roots can be infinite or NaN (a
-//! property of the code, not proved).
+//! needs `b² - 4ac` computed more precisely than `f64`. Intended range: `b·b` and `4·a·c` are
+//! normal numbers, neither overflowing nor underflowing; outside it the roots can be wrong, for
+//! example `a = c = 1e-200`, `b = 0` gives `0` and `0` instead of `±i`, and `a = c = 1e200` gives
+//! NaN. With an infinite or NaN part in a coefficient, roots can be infinite or NaN (a property
+//! of the code, not proved).
 //!
 //! Proved in Lean, under the assumptions in `proofs/README.md`:
 //!
 //! - **The operations.** [`sqrt_f64`] and [`quad_roots_f64`] compute exactly the operations above
 //!   and never panic, for any arguments (`complex.sqrt_f64_eq`, `complex.quad_roots_f64_eq` and
-//!   the `_f32` ones), assuming that libm's `sqrt`, `hypot`, `copysign`, `ilogb` and `scalbn`
-//!   never panic.
+//!   the `_f32` ones), assuming that libm's `sqrt`, `hypot`, `ilogb` and `scalbn` never panic.
 //! - **Exact arithmetic.** With an exact square root and `hypot(x, y) = √(x² + y²)`, the square
 //!   root formula gives `ρ` with `ρ² = w` and `Re ρ ≥ 0`, and `Im ρ` has the sign of `y` when
 //!   `y ≠ 0` (`complex.csqrt_real_sq`, `complex.csqrt_real_re_nonneg`,
 //!   `complex.csqrt_real_im_pos`, `complex.csqrt_real_im_neg`). The sign rule above
 //!   (`complex.normSq_add_sub_normSq_sub`, `complex.normSq_le_quadT_real`,
 //!   `complex.norm_le_quadT_real`). For `a ≠ 0` and any `r` with `r² = b² - 4ac`: `x1` and `x2`
-//!   solve `a·x² + b·x + c = 0`, `x1 + x2 = -b/a` and `x1·x2 = c/a`; `q = 0` only when
-//!   `b = c = 0` (`complex.quadX1_real_root`, `complex.quadX2_real_root`,
+//!   solve `a·x² + b·x + c = 0`, `x1 + x2 = -b/a` and `x1·x2 = c/a`; in exact arithmetic `q = 0`
+//!   only when `b = c = 0` (`complex.quadX1_real_root`, `complex.quadX2_real_root`,
 //!   `complex.quadRoots_real_sum`, `complex.quadRoots_real_prod`,
 //!   `complex.quadQ_real_eq_zero`).
 //! - **Real coefficients give real roots.** Suppose `a`, `b`, `c` have finite real parts and
@@ -207,12 +213,15 @@
 //!   `complex.HypotOfZero_f64`, `complex.ScalbnKeepsZero_f64`, `complex.DividesExactly_f64`).
 //!
 //! No error bound is proved for the roots: their accuracy depends on how close together they are
-//! (Kahan, §1). In the tests, for pseudo-random coefficients, each root `x` has
-//! `|a·x² + b·x + c| / (|a||x|² + |b||x| + |c|)` below `8ε` and `x1·x2` is within `8ε` of `c/a`
-//! relatively (`ε` the machine epsilon), and well-separated roots are within `8ε·|x|` of the
-//! exact ones (measured, not proved).
+//! (Kahan, §1). The tests use pseudo-random coefficient parts of size about `2⁻³⁰` to `2³¹` in
+//! `f64` (`2⁻¹⁰` to `2¹¹` in `f32`). In them, each root `x` has
+//! `|a·x² + b·x + c| / (|a||x|² + |b||x| + |c|)` below `8ε`, `x1·x2` is within `8ε` of `c/a`
+//! relatively (`ε` the machine epsilon); and roots with whole-number parts below `2²⁰` (`2¹⁰` in
+//! `f32`), at least `(|x1| + |x2|)/4` apart, are computed within `8ε·|x|` (measured, not
+//! proved).
 //!
-//! The `f32` functions are the same in `f32`, with libm's `sqrtf`, `hypotf` and `copysignf`.
+//! The `f32` functions are the same in `f32`, with libm's `sqrtf` and `hypotf`, and
+//! `f32::MIN_POSITIVE` in place of `f64::MIN_POSITIVE`.
 //!
 //! Nothing is checked at run time (a property of the code, not proved).
 //!
@@ -373,7 +382,8 @@ pub struct QuadRootsF64 {
 
 /// The principal square root of `w = x + iy`, in `f64` (`complex.sqrt_f64_eq`): `(0, y)` when
 /// `x == 0` and `y == 0`; otherwise, with `t = sqrt((|x| + hypot(x, y)) / 2)`, `(t, y / (2 * t))`
-/// when `x >= 0` and `(|y| / (2 * t), copysign(t, y))` when not. See the module documentation.
+/// when `x >= 0` and `(|y| / (2 * t), ±t)`, with the sign of `y`, when not (`+t` for a NaN `y`).
+/// See the module documentation.
 pub fn sqrt_f64(w: ComplexF64) -> ComplexF64 {
     let x = w.re;
     let y = w.im;
@@ -389,7 +399,11 @@ pub fn sqrt_f64(w: ComplexF64) -> ComplexF64 {
         } else {
             ComplexF64 {
                 re: y.abs() / (2.0 * t),
-                im: libm::copysign(t, y),
+                im: if y < 0.0 || (y == 0.0 && y.is_sign_negative()) {
+                    -t
+                } else {
+                    t
+                },
             }
         }
     }
@@ -552,7 +566,8 @@ pub struct QuadRootsF32 {
 
 /// The principal square root of `w = x + iy`, in `f32` (`complex.sqrt_f32_eq`): `(0, y)` when
 /// `x == 0` and `y == 0`; otherwise, with `t = sqrt((|x| + hypot(x, y)) / 2)`, `(t, y / (2 * t))`
-/// when `x >= 0` and `(|y| / (2 * t), copysign(t, y))` when not. See the module documentation.
+/// when `x >= 0` and `(|y| / (2 * t), ±t)`, with the sign of `y`, when not (`+t` for a NaN `y`).
+/// See the module documentation.
 pub fn sqrt_f32(w: ComplexF32) -> ComplexF32 {
     let x = w.re;
     let y = w.im;
@@ -568,7 +583,11 @@ pub fn sqrt_f32(w: ComplexF32) -> ComplexF32 {
         } else {
             ComplexF32 {
                 re: y.abs() / (2.0 * t),
-                im: libm::copysignf(t, y),
+                im: if y < 0.0 || (y == 0.0 && y.is_sign_negative()) {
+                    -t
+                } else {
+                    t
+                },
             }
         }
     }
@@ -1049,6 +1068,15 @@ mod tests {
         assert_eq!((r.re, r.im), (f32::INFINITY, 0.0));
         let r = sqrt_f32(c32(f32::NAN, 1.0));
         assert!(r.re.is_nan() && r.im.is_nan());
+        // -∞ + i·NaN: the sign of the imaginary part does not depend on the NaN's sign bit.
+        for nan in [f64::NAN, -f64::NAN] {
+            let r = sqrt_f64(c64(-inf, nan));
+            assert!(r.re.is_nan() && r.im == inf);
+        }
+        for nan in [f32::NAN, -f32::NAN] {
+            let r = sqrt_f32(c32(f32::NEG_INFINITY, nan));
+            assert!(r.re.is_nan() && r.im == f32::INFINITY);
+        }
     }
 
     #[test]

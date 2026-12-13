@@ -113,7 +113,7 @@ structure complex.QuadRootsF64 where
   x2 : complex.ComplexF64
 
 /-- [conjure_dsp_lib::complex::QuadRootsF32]
-    Source: 'src/complex.rs', lines 544:0-551:1
+    Source: 'src/complex.rs', lines 548:0-555:1
     Visibility: public -/
 structure complex.QuadRootsF32 where
   count : Std.Usize

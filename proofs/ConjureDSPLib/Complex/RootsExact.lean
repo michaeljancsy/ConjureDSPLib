@@ -18,6 +18,10 @@ The formulas of `sqrt_*` and `quad_roots_*` on real numbers, with an exact squar
    `a ≠ 0` and any `r` with `r² = b² - 4ac`, `x1 = q/a` and `x2 = c/q` (`0` when `q = 0`), with
    `q = -t/2`, are roots of `a·x² + b·x + c`, with `x1 + x2 = -b/a` and `x1·x2 = c/a`
    (`quadQ_real_eq_zero`: `q = 0` only when `b = r = c = 0`).
+4. On the way: `sqrtT_real_facts` (away from `x = y = 0`, `t > 0` and `t² = (|x| + h)/2`, with
+   `h = √(x² + y²)`, `h² = x² + y²` and `|x| ≤ h`), `re_conj_mul` (`Re(conj(b)·r)` is
+   `b.re·r.re + b.im·r.im`), `quadT_real_eq` (`t = b + s` with `s² = r²`) and `quadQ_real_eq`
+   (`q² + b·q + a·c = 0`).
 -/
 
 @[expose] public section

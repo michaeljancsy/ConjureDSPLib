@@ -22,14 +22,18 @@ For a section with real coefficients (`SectionReal`) and `u = ω²`, `|H(jω)|²
 2. `deriv_num_eq_statPoly`: `N'(u)·D(u) - N(u)·D'(u) = P(u)` for every `u` (the `u³` terms
    cancel).
 3. `hasDerivAt_powerPoly`, `sign_deriv_powerPoly`: where `D(u) ≠ 0`, `N/D` has derivative
-   `P(u)/D(u)²` at `u`, whose sign is that of `P(u)`.
+   `P(u)/D(u)²` at `u`, whose sign is that of `P(u)` (with `hasDerivAt_quad`, the derivative of
+   a quadratic).
 4. `statPoly_root_strictLocalMax`, `statPoly_root_strictLocalMin`: when `D(v) > 0` for every
    `v > 0`, a root `u > 0` of `P` with `P'(u) < 0` is a strict local maximum of
    `v ↦ |H(j√v)|²`, and one with `P'(u) > 0` a strict local minimum (from the general
-   `strictLocalMax_of_deriv`).
+   `strictLocalMax_of_deriv`; `statPoly_near_root`, the sign of `P` near such a root;
+   `powerPoly_near_root`, the continuity and derivative of `N/D` there; and
+   `normSq_transfer_real_sqrt`, `|H(j√v)|² = N(v)/D(v)` for `v ≥ 0`).
 5. The roots the code computes, on real numbers (`quadQ_real`, `quadRoot1_real`,
    `quadRoot2_real`): with `p2 ≠ 0` and `disc = p1·p1 - 4·(p2·p0) > 0`, `r = √disc` and
-   `q = -(1/2)·(p1 + r)` if `p1 ≥ 0`, `-(1/2)·(p1 - r)` if not, `q ≠ 0` (`quadQ_real_ne_zero`),
+   `q = -(1/2)·(p1 + r)` if `p1 ≥ 0`, `-(1/2)·(p1 - r)` if not, `q² + p1·q + p2·p0 = 0`
+   (`quadQ_real_sq`, for `disc ≥ 0`), `q ≠ 0` (`quadQ_real_ne_zero`),
    `q/p2` and `p0/q` are roots of `P` (`quadRoot1_real_isRoot`, `quadRoot2_real_isRoot`),
    `P'(q/p2) < 0` exactly when `p1 ≥ 0` (`statDeriv_quadRoot1_neg_iff`), and
    `P'(p0/q) = -P'(q/p2)` (`statDeriv_quadRoot2_eq_neg`); with `p1 ≠ 0`, `-p0/p1` is the root
@@ -38,7 +42,10 @@ For a section with real coefficients (`SectionReal`) and `u = ω²`, `|H(jω)|²
    for every `u` (`lowPass_statPoly_eq`); for `q > 0`, its root `u₀ = 1 - 1/(2q²)` is positive
    exactly when `q > 1/√2` (`lowPass_root_pos_iff`); for `q > 1/√2`, `u₀ > 0`,
    `|H(j√u₀)|² = q²/(1 - 1/(4q²))` (`lowPass_peak_power`), and `u₀` is a strict local maximum
-   of `v ↦ |H(j√v)|²` (`lowPass_peak_strictLocalMax`).
+   of `v ↦ |H(j√v)|²` (`lowPass_peak_strictLocalMax`; `lowPass_q_facts`: `q > 1/√2` gives
+   `q > 0` and `2q² > 1`).
+7. `allPass_statPoly_eq_zero`: for the all-pass `(1, -1/q, 1)/(1, 1/q, 1)`
+   (`cookbook.allPass_real`), `P(u) = 0` for every `u` and `q`.
 
 Here `j` is the imaginary unit (Mathlib's `Complex.I`).
 -/
@@ -398,6 +405,14 @@ theorem lowPass_peak_strictLocalMax {q : ℝ} (hq : 1 / Real.sqrt 2 < q) :
       unfold polyD cookbook.lowPass_real; ring
     rw [this]
     exact add_pos_of_nonneg_of_pos (sq_nonneg _) (mul_pos hv (by positivity))
+
+/-! ## The all-pass -/
+
+/-- **The all-pass's `P` is identically zero**: for `(1, -1/q, 1)/(1, 1/q, 1)`, `P(u) = 0` for
+every `u` and every `q`. -/
+theorem allPass_statPoly_eq_zero (q u : ℝ) : statPoly (cookbook.allPass_real q) u = 0 := by
+  unfold statPoly statP2_real statP1_real statP0_real cookbook.allPass_real
+  ring
 
 end conjure_dsp_lib.analog
 

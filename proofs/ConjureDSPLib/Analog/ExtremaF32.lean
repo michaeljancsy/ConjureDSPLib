@@ -16,6 +16,8 @@ This file proves:
    `sqCoef0_f32`), its candidate roots and their classification (`statRoots_f32`), the test that
    keeps a root (`keepRoot_f32`), the order, and each kept root's `w = sqrt(u)` and
    `power_f32(s, w)` (`extremumAt_f32`).
+2. `roots_f32_eq`, `keep_f32_eq`: the private helpers `roots_f32` and `keep_f32` never fail
+   and return `statRoots_f32` and `keepRoot_f32`.
 -/
 
 @[expose] public section

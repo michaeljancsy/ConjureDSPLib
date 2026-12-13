@@ -16,6 +16,8 @@ file proves:
    `sqCoef0_f64`), its candidate roots and their classification (`statRoots_f64`), the test that
    keeps a root (`keepRoot_f64`), the order, and each kept root's `w = sqrt(u)` and
    `power_f64(s, w)` (`extremumAt_f64`).
+2. `roots_f64_eq`, `keep_f64_eq`: the private helpers `roots_f64` and `keep_f64` never fail
+   and return `statRoots_f64` and `keepRoot_f64`.
 -/
 
 @[expose] public section

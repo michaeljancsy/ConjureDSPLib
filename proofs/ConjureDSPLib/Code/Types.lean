@@ -87,7 +87,7 @@ structure analog.extrema.ExtremaF32 where
   e : Array analog.extrema.ExtremumF32 2#usize
 
 /-- [conjure_dsp_lib::analog::extrema::RootsF64]
-    Source: 'src/analog/extrema.rs', lines 203:0-208:1 -/
+    Source: 'src/analog/extrema.rs', lines 206:0-211:1 -/
 structure analog.extrema.RootsF64 where
   ua : Float
   pa : Bool
@@ -95,7 +95,7 @@ structure analog.extrema.RootsF64 where
   pb : Bool
 
 /-- [conjure_dsp_lib::analog::extrema::RootsF32]
-    Source: 'src/analog/extrema.rs', lines 211:0-216:1 -/
+    Source: 'src/analog/extrema.rs', lines 214:0-219:1 -/
 structure analog.extrema.RootsF32 where
   ua : Float32
   pa : Bool

@@ -890,7 +890,7 @@ def analog.power_f64 (s : analog.SectionF64) (w : Float) : Result Float := do
     s.d1 w))))
 
 /-- [conjure_dsp_lib::analog::extrema::extremum_f64]:
-    Source: 'src/analog/extrema.rs', lines 270:0-277:1 -/
+    Source: 'src/analog/extrema.rs', lines 273:0-280:1 -/
 def analog.extrema.extremum_f64
   (s : analog.SectionF64) (u : Float) (is_peak : Bool) :
   Result analog.extrema.ExtremumF64
@@ -900,14 +900,14 @@ def analog.extrema.extremum_f64
   ok { w, power := fl, is_peak }
 
 /-- [conjure_dsp_lib::analog::extrema::keep_f64]:
-    Source: 'src/analog/extrema.rs', lines 265:0-267:1 -/
+    Source: 'src/analog/extrema.rs', lines 268:0-270:1 -/
 def analog.extrema.keep_f64 (u : Float) : Result Bool := do
   if u > (Float.ofBits 0)
   then ok (core.f64.is_finite u)
   else ok false
 
 /-- [conjure_dsp_lib::analog::extrema::roots_f64]:
-    Source: 'src/analog/extrema.rs', lines 220:0-262:1 -/
+    Source: 'src/analog/extrema.rs', lines 223:0-265:1 -/
 def analog.extrema.roots_f64
   (p2 : Float) (p1 : Float) (p0 : Float) : Result analog.extrema.RootsF64 := do
   if p2 == (Float.ofBits 0)
@@ -959,7 +959,7 @@ def analog.extrema.roots_f64
         }
 
 /-- [conjure_dsp_lib::analog::extrema::extrema_f64]:
-    Source: 'src/analog/extrema.rs', lines 147:0-199:1
+    Source: 'src/analog/extrema.rs', lines 150:0-202:1
     Visibility: public -/
 def analog.extrema.extrema_f64
   (s : analog.SectionF64) : Result analog.extrema.ExtremaF64 := do
@@ -1056,7 +1056,7 @@ def analog.power_f32
     (Float32.mul s.d1 w) (Float32.mul s.d1 w))))
 
 /-- [conjure_dsp_lib::analog::extrema::extremum_f32]:
-    Source: 'src/analog/extrema.rs', lines 387:0-394:1 -/
+    Source: 'src/analog/extrema.rs', lines 390:0-397:1 -/
 def analog.extrema.extremum_f32
   (s : analog.SectionF32) (u : Float32) (is_peak : Bool) :
   Result analog.extrema.ExtremumF32
@@ -1066,14 +1066,14 @@ def analog.extrema.extremum_f32
   ok { w, power := fl, is_peak }
 
 /-- [conjure_dsp_lib::analog::extrema::keep_f32]:
-    Source: 'src/analog/extrema.rs', lines 382:0-384:1 -/
+    Source: 'src/analog/extrema.rs', lines 385:0-387:1 -/
 def analog.extrema.keep_f32 (u : Float32) : Result Bool := do
   if u > (Float32.ofBits 0)
   then ok (core.f32.is_finite u)
   else ok false
 
 /-- [conjure_dsp_lib::analog::extrema::roots_f32]:
-    Source: 'src/analog/extrema.rs', lines 337:0-379:1 -/
+    Source: 'src/analog/extrema.rs', lines 340:0-382:1 -/
 def analog.extrema.roots_f32
   (p2 : Float32) (p1 : Float32) (p0 : Float32) :
   Result analog.extrema.RootsF32
@@ -1125,7 +1125,7 @@ def analog.extrema.roots_f32
         }
 
 /-- [conjure_dsp_lib::analog::extrema::extrema_f32]:
-    Source: 'src/analog/extrema.rs', lines 282:0-334:1
+    Source: 'src/analog/extrema.rs', lines 285:0-337:1
     Visibility: public -/
 def analog.extrema.extrema_f32
   (s : analog.SectionF32) : Result analog.extrema.ExtremaF32 := do

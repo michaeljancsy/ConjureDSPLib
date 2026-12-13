@@ -103,10 +103,10 @@ pub struct ExtremaF32 {
 /// A root `u` is kept when `u > 0.0` and `u` is finite; a missing root is never kept. Kept roots
 /// are sorted by `u` (`ub` first only when both are kept and `ub < ua`), and each becomes
 /// `w = sqrt(u)` and `power = power_f64(s, w)` ([`super::power_f64`]). So nothing is reported
-/// when `p2` and `p1` are zero, or when the computed `disc` is not above zero, which includes a
-/// double root (`analog.extrema_f64_spec`). For an all-pass, `P` is identically zero
-/// (worked out outside Lean, not proved); its magnitude is constant
-/// (`analog.cookbook.allPass_real_norm`).
+/// when `p2` and `p1` are zero, or when the computed `disc` is not above zero
+/// (`analog.extrema_f64_spec`). An exact double root of `P` can still give a computed `disc`
+/// above zero; then two nearly equal `w` are reported, one peak and one dip (worked out outside
+/// Lean, not proved). For an all-pass, `P` is identically zero (`analog.allPass_statPoly_eq_zero`).
 ///
 /// In exact arithmetic, with `p2 ≠ 0` and `disc > 0`, `q ≠ 0`, `q/p2` and `p0/q` are the roots of
 /// `P`, `P'` is negative at `q/p2` exactly when `p1 >= 0`, and `P'(p0/q) = -P'(q/p2)`
@@ -118,24 +118,27 @@ pub struct ExtremaF32 {
 /// choice of `q` avoids cancellation in `p1 ± r` (W. H. Press et al., *Numerical Recipes in C*,
 /// 2nd ed., 1992, §5.6, eqs. 5.6.4–5.6.5; a standard result, not proved in Lean).
 ///
-/// **Accuracy.** `N1` cancels when the section's zeros are lightly damped (`n1² ≪ 2·n2·n0`), `D1`
-/// when its poles are, and `disc` when the two roots nearly coincide; then the computed `w` can
-/// lose digits (worked out outside Lean, not proved). For the low-pass with `Q` from 0.75 to 100,
-/// and the Cookbook peaking EQ at ±12 dB with `Q` from 0.1 to 100, `w` and `power` are within
-/// `5·ε` of the closed forms, relative, with `ε` the format's machine epsilon (`f64::EPSILON`,
-/// `f32::EPSILON`) (measured, not proved).
+/// **Accuracy.** When the section's zeros are lightly damped (`n1² ≪ 2·n2·n0`), most of the
+/// damping term `n1²` is lost to rounding in `N1`, and the same for the poles in `D1`; `p2` and
+/// `p0` can then cancel. `N1` itself cancels when `n1² ≈ 2·n2·n0`, and `disc` when the two roots
+/// nearly coincide. Each can cost the computed `w` digits (worked out outside Lean, not proved).
+/// The tests check, for 200 values of `Q` spaced evenly in log, from 0.75 to 100 for the
+/// low-pass and from 0.1 to 100 for the Cookbook peaking EQ at ±12 dB, that `w` and `power` are
+/// within `8·ε` of the closed forms in `f64`, and within `5·ε` of the `f64` results in `f32`,
+/// relative, with `ε` the format's machine epsilon (measured, not proved).
 ///
-/// **Range.** `disc` grows as the eighth power of the coefficients, so it overflows when they
-/// are larger than about `1e38` in `f64` (`6e4` in `f32`), and underflows when they are smaller
-/// than about `1e-38` (`2e-5` in `f32`); extrema can then be lost (worked out outside Lean, not
-/// proved; checked by the tests for one `f32` case). For a section placed at `ω₀`, call this on
-/// the prototype normalized to 1 rad/s and multiply each `w` by `ω₀` (`power` is unchanged)
-/// (worked out outside Lean, not proved). With a NaN or infinite coefficient, `count = 0`: every
-/// coefficient enters `p2`, which is then not finite, and no root passes the test above (a
-/// property of the code, not proved; checked by the tests). At a pole on the axis (`d1 = 0`,
-/// `d2·d0 > 0`), `D` has a double root, so `P` vanishes there too and the pole's frequency can be
-/// reported as a peak, with `power` very large or infinite (worked out outside Lean, not proved;
-/// checked by the tests).
+/// **Range.** For a section placed at `ω₀` (`n1`, `d1` times `ω₀`, `n0`, `d0` times `ω₀²`), `disc`
+/// scales as `ω₀⁸` (worked out outside Lean, not proved), so it overflows or reaches zero and the
+/// extrema are lost: for the Cookbook peaking EQ with `Q` from 0.3 to 10 at 3 and ±12 dB, above
+/// `ω₀` of about `2e4` to `2e5` rad/s in `f32` (`1e38` to `1e39` in `f64`) and below about `1e-6`
+/// to `1e-5` (`1e-41` to `1e-40` in `f64`) (measured, not proved; one `f32` case is checked by the
+/// tests). So call this on the prototype normalized to 1 rad/s and multiply each `w` by `ω₀`;
+/// `power` is unchanged (worked out outside Lean, not proved). With a NaN or infinite coefficient,
+/// `count = 0`: every coefficient enters `p2`, which is then not finite, and no root passes the
+/// test above (a property of the code, not proved; checked by the tests). At a pole on the axis
+/// (`d1 = 0`, `d2·d0 > 0`), `D` has a double root, so `P` vanishes there too and the pole's
+/// frequency can be reported as a peak, with `power` very large or infinite (worked out outside
+/// Lean, not proved; checked by the tests).
 ///
 /// Proved in Lean (`proofs/ConjureDSPLib/Analog/Extrema*.lean`), under the assumptions in
 /// `proofs/README.md`: **never panics, and computes exactly the operations above**, for any
@@ -453,66 +456,89 @@ mod tests {
         }
     }
 
+    /// A section in `f32` as the same values in `f64`.
+    fn to64(s: &SectionF32) -> SectionF64 {
+        sec64(
+            [s.n2 as f64, s.n1 as f64, s.n0 as f64],
+            [s.d2 as f64, s.d1 as f64, s.d0 as f64],
+        )
+    }
+
+    /// Checks `extrema_f32` against `extrema_f64` of the same values: one extremum, the same
+    /// label, `w` and `power` within `5·ε` (`f32::EPSILON`), relative.
+    fn check_f32_against_f64(s: &SectionF32) {
+        let x32 = extrema_f32(s);
+        let x = extrema_f64(&to64(s));
+        assert_eq!(x32.count, 1, "{s:?}");
+        assert_eq!(x.count, 1, "{s:?}");
+        assert_eq!(x32.e[0].is_peak, x.e[0].is_peak);
+        assert!(rel_f32(x32.e[0].w, x.e[0].w) <= 5.0, "{s:?}");
+        assert!(rel_f32(x32.e[0].power, x.e[0].power) <= 5.0, "{s:?}");
+    }
+
+    /// About 200 values of `Q` spaced evenly in log from `lo` to `hi`.
+    fn q_sweep(lo: f64, hi: f64, mut f: impl FnMut(f64)) {
+        let ratio = libm::pow(hi / lo, 1.0 / 199.0);
+        let mut k = 0;
+        while k < 200 {
+            f(lo * libm::pow(ratio, k as f64));
+            k += 1;
+        }
+    }
+
     #[test]
     fn low_pass_peak_matches_hallauer() {
         // 0.7071 is just below 1/√2: no peak.
-        for q in [0.6f64, Q_0_7071, 1.0, 2.0, 10.0, 0.75, 100.0] {
+        for q in [0.6f64, Q_0_7071] {
+            let s = sec64([0.0, 0.0, 1.0], [1.0, 1.0 / q, 1.0]);
+            assert_eq!(extrema_f64(&s), ExtremaF64::default(), "{q}");
+            assert_eq!(extrema_f32(&to32(&s)), ExtremaF32::default(), "{q}");
+        }
+        let check = |q: f64| {
             let s = sec64([0.0, 0.0, 1.0], [1.0, 1.0 / q, 1.0]);
             let x = extrema_f64(&s);
-            let x32 = extrema_f32(&to32(&s));
-            if q <= core::f64::consts::FRAC_1_SQRT_2 {
-                assert_eq!(x.count, 0, "{q}");
-                assert_eq!(x32.count, 0, "{q}");
-                assert_eq!(x, ExtremaF64::default());
-                assert_eq!(x32, ExtremaF32::default());
-                continue;
-            }
             // Hallauer eq. 10.11 and 10.12 with ζ = 1/(2Q), ω_n = 1.
             let zeta = 1.0 / (2.0 * q);
             let wr = libm::sqrt(1.0 - 2.0 * zeta * zeta);
             let peak = 1.0 / (2.0 * zeta * libm::sqrt(1.0 - zeta * zeta));
             assert_eq!(x.count, 1, "{q}");
             assert!(x.e[0].is_peak);
-            assert!(
-                rel_f64(x.e[0].w, wr) <= 8.0,
-                "{q} {}",
-                rel_f64(x.e[0].w, wr)
-            );
+            assert!(rel_f64(x.e[0].w, wr) <= 8.0, "{q}");
             assert!(rel_f64(x.e[0].power, peak * peak) <= 8.0, "{q}");
             assert_eq!(x.e[1], ExtremumF64::default());
-            // Also the issue's form: Q²/(1 - 1/(4Q²)).
+            // Also in the form Q²/(1 - 1/(4Q²)).
             assert!(rel_f64(x.e[0].power, q * q / (1.0 - 1.0 / (4.0 * q * q))) <= 8.0);
-
-            assert_eq!(x32.count, 1, "{q}");
-            assert!(x32.e[0].is_peak);
-            assert!(
-                rel_f32(x32.e[0].w, wr) <= 8.0,
-                "{q} {}",
-                rel_f32(x32.e[0].w, wr)
-            );
-            assert!(rel_f32(x32.e[0].power, peak * peak) <= 8.0, "{q}");
+            let qf = q as f32;
+            check_f32_against_f64(&SectionF32 {
+                n2: 0.0,
+                n1: 0.0,
+                n0: 1.0,
+                d2: 1.0,
+                d1: 1.0 / qf,
+                d0: 1.0,
+            });
+        };
+        for q in [1.0, 2.0, 10.0] {
+            check(q);
         }
+        q_sweep(0.75, 100.0, check);
     }
 
     #[test]
     fn cookbook_peaking_extremum_at_one() {
         for gain_db in [12.0f64, -12.0] {
-            for q in [0.5f64, Q_0_7071, 1.0, 4.0] {
+            q_sweep(0.1, 100.0, |q| {
                 let s = cookbook::peaking_f64(q, gain_db);
                 let a = libm::pow(10.0, gain_db / 40.0);
                 let x = extrema_f64(&s);
                 assert_eq!(x.count, 1, "{gain_db} {q}");
                 assert_eq!(x.e[0].is_peak, gain_db > 0.0);
-                assert!(rel_f64(x.e[0].w, 1.0) <= 4.0, "{gain_db} {q}");
+                assert!(rel_f64(x.e[0].w, 1.0) <= 8.0, "{gain_db} {q}");
                 assert!(rel_f64(x.e[0].power, a * a * a * a) <= 8.0, "{gain_db} {q}");
-
                 let s = cookbook::peaking_f32(q as f32, gain_db as f32);
-                let x = extrema_f32(&s);
-                assert_eq!(x.count, 1, "{gain_db} {q}");
-                assert_eq!(x.e[0].is_peak, gain_db > 0.0);
-                assert!(rel_f32(x.e[0].w, 1.0) <= 4.0, "{gain_db} {q}");
-                assert!(rel_f32(x.e[0].power, a * a * a * a) <= 8.0, "{gain_db} {q}");
-            }
+                assert_eq!(extrema_f32(&s).e[0].is_peak, gain_db > 0.0);
+                check_f32_against_f64(&s);
+            });
         }
     }
 

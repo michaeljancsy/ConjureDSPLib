@@ -172,19 +172,19 @@
 //! ```
 //!
 //! Roots that are not set are `(0, 0)`. The tests for zero are IEEE comparisons, so a part that is
-//! NaN counts as nonzero. The sign rule: `|b + r|² - |b - r|² = 4·Re(conj(b)·r)`, so the chosen
-//! `t` has `|t|² ≥ |b|² + |r|²`: `b ± r` does not cancel. In exact arithmetic `|t| ≥ |b|`, so
-//! `|q| ≥ |b|/2` (`complex.norm_le_quadT_real`). For real `b` and
-//! `r` it picks the sign of `b` (worked out outside Lean, not proved). The second root uses
-//! `x1·x2 = c/a`. Real coefficients are passed as `ComplexF64 { re, im: 0.0 }`.
+//! NaN counts as nonzero. The sign rule: `|b + r|² - |b - r|² = 4·Re(conj(b)·r)`, so the chosen `t`
+//! has `|t|² ≥ |b|² + |r|²`: `b ± r` does not cancel. In exact arithmetic `|t| ≥ |b|`, so
+//! `|q| ≥ |b|/2` (`complex.norm_le_quadT_real`). For real `b` and `r` it picks the sign of `b`
+//! (worked out outside Lean, not proved). The second root uses `x1·x2 = c/a`. Real coefficients are
+//! passed as `ComplexF64 { re, im: 0.0 }`.
 //!
-//! Not fixed: when the two roots nearly coincide, `b² - 4ac` itself cancels, and the roots can
-//! lose up to half their digits (Kahan, §1; a standard result, not proved in Lean). Fixing that
-//! needs `b² - 4ac` computed more precisely than `f64`. Intended range: `b·b` and `4·a·c` are
-//! normal numbers, neither overflowing nor underflowing; outside it the roots can be wrong, for
-//! example `a = c = 1e-200`, `b = 0` gives `0` and `0` instead of `±i`, and `a = c = 1e200` gives
-//! NaN. With an infinite or NaN part in a coefficient, roots can be infinite or NaN (a property
-//! of the code, not proved).
+//! Not fixed: when the two roots nearly coincide, `b² - 4ac` itself cancels, and the roots can lose
+//! up to half their digits (Kahan, §1; a standard result, not proved in Lean). Fixing that needs
+//! `b² - 4ac` computed more precisely than `f64`. Intended range: `b·b` and `4·a·c` are normal
+//! numbers, neither overflowing nor underflowing; outside it the roots can be wrong, for example
+//! `a = c = 1e-200`, `b = 0` gives `0` and `0` instead of `±i`, and `a = c = 1e200` gives roots
+//! with NaN parts (a property of the code, not proved; checked by the tests). With an infinite or
+//! NaN part in a coefficient, roots can be infinite or NaN (a property of the code, not proved).
 //!
 //! Proved in Lean, under the assumptions in `proofs/README.md`:
 //!
@@ -1166,6 +1166,12 @@ mod tests {
         assert_eq!((r.count, r.x1, r.x2), (1, c32(2.0, -1.0), z));
         let r = quad_roots_f32(z, z, c32(1.0, 0.0));
         assert_eq!((r.count, r.x1, r.x2), (0, z, z));
+        // Outside the intended range: underflow gives 0 and 0, not ±i; overflow gives NaN parts.
+        let (tiny, huge) = (c64(1e-200, 0.0), c64(1e200, 0.0));
+        let r = quad_roots_f64(tiny, c64(0.0, 0.0), tiny);
+        assert!(r.x1.re == 0.0 && r.x1.im == 0.0 && r.x2.re == 0.0 && r.x2.im == 0.0);
+        let r = quad_roots_f64(huge, c64(0.0, 0.0), huge);
+        assert!(r.x1.re.is_nan() && r.x2.re.is_nan());
     }
 
     /// `|a·x² + b·x + c| / (|a||x|² + |b||x| + |c|)`, in f64 (exact enough for f32 roots).

@@ -1022,11 +1022,11 @@ Also measured, not proved:
 - `Complex/` has `SpecF64.lean`/`SpecF32.lean` (what the translated code computes, and the exact
   identities: conjugate twice, commuting sums and products), `Exact.lean` (real numbers only: the
   formulas are Mathlib's complex product and quotient), `RootsExact.lean` (real numbers only: the
-  square root and quadratic formulas, and the sign rule), `RootsF64.lean`/`RootsF32.lean` (what
-  the translated square root and quadratic compute, and real coefficients giving roots with
-  imaginary part `±0`; they reuse `special.le_iff_real_f64`, `special.real_f64_of_unpack` and
-  `special.unpackedToReal_finite_neg` from `Special/Basic.lean`), `Basic.lean` (Lean's float model: addition
-  and multiplication commute and negation undoes itself, shared by both precisions; and the
+  square root and quadratic formulas, and the sign rule), `RootsF64.lean`/`RootsF32.lean` (what the
+  translated square root and quadratic compute, and real coefficients giving roots with imaginary
+  part `±0`; they reuse `special.le_iff_real_f64`, `special.real_f64_of_unpack` and
+  `special.unpackedToReal_finite_neg` from `Special/Basic.lean`), `Basic.lean` (Lean's float model:
+  addition and multiplication commute and negation undoes itself, shared by both precisions; and the
   real-number rounding-error arguments of a sum of two products and of the quotient, and the scaling
   of the quotient) and `BridgeF64.lean`/`BridgeF32.lean` (multiplying by one, of a float and of a
   complex number, the squared magnitude's sign, and the error bounds of the product and the
@@ -1065,15 +1065,15 @@ Also measured, not proved:
   `mid_side.sub_exact_f64` and `mid_side.genericFormat_int_mul_zpow` from `MidSide/`, and
   `delay.exists_ok_of_spec` from `Delay/Basic.lean`.
 - `Special/` has `BesselF64.lean`/`BesselF32.lean` (what the translated code computes, the exact
-  facts and the error bound of `bessel_i0_f64`/`_f32`) and `Basic.lean`, shared by both
-  precisions: Aeneas's `Result` (`special.eq_ok_of_spec`), Lean's float model (multiplying two
-  negated values, canonical unpacked values and the order `≤` on them, the value of a positive
-  finite number from its unpacked form, and the IEEE comparison `≤` on values at least 0), the
-  series `I₀` on real numbers, and the real-number rounding-error argument. It reuses `gain.castNat_f64` and its
-  facts from `Gain/`, `complex.unpack_neg_f64` from `Complex/SpecF64.lean`,
-  `complex.isFinite_of_add_f64` and `complex.isFinite_of_div_f64` from `Complex/BridgeF64.lean`,
-  `analog.isFinite_of_mul_f64` from `Analog/BridgeF64.lean`, `maxFinite_f64_ge` from
-  `FloatFacts.lean` and `mid_side.genericFormat_real_f64` from `MidSide/BridgeF64.lean`.
+  facts and the error bound of `bessel_i0_f64`/`_f32`) and `Basic.lean`, shared by both precisions:
+  Aeneas's `Result` (`special.eq_ok_of_spec`), Lean's float model (multiplying two negated values,
+  canonical unpacked values and the order `≤` on them, the value of a positive finite number from
+  its unpacked form, and the IEEE comparison `≤` on values at least 0), the series `I₀` on real
+  numbers, and the real-number rounding-error argument. It reuses `gain.castNat_f64` and its facts
+  from `Gain/`, `complex.unpack_neg_f64` from `Complex/SpecF64.lean`, `complex.isFinite_of_add_f64`
+  and `complex.isFinite_of_div_f64` from `Complex/BridgeF64.lean`, `analog.isFinite_of_mul_f64` from
+  `Analog/BridgeF64.lean`, `maxFinite_f64_ge` from `FloatFacts.lean` and
+  `mid_side.genericFormat_real_f64` from `MidSide/BridgeF64.lean`.
 - `Delay/Interp.lean` holds the index facts of the interpolated reads shared by both precisions,
   the exact-arithmetic size of the formula (`delay.lagrange4_real_abs_le`), the samples of the
   read from delay 0 (`delay.tapIn`) and its continuity in exact arithmetic

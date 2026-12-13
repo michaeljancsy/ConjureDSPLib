@@ -41,7 +41,9 @@ precisions.
   (no operators): add, subtract, negate, conjugate, scale by a real number, squared magnitude,
   multiply and divide. Multiplication and division follow the C standard's Annex G, without its
   recovery of infinities. Division scales the divisor by a power of two so that it does not
-  overflow or underflow needlessly.
+  overflow or underflow needlessly. Also the principal square root (`sqrt`) and the roots of
+  `a·x² + b·x + c = 0` for complex `a`, `b`, `c` (`quad_roots`), each computed in a form that
+  avoids cancellation.
 - `analog`: analog filter sections `H(s) = (n2·s² + n1·s + n0)/(d2·s² + d1·s + d0)` of order one
   or two (`SectionF64`, `SectionF32`), and their frequency response at `s = jω` (`s` the Laplace
   variable, `j` the imaginary unit), for a frequency `ω`: `H(jω)` (`response`), `|H(jω)|²`
@@ -193,7 +195,7 @@ substitute for them.
 | `biquad` | From a zero state (or one matching a given history), equals the textbook recurrence in exact arithmetic; whole-block error bound (*) |
 | `svf` | Design functions compute exactly the stated operations (libm modelled, see below); whole-block error bound (*) |
 | `delay` | Exact outputs for any buffer, position and delay; splitting a block changes nothing; reading then writing one sample matches a one-sample block when the delay used is at least 1 (a delay of at least 1 and a buffer of at least 2 samples); the interpolated read computes exactly the stated formula, and at a whole-number delay from 2 to `L - 2` returns the value of the sample `read` returns (a buffer of at most 2^53 samples in `f64`, 2^24 in `f32`, the delay and every sample finite); the read from delay 0 returns the input at a delay of 0 or below, `-∞` or NaN (a buffer of at least 5 samples), and from delay 2 up returns exactly what the interpolated read returns (a finite delay of at least 2, or `+∞`) |
-| `complex` | Addition and multiplication commute and conjugating twice gives the number back, bit for bit (a NaN part is only known to stay NaN); for a finite number, multiplying by one gives its value back; for finite parts and a finite result, each part of a product, and of a quotient (given a nonzero divisor, a finite computed denominator, a scaled denominator that is not tiny, and that libm's `scalbn` scales exactly), is within a stated bound of exact arithmetic |
+| `complex` | Addition and multiplication commute and conjugating twice gives the number back, bit for bit (a NaN part is only known to stay NaN); for a finite number, multiplying by one gives its value back; for finite parts and a finite result, each part of a product, and of a quotient (given a nonzero divisor, a finite computed denominator, a scaled denominator that is not tiny, and that libm's `scalbn` scales exactly), is within a stated bound of exact arithmetic; in exact arithmetic, the square root formula squares back to its argument and the quadratic's roots solve the equation (`a ≠ 0`); for real coefficients with the computed `b² - 4ac` at least 0 and no more than half the largest finite value, both computed roots have imaginary part `±0` (given no overflow, divisors that are not tiny, and hypotheses about libm) |
 | `analog` | In exact arithmetic, the formulas are `H(jω)` and `\|H(jω)\|²`, for one section and for a cascade (given no denominator zero at `s = jω`); for finite computed results, `power`'s numerator, denominator and quotient are each within a stated bound of exact arithmetic (the quotient when the denominator's bound is below the exact denominator; the numerator's bound relative apart from underflow terms when `n0·n2 ≤ 0`, the denominator's when `d0·d2 ≤ 0`); no error bound for `response` or the cascades |
 | `analog` (`extrema`) | Each function computes exactly the stated operations (libm modelled, see below). In exact arithmetic, with `u = ω²`: `\|H(jω)\|²` is a ratio of quadratics in `u`, whose derivative, where the denominator is not zero, has the sign of a quadratic `P(u)` (written out in the module's documentation); when the denominator is positive for every `u > 0`, a positive root of `P` where `P` decreases is a strict local maximum of `\|H\|²`, and one where it increases a strict local minimum; the code's formulas give roots of `P` (when `P` has two distinct real roots, or is linear and not constant), and the sign of `P'` at each matches its peak-or-dip label; an all-pass has `P = 0`; the low-pass `1/(s² + s/Q + 1)` peaks at `u = 1 - 1/(2Q²)` with `\|H\|² = Q²/(1 - 1/(4Q²))` when `Q > 1/√2`; no error bound for the computed frequencies |
 | `analog` (`fractional_slope`) | When libm's `pow` returns exactly 1 for `r^(-α)` (`r` the spacing ratio of the poles), every section's numerator equals its denominator, bit for bit (a NaN is only known to stay NaN); in exact arithmetic, for a first pole `w_first > 0` and `r > 0`: gain 1 at DC, real negative poles and zeros, every section stable; for `r > 1` and `0 < \|α\| < 1`, the poles and zeros interleave; how close the slope is to `α` is measured, not proved |
@@ -204,8 +206,8 @@ substitute for them.
 | fused `complex` multiplication (`std` feature) | Never fails; computes exactly the stated fused operations; no error bound proved |
 
 (†) Every public DSP function. For the SVF design functions, `allpass1::coeff_*`,
-`analog::extrema_*`, `analog::fractional_slope_*` and `analog::cookbook`, "never fails" assumes
-libm's functions never panic.
+`complex::sqrt_*`, `complex::quad_roots_*`, `analog::extrema_*`, `analog::fractional_slope_*`
+and `analog::cookbook`, "never fails" assumes libm's functions never panic.
 
 (*) Given a contraction for the stored coefficients: a way of measuring the filter's two state
 values under which each step, without input, multiplies the measure by at most a fixed factor
@@ -276,8 +278,10 @@ In the namespace `conjure_dsp_lib`; each `_f64` theorem here has an `_f32` count
 - `complex`: `complex.mul_f64_eq`, `complex.div_f64_eq`, `complex.cconj_cconj_f64`,
   `complex.cadd_comm_f64`, `complex.cmul_comm_f64`, `complex.cmul_one_f64`,
   `complex.cnormSqr_f64_nonneg`, `complex.cmul_f64_re_error`, `complex.cdiv_f64_re_error`,
-  `complex.cdivUnscaled_f64_re_error` and the `_im_error` ones; in exact arithmetic,
-  `complex.mul_real_eq`, `complex.div_real_eq`.
+  `complex.cdivUnscaled_f64_re_error` and the `_im_error` ones; `complex.sqrt_f64_eq`,
+  `complex.quad_roots_f64_eq`, `complex.cquadRoots_f64_real_im_zero`; in exact arithmetic,
+  `complex.mul_real_eq`, `complex.div_real_eq`, `complex.csqrt_real_sq`,
+  `complex.normSq_le_quadT_real`, `complex.quadX1_real_root`, `complex.quadX2_real_root`.
 - `analog`: `analog.response_f64_eq`, `analog.power_f64_eq`, `analog.cascade_response_f64_spec`,
   `analog.cascade_power_f64_spec`, `analog.magSq_f64_error`,
   `analog.magSqSize_real_eq_of_no_cancel`, `analog.power_f64_error`; in exact
@@ -337,13 +341,16 @@ In brief; the full list is in
   proofs assume that Rust's `mul_add` rounds `a·b + c` once, as IEEE 754's fused multiply-add,
   like Lean's `Float.fma` / `Float32.fma`: done by the processor's instruction or by the
   platform's software routine.
-- **libm.** The one dependency, `libm` 0.2.16, is not translated. Its `tan`, `pow`, `sqrt`,
-  `ilogb` and `scalbn` (and `tanf`, `powf`, `sqrtf`, `ilogbf`, `scalbnf`) are modelled as unknown
-  functions that always return, and return the same float for the same arguments. The proofs
+- **libm.** The one dependency, `libm` 0.2.16, is not translated. Its `tan`, `pow`, `sqrt`, `hypot`,
+  `ilogb` and `scalbn` (and `tanf`, `powf`, `sqrtf`, `hypotf`, `ilogbf`, `scalbnf`) are modelled as
+  unknown functions that always return, and return the same float for the same arguments. The proofs
   hold whatever values these functions return, so they don't depend on `libm`'s accuracy; that
-  accuracy is not proved here either. The one exception: the error bounds of complex division
-  take as a hypothesis that `scalbn` scales exactly where the division calls it. That libm
-  gives the same results on every platform is not proved.
+  accuracy is not proved here either. The exceptions, each stated as a hypothesis of the theorems
+  that need it: the error bounds of complex division take that `scalbn` scales exactly where the
+  division calls it, and the theorem that real coefficients give roots with imaginary part `±0`
+  takes that `sqrt` is correctly rounded, that `hypot(x, ±0)` is `|x|`, that `scalbn` keeps zeros,
+  and that `scalbn` scales exactly where the division calls it (`ScalesExactly`). That libm gives
+  the same results on every platform is not proved.
 - **Filter design.** The frequency responses of the SVF design functions' coefficients are not
   proved, nor the all-pass filter's (that its level is the same at every frequency, and that
   `allpass1::coeff_*` gives a 90° phase shift at the corner frequency), nor that those
@@ -362,7 +369,10 @@ In brief; the full list is in
   (2017), are not proved (each a standard result, not proved in Lean). With an infinite or NaN
   part, or a zero divisor, the result can be NaN (follows from IEEE 754 rounding, not proved;
   checked by the tests) where the C standard's Annex G recovery blocks, left out here, give an
-  infinity or a zero (worked out outside Lean, not proved).
+  infinity or a zero (worked out outside Lean, not proved). No error bound is proved for
+  `complex::quad_roots_*`: when the roots nearly coincide they can lose up to half their digits
+  (W. Kahan, 2004, §1; a standard result, not proved in Lean); that well-separated roots are
+  accurate to a few units in the last place is measured, not proved.
 - **Analog sections.** No error bound is proved for `analog::response_*` or the cascade
   functions. When the computed `d0 - d2·ω²` and `d1·ω` are both zero (for example at a pole on
   the axis whose frequency is exactly representable), `response_*` returns NaN in both parts, and

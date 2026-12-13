@@ -38,8 +38,20 @@ opaque ilogbModel_f32 : Float32 → Std.I32
 opaque scalbnModel_f64 : Float → Std.I32 → Float
 /-- libm's `scalbnf` (binary32): an unknown function. -/
 opaque scalbnModel_f32 : Float32 → Std.I32 → Float32
+/-- libm's `hypot` (binary64): an unknown function. -/
+opaque hypotModel_f64 : Float → Float → Float
+/-- libm's `hypotf` (binary32): an unknown function. -/
+opaque hypotModel_f32 : Float32 → Float32 → Float32
 
 end libm
+
+/-- [libm::math::hypot::hypot]: never fails; returns `libm.hypotModel_f64 x y`. -/
+@[rust_fun "libm::math::hypot::hypot"]
+def libm.math.hypot.hypot (x y : Float) : Result Float := ok (libm.hypotModel_f64 x y)
+
+/-- [libm::math::hypotf::hypotf]: never fails; returns `libm.hypotModel_f32 x y`. -/
+@[rust_fun "libm::math::hypotf::hypotf"]
+def libm.math.hypotf.hypotf (x y : Float32) : Result Float32 := ok (libm.hypotModel_f32 x y)
 
 /-- [libm::math::ilogb::ilogb]: never fails; returns `libm.ilogbModel_f64 x`. -/
 @[rust_fun "libm::math::ilogb::ilogb"]

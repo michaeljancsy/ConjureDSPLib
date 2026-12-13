@@ -2,6 +2,7 @@ module
 
 public import Aeneas
 public import ConjureDSPLib.FloatFacts
+public import ConjureDSPLib.Cast
 public import Mathlib.Analysis.SpecialFunctions.Stirling
 public import Mathlib.Analysis.Complex.ExponentialBounds
 public import Mathlib.Analysis.Real.Pi.Bounds
@@ -26,6 +27,10 @@ public import Mathlib.Analysis.Real.Pi.Bounds
    `abs_sub_besselI0_le` (the error bound `i0Bound u tol m · I₀` from the stopping test),
    `abs_sub_besselI0_le_of_small` (the same when `x²/4 ≤ 1/2` and the loop stops after one term)
    and the size of `i0Bound` (`five_mul_le_i0Bound`, `i0Bound_mono`, `i0Bound_le`).
+4. Values and comparisons of binary numbers: `real_f64_of_unpack`, `real_f32_of_unpack` (the
+   value of a positive finite number read from its unpacked form) and `le_iff_real_f64`,
+   `le_iff_real_f32` (for finite numbers of value at least 0, the IEEE comparison `≤` is the order
+   of their values).
 -/
 
 @[expose] public section
@@ -727,6 +732,42 @@ theorem i0Bound_le {u tol : ℝ} (hu : 0 ≤ u) (htol : 0 ≤ tol) (M : ℕ)
               ((1 - (5 * M + 1) * u) / (1 - (5 * M + 1) * u)) by ring, div_self this, mul_one]
       _ ≤ (M / 2 : ℝ) * tol * (1 - u) ^ (4 * M) := by gcongr
     -- (an unused goal form is closed above)
+
+/-! ## Values and comparisons of binary64 and binary32 numbers -/
+
+/-- The real value of a positive finite binary64 number read from its unpacked form. -/
+theorem real_f64_of_unpack {d : Float} {m : ℕ} {e : ℤ} {h : 0 < m}
+    (hu : d.toModel.unpack = .finite .positive m e h) : real_f64 d = (m : ℝ) * 2 ^ e := by
+  rw [real_f64_eq_unpack, hu, unpackedToReal_finite_pos]
+
+/-- **The code's test, on values at least 0.** For finite binary64 numbers of value at least 0,
+the IEEE comparison `a ≤ b` holds exactly when the value of `a` is at most that of `b`. -/
+theorem le_iff_real_f64 (a b : Float) (ha : a.isFinite = true) (hb : b.isFinite = true)
+    (ha0 : 0 ≤ real_f64 a) (hb0 : 0 ≤ real_f64 b) : a ≤ b ↔ real_f64 a ≤ real_f64 b := by
+  have hca := unpack_canonical Float.Model.Format.binary64 a.toModel.toBits.toBitVec ha
+  have hcb := unpack_canonical Float.Model.Format.binary64 b.toModel.toBits.toBitVec hb
+  rw [real_f64_eq_unpack] at ha0 hb0 ⊢
+  rw [real_f64_eq_unpack]
+  show decide (a.toModel.unpack.le b.toModel.unpack = true) = true ↔ _
+  rw [decide_eq_true_iff]
+  exact unpacked_le_iff _ _ _ _ hca hcb ha0 hb0
+
+/-- The real value of a positive finite binary32 number read from its unpacked form. -/
+theorem real_f32_of_unpack {d : Float32} {m : ℕ} {e : ℤ} {h : 0 < m}
+    (hu : d.toModel.unpack = .finite .positive m e h) : real_f32 d = (m : ℝ) * 2 ^ e := by
+  rw [real_f32_eq_unpack, hu, unpackedToReal_finite_pos]
+
+/-- **The code's test, on values at least 0.** For finite binary32 numbers of value at least 0,
+the IEEE comparison `a ≤ b` holds exactly when the value of `a` is at most that of `b`. -/
+theorem le_iff_real_f32 (a b : Float32) (ha : a.isFinite = true) (hb : b.isFinite = true)
+    (ha0 : 0 ≤ real_f32 a) (hb0 : 0 ≤ real_f32 b) : a ≤ b ↔ real_f32 a ≤ real_f32 b := by
+  have hca := unpack_canonical Float.Model.Format.binary32 a.toModel.toBits.toBitVec ha
+  have hcb := unpack_canonical Float.Model.Format.binary32 b.toModel.toBits.toBitVec hb
+  rw [real_f32_eq_unpack] at ha0 hb0 ⊢
+  rw [real_f32_eq_unpack]
+  show decide (a.toModel.unpack.le b.toModel.unpack = true) = true ↔ _
+  rw [decide_eq_true_iff]
+  exact unpacked_le_iff _ _ _ _ hca hcb ha0 hb0
 
 end conjure_dsp_lib.special
 

@@ -103,14 +103,14 @@ structure analog.extrema.RootsF32 where
   pb : Bool
 
 /-- [conjure_dsp_lib::complex::ComplexF64]
-    Source: 'src/complex.rs', lines 136:0-141:1
+    Source: 'src/complex.rs', lines 232:0-237:1
     Visibility: public -/
 structure complex.ComplexF64 where
   re : Float
   im : Float
 
 /-- [conjure_dsp_lib::complex::ComplexF32]
-    Source: 'src/complex.rs', lines 145:0-150:1
+    Source: 'src/complex.rs', lines 241:0-246:1
     Visibility: public -/
 structure complex.ComplexF32 where
   re : Float32
@@ -149,6 +149,22 @@ structure biquad.CoeffsF32 where
 structure biquad.StateF32 where
   s1 : Float32
   s2 : Float32
+
+/-- [conjure_dsp_lib::complex::QuadRootsF64]
+    Source: 'src/complex.rs', lines 374:0-381:1
+    Visibility: public -/
+structure complex.QuadRootsF64 where
+  count : Std.Usize
+  x1 : complex.ComplexF64
+  x2 : complex.ComplexF64
+
+/-- [conjure_dsp_lib::complex::QuadRootsF32]
+    Source: 'src/complex.rs', lines 558:0-565:1
+    Visibility: public -/
+structure complex.QuadRootsF32 where
+  count : Std.Usize
+  x1 : complex.ComplexF32
+  x2 : complex.ComplexF32
 
 /-- [conjure_dsp_lib::linear_smoother::StateF64]
     Source: 'src/linear_smoother.rs', lines 54:0-63:1

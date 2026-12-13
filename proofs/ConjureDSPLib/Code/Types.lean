@@ -35,7 +35,7 @@ structure allpass1.StateF32 where
   y1 : Float32
 
 /-- [conjure_dsp_lib::analog::SectionF64]
-    Source: 'src/analog.rs', lines 111:0-124:1
+    Source: 'src/analog.rs', lines 239:0-252:1
     Visibility: public -/
 structure analog.SectionF64 where
   n2 : Float
@@ -46,7 +46,7 @@ structure analog.SectionF64 where
   d0 : Float
 
 /-- [conjure_dsp_lib::analog::SectionF32]
-    Source: 'src/analog.rs', lines 129:0-142:1
+    Source: 'src/analog.rs', lines 257:0-270:1
     Visibility: public -/
 structure analog.SectionF32 where
   n2 : Float32
@@ -102,6 +102,14 @@ structure analog.extrema.RootsF32 where
   ub : Float32
   pb : Bool
 
+/-- [conjure_dsp_lib::analog::transform::FactorsF64]
+    Source: 'src/analog/transform.rs', lines 61:0-66:1 -/
+structure analog.transform.FactorsF64 where
+  e1 : Float
+  e0 : Float
+  f1 : Float
+  f0 : Float
+
 /-- [conjure_dsp_lib::complex::ComplexF64]
     Source: 'src/complex.rs', lines 232:0-237:1
     Visibility: public -/
@@ -109,12 +117,36 @@ structure complex.ComplexF64 where
   re : Float
   im : Float
 
+/-- [conjure_dsp_lib::complex::QuadRootsF64]
+    Source: 'src/complex.rs', lines 374:0-381:1
+    Visibility: public -/
+structure complex.QuadRootsF64 where
+  count : Std.Usize
+  x1 : complex.ComplexF64
+  x2 : complex.ComplexF64
+
+/-- [conjure_dsp_lib::analog::transform::FactorsF32]
+    Source: 'src/analog/transform.rs', lines 381:0-386:1 -/
+structure analog.transform.FactorsF32 where
+  e1 : Float32
+  e0 : Float32
+  f1 : Float32
+  f0 : Float32
+
 /-- [conjure_dsp_lib::complex::ComplexF32]
     Source: 'src/complex.rs', lines 241:0-246:1
     Visibility: public -/
 structure complex.ComplexF32 where
   re : Float32
   im : Float32
+
+/-- [conjure_dsp_lib::complex::QuadRootsF32]
+    Source: 'src/complex.rs', lines 558:0-565:1
+    Visibility: public -/
+structure complex.QuadRootsF32 where
+  count : Std.Usize
+  x1 : complex.ComplexF32
+  x2 : complex.ComplexF32
 
 /-- [conjure_dsp_lib::biquad::CoeffsF64]
     Source: 'src/biquad.rs', lines 129:0-140:1
@@ -149,22 +181,6 @@ structure biquad.CoeffsF32 where
 structure biquad.StateF32 where
   s1 : Float32
   s2 : Float32
-
-/-- [conjure_dsp_lib::complex::QuadRootsF64]
-    Source: 'src/complex.rs', lines 374:0-381:1
-    Visibility: public -/
-structure complex.QuadRootsF64 where
-  count : Std.Usize
-  x1 : complex.ComplexF64
-  x2 : complex.ComplexF64
-
-/-- [conjure_dsp_lib::complex::QuadRootsF32]
-    Source: 'src/complex.rs', lines 558:0-565:1
-    Visibility: public -/
-structure complex.QuadRootsF32 where
-  count : Std.Usize
-  x1 : complex.ComplexF32
-  x2 : complex.ComplexF32
 
 /-- [conjure_dsp_lib::linear_smoother::StateF64]
     Source: 'src/linear_smoother.rs', lines 54:0-63:1

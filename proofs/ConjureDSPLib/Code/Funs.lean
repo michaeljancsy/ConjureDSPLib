@@ -879,7 +879,7 @@ def analog.extrema.ExtremaF32.Insts.CoreCmpPartialEqExtremaF32 :
 }
 
 /-- [conjure_dsp_lib::analog::power_f64]:
-    Source: 'src/analog.rs', lines 163:0-170:1
+    Source: 'src/analog.rs', lines 291:0-298:1
     Visibility: public -/
 def analog.power_f64 (s : analog.SectionF64) (w : Float) : Result Float := do
   ok (Float.div (Float.add (Float.mul (Float.sub s.n0 (Float.mul s.n2
@@ -1044,7 +1044,7 @@ def analog.extrema.extrema_f64
         }
 
 /-- [conjure_dsp_lib::analog::power_f32]:
-    Source: 'src/analog.rs', lines 213:0-220:1
+    Source: 'src/analog.rs', lines 341:0-348:1
     Visibility: public -/
 def analog.power_f32
   (s : analog.SectionF32) (w : Float32) : Result Float32 := do
@@ -1540,121 +1540,210 @@ def analog.slope.fractional_slope_slope_f32
   analog.slope.fractional_slope_slope_f32_loop w_first r n_pairs t (Float32.mul
     w w) (Float32.ofBits 0) 0#usize
 
-/-- [conjure_dsp_lib::analog::{impl core::clone::Clone for conjure_dsp_lib::analog::SectionF64}::clone]:
-    Source: 'src/analog.rs', lines 110:9-110:14
-    Visibility: public -/
-def analog.SectionF64.Insts.CoreCloneClone.clone
-  (self : analog.SectionF64) : Result analog.SectionF64 := do
-  ok self
+/-- [conjure_dsp_lib::analog::transform::lp_section_f64]:
+    Source: 'src/analog/transform.rs', lines 10:0-19:1 -/
+def analog.transform.lp_section_f64
+  (s : analog.SectionF64) (w0 : Float) : Result analog.SectionF64 := do
+  ok
+    {
+      s
+        with
+        n1 := (Float.mul s.n1 w0),
+        n0 := (Float.mul (Float.mul s.n0 w0) w0),
+        d1 := (Float.mul s.d1 w0),
+        d0 := (Float.mul (Float.mul s.d0 w0) w0)
+    }
 
-/-- Trait implementation: [conjure_dsp_lib::analog::{impl core::clone::Clone for conjure_dsp_lib::analog::SectionF64}]
-    Source: 'src/analog.rs', lines 110:9-110:14 -/
-@[reducible]
-def analog.SectionF64.Insts.CoreCloneClone : core.clone.Clone analog.SectionF64
-  := {
-  clone := analog.SectionF64.Insts.CoreCloneClone.clone
-}
-
-/-- Trait implementation: [conjure_dsp_lib::analog::{impl core::marker::Copy for conjure_dsp_lib::analog::SectionF64}]
-    Source: 'src/analog.rs', lines 110:16-110:20 -/
-@[reducible]
-def analog.SectionF64.Insts.CoreMarkerCopy : core.marker.Copy analog.SectionF64
-  := {
-  cloneInst := analog.SectionF64.Insts.CoreCloneClone
-}
-
-/-- Trait implementation: [conjure_dsp_lib::analog::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::analog::SectionF64}]
-    Source: 'src/analog.rs', lines 110:38-110:47 -/
-@[reducible]
-def analog.SectionF64.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq analog.SectionF64 := {
-}
-
-/-- [conjure_dsp_lib::analog::{impl core::cmp::PartialEq<conjure_dsp_lib::analog::SectionF64> for conjure_dsp_lib::analog::SectionF64}::eq]:
-    Source: 'src/analog.rs', lines 110:38-110:47
-    Visibility: public -/
-def analog.SectionF64.Insts.CoreCmpPartialEqSectionF64.eq
-  (self : analog.SectionF64) (other : analog.SectionF64) : Result Bool := do
-  if self.n2 == other.n2
+/-- [conjure_dsp_lib::analog::transform::hp_section_f64]:
+    Source: 'src/analog/transform.rs', lines 24:0-44:1 -/
+def analog.transform.hp_section_f64
+  (s : analog.SectionF64) (w0 : Float) : Result analog.SectionF64 := do
+  if s.n2 == (Float.ofBits 0)
   then
-    if self.n1 == other.n1
+    if s.d2 == (Float.ofBits 0)
     then
-      if self.n0 == other.n0
-      then
-        if self.d2 == other.d2
-        then if self.d1 == other.d1
-             then ok (self.d0 == other.d0)
-             else ok false
-        else ok false
-      else ok false
-    else ok false
-  else ok false
+      ok
+        {
+          n2 := (Float.ofBits 0),
+          n1 := s.n0,
+          n0 := (Float.mul s.n1 w0),
+          d2 := (Float.ofBits 0),
+          d1 := s.d0,
+          d0 := (Float.mul s.d1 w0)
+        }
+    else
+      ok
+        {
+          n2 := s.n0,
+          n1 := (Float.mul s.n1 w0),
+          n0 := (Float.mul (Float.mul s.n2 w0) w0),
+          d2 := s.d0,
+          d1 := (Float.mul s.d1 w0),
+          d0 := (Float.mul (Float.mul s.d2 w0) w0)
+        }
+  else
+    ok
+      {
+        n2 := s.n0,
+        n1 := (Float.mul s.n1 w0),
+        n0 := (Float.mul (Float.mul s.n2 w0) w0),
+        d2 := s.d0,
+        d1 := (Float.mul s.d1 w0),
+        d0 := (Float.mul (Float.mul s.d2 w0) w0)
+      }
 
-/-- Trait implementation: [conjure_dsp_lib::analog::{impl core::cmp::PartialEq<conjure_dsp_lib::analog::SectionF64> for conjure_dsp_lib::analog::SectionF64}]
-    Source: 'src/analog.rs', lines 110:38-110:47 -/
-@[reducible]
-def analog.SectionF64.Insts.CoreCmpPartialEqSectionF64 : core.cmp.PartialEq
-  analog.SectionF64 analog.SectionF64 := {
-  eq := analog.SectionF64.Insts.CoreCmpPartialEqSectionF64.eq
-}
+/-- [conjure_dsp_lib::analog::transform::bp_first_f64]:
+    Source: 'src/analog/transform.rs', lines 48:0-57:1 -/
+def analog.transform.bp_first_f64
+  (s : analog.SectionF64) (w0 : Float) (b : Float) :
+  Result analog.SectionF64
+  := do
+  ok
+    {
+      n2 := s.n1,
+      n1 := (Float.mul s.n0 b),
+      n0 := (Float.mul (Float.mul s.n1 w0) w0),
+      d2 := s.d1,
+      d1 := (Float.mul s.d0 b),
+      d0 := (Float.mul (Float.mul s.d1 w0) w0)
+    }
 
-/-- [conjure_dsp_lib::analog::{impl core::clone::Clone for conjure_dsp_lib::analog::SectionF32}::clone]:
-    Source: 'src/analog.rs', lines 128:9-128:14
+/-- [conjure_dsp_lib::complex::sqrt_f64]:
+    Source: 'src/complex.rs', lines 387:0-410:1
     Visibility: public -/
-def analog.SectionF32.Insts.CoreCloneClone.clone
-  (self : analog.SectionF32) : Result analog.SectionF32 := do
-  ok self
-
-/-- Trait implementation: [conjure_dsp_lib::analog::{impl core::clone::Clone for conjure_dsp_lib::analog::SectionF32}]
-    Source: 'src/analog.rs', lines 128:9-128:14 -/
-@[reducible]
-def analog.SectionF32.Insts.CoreCloneClone : core.clone.Clone analog.SectionF32
-  := {
-  clone := analog.SectionF32.Insts.CoreCloneClone.clone
-}
-
-/-- Trait implementation: [conjure_dsp_lib::analog::{impl core::marker::Copy for conjure_dsp_lib::analog::SectionF32}]
-    Source: 'src/analog.rs', lines 128:16-128:20 -/
-@[reducible]
-def analog.SectionF32.Insts.CoreMarkerCopy : core.marker.Copy analog.SectionF32
-  := {
-  cloneInst := analog.SectionF32.Insts.CoreCloneClone
-}
-
-/-- Trait implementation: [conjure_dsp_lib::analog::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::analog::SectionF32}]
-    Source: 'src/analog.rs', lines 128:38-128:47 -/
-@[reducible]
-def analog.SectionF32.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq analog.SectionF32 := {
-}
-
-/-- [conjure_dsp_lib::analog::{impl core::cmp::PartialEq<conjure_dsp_lib::analog::SectionF32> for conjure_dsp_lib::analog::SectionF32}::eq]:
-    Source: 'src/analog.rs', lines 128:38-128:47
-    Visibility: public -/
-def analog.SectionF32.Insts.CoreCmpPartialEqSectionF32.eq
-  (self : analog.SectionF32) (other : analog.SectionF32) : Result Bool := do
-  if self.n2 == other.n2
+def complex.sqrt_f64 (w : complex.ComplexF64) : Result complex.ComplexF64 := do
+  if w.re == (Float.ofBits 0)
   then
-    if self.n1 == other.n1
-    then
-      if self.n0 == other.n0
+    if w.im == (Float.ofBits 0)
+    then ok { w with re := (Float.ofBits 0) }
+    else
+      let fl ← lift (core.f64.abs w.re)
+      let fl1 ← libm.math.hypot.hypot w.re w.im
+      let t ←
+        libm.math.sqrt.sqrt (Float.div (Float.add fl fl1)
+          (Float.ofBits 4611686018427387904))
+      if w.re >= (Float.ofBits 0)
       then
-        if self.d2 == other.d2
-        then if self.d1 == other.d1
-             then ok (self.d0 == other.d0)
-             else ok false
-        else ok false
-      else ok false
-    else ok false
-  else ok false
-
-/-- Trait implementation: [conjure_dsp_lib::analog::{impl core::cmp::PartialEq<conjure_dsp_lib::analog::SectionF32> for conjure_dsp_lib::analog::SectionF32}]
-    Source: 'src/analog.rs', lines 128:38-128:47 -/
-@[reducible]
-def analog.SectionF32.Insts.CoreCmpPartialEqSectionF32 : core.cmp.PartialEq
-  analog.SectionF32 analog.SectionF32 := {
-  eq := analog.SectionF32.Insts.CoreCmpPartialEqSectionF32.eq
-}
+        ok
+          {
+            re := t,
+            im :=
+              (Float.div w.im (Float.mul (Float.ofBits 4611686018427387904) t))
+          }
+      else
+        let fl2 ← lift (core.f64.abs w.im)
+        if w.im < (Float.ofBits 0)
+        then
+          ok
+            {
+              re :=
+                (Float.div
+                  fl2
+                  (Float.mul
+                  (Float.ofBits 4611686018427387904)
+                  t)),
+              im := (Float.neg t)
+            }
+        else
+          if w.im == (Float.ofBits 0)
+          then
+            let b ← core.f64.is_sign_negative w.im
+            if b
+            then
+              ok
+                {
+                  re :=
+                    (Float.div
+                      fl2
+                      (Float.mul
+                      (Float.ofBits 4611686018427387904)
+                      t)),
+                  im := (Float.neg t)
+                }
+            else
+              ok
+                {
+                  re :=
+                    (Float.div
+                      fl2
+                      (Float.mul
+                      (Float.ofBits 4611686018427387904)
+                      t)),
+                  im := t
+                }
+          else
+            ok
+              {
+                re :=
+                  (Float.div
+                    fl2
+                    (Float.mul
+                    (Float.ofBits 4611686018427387904)
+                    t)),
+                im := t
+              }
+  else
+    let fl ← lift (core.f64.abs w.re)
+    let fl1 ← libm.math.hypot.hypot w.re w.im
+    let t ←
+      libm.math.sqrt.sqrt (Float.div (Float.add fl fl1)
+        (Float.ofBits 4611686018427387904))
+    if w.re >= (Float.ofBits 0)
+    then
+      ok
+        {
+          re := t,
+          im :=
+            (Float.div w.im (Float.mul (Float.ofBits 4611686018427387904) t))
+        }
+    else
+      let fl2 ← lift (core.f64.abs w.im)
+      if w.im < (Float.ofBits 0)
+      then
+        ok
+          {
+            re :=
+              (Float.div fl2 (Float.mul (Float.ofBits 4611686018427387904) t)),
+            im := (Float.neg t)
+          }
+      else
+        if w.im == (Float.ofBits 0)
+        then
+          let b ← core.f64.is_sign_negative w.im
+          if b
+          then
+            ok
+              {
+                re :=
+                  (Float.div
+                    fl2
+                    (Float.mul
+                    (Float.ofBits 4611686018427387904)
+                    t)),
+                im := (Float.neg t)
+              }
+          else
+            ok
+              {
+                re :=
+                  (Float.div
+                    fl2
+                    (Float.mul
+                    (Float.ofBits 4611686018427387904)
+                    t)),
+                im := t
+              }
+        else
+          ok
+            {
+              re :=
+                (Float.div
+                  fl2
+                  (Float.mul
+                  (Float.ofBits 4611686018427387904)
+                  t)),
+              im := t
+            }
 
 /-- [conjure_dsp_lib::complex::div_unscaled_f64]:
     Source: 'src/complex.rs', lines 344:0-350:1 -/
@@ -1742,21 +1831,6 @@ def complex.div_f64
     else complex.div_unscaled_f64 z.re z.im w.re w.im
   else complex.div_unscaled_f64 z.re z.im w.re w.im
 
-/-- [conjure_dsp_lib::analog::response_f64]:
-    Source: 'src/analog.rs', lines 147:0-158:1
-    Visibility: public -/
-def analog.response_f64
-  (s : analog.SectionF64) (w : Float) : Result complex.ComplexF64 := do
-  complex.div_f64
-    {
-      re := (Float.sub s.n0 (Float.mul s.n2 (Float.mul w w))),
-      im := (Float.mul s.n1 w)
-    }
-    {
-      re := (Float.sub s.d0 (Float.mul s.d2 (Float.mul w w))),
-      im := (Float.mul s.d1 w)
-    }
-
 /-- [conjure_dsp_lib::complex::mul_f64]:
     Source: 'src/complex.rs', lines 319:0-328:1
     Visibility: public -/
@@ -1770,89 +1844,765 @@ def complex.mul_f64
       im := (Float.add (Float.mul z.re w.im) (Float.mul z.im w.re))
     }
 
-/-- [conjure_dsp_lib::analog::cascade_response_f64]: loop body 0:
-    Source: 'src/analog.rs', lines 178:4-181:5
+/-- [conjure_dsp_lib::complex::scale_f64]:
+    Source: 'src/complex.rs', lines 303:0-308:1
     Visibility: public -/
-@[rust_loop_body]
-def analog.cascade_response_f64_loop.body
-  (sections : Slice analog.SectionF64) (w : Float) (h : complex.ComplexF64)
-  (i : Std.Usize) :
-  Result (ControlFlow (complex.ComplexF64 × Std.Usize) complex.ComplexF64)
-  := do
-  let i1 := Slice.len sections
-  if i < i1
-  then
-    let sf ← Slice.index_usize sections i
-    let cf ← analog.response_f64 sf w
-    let h1 ← complex.mul_f64 h cf
-    let i2 ← i + 1#usize
-    ok (cont (h1, i2))
-  else ok (done h)
+def complex.scale_f64
+  (z : complex.ComplexF64) (r : Float) : Result complex.ComplexF64 := do
+  ok { re := (Float.mul z.re r), im := (Float.mul z.im r) }
 
-/-- [conjure_dsp_lib::analog::cascade_response_f64]: loop 0:
-    Source: 'src/analog.rs', lines 178:4-181:5
+/-- [conjure_dsp_lib::complex::neg_f64]:
+    Source: 'src/complex.rs', lines 285:0-290:1
     Visibility: public -/
-@[rust_loop]
-def analog.cascade_response_f64_loop
-  (sections : Slice analog.SectionF64) (w : Float) (h : complex.ComplexF64)
-  (i : Std.Usize) :
+def complex.neg_f64 (z : complex.ComplexF64) : Result complex.ComplexF64 := do
+  ok { re := (Float.neg z.re), im := (Float.neg z.im) }
+
+/-- [conjure_dsp_lib::complex::sub_f64]:
+    Source: 'src/complex.rs', lines 276:0-281:1
+    Visibility: public -/
+def complex.sub_f64
+  (z : complex.ComplexF64) (w : complex.ComplexF64) :
   Result complex.ComplexF64
   := do
-  loop
-    (fun (h1, i1) => analog.cascade_response_f64_loop.body sections w h1 i1)
-    (h, i)
+  ok { re := (Float.sub z.re w.re), im := (Float.sub z.im w.im) }
 
-/-- [conjure_dsp_lib::analog::cascade_response_f64]:
-    Source: 'src/analog.rs', lines 175:0-183:1
+/-- [conjure_dsp_lib::complex::add_f64]:
+    Source: 'src/complex.rs', lines 267:0-272:1
     Visibility: public -/
-@[reducible]
-def analog.cascade_response_f64
-  (sections : Slice analog.SectionF64) (w : Float) :
+def complex.add_f64
+  (z : complex.ComplexF64) (w : complex.ComplexF64) :
   Result complex.ComplexF64
   := do
-  analog.cascade_response_f64_loop sections w
-    { re := (Float.ofBits 4607182418800017408), im := (Float.ofBits 0) }
-    0#usize
+  ok { re := (Float.add z.re w.re), im := (Float.add z.im w.im) }
 
-/-- [conjure_dsp_lib::analog::cascade_power_f64]: loop body 0:
-    Source: 'src/analog.rs', lines 190:4-193:5
+/-- [conjure_dsp_lib::complex::quad_roots_f64]:
+    Source: 'src/complex.rs', lines 416:0-450:1
+    Visibility: public -/
+def complex.quad_roots_f64
+  (a : complex.ComplexF64) (b : complex.ComplexF64) (c : complex.ComplexF64) :
+  Result complex.QuadRootsF64
+  := do
+  if a.re == (Float.ofBits 0)
+  then
+    if a.im == (Float.ofBits 0)
+    then
+      if b.re == (Float.ofBits 0)
+      then
+        if b.im == (Float.ofBits 0)
+        then
+          ok
+            {
+              count := 0#usize,
+              x1 := { re := (Float.ofBits 0), im := (Float.ofBits 0) },
+              x2 := { re := (Float.ofBits 0), im := (Float.ofBits 0) }
+            }
+        else
+          let cf ← complex.neg_f64 c
+          let cf1 ← complex.div_f64 cf b
+          ok
+            {
+              count := 1#usize,
+              x1 := cf1,
+              x2 := { re := (Float.ofBits 0), im := (Float.ofBits 0) }
+            }
+      else
+        let cf ← complex.neg_f64 c
+        let cf1 ← complex.div_f64 cf b
+        ok
+          {
+            count := 1#usize,
+            x1 := cf1,
+            x2 := { re := (Float.ofBits 0), im := (Float.ofBits 0) }
+          }
+    else
+      let cf ← complex.mul_f64 b b
+      let cf1 ← complex.mul_f64 a c
+      let cf2 ← complex.scale_f64 cf1 (Float.ofBits 4616189618054758400)
+      let d ← complex.sub_f64 cf cf2
+      let r ← complex.sqrt_f64 d
+      let t ←
+        if (Float.add (Float.mul b.re r.re) (Float.mul b.im r.im)) >=
+          (Float.ofBits 0)
+        then complex.add_f64 b r
+        else complex.sub_f64 b r
+      let q ← complex.scale_f64 t (Float.ofBits 13826050856027422720)
+      let x1 ← complex.div_f64 q a
+      if q.re == (Float.ofBits 0)
+      then
+        if q.im == (Float.ofBits 0)
+        then
+          ok
+            {
+              count := 2#usize,
+              x1,
+              x2 := { re := (Float.ofBits 0), im := (Float.ofBits 0) }
+            }
+        else let x2 ← complex.div_f64 c q
+             ok { count := 2#usize, x1, x2 }
+      else let x2 ← complex.div_f64 c q
+           ok { count := 2#usize, x1, x2 }
+  else
+    let cf ← complex.mul_f64 b b
+    let cf1 ← complex.mul_f64 a c
+    let cf2 ← complex.scale_f64 cf1 (Float.ofBits 4616189618054758400)
+    let d ← complex.sub_f64 cf cf2
+    let r ← complex.sqrt_f64 d
+    let t ←
+      if (Float.add (Float.mul b.re r.re) (Float.mul b.im r.im)) >=
+        (Float.ofBits 0)
+      then complex.add_f64 b r
+      else complex.sub_f64 b r
+    let q ← complex.scale_f64 t (Float.ofBits 13826050856027422720)
+    let x1 ← complex.div_f64 q a
+    if q.re == (Float.ofBits 0)
+    then
+      if q.im == (Float.ofBits 0)
+      then
+        ok
+          {
+            count := 2#usize,
+            x1,
+            x2 := { re := (Float.ofBits 0), im := (Float.ofBits 0) }
+          }
+      else let x2 ← complex.div_f64 c q
+           ok { count := 2#usize, x1, x2 }
+    else let x2 ← complex.div_f64 c q
+         ok { count := 2#usize, x1, x2 }
+
+/-- [conjure_dsp_lib::complex::norm_sqr_f64]:
+    Source: 'src/complex.rs', lines 312:0-314:1
+    Visibility: public -/
+def complex.norm_sqr_f64 (z : complex.ComplexF64) : Result Float := do
+  ok (Float.add (Float.mul z.re z.re) (Float.mul z.im z.im))
+
+/-- [conjure_dsp_lib::analog::transform::bp_factors_f64]:
+    Source: 'src/analog/transform.rs', lines 69:0-96:1 -/
+def analog.transform.bp_factors_f64
+  (c2 : Float) (c1 : Float) (c0 : Float) (b : Float) (w2 : Float) :
+  Result analog.transform.FactorsF64
+  := do
+  let roots ←
+    complex.quad_roots_f64 { re := c2, im := (Float.ofBits 0) }
+      { re := c1, im := (Float.ofBits 0) } { re := c0, im := (Float.ofBits 0) }
+  if roots.x1.im == (Float.ofBits 0)
+  then
+    ok
+      {
+        e1 := (Float.neg (Float.mul roots.x1.re b)),
+        e0 := w2,
+        f1 := (Float.neg (Float.mul roots.x2.re b)),
+        f0 := w2
+      }
+  else
+    let cf ← complex.scale_f64 roots.x1 b
+    let cf1 ← complex.neg_f64 cf
+    let rho ←
+      complex.quad_roots_f64
+        { re := (Float.ofBits 4607182418800017408), im := (Float.ofBits 0) }
+        cf1 { re := w2, im := (Float.ofBits 0) }
+    let fl ← complex.norm_sqr_f64 rho.x1
+    let fl1 ← complex.norm_sqr_f64 rho.x2
+    ok
+      {
+        e1 := (Float.mul (Float.ofBits 13835058055282163712) rho.x1.re),
+        e0 := fl,
+        f1 := (Float.mul (Float.ofBits 13835058055282163712) rho.x2.re),
+        f0 := fl1
+      }
+
+/-- [conjure_dsp_lib::analog::transform::bp_second_f64]:
+    Source: 'src/analog/transform.rs', lines 100:0-161:1 -/
+def analog.transform.bp_second_f64
+  (s : analog.SectionF64) (b : Float) (w2 : Float) :
+  Result (analog.SectionF64 × analog.SectionF64)
+  := do
+  let den ← analog.transform.bp_factors_f64 s.d2 s.d1 s.d0 b w2
+  if s.n2 != (Float.ofBits 0)
+  then
+    let num ← analog.transform.bp_factors_f64 s.n2 s.n1 s.n0 b w2
+    ok
+      ({
+         s
+           with
+           n1 := (Float.mul s.n2 num.e1),
+           n0 := (Float.mul s.n2 num.e0),
+           d1 := (Float.mul s.d2 den.e1),
+           d0 := (Float.mul s.d2 den.e0)
+       },
+      {
+        n2 := (Float.ofBits 4607182418800017408),
+        n1 := num.f1,
+        n0 := num.f0,
+        d2 := (Float.ofBits 4607182418800017408),
+        d1 := den.f1,
+        d0 := den.f0
+      })
+  else
+    if s.n1 != (Float.ofBits 0)
+    then
+      ok
+        ({
+           s
+             with
+             n2 := s.n1,
+             n1 := (Float.mul s.n0 b),
+             n0 := (Float.mul s.n1 w2),
+             d1 := (Float.mul s.d2 den.e1),
+             d0 := (Float.mul s.d2 den.e0)
+         },
+        {
+          n2 := (Float.ofBits 0),
+          n1 := b,
+          n0 := (Float.ofBits 0),
+          d2 := (Float.ofBits 4607182418800017408),
+          d1 := den.f1,
+          d0 := den.f0
+        })
+    else
+      ok
+        ({
+           s
+             with
+             n2 := (Float.ofBits 0),
+             n1 := (Float.mul s.n0 b),
+             n0 := (Float.ofBits 0),
+             d1 := (Float.mul s.d2 den.e1),
+             d0 := (Float.mul s.d2 den.e0)
+         },
+        {
+          n2 := (Float.ofBits 0),
+          n1 := b,
+          n0 := (Float.ofBits 0),
+          d2 := (Float.ofBits 4607182418800017408),
+          d1 := den.f1,
+          d0 := den.f0
+        })
+
+/-- [conjure_dsp_lib::analog::transform::lp_to_lp_f64]: loop body 0:
+    Source: 'src/analog/transform.rs', lines 174:4-177:5
     Visibility: public -/
 @[rust_loop_body]
-def analog.cascade_power_f64_loop.body
-  (sections : Slice analog.SectionF64) (w : Float) (p : Float) (i : Std.Usize)
-  :
-  Result (ControlFlow (Float × Std.Usize) Float)
+def analog.transform.lp_to_lp_f64_loop.body
+  (proto : Slice analog.SectionF64) (w0 : Float) (n : Std.Usize)
+  (out : Slice analog.SectionF64) (i : Std.Usize) :
+  Result (ControlFlow ((Slice analog.SectionF64) × Std.Usize) (Slice
+    analog.SectionF64))
   := do
-  let i1 := Slice.len sections
-  if i < i1
+  if i < n
   then
-    let sf ← Slice.index_usize sections i
-    let fl ← analog.power_f64 sf w
-    let i2 ← i + 1#usize
-    ok (cont (Float.mul p fl, i2))
-  else ok (done p)
+    let sf ← Slice.index_usize proto i
+    let sf1 ← analog.transform.lp_section_f64 sf w0
+    let s ← Slice.update out i sf1
+    let i1 ← i + 1#usize
+    ok (cont (s, i1))
+  else ok (done out)
 
-/-- [conjure_dsp_lib::analog::cascade_power_f64]: loop 0:
-    Source: 'src/analog.rs', lines 190:4-193:5
+/-- [conjure_dsp_lib::analog::transform::lp_to_lp_f64]: loop 0:
+    Source: 'src/analog/transform.rs', lines 174:4-177:5
     Visibility: public -/
 @[rust_loop]
-def analog.cascade_power_f64_loop
-  (sections : Slice analog.SectionF64) (w : Float) (p : Float) (i : Std.Usize)
-  :
-  Result Float
+def analog.transform.lp_to_lp_f64_loop
+  (proto : Slice analog.SectionF64) (w0 : Float)
+  (out : Slice analog.SectionF64) (n : Std.Usize) (i : Std.Usize) :
+  Result (Slice analog.SectionF64)
   := do
   loop
-    (fun (p1, i1) => analog.cascade_power_f64_loop.body sections w p1 i1)
-    (p, i)
+    (fun (out1, i1) => analog.transform.lp_to_lp_f64_loop.body proto w0 n out1
+      i1)
+    (out, i)
 
-/-- [conjure_dsp_lib::analog::cascade_power_f64]:
-    Source: 'src/analog.rs', lines 187:0-195:1
+/-- [conjure_dsp_lib::analog::transform::lp_to_lp_f64]:
+    Source: 'src/analog/transform.rs', lines 168:0-179:1
     Visibility: public -/
-@[reducible]
-def analog.cascade_power_f64
-  (sections : Slice analog.SectionF64) (w : Float) : Result Float := do
-  analog.cascade_power_f64_loop sections w (Float.ofBits 4607182418800017408)
-    0#usize
+def analog.transform.lp_to_lp_f64
+  (proto : Slice analog.SectionF64) (w0 : Float)
+  (out : Slice analog.SectionF64) :
+  Result (Std.Usize × (Slice analog.SectionF64))
+  := do
+  let n := Slice.len proto
+  let i := Slice.len out
+  if i < n
+  then ok (n, out)
+  else
+    let out1 ← analog.transform.lp_to_lp_f64_loop proto w0 out n 0#usize
+    ok (n, out1)
+
+/-- [conjure_dsp_lib::analog::transform::lp_to_hp_f64]: loop body 0:
+    Source: 'src/analog/transform.rs', lines 193:4-196:5
+    Visibility: public -/
+@[rust_loop_body]
+def analog.transform.lp_to_hp_f64_loop.body
+  (proto : Slice analog.SectionF64) (w0 : Float) (n : Std.Usize)
+  (out : Slice analog.SectionF64) (i : Std.Usize) :
+  Result (ControlFlow ((Slice analog.SectionF64) × Std.Usize) (Slice
+    analog.SectionF64))
+  := do
+  if i < n
+  then
+    let sf ← Slice.index_usize proto i
+    let sf1 ← analog.transform.hp_section_f64 sf w0
+    let s ← Slice.update out i sf1
+    let i1 ← i + 1#usize
+    ok (cont (s, i1))
+  else ok (done out)
+
+/-- [conjure_dsp_lib::analog::transform::lp_to_hp_f64]: loop 0:
+    Source: 'src/analog/transform.rs', lines 193:4-196:5
+    Visibility: public -/
+@[rust_loop]
+def analog.transform.lp_to_hp_f64_loop
+  (proto : Slice analog.SectionF64) (w0 : Float)
+  (out : Slice analog.SectionF64) (n : Std.Usize) (i : Std.Usize) :
+  Result (Slice analog.SectionF64)
+  := do
+  loop
+    (fun (out1, i1) => analog.transform.lp_to_hp_f64_loop.body proto w0 n out1
+      i1)
+    (out, i)
+
+/-- [conjure_dsp_lib::analog::transform::lp_to_hp_f64]:
+    Source: 'src/analog/transform.rs', lines 187:0-198:1
+    Visibility: public -/
+def analog.transform.lp_to_hp_f64
+  (proto : Slice analog.SectionF64) (w0 : Float)
+  (out : Slice analog.SectionF64) :
+  Result (Std.Usize × (Slice analog.SectionF64))
+  := do
+  let n := Slice.len proto
+  let i := Slice.len out
+  if i < n
+  then ok (n, out)
+  else
+    let out1 ← analog.transform.lp_to_hp_f64_loop proto w0 out n 0#usize
+    ok (n, out1)
+
+/-- [conjure_dsp_lib::analog::transform::bp_sections_needed_f64]: loop body 0:
+    Source: 'src/analog/transform.rs', lines 210:4-217:5
+    Visibility: public -/
+@[rust_loop_body]
+def analog.transform.bp_sections_needed_f64_loop.body
+  (proto : Slice analog.SectionF64) (n : Std.Usize) (count : Std.Usize)
+  (i : Std.Usize) :
+  Result (ControlFlow (Std.Usize × Std.Usize) Std.Usize)
+  := do
+  if i < n
+  then
+    let sf ← Slice.index_usize proto i
+    let count1 ←
+      if sf.n2 == (Float.ofBits 0)
+      then
+        if sf.d2 == (Float.ofBits 0)
+        then count + 1#usize
+        else count + 2#usize
+      else count + 2#usize
+    let i1 ← i + 1#usize
+    ok (cont (count1, i1))
+  else ok (done count)
+
+/-- [conjure_dsp_lib::analog::transform::bp_sections_needed_f64]: loop 0:
+    Source: 'src/analog/transform.rs', lines 210:4-217:5
+    Visibility: public -/
+@[rust_loop]
+def analog.transform.bp_sections_needed_f64_loop
+  (proto : Slice analog.SectionF64) (n : Std.Usize) (count : Std.Usize)
+  (i : Std.Usize) :
+  Result Std.Usize
+  := do
+  loop
+    (fun (count1, i1) => analog.transform.bp_sections_needed_f64_loop.body
+      proto n count1 i1)
+    (count, i)
+
+/-- [conjure_dsp_lib::analog::transform::bp_sections_needed_f64]:
+    Source: 'src/analog/transform.rs', lines 203:0-219:1
+    Visibility: public -/
+def analog.transform.bp_sections_needed_f64
+  (proto : Slice analog.SectionF64) : Result Std.Usize := do
+  let n := Slice.len proto
+  let i ← core.num.Usize.MAX / 2#usize
+  if n > i
+  then ok core.num.Usize.MAX
+  else analog.transform.bp_sections_needed_f64_loop proto n 0#usize 0#usize
+
+/-- [conjure_dsp_lib::analog::transform::lp_to_bp_f64]: loop body 0:
+    Source: 'src/analog/transform.rs', lines 237:4-249:5
+    Visibility: public -/
+@[rust_loop_body]
+def analog.transform.lp_to_bp_f64_loop.body
+  (proto : Slice analog.SectionF64) (w0 : Float) (n : Std.Usize) (b : Float)
+  (w2 : Float) (out : Slice analog.SectionF64) (i : Std.Usize) (j : Std.Usize)
+  :
+  Result (ControlFlow ((Slice analog.SectionF64) × Std.Usize × Std.Usize)
+    (Slice analog.SectionF64))
+  := do
+  if i < n
+  then
+    let s ← Slice.index_usize proto i
+    let (out1, j1) ←
+      if s.n2 == (Float.ofBits 0)
+      then
+        if s.d2 == (Float.ofBits 0)
+        then
+          do
+          let sf ← analog.transform.bp_first_f64 s w0 b
+          let s1 ← Slice.update out j sf
+          let j2 ← j + 1#usize
+          ok (s1, j2)
+        else
+          do
+          let (x, y) ← analog.transform.bp_second_f64 s b w2
+          let out2 ← Slice.update out j x
+          let i1 ← j + 1#usize
+          let s1 ← Slice.update out2 i1 y
+          let j2 ← j + 2#usize
+          ok (s1, j2)
+      else
+        do
+        let (x, y) ← analog.transform.bp_second_f64 s b w2
+        let out2 ← Slice.update out j x
+        let i1 ← j + 1#usize
+        let s1 ← Slice.update out2 i1 y
+        let j2 ← j + 2#usize
+        ok (s1, j2)
+    let i1 ← i + 1#usize
+    ok (cont (out1, i1, j1))
+  else ok (done out)
+
+/-- [conjure_dsp_lib::analog::transform::lp_to_bp_f64]: loop 0:
+    Source: 'src/analog/transform.rs', lines 237:4-249:5
+    Visibility: public -/
+@[rust_loop]
+def analog.transform.lp_to_bp_f64_loop
+  (proto : Slice analog.SectionF64) (w0 : Float)
+  (out : Slice analog.SectionF64) (n : Std.Usize) (b : Float) (w2 : Float)
+  (i : Std.Usize) (j : Std.Usize) :
+  Result (Slice analog.SectionF64)
+  := do
+  loop
+    (fun (out1, i1, j1) => analog.transform.lp_to_bp_f64_loop.body proto w0 n b
+      w2 out1 i1 j1)
+    (out, i, j)
+
+/-- [conjure_dsp_lib::analog::transform::lp_to_bp_f64]:
+    Source: 'src/analog/transform.rs', lines 227:0-251:1
+    Visibility: public -/
+def analog.transform.lp_to_bp_f64
+  (proto : Slice analog.SectionF64) (w0 : Float) (q : Float)
+  (out : Slice analog.SectionF64) :
+  Result (Std.Usize × (Slice analog.SectionF64))
+  := do
+  let needed ← analog.transform.bp_sections_needed_f64 proto
+  let n := Slice.len proto
+  let i := Slice.len out
+  if i < needed
+  then ok (needed, out)
+  else
+    let i1 ← core.num.Usize.MAX / 2#usize
+    if n > i1
+    then ok (needed, out)
+    else
+      let out1 ←
+        analog.transform.lp_to_bp_f64_loop proto w0 out n (Float.div w0 q)
+          (Float.mul w0 w0) 0#usize 0#usize
+      ok (needed, out1)
+
+/-- [conjure_dsp_lib::analog::transform::pole_section_f64]:
+    Source: 'src/analog/transform.rs', lines 256:0-289:1 -/
+def analog.transform.pole_section_f64
+  (p : complex.ComplexF64) (is_pair : Bool) (has_zero : Bool) (z : Float) :
+  Result analog.SectionF64
+  := do
+  if is_pair
+  then
+    if has_zero
+    then
+      ok
+        {
+          n2 := (Float.ofBits 4607182418800017408),
+          n1 := (Float.ofBits 0),
+          n0 := (Float.mul z z),
+          d2 := (Float.ofBits 4607182418800017408),
+          d1 := (Float.mul (Float.ofBits 13835058055282163712) p.re),
+          d0 := (Float.add (Float.mul p.re p.re) (Float.mul p.im p.im))
+        }
+    else
+      ok
+        {
+          n2 := (Float.ofBits 0),
+          n1 := (Float.ofBits 0),
+          n0 := (Float.ofBits 4607182418800017408),
+          d2 := (Float.ofBits 4607182418800017408),
+          d1 := (Float.mul (Float.ofBits 13835058055282163712) p.re),
+          d0 := (Float.add (Float.mul p.re p.re) (Float.mul p.im p.im))
+        }
+  else
+    ok
+      {
+        n2 := (Float.ofBits 0),
+        n1 := (Float.ofBits 0),
+        n0 := (Float.ofBits 4607182418800017408),
+        d2 := (Float.ofBits 0),
+        d1 := (Float.ofBits 4607182418800017408),
+        d0 := (Float.neg p.re)
+      }
+
+/-- [conjure_dsp_lib::analog::transform::sections_from_poles_f64]: loop body 0:
+    Source: 'src/analog/transform.rs', lines 312:4-329:5
+    Visibility: public -/
+@[rust_loop_body]
+def analog.transform.sections_from_poles_f64_loop.body
+  (poles : Slice complex.ComplexF64) (zeros : Slice Float) (gain : Float)
+  (n : Std.Usize) (pairs : Std.Usize) (out : Slice analog.SectionF64)
+  (i : Std.Usize) :
+  Result (ControlFlow ((Slice analog.SectionF64) × Std.Usize) (Slice
+    analog.SectionF64))
+  := do
+  if i < n
+  then
+    let i1 := Slice.len zeros
+    let z ← if i < i1
+              then Slice.index_usize zeros i
+              else ok (Float.ofBits 0)
+    let cf ← Slice.index_usize poles i
+    let s ← analog.transform.pole_section_f64 cf (i < pairs) (i < i1) z
+    let s1 ←
+      if i = 0#usize
+      then
+        ok
+          {
+            s
+              with
+              n2 := (Float.mul s.n2 gain),
+              n1 := (Float.mul s.n1 gain),
+              n0 := (Float.mul s.n0 gain)
+          }
+      else ok s
+    let s2 ← Slice.update out i s1
+    let i2 ← i + 1#usize
+    ok (cont (s2, i2))
+  else ok (done out)
+
+/-- [conjure_dsp_lib::analog::transform::sections_from_poles_f64]: loop 0:
+    Source: 'src/analog/transform.rs', lines 312:4-329:5
+    Visibility: public -/
+@[rust_loop]
+def analog.transform.sections_from_poles_f64_loop
+  (poles : Slice complex.ComplexF64) (zeros : Slice Float) (gain : Float)
+  (out : Slice analog.SectionF64) (n : Std.Usize) (pairs : Std.Usize)
+  (i : Std.Usize) :
+  Result (Slice analog.SectionF64)
+  := do
+  loop
+    (fun (out1, i1) => analog.transform.sections_from_poles_f64_loop.body poles
+      zeros gain n pairs out1 i1)
+    (out, i)
+
+/-- [conjure_dsp_lib::analog::transform::sections_from_poles_f64]:
+    Source: 'src/analog/transform.rs', lines 299:0-331:1
+    Visibility: public -/
+def analog.transform.sections_from_poles_f64
+  (poles : Slice complex.ComplexF64) (zeros : Slice Float) (gain : Float)
+  (real_pole_last : Bool) (out : Slice analog.SectionF64) :
+  Result (Std.Usize × (Slice analog.SectionF64))
+  := do
+  let n := Slice.len poles
+  let i := Slice.len out
+  if i < n
+  then ok (n, out)
+  else
+    let pairs ←
+      if real_pole_last
+      then if n > 0#usize
+           then n - 1#usize
+           else ok n
+      else ok n
+    let out1 ←
+      analog.transform.sections_from_poles_f64_loop poles zeros gain out n
+        pairs 0#usize
+    ok (n, out1)
+
+/-- [conjure_dsp_lib::analog::transform::lp_section_f32]:
+    Source: 'src/analog/transform.rs', lines 334:0-343:1 -/
+def analog.transform.lp_section_f32
+  (s : analog.SectionF32) (w0 : Float32) : Result analog.SectionF32 := do
+  ok
+    {
+      s
+        with
+        n1 := (Float32.mul s.n1 w0),
+        n0 := (Float32.mul (Float32.mul s.n0 w0) w0),
+        d1 := (Float32.mul s.d1 w0),
+        d0 := (Float32.mul (Float32.mul s.d0 w0) w0)
+    }
+
+/-- [conjure_dsp_lib::analog::transform::hp_section_f32]:
+    Source: 'src/analog/transform.rs', lines 346:0-366:1 -/
+def analog.transform.hp_section_f32
+  (s : analog.SectionF32) (w0 : Float32) : Result analog.SectionF32 := do
+  if s.n2 == (Float32.ofBits 0)
+  then
+    if s.d2 == (Float32.ofBits 0)
+    then
+      ok
+        {
+          n2 := (Float32.ofBits 0),
+          n1 := s.n0,
+          n0 := (Float32.mul s.n1 w0),
+          d2 := (Float32.ofBits 0),
+          d1 := s.d0,
+          d0 := (Float32.mul s.d1 w0)
+        }
+    else
+      ok
+        {
+          n2 := s.n0,
+          n1 := (Float32.mul s.n1 w0),
+          n0 := (Float32.mul (Float32.mul s.n2 w0) w0),
+          d2 := s.d0,
+          d1 := (Float32.mul s.d1 w0),
+          d0 := (Float32.mul (Float32.mul s.d2 w0) w0)
+        }
+  else
+    ok
+      {
+        n2 := s.n0,
+        n1 := (Float32.mul s.n1 w0),
+        n0 := (Float32.mul (Float32.mul s.n2 w0) w0),
+        d2 := s.d0,
+        d1 := (Float32.mul s.d1 w0),
+        d0 := (Float32.mul (Float32.mul s.d2 w0) w0)
+      }
+
+/-- [conjure_dsp_lib::analog::transform::bp_first_f32]:
+    Source: 'src/analog/transform.rs', lines 369:0-378:1 -/
+def analog.transform.bp_first_f32
+  (s : analog.SectionF32) (w0 : Float32) (b : Float32) :
+  Result analog.SectionF32
+  := do
+  ok
+    {
+      n2 := s.n1,
+      n1 := (Float32.mul s.n0 b),
+      n0 := (Float32.mul (Float32.mul s.n1 w0) w0),
+      d2 := s.d1,
+      d1 := (Float32.mul s.d0 b),
+      d0 := (Float32.mul (Float32.mul s.d1 w0) w0)
+    }
+
+/-- [conjure_dsp_lib::complex::sqrt_f32]:
+    Source: 'src/complex.rs', lines 571:0-594:1
+    Visibility: public -/
+def complex.sqrt_f32 (w : complex.ComplexF32) : Result complex.ComplexF32 := do
+  if w.re == (Float32.ofBits 0)
+  then
+    if w.im == (Float32.ofBits 0)
+    then ok { w with re := (Float32.ofBits 0) }
+    else
+      let fl ← lift (core.f32.abs w.re)
+      let fl1 ← libm.math.hypotf.hypotf w.re w.im
+      let t ←
+        libm.math.sqrt.sqrtf (Float32.div (Float32.add fl fl1)
+          (Float32.ofBits 1073741824))
+      if w.re >= (Float32.ofBits 0)
+      then
+        ok
+          {
+            re := t,
+            im :=
+              (Float32.div w.im (Float32.mul (Float32.ofBits 1073741824) t))
+          }
+      else
+        let fl2 ← lift (core.f32.abs w.im)
+        if w.im < (Float32.ofBits 0)
+        then
+          ok
+            {
+              re :=
+                (Float32.div fl2 (Float32.mul (Float32.ofBits 1073741824) t)),
+              im := (Float32.neg t)
+            }
+        else
+          if w.im == (Float32.ofBits 0)
+          then
+            let b ← core.f32.is_sign_negative w.im
+            if b
+            then
+              ok
+                {
+                  re :=
+                    (Float32.div
+                      fl2
+                      (Float32.mul
+                      (Float32.ofBits 1073741824)
+                      t)),
+                  im := (Float32.neg t)
+                }
+            else
+              ok
+                {
+                  re :=
+                    (Float32.div
+                      fl2
+                      (Float32.mul
+                      (Float32.ofBits 1073741824)
+                      t)),
+                  im := t
+                }
+          else
+            ok
+              {
+                re :=
+                  (Float32.div fl2 (Float32.mul (Float32.ofBits 1073741824) t)),
+                im := t
+              }
+  else
+    let fl ← lift (core.f32.abs w.re)
+    let fl1 ← libm.math.hypotf.hypotf w.re w.im
+    let t ←
+      libm.math.sqrt.sqrtf (Float32.div (Float32.add fl fl1)
+        (Float32.ofBits 1073741824))
+    if w.re >= (Float32.ofBits 0)
+    then
+      ok
+        {
+          re := t,
+          im := (Float32.div w.im (Float32.mul (Float32.ofBits 1073741824) t))
+        }
+    else
+      let fl2 ← lift (core.f32.abs w.im)
+      if w.im < (Float32.ofBits 0)
+      then
+        ok
+          {
+            re := (Float32.div fl2 (Float32.mul (Float32.ofBits 1073741824) t)),
+            im := (Float32.neg t)
+          }
+      else
+        if w.im == (Float32.ofBits 0)
+        then
+          let b ← core.f32.is_sign_negative w.im
+          if b
+          then
+            ok
+              {
+                re :=
+                  (Float32.div fl2 (Float32.mul (Float32.ofBits 1073741824) t)),
+                im := (Float32.neg t)
+              }
+          else
+            ok
+              {
+                re :=
+                  (Float32.div fl2 (Float32.mul (Float32.ofBits 1073741824) t)),
+                im := t
+              }
+        else
+          ok
+            {
+              re :=
+                (Float32.div fl2 (Float32.mul (Float32.ofBits 1073741824) t)),
+              im := t
+            }
 
 /-- [conjure_dsp_lib::complex::div_unscaled_f32]:
     Source: 'src/complex.rs', lines 530:0-536:1 -/
@@ -1940,21 +2690,6 @@ def complex.div_f32
     else complex.div_unscaled_f32 z.re z.im w.re w.im
   else complex.div_unscaled_f32 z.re z.im w.re w.im
 
-/-- [conjure_dsp_lib::analog::response_f32]:
-    Source: 'src/analog.rs', lines 199:0-210:1
-    Visibility: public -/
-def analog.response_f32
-  (s : analog.SectionF32) (w : Float32) : Result complex.ComplexF32 := do
-  complex.div_f32
-    {
-      re := (Float32.sub s.n0 (Float32.mul s.n2 (Float32.mul w w))),
-      im := (Float32.mul s.n1 w)
-    }
-    {
-      re := (Float32.sub s.d0 (Float32.mul s.d2 (Float32.mul w w))),
-      im := (Float32.mul s.d1 w)
-    }
-
 /-- [conjure_dsp_lib::complex::mul_f32]:
     Source: 'src/complex.rs', lines 506:0-515:1
     Visibility: public -/
@@ -1968,8 +2703,817 @@ def complex.mul_f32
       im := (Float32.add (Float32.mul z.re w.im) (Float32.mul z.im w.re))
     }
 
+/-- [conjure_dsp_lib::complex::scale_f32]:
+    Source: 'src/complex.rs', lines 490:0-495:1
+    Visibility: public -/
+def complex.scale_f32
+  (z : complex.ComplexF32) (r : Float32) : Result complex.ComplexF32 := do
+  ok { re := (Float32.mul z.re r), im := (Float32.mul z.im r) }
+
+/-- [conjure_dsp_lib::complex::neg_f32]:
+    Source: 'src/complex.rs', lines 472:0-477:1
+    Visibility: public -/
+def complex.neg_f32 (z : complex.ComplexF32) : Result complex.ComplexF32 := do
+  ok { re := (Float32.neg z.re), im := (Float32.neg z.im) }
+
+/-- [conjure_dsp_lib::complex::sub_f32]:
+    Source: 'src/complex.rs', lines 463:0-468:1
+    Visibility: public -/
+def complex.sub_f32
+  (z : complex.ComplexF32) (w : complex.ComplexF32) :
+  Result complex.ComplexF32
+  := do
+  ok { re := (Float32.sub z.re w.re), im := (Float32.sub z.im w.im) }
+
+/-- [conjure_dsp_lib::complex::add_f32]:
+    Source: 'src/complex.rs', lines 454:0-459:1
+    Visibility: public -/
+def complex.add_f32
+  (z : complex.ComplexF32) (w : complex.ComplexF32) :
+  Result complex.ComplexF32
+  := do
+  ok { re := (Float32.add z.re w.re), im := (Float32.add z.im w.im) }
+
+/-- [conjure_dsp_lib::complex::quad_roots_f32]:
+    Source: 'src/complex.rs', lines 600:0-634:1
+    Visibility: public -/
+def complex.quad_roots_f32
+  (a : complex.ComplexF32) (b : complex.ComplexF32) (c : complex.ComplexF32) :
+  Result complex.QuadRootsF32
+  := do
+  if a.re == (Float32.ofBits 0)
+  then
+    if a.im == (Float32.ofBits 0)
+    then
+      if b.re == (Float32.ofBits 0)
+      then
+        if b.im == (Float32.ofBits 0)
+        then
+          ok
+            {
+              count := 0#usize,
+              x1 := { re := (Float32.ofBits 0), im := (Float32.ofBits 0) },
+              x2 := { re := (Float32.ofBits 0), im := (Float32.ofBits 0) }
+            }
+        else
+          let cf ← complex.neg_f32 c
+          let cf1 ← complex.div_f32 cf b
+          ok
+            {
+              count := 1#usize,
+              x1 := cf1,
+              x2 := { re := (Float32.ofBits 0), im := (Float32.ofBits 0) }
+            }
+      else
+        let cf ← complex.neg_f32 c
+        let cf1 ← complex.div_f32 cf b
+        ok
+          {
+            count := 1#usize,
+            x1 := cf1,
+            x2 := { re := (Float32.ofBits 0), im := (Float32.ofBits 0) }
+          }
+    else
+      let cf ← complex.mul_f32 b b
+      let cf1 ← complex.mul_f32 a c
+      let cf2 ← complex.scale_f32 cf1 (Float32.ofBits 1082130432)
+      let d ← complex.sub_f32 cf cf2
+      let r ← complex.sqrt_f32 d
+      let t ←
+        if (Float32.add (Float32.mul b.re r.re) (Float32.mul b.im r.im)) >=
+          (Float32.ofBits 0)
+        then complex.add_f32 b r
+        else complex.sub_f32 b r
+      let q ← complex.scale_f32 t (Float32.ofBits 3204448256)
+      let x1 ← complex.div_f32 q a
+      if q.re == (Float32.ofBits 0)
+      then
+        if q.im == (Float32.ofBits 0)
+        then
+          ok
+            {
+              count := 2#usize,
+              x1,
+              x2 := { re := (Float32.ofBits 0), im := (Float32.ofBits 0) }
+            }
+        else let x2 ← complex.div_f32 c q
+             ok { count := 2#usize, x1, x2 }
+      else let x2 ← complex.div_f32 c q
+           ok { count := 2#usize, x1, x2 }
+  else
+    let cf ← complex.mul_f32 b b
+    let cf1 ← complex.mul_f32 a c
+    let cf2 ← complex.scale_f32 cf1 (Float32.ofBits 1082130432)
+    let d ← complex.sub_f32 cf cf2
+    let r ← complex.sqrt_f32 d
+    let t ←
+      if (Float32.add (Float32.mul b.re r.re) (Float32.mul b.im r.im)) >=
+        (Float32.ofBits 0)
+      then complex.add_f32 b r
+      else complex.sub_f32 b r
+    let q ← complex.scale_f32 t (Float32.ofBits 3204448256)
+    let x1 ← complex.div_f32 q a
+    if q.re == (Float32.ofBits 0)
+    then
+      if q.im == (Float32.ofBits 0)
+      then
+        ok
+          {
+            count := 2#usize,
+            x1,
+            x2 := { re := (Float32.ofBits 0), im := (Float32.ofBits 0) }
+          }
+      else let x2 ← complex.div_f32 c q
+           ok { count := 2#usize, x1, x2 }
+    else let x2 ← complex.div_f32 c q
+         ok { count := 2#usize, x1, x2 }
+
+/-- [conjure_dsp_lib::complex::norm_sqr_f32]:
+    Source: 'src/complex.rs', lines 500:0-502:1
+    Visibility: public -/
+def complex.norm_sqr_f32 (z : complex.ComplexF32) : Result Float32 := do
+  ok (Float32.add (Float32.mul z.re z.re) (Float32.mul z.im z.im))
+
+/-- [conjure_dsp_lib::analog::transform::bp_factors_f32]:
+    Source: 'src/analog/transform.rs', lines 389:0-416:1 -/
+def analog.transform.bp_factors_f32
+  (c2 : Float32) (c1 : Float32) (c0 : Float32) (b : Float32) (w2 : Float32) :
+  Result analog.transform.FactorsF32
+  := do
+  let roots ←
+    complex.quad_roots_f32 { re := c2, im := (Float32.ofBits 0) }
+      { re := c1, im := (Float32.ofBits 0) }
+      { re := c0, im := (Float32.ofBits 0) }
+  if roots.x1.im == (Float32.ofBits 0)
+  then
+    ok
+      {
+        e1 := (Float32.neg (Float32.mul roots.x1.re b)),
+        e0 := w2,
+        f1 := (Float32.neg (Float32.mul roots.x2.re b)),
+        f0 := w2
+      }
+  else
+    let cf ← complex.scale_f32 roots.x1 b
+    let cf1 ← complex.neg_f32 cf
+    let rho ←
+      complex.quad_roots_f32
+        { re := (Float32.ofBits 1065353216), im := (Float32.ofBits 0) } cf1
+        { re := w2, im := (Float32.ofBits 0) }
+    let fl ← complex.norm_sqr_f32 rho.x1
+    let fl1 ← complex.norm_sqr_f32 rho.x2
+    ok
+      {
+        e1 := (Float32.mul (Float32.ofBits 3221225472) rho.x1.re),
+        e0 := fl,
+        f1 := (Float32.mul (Float32.ofBits 3221225472) rho.x2.re),
+        f0 := fl1
+      }
+
+/-- [conjure_dsp_lib::analog::transform::bp_second_f32]:
+    Source: 'src/analog/transform.rs', lines 420:0-481:1 -/
+def analog.transform.bp_second_f32
+  (s : analog.SectionF32) (b : Float32) (w2 : Float32) :
+  Result (analog.SectionF32 × analog.SectionF32)
+  := do
+  let den ← analog.transform.bp_factors_f32 s.d2 s.d1 s.d0 b w2
+  if s.n2 != (Float32.ofBits 0)
+  then
+    let num ← analog.transform.bp_factors_f32 s.n2 s.n1 s.n0 b w2
+    ok
+      ({
+         s
+           with
+           n1 := (Float32.mul s.n2 num.e1),
+           n0 := (Float32.mul s.n2 num.e0),
+           d1 := (Float32.mul s.d2 den.e1),
+           d0 := (Float32.mul s.d2 den.e0)
+       },
+      {
+        n2 := (Float32.ofBits 1065353216),
+        n1 := num.f1,
+        n0 := num.f0,
+        d2 := (Float32.ofBits 1065353216),
+        d1 := den.f1,
+        d0 := den.f0
+      })
+  else
+    if s.n1 != (Float32.ofBits 0)
+    then
+      ok
+        ({
+           s
+             with
+             n2 := s.n1,
+             n1 := (Float32.mul s.n0 b),
+             n0 := (Float32.mul s.n1 w2),
+             d1 := (Float32.mul s.d2 den.e1),
+             d0 := (Float32.mul s.d2 den.e0)
+         },
+        {
+          n2 := (Float32.ofBits 0),
+          n1 := b,
+          n0 := (Float32.ofBits 0),
+          d2 := (Float32.ofBits 1065353216),
+          d1 := den.f1,
+          d0 := den.f0
+        })
+    else
+      ok
+        ({
+           s
+             with
+             n2 := (Float32.ofBits 0),
+             n1 := (Float32.mul s.n0 b),
+             n0 := (Float32.ofBits 0),
+             d1 := (Float32.mul s.d2 den.e1),
+             d0 := (Float32.mul s.d2 den.e0)
+         },
+        {
+          n2 := (Float32.ofBits 0),
+          n1 := b,
+          n0 := (Float32.ofBits 0),
+          d2 := (Float32.ofBits 1065353216),
+          d1 := den.f1,
+          d0 := den.f0
+        })
+
+/-- [conjure_dsp_lib::analog::transform::lp_to_lp_f32]: loop body 0:
+    Source: 'src/analog/transform.rs', lines 490:4-493:5
+    Visibility: public -/
+@[rust_loop_body]
+def analog.transform.lp_to_lp_f32_loop.body
+  (proto : Slice analog.SectionF32) (w0 : Float32) (n : Std.Usize)
+  (out : Slice analog.SectionF32) (i : Std.Usize) :
+  Result (ControlFlow ((Slice analog.SectionF32) × Std.Usize) (Slice
+    analog.SectionF32))
+  := do
+  if i < n
+  then
+    let sf ← Slice.index_usize proto i
+    let sf1 ← analog.transform.lp_section_f32 sf w0
+    let s ← Slice.update out i sf1
+    let i1 ← i + 1#usize
+    ok (cont (s, i1))
+  else ok (done out)
+
+/-- [conjure_dsp_lib::analog::transform::lp_to_lp_f32]: loop 0:
+    Source: 'src/analog/transform.rs', lines 490:4-493:5
+    Visibility: public -/
+@[rust_loop]
+def analog.transform.lp_to_lp_f32_loop
+  (proto : Slice analog.SectionF32) (w0 : Float32)
+  (out : Slice analog.SectionF32) (n : Std.Usize) (i : Std.Usize) :
+  Result (Slice analog.SectionF32)
+  := do
+  loop
+    (fun (out1, i1) => analog.transform.lp_to_lp_f32_loop.body proto w0 n out1
+      i1)
+    (out, i)
+
+/-- [conjure_dsp_lib::analog::transform::lp_to_lp_f32]:
+    Source: 'src/analog/transform.rs', lines 484:0-495:1
+    Visibility: public -/
+def analog.transform.lp_to_lp_f32
+  (proto : Slice analog.SectionF32) (w0 : Float32)
+  (out : Slice analog.SectionF32) :
+  Result (Std.Usize × (Slice analog.SectionF32))
+  := do
+  let n := Slice.len proto
+  let i := Slice.len out
+  if i < n
+  then ok (n, out)
+  else
+    let out1 ← analog.transform.lp_to_lp_f32_loop proto w0 out n 0#usize
+    ok (n, out1)
+
+/-- [conjure_dsp_lib::analog::transform::lp_to_hp_f32]: loop body 0:
+    Source: 'src/analog/transform.rs', lines 504:4-507:5
+    Visibility: public -/
+@[rust_loop_body]
+def analog.transform.lp_to_hp_f32_loop.body
+  (proto : Slice analog.SectionF32) (w0 : Float32) (n : Std.Usize)
+  (out : Slice analog.SectionF32) (i : Std.Usize) :
+  Result (ControlFlow ((Slice analog.SectionF32) × Std.Usize) (Slice
+    analog.SectionF32))
+  := do
+  if i < n
+  then
+    let sf ← Slice.index_usize proto i
+    let sf1 ← analog.transform.hp_section_f32 sf w0
+    let s ← Slice.update out i sf1
+    let i1 ← i + 1#usize
+    ok (cont (s, i1))
+  else ok (done out)
+
+/-- [conjure_dsp_lib::analog::transform::lp_to_hp_f32]: loop 0:
+    Source: 'src/analog/transform.rs', lines 504:4-507:5
+    Visibility: public -/
+@[rust_loop]
+def analog.transform.lp_to_hp_f32_loop
+  (proto : Slice analog.SectionF32) (w0 : Float32)
+  (out : Slice analog.SectionF32) (n : Std.Usize) (i : Std.Usize) :
+  Result (Slice analog.SectionF32)
+  := do
+  loop
+    (fun (out1, i1) => analog.transform.lp_to_hp_f32_loop.body proto w0 n out1
+      i1)
+    (out, i)
+
+/-- [conjure_dsp_lib::analog::transform::lp_to_hp_f32]:
+    Source: 'src/analog/transform.rs', lines 498:0-509:1
+    Visibility: public -/
+def analog.transform.lp_to_hp_f32
+  (proto : Slice analog.SectionF32) (w0 : Float32)
+  (out : Slice analog.SectionF32) :
+  Result (Std.Usize × (Slice analog.SectionF32))
+  := do
+  let n := Slice.len proto
+  let i := Slice.len out
+  if i < n
+  then ok (n, out)
+  else
+    let out1 ← analog.transform.lp_to_hp_f32_loop proto w0 out n 0#usize
+    ok (n, out1)
+
+/-- [conjure_dsp_lib::analog::transform::bp_sections_needed_f32]: loop body 0:
+    Source: 'src/analog/transform.rs', lines 520:4-527:5
+    Visibility: public -/
+@[rust_loop_body]
+def analog.transform.bp_sections_needed_f32_loop.body
+  (proto : Slice analog.SectionF32) (n : Std.Usize) (count : Std.Usize)
+  (i : Std.Usize) :
+  Result (ControlFlow (Std.Usize × Std.Usize) Std.Usize)
+  := do
+  if i < n
+  then
+    let sf ← Slice.index_usize proto i
+    let count1 ←
+      if sf.n2 == (Float32.ofBits 0)
+      then
+        if sf.d2 == (Float32.ofBits 0)
+        then count + 1#usize
+        else count + 2#usize
+      else count + 2#usize
+    let i1 ← i + 1#usize
+    ok (cont (count1, i1))
+  else ok (done count)
+
+/-- [conjure_dsp_lib::analog::transform::bp_sections_needed_f32]: loop 0:
+    Source: 'src/analog/transform.rs', lines 520:4-527:5
+    Visibility: public -/
+@[rust_loop]
+def analog.transform.bp_sections_needed_f32_loop
+  (proto : Slice analog.SectionF32) (n : Std.Usize) (count : Std.Usize)
+  (i : Std.Usize) :
+  Result Std.Usize
+  := do
+  loop
+    (fun (count1, i1) => analog.transform.bp_sections_needed_f32_loop.body
+      proto n count1 i1)
+    (count, i)
+
+/-- [conjure_dsp_lib::analog::transform::bp_sections_needed_f32]:
+    Source: 'src/analog/transform.rs', lines 513:0-529:1
+    Visibility: public -/
+def analog.transform.bp_sections_needed_f32
+  (proto : Slice analog.SectionF32) : Result Std.Usize := do
+  let n := Slice.len proto
+  let i ← core.num.Usize.MAX / 2#usize
+  if n > i
+  then ok core.num.Usize.MAX
+  else analog.transform.bp_sections_needed_f32_loop proto n 0#usize 0#usize
+
+/-- [conjure_dsp_lib::analog::transform::lp_to_bp_f32]: loop body 0:
+    Source: 'src/analog/transform.rs', lines 543:4-555:5
+    Visibility: public -/
+@[rust_loop_body]
+def analog.transform.lp_to_bp_f32_loop.body
+  (proto : Slice analog.SectionF32) (w0 : Float32) (n : Std.Usize)
+  (b : Float32) (w2 : Float32) (out : Slice analog.SectionF32) (i : Std.Usize)
+  (j : Std.Usize) :
+  Result (ControlFlow ((Slice analog.SectionF32) × Std.Usize × Std.Usize)
+    (Slice analog.SectionF32))
+  := do
+  if i < n
+  then
+    let s ← Slice.index_usize proto i
+    let (out1, j1) ←
+      if s.n2 == (Float32.ofBits 0)
+      then
+        if s.d2 == (Float32.ofBits 0)
+        then
+          do
+          let sf ← analog.transform.bp_first_f32 s w0 b
+          let s1 ← Slice.update out j sf
+          let j2 ← j + 1#usize
+          ok (s1, j2)
+        else
+          do
+          let (x, y) ← analog.transform.bp_second_f32 s b w2
+          let out2 ← Slice.update out j x
+          let i1 ← j + 1#usize
+          let s1 ← Slice.update out2 i1 y
+          let j2 ← j + 2#usize
+          ok (s1, j2)
+      else
+        do
+        let (x, y) ← analog.transform.bp_second_f32 s b w2
+        let out2 ← Slice.update out j x
+        let i1 ← j + 1#usize
+        let s1 ← Slice.update out2 i1 y
+        let j2 ← j + 2#usize
+        ok (s1, j2)
+    let i1 ← i + 1#usize
+    ok (cont (out1, i1, j1))
+  else ok (done out)
+
+/-- [conjure_dsp_lib::analog::transform::lp_to_bp_f32]: loop 0:
+    Source: 'src/analog/transform.rs', lines 543:4-555:5
+    Visibility: public -/
+@[rust_loop]
+def analog.transform.lp_to_bp_f32_loop
+  (proto : Slice analog.SectionF32) (w0 : Float32)
+  (out : Slice analog.SectionF32) (n : Std.Usize) (b : Float32) (w2 : Float32)
+  (i : Std.Usize) (j : Std.Usize) :
+  Result (Slice analog.SectionF32)
+  := do
+  loop
+    (fun (out1, i1, j1) => analog.transform.lp_to_bp_f32_loop.body proto w0 n b
+      w2 out1 i1 j1)
+    (out, i, j)
+
+/-- [conjure_dsp_lib::analog::transform::lp_to_bp_f32]:
+    Source: 'src/analog/transform.rs', lines 533:0-557:1
+    Visibility: public -/
+def analog.transform.lp_to_bp_f32
+  (proto : Slice analog.SectionF32) (w0 : Float32) (q : Float32)
+  (out : Slice analog.SectionF32) :
+  Result (Std.Usize × (Slice analog.SectionF32))
+  := do
+  let needed ← analog.transform.bp_sections_needed_f32 proto
+  let n := Slice.len proto
+  let i := Slice.len out
+  if i < needed
+  then ok (needed, out)
+  else
+    let i1 ← core.num.Usize.MAX / 2#usize
+    if n > i1
+    then ok (needed, out)
+    else
+      let out1 ←
+        analog.transform.lp_to_bp_f32_loop proto w0 out n (Float32.div w0 q)
+          (Float32.mul w0 w0) 0#usize 0#usize
+      ok (needed, out1)
+
+/-- [conjure_dsp_lib::analog::transform::pole_section_f32]:
+    Source: 'src/analog/transform.rs', lines 560:0-593:1 -/
+def analog.transform.pole_section_f32
+  (p : complex.ComplexF32) (is_pair : Bool) (has_zero : Bool) (z : Float32) :
+  Result analog.SectionF32
+  := do
+  if is_pair
+  then
+    if has_zero
+    then
+      ok
+        {
+          n2 := (Float32.ofBits 1065353216),
+          n1 := (Float32.ofBits 0),
+          n0 := (Float32.mul z z),
+          d2 := (Float32.ofBits 1065353216),
+          d1 := (Float32.mul (Float32.ofBits 3221225472) p.re),
+          d0 := (Float32.add (Float32.mul p.re p.re) (Float32.mul p.im p.im))
+        }
+    else
+      ok
+        {
+          n2 := (Float32.ofBits 0),
+          n1 := (Float32.ofBits 0),
+          n0 := (Float32.ofBits 1065353216),
+          d2 := (Float32.ofBits 1065353216),
+          d1 := (Float32.mul (Float32.ofBits 3221225472) p.re),
+          d0 := (Float32.add (Float32.mul p.re p.re) (Float32.mul p.im p.im))
+        }
+  else
+    ok
+      {
+        n2 := (Float32.ofBits 0),
+        n1 := (Float32.ofBits 0),
+        n0 := (Float32.ofBits 1065353216),
+        d2 := (Float32.ofBits 0),
+        d1 := (Float32.ofBits 1065353216),
+        d0 := (Float32.neg p.re)
+      }
+
+/-- [conjure_dsp_lib::analog::transform::sections_from_poles_f32]: loop body 0:
+    Source: 'src/analog/transform.rs', lines 610:4-627:5
+    Visibility: public -/
+@[rust_loop_body]
+def analog.transform.sections_from_poles_f32_loop.body
+  (poles : Slice complex.ComplexF32) (zeros : Slice Float32) (gain : Float32)
+  (n : Std.Usize) (pairs : Std.Usize) (out : Slice analog.SectionF32)
+  (i : Std.Usize) :
+  Result (ControlFlow ((Slice analog.SectionF32) × Std.Usize) (Slice
+    analog.SectionF32))
+  := do
+  if i < n
+  then
+    let i1 := Slice.len zeros
+    let z ←
+      if i < i1
+      then Slice.index_usize zeros i
+      else ok (Float32.ofBits 0)
+    let cf ← Slice.index_usize poles i
+    let s ← analog.transform.pole_section_f32 cf (i < pairs) (i < i1) z
+    let s1 ←
+      if i = 0#usize
+      then
+        ok
+          {
+            s
+              with
+              n2 := (Float32.mul s.n2 gain),
+              n1 := (Float32.mul s.n1 gain),
+              n0 := (Float32.mul s.n0 gain)
+          }
+      else ok s
+    let s2 ← Slice.update out i s1
+    let i2 ← i + 1#usize
+    ok (cont (s2, i2))
+  else ok (done out)
+
+/-- [conjure_dsp_lib::analog::transform::sections_from_poles_f32]: loop 0:
+    Source: 'src/analog/transform.rs', lines 610:4-627:5
+    Visibility: public -/
+@[rust_loop]
+def analog.transform.sections_from_poles_f32_loop
+  (poles : Slice complex.ComplexF32) (zeros : Slice Float32) (gain : Float32)
+  (out : Slice analog.SectionF32) (n : Std.Usize) (pairs : Std.Usize)
+  (i : Std.Usize) :
+  Result (Slice analog.SectionF32)
+  := do
+  loop
+    (fun (out1, i1) => analog.transform.sections_from_poles_f32_loop.body poles
+      zeros gain n pairs out1 i1)
+    (out, i)
+
+/-- [conjure_dsp_lib::analog::transform::sections_from_poles_f32]:
+    Source: 'src/analog/transform.rs', lines 597:0-629:1
+    Visibility: public -/
+def analog.transform.sections_from_poles_f32
+  (poles : Slice complex.ComplexF32) (zeros : Slice Float32) (gain : Float32)
+  (real_pole_last : Bool) (out : Slice analog.SectionF32) :
+  Result (Std.Usize × (Slice analog.SectionF32))
+  := do
+  let n := Slice.len poles
+  let i := Slice.len out
+  if i < n
+  then ok (n, out)
+  else
+    let pairs ←
+      if real_pole_last
+      then if n > 0#usize
+           then n - 1#usize
+           else ok n
+      else ok n
+    let out1 ←
+      analog.transform.sections_from_poles_f32_loop poles zeros gain out n
+        pairs 0#usize
+    ok (n, out1)
+
+/-- [conjure_dsp_lib::analog::{impl core::clone::Clone for conjure_dsp_lib::analog::SectionF64}::clone]:
+    Source: 'src/analog.rs', lines 238:9-238:14
+    Visibility: public -/
+def analog.SectionF64.Insts.CoreCloneClone.clone
+  (self : analog.SectionF64) : Result analog.SectionF64 := do
+  ok self
+
+/-- Trait implementation: [conjure_dsp_lib::analog::{impl core::clone::Clone for conjure_dsp_lib::analog::SectionF64}]
+    Source: 'src/analog.rs', lines 238:9-238:14 -/
+@[reducible]
+def analog.SectionF64.Insts.CoreCloneClone : core.clone.Clone analog.SectionF64
+  := {
+  clone := analog.SectionF64.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [conjure_dsp_lib::analog::{impl core::marker::Copy for conjure_dsp_lib::analog::SectionF64}]
+    Source: 'src/analog.rs', lines 238:16-238:20 -/
+@[reducible]
+def analog.SectionF64.Insts.CoreMarkerCopy : core.marker.Copy analog.SectionF64
+  := {
+  cloneInst := analog.SectionF64.Insts.CoreCloneClone
+}
+
+/-- Trait implementation: [conjure_dsp_lib::analog::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::analog::SectionF64}]
+    Source: 'src/analog.rs', lines 238:38-238:47 -/
+@[reducible]
+def analog.SectionF64.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq analog.SectionF64 := {
+}
+
+/-- [conjure_dsp_lib::analog::{impl core::cmp::PartialEq<conjure_dsp_lib::analog::SectionF64> for conjure_dsp_lib::analog::SectionF64}::eq]:
+    Source: 'src/analog.rs', lines 238:38-238:47
+    Visibility: public -/
+def analog.SectionF64.Insts.CoreCmpPartialEqSectionF64.eq
+  (self : analog.SectionF64) (other : analog.SectionF64) : Result Bool := do
+  if self.n2 == other.n2
+  then
+    if self.n1 == other.n1
+    then
+      if self.n0 == other.n0
+      then
+        if self.d2 == other.d2
+        then if self.d1 == other.d1
+             then ok (self.d0 == other.d0)
+             else ok false
+        else ok false
+      else ok false
+    else ok false
+  else ok false
+
+/-- Trait implementation: [conjure_dsp_lib::analog::{impl core::cmp::PartialEq<conjure_dsp_lib::analog::SectionF64> for conjure_dsp_lib::analog::SectionF64}]
+    Source: 'src/analog.rs', lines 238:38-238:47 -/
+@[reducible]
+def analog.SectionF64.Insts.CoreCmpPartialEqSectionF64 : core.cmp.PartialEq
+  analog.SectionF64 analog.SectionF64 := {
+  eq := analog.SectionF64.Insts.CoreCmpPartialEqSectionF64.eq
+}
+
+/-- [conjure_dsp_lib::analog::{impl core::clone::Clone for conjure_dsp_lib::analog::SectionF32}::clone]:
+    Source: 'src/analog.rs', lines 256:9-256:14
+    Visibility: public -/
+def analog.SectionF32.Insts.CoreCloneClone.clone
+  (self : analog.SectionF32) : Result analog.SectionF32 := do
+  ok self
+
+/-- Trait implementation: [conjure_dsp_lib::analog::{impl core::clone::Clone for conjure_dsp_lib::analog::SectionF32}]
+    Source: 'src/analog.rs', lines 256:9-256:14 -/
+@[reducible]
+def analog.SectionF32.Insts.CoreCloneClone : core.clone.Clone analog.SectionF32
+  := {
+  clone := analog.SectionF32.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [conjure_dsp_lib::analog::{impl core::marker::Copy for conjure_dsp_lib::analog::SectionF32}]
+    Source: 'src/analog.rs', lines 256:16-256:20 -/
+@[reducible]
+def analog.SectionF32.Insts.CoreMarkerCopy : core.marker.Copy analog.SectionF32
+  := {
+  cloneInst := analog.SectionF32.Insts.CoreCloneClone
+}
+
+/-- Trait implementation: [conjure_dsp_lib::analog::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::analog::SectionF32}]
+    Source: 'src/analog.rs', lines 256:38-256:47 -/
+@[reducible]
+def analog.SectionF32.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq analog.SectionF32 := {
+}
+
+/-- [conjure_dsp_lib::analog::{impl core::cmp::PartialEq<conjure_dsp_lib::analog::SectionF32> for conjure_dsp_lib::analog::SectionF32}::eq]:
+    Source: 'src/analog.rs', lines 256:38-256:47
+    Visibility: public -/
+def analog.SectionF32.Insts.CoreCmpPartialEqSectionF32.eq
+  (self : analog.SectionF32) (other : analog.SectionF32) : Result Bool := do
+  if self.n2 == other.n2
+  then
+    if self.n1 == other.n1
+    then
+      if self.n0 == other.n0
+      then
+        if self.d2 == other.d2
+        then if self.d1 == other.d1
+             then ok (self.d0 == other.d0)
+             else ok false
+        else ok false
+      else ok false
+    else ok false
+  else ok false
+
+/-- Trait implementation: [conjure_dsp_lib::analog::{impl core::cmp::PartialEq<conjure_dsp_lib::analog::SectionF32> for conjure_dsp_lib::analog::SectionF32}]
+    Source: 'src/analog.rs', lines 256:38-256:47 -/
+@[reducible]
+def analog.SectionF32.Insts.CoreCmpPartialEqSectionF32 : core.cmp.PartialEq
+  analog.SectionF32 analog.SectionF32 := {
+  eq := analog.SectionF32.Insts.CoreCmpPartialEqSectionF32.eq
+}
+
+/-- [conjure_dsp_lib::analog::response_f64]:
+    Source: 'src/analog.rs', lines 275:0-286:1
+    Visibility: public -/
+def analog.response_f64
+  (s : analog.SectionF64) (w : Float) : Result complex.ComplexF64 := do
+  complex.div_f64
+    {
+      re := (Float.sub s.n0 (Float.mul s.n2 (Float.mul w w))),
+      im := (Float.mul s.n1 w)
+    }
+    {
+      re := (Float.sub s.d0 (Float.mul s.d2 (Float.mul w w))),
+      im := (Float.mul s.d1 w)
+    }
+
+/-- [conjure_dsp_lib::analog::cascade_response_f64]: loop body 0:
+    Source: 'src/analog.rs', lines 306:4-309:5
+    Visibility: public -/
+@[rust_loop_body]
+def analog.cascade_response_f64_loop.body
+  (sections : Slice analog.SectionF64) (w : Float) (h : complex.ComplexF64)
+  (i : Std.Usize) :
+  Result (ControlFlow (complex.ComplexF64 × Std.Usize) complex.ComplexF64)
+  := do
+  let i1 := Slice.len sections
+  if i < i1
+  then
+    let sf ← Slice.index_usize sections i
+    let cf ← analog.response_f64 sf w
+    let h1 ← complex.mul_f64 h cf
+    let i2 ← i + 1#usize
+    ok (cont (h1, i2))
+  else ok (done h)
+
+/-- [conjure_dsp_lib::analog::cascade_response_f64]: loop 0:
+    Source: 'src/analog.rs', lines 306:4-309:5
+    Visibility: public -/
+@[rust_loop]
+def analog.cascade_response_f64_loop
+  (sections : Slice analog.SectionF64) (w : Float) (h : complex.ComplexF64)
+  (i : Std.Usize) :
+  Result complex.ComplexF64
+  := do
+  loop
+    (fun (h1, i1) => analog.cascade_response_f64_loop.body sections w h1 i1)
+    (h, i)
+
+/-- [conjure_dsp_lib::analog::cascade_response_f64]:
+    Source: 'src/analog.rs', lines 303:0-311:1
+    Visibility: public -/
+@[reducible]
+def analog.cascade_response_f64
+  (sections : Slice analog.SectionF64) (w : Float) :
+  Result complex.ComplexF64
+  := do
+  analog.cascade_response_f64_loop sections w
+    { re := (Float.ofBits 4607182418800017408), im := (Float.ofBits 0) }
+    0#usize
+
+/-- [conjure_dsp_lib::analog::cascade_power_f64]: loop body 0:
+    Source: 'src/analog.rs', lines 318:4-321:5
+    Visibility: public -/
+@[rust_loop_body]
+def analog.cascade_power_f64_loop.body
+  (sections : Slice analog.SectionF64) (w : Float) (p : Float) (i : Std.Usize)
+  :
+  Result (ControlFlow (Float × Std.Usize) Float)
+  := do
+  let i1 := Slice.len sections
+  if i < i1
+  then
+    let sf ← Slice.index_usize sections i
+    let fl ← analog.power_f64 sf w
+    let i2 ← i + 1#usize
+    ok (cont (Float.mul p fl, i2))
+  else ok (done p)
+
+/-- [conjure_dsp_lib::analog::cascade_power_f64]: loop 0:
+    Source: 'src/analog.rs', lines 318:4-321:5
+    Visibility: public -/
+@[rust_loop]
+def analog.cascade_power_f64_loop
+  (sections : Slice analog.SectionF64) (w : Float) (p : Float) (i : Std.Usize)
+  :
+  Result Float
+  := do
+  loop
+    (fun (p1, i1) => analog.cascade_power_f64_loop.body sections w p1 i1)
+    (p, i)
+
+/-- [conjure_dsp_lib::analog::cascade_power_f64]:
+    Source: 'src/analog.rs', lines 315:0-323:1
+    Visibility: public -/
+@[reducible]
+def analog.cascade_power_f64
+  (sections : Slice analog.SectionF64) (w : Float) : Result Float := do
+  analog.cascade_power_f64_loop sections w (Float.ofBits 4607182418800017408)
+    0#usize
+
+/-- [conjure_dsp_lib::analog::response_f32]:
+    Source: 'src/analog.rs', lines 327:0-338:1
+    Visibility: public -/
+def analog.response_f32
+  (s : analog.SectionF32) (w : Float32) : Result complex.ComplexF32 := do
+  complex.div_f32
+    {
+      re := (Float32.sub s.n0 (Float32.mul s.n2 (Float32.mul w w))),
+      im := (Float32.mul s.n1 w)
+    }
+    {
+      re := (Float32.sub s.d0 (Float32.mul s.d2 (Float32.mul w w))),
+      im := (Float32.mul s.d1 w)
+    }
+
 /-- [conjure_dsp_lib::analog::cascade_response_f32]: loop body 0:
-    Source: 'src/analog.rs', lines 227:4-230:5
+    Source: 'src/analog.rs', lines 355:4-358:5
     Visibility: public -/
 @[rust_loop_body]
 def analog.cascade_response_f32_loop.body
@@ -1988,7 +3532,7 @@ def analog.cascade_response_f32_loop.body
   else ok (done h)
 
 /-- [conjure_dsp_lib::analog::cascade_response_f32]: loop 0:
-    Source: 'src/analog.rs', lines 227:4-230:5
+    Source: 'src/analog.rs', lines 355:4-358:5
     Visibility: public -/
 @[rust_loop]
 def analog.cascade_response_f32_loop
@@ -2001,7 +3545,7 @@ def analog.cascade_response_f32_loop
     (h, i)
 
 /-- [conjure_dsp_lib::analog::cascade_response_f32]:
-    Source: 'src/analog.rs', lines 224:0-232:1
+    Source: 'src/analog.rs', lines 352:0-360:1
     Visibility: public -/
 @[reducible]
 def analog.cascade_response_f32
@@ -2012,7 +3556,7 @@ def analog.cascade_response_f32
     { re := (Float32.ofBits 1065353216), im := (Float32.ofBits 0) } 0#usize
 
 /-- [conjure_dsp_lib::analog::cascade_power_f32]: loop body 0:
-    Source: 'src/analog.rs', lines 239:4-242:5
+    Source: 'src/analog.rs', lines 367:4-370:5
     Visibility: public -/
 @[rust_loop_body]
 def analog.cascade_power_f32_loop.body
@@ -2030,7 +3574,7 @@ def analog.cascade_power_f32_loop.body
   else ok (done p)
 
 /-- [conjure_dsp_lib::analog::cascade_power_f32]: loop 0:
-    Source: 'src/analog.rs', lines 239:4-242:5
+    Source: 'src/analog.rs', lines 367:4-370:5
     Visibility: public -/
 @[rust_loop]
 def analog.cascade_power_f32_loop
@@ -2043,7 +3587,7 @@ def analog.cascade_power_f32_loop
     (p, i)
 
 /-- [conjure_dsp_lib::analog::cascade_power_f32]:
-    Source: 'src/analog.rs', lines 236:0-244:1
+    Source: 'src/analog.rs', lines 364:0-372:1
     Visibility: public -/
 @[reducible]
 def analog.cascade_power_f32
@@ -3028,48 +4572,11 @@ def complex.ComplexF32.new
   (re : Float32) (im : Float32) : Result complex.ComplexF32 := do
   ok { re, im }
 
-/-- [conjure_dsp_lib::complex::add_f64]:
-    Source: 'src/complex.rs', lines 267:0-272:1
-    Visibility: public -/
-def complex.add_f64
-  (z : complex.ComplexF64) (w : complex.ComplexF64) :
-  Result complex.ComplexF64
-  := do
-  ok { re := (Float.add z.re w.re), im := (Float.add z.im w.im) }
-
-/-- [conjure_dsp_lib::complex::sub_f64]:
-    Source: 'src/complex.rs', lines 276:0-281:1
-    Visibility: public -/
-def complex.sub_f64
-  (z : complex.ComplexF64) (w : complex.ComplexF64) :
-  Result complex.ComplexF64
-  := do
-  ok { re := (Float.sub z.re w.re), im := (Float.sub z.im w.im) }
-
-/-- [conjure_dsp_lib::complex::neg_f64]:
-    Source: 'src/complex.rs', lines 285:0-290:1
-    Visibility: public -/
-def complex.neg_f64 (z : complex.ComplexF64) : Result complex.ComplexF64 := do
-  ok { re := (Float.neg z.re), im := (Float.neg z.im) }
-
 /-- [conjure_dsp_lib::complex::conj_f64]:
     Source: 'src/complex.rs', lines 294:0-299:1
     Visibility: public -/
 def complex.conj_f64 (z : complex.ComplexF64) : Result complex.ComplexF64 := do
   ok { z with im := (Float.neg z.im) }
-
-/-- [conjure_dsp_lib::complex::scale_f64]:
-    Source: 'src/complex.rs', lines 303:0-308:1
-    Visibility: public -/
-def complex.scale_f64
-  (z : complex.ComplexF64) (r : Float) : Result complex.ComplexF64 := do
-  ok { re := (Float.mul z.re r), im := (Float.mul z.im r) }
-
-/-- [conjure_dsp_lib::complex::norm_sqr_f64]:
-    Source: 'src/complex.rs', lines 312:0-314:1
-    Visibility: public -/
-def complex.norm_sqr_f64 (z : complex.ComplexF64) : Result Float := do
-  ok (Float.add (Float.mul z.re z.re) (Float.mul z.im z.im))
 
 /-- [conjure_dsp_lib::complex::mul_fma_f64]:
     Source: 'src/complex.rs', lines 334:0-339:1
@@ -3137,279 +4644,11 @@ def complex.QuadRootsF64.Insts.CoreCmpPartialEqQuadRootsF64 :
   eq := complex.QuadRootsF64.Insts.CoreCmpPartialEqQuadRootsF64.eq
 }
 
-/-- [conjure_dsp_lib::complex::sqrt_f64]:
-    Source: 'src/complex.rs', lines 387:0-410:1
-    Visibility: public -/
-def complex.sqrt_f64 (w : complex.ComplexF64) : Result complex.ComplexF64 := do
-  if w.re == (Float.ofBits 0)
-  then
-    if w.im == (Float.ofBits 0)
-    then ok { w with re := (Float.ofBits 0) }
-    else
-      let fl ← lift (core.f64.abs w.re)
-      let fl1 ← libm.math.hypot.hypot w.re w.im
-      let t ←
-        libm.math.sqrt.sqrt (Float.div (Float.add fl fl1)
-          (Float.ofBits 4611686018427387904))
-      if w.re >= (Float.ofBits 0)
-      then
-        ok
-          {
-            re := t,
-            im :=
-              (Float.div w.im (Float.mul (Float.ofBits 4611686018427387904) t))
-          }
-      else
-        let fl2 ← lift (core.f64.abs w.im)
-        if w.im < (Float.ofBits 0)
-        then
-          ok
-            {
-              re :=
-                (Float.div
-                  fl2
-                  (Float.mul
-                  (Float.ofBits 4611686018427387904)
-                  t)),
-              im := (Float.neg t)
-            }
-        else
-          if w.im == (Float.ofBits 0)
-          then
-            let b ← core.f64.is_sign_negative w.im
-            if b
-            then
-              ok
-                {
-                  re :=
-                    (Float.div
-                      fl2
-                      (Float.mul
-                      (Float.ofBits 4611686018427387904)
-                      t)),
-                  im := (Float.neg t)
-                }
-            else
-              ok
-                {
-                  re :=
-                    (Float.div
-                      fl2
-                      (Float.mul
-                      (Float.ofBits 4611686018427387904)
-                      t)),
-                  im := t
-                }
-          else
-            ok
-              {
-                re :=
-                  (Float.div
-                    fl2
-                    (Float.mul
-                    (Float.ofBits 4611686018427387904)
-                    t)),
-                im := t
-              }
-  else
-    let fl ← lift (core.f64.abs w.re)
-    let fl1 ← libm.math.hypot.hypot w.re w.im
-    let t ←
-      libm.math.sqrt.sqrt (Float.div (Float.add fl fl1)
-        (Float.ofBits 4611686018427387904))
-    if w.re >= (Float.ofBits 0)
-    then
-      ok
-        {
-          re := t,
-          im :=
-            (Float.div w.im (Float.mul (Float.ofBits 4611686018427387904) t))
-        }
-    else
-      let fl2 ← lift (core.f64.abs w.im)
-      if w.im < (Float.ofBits 0)
-      then
-        ok
-          {
-            re :=
-              (Float.div fl2 (Float.mul (Float.ofBits 4611686018427387904) t)),
-            im := (Float.neg t)
-          }
-      else
-        if w.im == (Float.ofBits 0)
-        then
-          let b ← core.f64.is_sign_negative w.im
-          if b
-          then
-            ok
-              {
-                re :=
-                  (Float.div
-                    fl2
-                    (Float.mul
-                    (Float.ofBits 4611686018427387904)
-                    t)),
-                im := (Float.neg t)
-              }
-          else
-            ok
-              {
-                re :=
-                  (Float.div
-                    fl2
-                    (Float.mul
-                    (Float.ofBits 4611686018427387904)
-                    t)),
-                im := t
-              }
-        else
-          ok
-            {
-              re :=
-                (Float.div
-                  fl2
-                  (Float.mul
-                  (Float.ofBits 4611686018427387904)
-                  t)),
-              im := t
-            }
-
-/-- [conjure_dsp_lib::complex::quad_roots_f64]:
-    Source: 'src/complex.rs', lines 416:0-450:1
-    Visibility: public -/
-def complex.quad_roots_f64
-  (a : complex.ComplexF64) (b : complex.ComplexF64) (c : complex.ComplexF64) :
-  Result complex.QuadRootsF64
-  := do
-  if a.re == (Float.ofBits 0)
-  then
-    if a.im == (Float.ofBits 0)
-    then
-      if b.re == (Float.ofBits 0)
-      then
-        if b.im == (Float.ofBits 0)
-        then
-          ok
-            {
-              count := 0#usize,
-              x1 := { re := (Float.ofBits 0), im := (Float.ofBits 0) },
-              x2 := { re := (Float.ofBits 0), im := (Float.ofBits 0) }
-            }
-        else
-          let cf ← complex.neg_f64 c
-          let cf1 ← complex.div_f64 cf b
-          ok
-            {
-              count := 1#usize,
-              x1 := cf1,
-              x2 := { re := (Float.ofBits 0), im := (Float.ofBits 0) }
-            }
-      else
-        let cf ← complex.neg_f64 c
-        let cf1 ← complex.div_f64 cf b
-        ok
-          {
-            count := 1#usize,
-            x1 := cf1,
-            x2 := { re := (Float.ofBits 0), im := (Float.ofBits 0) }
-          }
-    else
-      let cf ← complex.mul_f64 b b
-      let cf1 ← complex.mul_f64 a c
-      let cf2 ← complex.scale_f64 cf1 (Float.ofBits 4616189618054758400)
-      let d ← complex.sub_f64 cf cf2
-      let r ← complex.sqrt_f64 d
-      let t ←
-        if (Float.add (Float.mul b.re r.re) (Float.mul b.im r.im)) >=
-          (Float.ofBits 0)
-        then complex.add_f64 b r
-        else complex.sub_f64 b r
-      let q ← complex.scale_f64 t (Float.ofBits 13826050856027422720)
-      let x1 ← complex.div_f64 q a
-      if q.re == (Float.ofBits 0)
-      then
-        if q.im == (Float.ofBits 0)
-        then
-          ok
-            {
-              count := 2#usize,
-              x1,
-              x2 := { re := (Float.ofBits 0), im := (Float.ofBits 0) }
-            }
-        else let x2 ← complex.div_f64 c q
-             ok { count := 2#usize, x1, x2 }
-      else let x2 ← complex.div_f64 c q
-           ok { count := 2#usize, x1, x2 }
-  else
-    let cf ← complex.mul_f64 b b
-    let cf1 ← complex.mul_f64 a c
-    let cf2 ← complex.scale_f64 cf1 (Float.ofBits 4616189618054758400)
-    let d ← complex.sub_f64 cf cf2
-    let r ← complex.sqrt_f64 d
-    let t ←
-      if (Float.add (Float.mul b.re r.re) (Float.mul b.im r.im)) >=
-        (Float.ofBits 0)
-      then complex.add_f64 b r
-      else complex.sub_f64 b r
-    let q ← complex.scale_f64 t (Float.ofBits 13826050856027422720)
-    let x1 ← complex.div_f64 q a
-    if q.re == (Float.ofBits 0)
-    then
-      if q.im == (Float.ofBits 0)
-      then
-        ok
-          {
-            count := 2#usize,
-            x1,
-            x2 := { re := (Float.ofBits 0), im := (Float.ofBits 0) }
-          }
-      else let x2 ← complex.div_f64 c q
-           ok { count := 2#usize, x1, x2 }
-    else let x2 ← complex.div_f64 c q
-         ok { count := 2#usize, x1, x2 }
-
-/-- [conjure_dsp_lib::complex::add_f32]:
-    Source: 'src/complex.rs', lines 454:0-459:1
-    Visibility: public -/
-def complex.add_f32
-  (z : complex.ComplexF32) (w : complex.ComplexF32) :
-  Result complex.ComplexF32
-  := do
-  ok { re := (Float32.add z.re w.re), im := (Float32.add z.im w.im) }
-
-/-- [conjure_dsp_lib::complex::sub_f32]:
-    Source: 'src/complex.rs', lines 463:0-468:1
-    Visibility: public -/
-def complex.sub_f32
-  (z : complex.ComplexF32) (w : complex.ComplexF32) :
-  Result complex.ComplexF32
-  := do
-  ok { re := (Float32.sub z.re w.re), im := (Float32.sub z.im w.im) }
-
-/-- [conjure_dsp_lib::complex::neg_f32]:
-    Source: 'src/complex.rs', lines 472:0-477:1
-    Visibility: public -/
-def complex.neg_f32 (z : complex.ComplexF32) : Result complex.ComplexF32 := do
-  ok { re := (Float32.neg z.re), im := (Float32.neg z.im) }
-
 /-- [conjure_dsp_lib::complex::conj_f32]:
     Source: 'src/complex.rs', lines 481:0-486:1
     Visibility: public -/
 def complex.conj_f32 (z : complex.ComplexF32) : Result complex.ComplexF32 := do
   ok { z with im := (Float32.neg z.im) }
-
-/-- [conjure_dsp_lib::complex::scale_f32]:
-    Source: 'src/complex.rs', lines 490:0-495:1
-    Visibility: public -/
-def complex.scale_f32
-  (z : complex.ComplexF32) (r : Float32) : Result complex.ComplexF32 := do
-  ok { re := (Float32.mul z.re r), im := (Float32.mul z.im r) }
-
-/-- [conjure_dsp_lib::complex::norm_sqr_f32]:
-    Source: 'src/complex.rs', lines 500:0-502:1
-    Visibility: public -/
-def complex.norm_sqr_f32 (z : complex.ComplexF32) : Result Float32 := do
-  ok (Float32.add (Float32.mul z.re z.re) (Float32.mul z.im z.im))
 
 /-- [conjure_dsp_lib::complex::mul_fma_f32]:
     Source: 'src/complex.rs', lines 521:0-526:1
@@ -3477,215 +4716,6 @@ def complex.QuadRootsF32.Insts.CoreCmpPartialEqQuadRootsF32 :
   core.cmp.PartialEq complex.QuadRootsF32 complex.QuadRootsF32 := {
   eq := complex.QuadRootsF32.Insts.CoreCmpPartialEqQuadRootsF32.eq
 }
-
-/-- [conjure_dsp_lib::complex::sqrt_f32]:
-    Source: 'src/complex.rs', lines 571:0-594:1
-    Visibility: public -/
-def complex.sqrt_f32 (w : complex.ComplexF32) : Result complex.ComplexF32 := do
-  if w.re == (Float32.ofBits 0)
-  then
-    if w.im == (Float32.ofBits 0)
-    then ok { w with re := (Float32.ofBits 0) }
-    else
-      let fl ← lift (core.f32.abs w.re)
-      let fl1 ← libm.math.hypotf.hypotf w.re w.im
-      let t ←
-        libm.math.sqrt.sqrtf (Float32.div (Float32.add fl fl1)
-          (Float32.ofBits 1073741824))
-      if w.re >= (Float32.ofBits 0)
-      then
-        ok
-          {
-            re := t,
-            im :=
-              (Float32.div w.im (Float32.mul (Float32.ofBits 1073741824) t))
-          }
-      else
-        let fl2 ← lift (core.f32.abs w.im)
-        if w.im < (Float32.ofBits 0)
-        then
-          ok
-            {
-              re :=
-                (Float32.div fl2 (Float32.mul (Float32.ofBits 1073741824) t)),
-              im := (Float32.neg t)
-            }
-        else
-          if w.im == (Float32.ofBits 0)
-          then
-            let b ← core.f32.is_sign_negative w.im
-            if b
-            then
-              ok
-                {
-                  re :=
-                    (Float32.div
-                      fl2
-                      (Float32.mul
-                      (Float32.ofBits 1073741824)
-                      t)),
-                  im := (Float32.neg t)
-                }
-            else
-              ok
-                {
-                  re :=
-                    (Float32.div
-                      fl2
-                      (Float32.mul
-                      (Float32.ofBits 1073741824)
-                      t)),
-                  im := t
-                }
-          else
-            ok
-              {
-                re :=
-                  (Float32.div fl2 (Float32.mul (Float32.ofBits 1073741824) t)),
-                im := t
-              }
-  else
-    let fl ← lift (core.f32.abs w.re)
-    let fl1 ← libm.math.hypotf.hypotf w.re w.im
-    let t ←
-      libm.math.sqrt.sqrtf (Float32.div (Float32.add fl fl1)
-        (Float32.ofBits 1073741824))
-    if w.re >= (Float32.ofBits 0)
-    then
-      ok
-        {
-          re := t,
-          im := (Float32.div w.im (Float32.mul (Float32.ofBits 1073741824) t))
-        }
-    else
-      let fl2 ← lift (core.f32.abs w.im)
-      if w.im < (Float32.ofBits 0)
-      then
-        ok
-          {
-            re := (Float32.div fl2 (Float32.mul (Float32.ofBits 1073741824) t)),
-            im := (Float32.neg t)
-          }
-      else
-        if w.im == (Float32.ofBits 0)
-        then
-          let b ← core.f32.is_sign_negative w.im
-          if b
-          then
-            ok
-              {
-                re :=
-                  (Float32.div fl2 (Float32.mul (Float32.ofBits 1073741824) t)),
-                im := (Float32.neg t)
-              }
-          else
-            ok
-              {
-                re :=
-                  (Float32.div fl2 (Float32.mul (Float32.ofBits 1073741824) t)),
-                im := t
-              }
-        else
-          ok
-            {
-              re :=
-                (Float32.div fl2 (Float32.mul (Float32.ofBits 1073741824) t)),
-              im := t
-            }
-
-/-- [conjure_dsp_lib::complex::quad_roots_f32]:
-    Source: 'src/complex.rs', lines 600:0-634:1
-    Visibility: public -/
-def complex.quad_roots_f32
-  (a : complex.ComplexF32) (b : complex.ComplexF32) (c : complex.ComplexF32) :
-  Result complex.QuadRootsF32
-  := do
-  if a.re == (Float32.ofBits 0)
-  then
-    if a.im == (Float32.ofBits 0)
-    then
-      if b.re == (Float32.ofBits 0)
-      then
-        if b.im == (Float32.ofBits 0)
-        then
-          ok
-            {
-              count := 0#usize,
-              x1 := { re := (Float32.ofBits 0), im := (Float32.ofBits 0) },
-              x2 := { re := (Float32.ofBits 0), im := (Float32.ofBits 0) }
-            }
-        else
-          let cf ← complex.neg_f32 c
-          let cf1 ← complex.div_f32 cf b
-          ok
-            {
-              count := 1#usize,
-              x1 := cf1,
-              x2 := { re := (Float32.ofBits 0), im := (Float32.ofBits 0) }
-            }
-      else
-        let cf ← complex.neg_f32 c
-        let cf1 ← complex.div_f32 cf b
-        ok
-          {
-            count := 1#usize,
-            x1 := cf1,
-            x2 := { re := (Float32.ofBits 0), im := (Float32.ofBits 0) }
-          }
-    else
-      let cf ← complex.mul_f32 b b
-      let cf1 ← complex.mul_f32 a c
-      let cf2 ← complex.scale_f32 cf1 (Float32.ofBits 1082130432)
-      let d ← complex.sub_f32 cf cf2
-      let r ← complex.sqrt_f32 d
-      let t ←
-        if (Float32.add (Float32.mul b.re r.re) (Float32.mul b.im r.im)) >=
-          (Float32.ofBits 0)
-        then complex.add_f32 b r
-        else complex.sub_f32 b r
-      let q ← complex.scale_f32 t (Float32.ofBits 3204448256)
-      let x1 ← complex.div_f32 q a
-      if q.re == (Float32.ofBits 0)
-      then
-        if q.im == (Float32.ofBits 0)
-        then
-          ok
-            {
-              count := 2#usize,
-              x1,
-              x2 := { re := (Float32.ofBits 0), im := (Float32.ofBits 0) }
-            }
-        else let x2 ← complex.div_f32 c q
-             ok { count := 2#usize, x1, x2 }
-      else let x2 ← complex.div_f32 c q
-           ok { count := 2#usize, x1, x2 }
-  else
-    let cf ← complex.mul_f32 b b
-    let cf1 ← complex.mul_f32 a c
-    let cf2 ← complex.scale_f32 cf1 (Float32.ofBits 1082130432)
-    let d ← complex.sub_f32 cf cf2
-    let r ← complex.sqrt_f32 d
-    let t ←
-      if (Float32.add (Float32.mul b.re r.re) (Float32.mul b.im r.im)) >=
-        (Float32.ofBits 0)
-      then complex.add_f32 b r
-      else complex.sub_f32 b r
-    let q ← complex.scale_f32 t (Float32.ofBits 3204448256)
-    let x1 ← complex.div_f32 q a
-    if q.re == (Float32.ofBits 0)
-    then
-      if q.im == (Float32.ofBits 0)
-      then
-        ok
-          {
-            count := 2#usize,
-            x1,
-            x2 := { re := (Float32.ofBits 0), im := (Float32.ofBits 0) }
-          }
-      else let x2 ← complex.div_f32 c q
-           ok { count := 2#usize, x1, x2 }
-    else let x2 ← complex.div_f32 c q
-         ok { count := 2#usize, x1, x2 }
 
 /-- [conjure_dsp_lib::delay::process_f64]: loop body 0:
     Source: 'src/delay.rs', lines 114:4-126:5

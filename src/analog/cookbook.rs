@@ -1,6 +1,6 @@
 //! The analog prototype sections of R. Bristow-Johnson's *Audio EQ Cookbook* (ed. R. Toy, W3C
 //! Working Group Note NOTE-audio-eq-cookbook-20210608, 8 June 2021, section 2, "Biquad Filter
-//! Formulae", <https://www.w3.org/TR/audio-eq-cookbook/>), normalized to a centre or corner
+//! Formulae", <https://www.w3.org/TR/audio-eq-cookbook/>), normalized to a center or corner
 //! frequency of 1 rad/s, as [`SectionF64`] and [`SectionF32`].
 //!
 //! **The sections.** The Cookbook lists, for each filter type, the analog prototype `H(s)` "for
@@ -64,7 +64,7 @@
 //! each `_f64` theorem named here has an `_f32` version:
 //!
 //! - **Never panics, and returns exactly the section above**, for any arguments, with libm's
-//!   `pow` and `sqrt` modelled as unknown functions that always return
+//!   `pow` and `sqrt` modeled as unknown functions that always return
 //!   (`analog.cookbook.low_pass_f64_eq` and one for each other function,
 //!   `analog.cookbook.q_from_shelf_slope_f64_eq`).
 //! - **Exact facts in floating point.** For every `q`, `all_pass`'s `n1` is `-d1`, `n2 = d2` and
@@ -470,7 +470,7 @@ mod tests {
     }
 
     #[test]
-    fn responses_at_the_centre_and_the_limits_f64() {
+    fn responses_at_the_center_and_the_limits_f64() {
         for q in [0.5, Q, 1.0, 2.5, 10.0] {
             for db in [-24.0, -6.0, -0.5, 0.5, 6.0, 24.0] {
                 let a: f64 = libm::pow(10.0, db / 40.0);
@@ -505,7 +505,7 @@ mod tests {
     }
 
     #[test]
-    fn responses_at_the_centre_and_the_limits_f32() {
+    fn responses_at_the_center_and_the_limits_f32() {
         for q in [0.5f32, Q as f32, 1.0, 2.5, 10.0] {
             for db in [-24.0f32, -6.0, -0.5, 0.5, 6.0, 24.0] {
                 let a = libm::powf(10.0, db / 40.0) as f64;

@@ -66,7 +66,7 @@ use super::{SectionF32, SectionF64};
 /// (`gain.real_castNat_f64`). Intended range: `-1 < alpha < 1`, `w_first > 0`, `r > 1`,
 /// `n_pairs >= 1`, and `w_first²·r^(2·n_pairs + 1)` well below the largest finite value, which
 /// keeps every coefficient finite, products such as `P_k * P_(k+1)` and `Z_k * Z_(k+1)` included
-/// (worked out outside Lean, not proved). With `|alpha| > 1` each zero passes the neighbouring
+/// (worked out outside Lean, not proved). With `|alpha| > 1` each zero passes the neighboring
 /// pole (at `|alpha| = 1` it lands on it), so the poles and zeros no longer interleave as above
 /// (worked out outside Lean, not proved). Nothing is checked at run time; `n_pairs = 0` returns
 /// 0 and writes nothing (`analog.fractional_slope_f64_spec`).

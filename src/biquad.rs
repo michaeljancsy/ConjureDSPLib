@@ -70,7 +70,7 @@
 //! `d1` and `d0`: with `a0 = d1 + d0·K`, `b0 = (n1 + n0·K)/a0`, `b1 = (n0·K - n1)/a0`,
 //! `a1 = (d0·K - d1)/a0` and `b2 = a2 = 0`. Use it for first-order sections: through `bilinear`,
 //! `n2 = d2 = 0` gives `b0 - b1 + b2 = 1 - a1 + a2 = 0` in exact arithmetic
-//! (`biquad.bilinear_real_sums`), a pole at `z = -1` cancelled by a zero there, which rounding need
+//! (`biquad.bilinear_real_sums`), a pole at `z = -1` canceled by a zero there, which rounding need
 //! not cancel (worked out outside Lean, not proved).
 //!
 //! Both compute the operations their documentation lists, in that order, with libm's `tan`
@@ -497,7 +497,7 @@ mod tests {
                     for (out, x) in buf.iter().zip(input) {
                         let y = reference_step(&c, &mut z, x);
                         assert_eq!(out.to_bits(), y.to_bits());
-                        // The same maths in another order: s1 = (b1·x + s2) - a1·y.
+                        // The same math in another order: s1 = (b1·x + s2) - a1·y.
                         let y2 = c.b0 * x + reordered[0];
                         reordered[0] = c.b1 * x + reordered[1] - c.a1 * y2;
                         reordered[1] = c.b2 * x - c.a2 * y2;

@@ -143,7 +143,7 @@ theorem norm_eq_of_normSq_eq (z : ℂ) (q : ℝ) (hq : 0 ≤ q) (h : Complex.nor
 
 /-! ## The peaking EQ -/
 
-/-- **The peaking EQ's level at the centre**: `|H(j)|² = a⁴`, for `a ≠ 0` and `q ≠ 0`. -/
+/-- **The peaking EQ's level at the center**: `|H(j)|² = a⁴`, for `a ≠ 0` and `q ≠ 0`. -/
 theorem peaking_real_normSq_at_j (q a : ℝ) (hq : q ≠ 0) (ha : a ≠ 0) :
     Complex.normSq (transfer_real (peaking_real q a) Complex.I) = a ^ 4 := by
   rw [normSq_transfer_real_at_j]
@@ -217,7 +217,7 @@ theorem highShelf_real_normSq_at_j (q a : ℝ) (hq : q ≠ 0) (ha : 0 < a) :
 
 /-! ## Notch, all-pass, band-passes, low-pass and high-pass -/
 
-/-- **The notch is zero at the centre**: `H(j) = 0`, for every `q`. -/
+/-- **The notch is zero at the center**: `H(j) = 0`, for every `q`. -/
 theorem notch_real_at_j (q : ℝ) : transfer_real (notch_real q) Complex.I = 0 := by
   simp [transfer_real, notch_real, Complex.I_sq]
 

@@ -14,7 +14,7 @@ proves:
 
 1. `response_f64_eq`: `response_f64` never fails and returns exactly `sectionResponse_f64`,
    `cdiv_f64 (nr, ni) (dr, di)` (the complex division of `Complex/SpecF64.lean`, which calls
-   libm's `ilogb` and `scalbn`, modelled as unknown functions).
+   libm's `ilogb` and `scalbn`, modeled as unknown functions).
 2. `power_f64_eq`: `power_f64` never fails and returns exactly `sectionPower_f64`,
    `(nr * nr + ni * ni) / (dr * dr + di * di)`.
 3. `cascade_response_f64_spec`, `cascade_power_f64_spec`: the cascades never fail, for any slice,
@@ -55,7 +55,7 @@ def cascadePower_f64 (l : List SectionF64) (w : Float) : Float :=
   l.foldl (fun p s => p * sectionPower_f64 s w) one_f64
 
 /-- The Rust `response_f64` is exactly `sectionResponse_f64`, and cannot fail (with libm's
-`ilogb` and `scalbn` modelled as unknown functions that always return). -/
+`ilogb` and `scalbn` modeled as unknown functions that always return). -/
 theorem response_f64_eq (s : SectionF64) (w : Float) :
     response_f64 s w = ok (sectionResponse_f64 s w) := by
   unfold response_f64 sectionResponse_f64

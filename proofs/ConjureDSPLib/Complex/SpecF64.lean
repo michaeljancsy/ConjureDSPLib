@@ -15,7 +15,7 @@ proves:
    `norm_sqr_f64_eq`, `mul_f64_eq`, `mul_fma_f64_eq`, `div_f64_eq`: each function never fails and
    returns exactly the formula below (`cadd_f64` and the others), each operation in Lean's `Float`
    (IEEE binary64), in the code's order and grouping. Division calls libm's `ilogb` and
-   `scalbn`, modelled as unknown functions (`libm.ilogbModel_f64`, `libm.scalbnModel_f64`,
+   `scalbn`, modeled as unknown functions (`libm.ilogbModel_f64`, `libm.scalbnModel_f64`,
    `Code/FunsExternal.lean`).
 2. Exact identities, bit for bit, for every argument (infinities and signed zeros included;
    a NaN only as the model's single NaN):
@@ -118,7 +118,7 @@ theorem mul_fma_f64_eq (z w : ComplexF64) : mul_fma_f64 z w = ok (cmulFma_f64 z 
   rfl
 
 /-- The Rust division is exactly `cdiv_f64`, and cannot fail (with libm's `ilogb` and `scalbn`
-modelled as unknown functions that always return). -/
+modeled as unknown functions that always return). -/
 theorem div_f64_eq (z w : ComplexF64) : div_f64 z w = ok (cdiv_f64 z w) := by
   unfold div_f64 cdiv_f64
   cases h1 : w.re.isFinite <;> cases h2 : w.im.isFinite <;>

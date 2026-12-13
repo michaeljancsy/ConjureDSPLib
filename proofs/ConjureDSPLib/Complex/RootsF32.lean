@@ -110,7 +110,7 @@ theorem isNaN_false_of_beq_zero_f32 (y : Float32) (h : (y == zero_f32) = true) :
   exact absurd h (by decide)
 
 /-- The Rust square root is exactly `csqrt_f32`, and cannot fail (with libm's `sqrtf` and `hypotf`
-modelled as unknown functions that always return). -/
+modeled as unknown functions that always return). -/
 theorem sqrt_f32_eq (w : ComplexF32) : sqrt_f32 w = ok (csqrt_f32 w) := by
   unfold sqrt_f32 csqrt_f32 csqrtMain_f32
   by_cases h4 : w.im < zero_f32 <;>

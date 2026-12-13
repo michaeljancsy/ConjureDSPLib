@@ -3,7 +3,7 @@
 --
 -- Aeneas translates only this crate, so it writes a template for these functions declaring each
 -- one as an `axiom` (scripts/prove.sh moves that template to target/FunsExternal_Template.lean).
--- This file replaces the template without any axiom: each libm function is modelled as an
+-- This file replaces the template without any axiom: each libm function is modeled as an
 -- unknown but total function (an `opaque` constant, which no proof can look inside), so the
 -- translated call always returns a float and never fails. Nothing is known about which float:
 -- libm's accuracy, and that it never panics, are taken on trust (see "What is assumed, not

@@ -110,7 +110,7 @@ theorem isNaN_false_of_beq_zero_f64 (y : Float) (h : (y == zero_f64) = true) :
   exact absurd h (by decide)
 
 /-- The Rust square root is exactly `csqrt_f64`, and cannot fail (with libm's `sqrt` and `hypot`
-modelled as unknown functions that always return). -/
+modeled as unknown functions that always return). -/
 theorem sqrt_f64_eq (w : ComplexF64) : sqrt_f64 w = ok (csqrt_f64 w) := by
   unfold sqrt_f64 csqrt_f64 csqrtMain_f64
   by_cases h4 : w.im < zero_f64 <;>

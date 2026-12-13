@@ -29,7 +29,10 @@ precisions.
   function for `c` from a corner frequency (`coeff`).
 - `mid_side`: a stereo pair as mid (half the sum) and side (half the difference), and back
   (`encode`, `decode`, and `encode_block`, `decode_block` in place on two slices).
-- `biquad`: second-order filter in transposed direct form II, with coefficients you supply.
+- `biquad`: second-order filter in transposed direct form II, with coefficients you supply or
+  compute from an analog section (`analog::SectionF64`) by the bilinear transform, prewarped so
+  that a chosen frequency lands exactly (`CoeffsF64::bilinear`, and `bilinear1` for first-order
+  sections).
 - `svf`: trapezoidal state-variable filter, with design functions for eight shapes (low-pass,
   high-pass, band-pass, notch, all-pass, bell, low shelf, high shelf), whose formulas follow
   A. Simper (Cytomic).
@@ -192,7 +195,7 @@ substitute for them.
 | `linear_smoother` | After `set_target` with `n` steps, a block's step `n` and every later step return the target exactly (one step at a time or across several blocks, this follows from `linear_smoother.step_f64_spec` and `linear_smoother.process_f64_spec` with `linear_smoother.process_f64_lands`; no single theorem states it across blocks); each value before that is within a stated bound of the exact straight line |
 | `allpass1` | Error bound for every output of a block of any length, against exact arithmetic; in exact arithmetic, the outputs stay bounded when `\|c\| < 1`; the design function computes exactly the stated operations (libm modelled, see below) |
 | `mid_side` | Decoding an encoded pair gives it back exactly (bit for bit, except that a zero may come back with the other sign) when the sum and difference are not rounded and are each 0 or at least `2^-1021` in size (`2^-125` in `f32`); encoding a decoded pair, when the sum and difference are not rounded and twice each input is at most the largest finite value. Both hold for whole multiples of `2^-52` (`2^-23` in `f32`) at most 1 in size. Not exact in general (an example is proved). For finite inputs not too large, each channel of either round trip is within a stated bound of the input. In exact arithmetic the two matrices are inverse to each other |
-| `biquad` | From a zero state (or one matching a given history), equals the textbook recurrence in exact arithmetic; whole-block error bound (*) |
+| `biquad` | From a zero state (or one matching a given history), equals the textbook recurrence in exact arithmetic; whole-block error bound (*); the bilinear transform computes exactly the stated operations (libm modelled, see below), and in exact arithmetic (for `a0 ≠ 0` and `K ≠ 0`, `a0` the normalizing term and `K` the prewarping constant) its formula is the analog section's `H(s)` at `s = (1/K)·(1 - z⁻¹)/(1 + z⁻¹)` (`z` the digital frequency variable, where `H`'s denominator is nonzero), keeps the gains at DC, at Nyquist (the analog limit at infinity) and at the chosen frequency (each where the analog denominator there is nonzero), and gives `\|a2\| < 1` and `\|a1\| < 1 + a2` for `K > 0` and a stable analog second-order section; nothing about the stored coefficients' responses |
 | `svf` | Design functions compute exactly the stated operations (libm modelled, see below); whole-block error bound (*) |
 | `delay` | Exact outputs for any buffer, position and delay; splitting a block changes nothing; reading then writing one sample matches a one-sample block when the delay used is at least 1 (a delay of at least 1 and a buffer of at least 2 samples); the interpolated read computes exactly the stated formula, and at a whole-number delay from 2 to `L - 2` returns the value of the sample `read` returns (a buffer of at most 2^53 samples in `f64`, 2^24 in `f32`, the delay and every sample finite); the read from delay 0 returns the input at a delay of 0 or below, `-∞` or NaN (a buffer of at least 5 samples), and from delay 2 up returns exactly what the interpolated read returns (a finite delay of at least 2, or `+∞`) |
 | `complex` | Addition and multiplication commute and conjugating twice gives the number back, bit for bit (a NaN part is only known to stay NaN); for a finite number, multiplying by one gives its value back; for finite parts and a finite result, each part of a product, and of a quotient (given a nonzero divisor, a finite computed denominator, a scaled denominator that is not tiny, and that libm's `scalbn` scales exactly), is within a stated bound of exact arithmetic; in exact arithmetic, the square root formula squares back to its argument and the quadratic's roots solve the equation (`a ≠ 0`); for real coefficients with the computed `b² - 4ac` at least 0 and no more than half the largest finite value, both computed roots have imaginary part `±0` (given no overflow, divisors that are not tiny, and hypotheses about libm) |
@@ -205,9 +208,10 @@ substitute for them.
 | fused `one_pole`, `smoother`, `allpass1`, `biquad`, `svf` (`std` feature) | Never fail; compute exactly the stated fused operations; the same whole-block error bounds (and, for the smoother, settling bounds) as the unfused version, with the same constants ((*) for the biquad and the SVF) |
 | fused `complex` multiplication (`std` feature) | Never fails; computes exactly the stated fused operations; no error bound proved |
 
-(†) Every public DSP function. For the SVF design functions, `allpass1::coeff_*`,
-`complex::sqrt_*`, `complex::quad_roots_*`, `analog::extrema_*`, `analog::fractional_slope_*`
-and `analog::cookbook`, "never fails" assumes libm's functions never panic.
+(†) Every public DSP function. For the SVF design functions, the bilinear transform
+(`biquad::CoeffsF64::bilinear*` and the `f32` ones), `allpass1::coeff_*`, `complex::sqrt_*`,
+`complex::quad_roots_*`, `analog::extrema_*`, `analog::fractional_slope_*` and
+`analog::cookbook`, "never fails" assumes libm's functions never panic.
 
 (*) Given a contraction for the stored coefficients: a way of measuring the filter's two state
 values under which each step, without input, multiplies the measure by at most a fixed factor
@@ -264,7 +268,10 @@ In the namespace `conjure_dsp_lib`; each `_f64` theorem here has an `_f32` count
   `mid_side.encode_decode_real`.
 - `biquad`: `biquad.process_f64_spec`, `biquad.process_f64_block_error`; in exact arithmetic,
   `biquad.filt_real_eq_df1_real_zero` (the textbook recurrence) and
-  `biquad.complexPolesContraction`.
+  `biquad.complexPolesContraction`; bilinear transform, `biquad.CoeffsF64.bilinear_eq`,
+  `biquad.CoeffsF64.bilinear1_eq`; in exact arithmetic, `biquad.bilinear_real_transfer`,
+  `biquad.bilinear_real_dc`, `biquad.bilinear_real_nyquist`, `biquad.bilinear_real_match`,
+  `biquad.bilinear_real_stable` (and the `bilinear1_real` ones).
 - `svf`: `svf.process_f64_spec`, `svf.CoeffsF64.low_pass_eq` (and one for each other shape),
   `svf.process_f64_block_error`; in exact arithmetic, `svf.complexPolesContraction`.
 - `delay`: `delay.process_f64_ok`, `delay.process_f64_spec`, `delay.process_f64_append`;
@@ -357,6 +364,12 @@ In brief; the full list is in
   coefficients are stable or meet the error bounds' conditions at every cutoff (the low-pass
   examples in `proofs/README.md` are proved for stated coefficient values; that the design
   functions store those values is worked out outside Lean, not proved).
+- **Bilinear transform.** The properties of `biquad::CoeffsF64::bilinear*` are proved for the
+  formulas in exact arithmetic, not for the stored coefficients, which depend on libm's `tan` and
+  on rounding. Rounding can break the stability conditions: in `f32` at 48 kHz, the stored
+  coefficients of `1/(s² + s/Q + 1)` fail `|a1| < 1 + a2` at 0.5, 1 and 2 Hz for `Q` = 0.5, 1/√2,
+  2 and 10 (measured, not proved). That `|a2| < 1` and `|a1| < 1 + a2` put complex poles inside
+  the unit circle is a standard result, not proved in Lean.
 - **Interpolated delay read.** What `delay::read_interp_*` and `delay::read_interp_with_input_*`
   compute is proved exactly, and the size of the formula in exact arithmetic; no bound on the
   rounded result is proved.
@@ -418,7 +431,8 @@ In brief; the full list is in
 - Not checked for every input: nothing is validated at run time. For example, the SVF design
   functions are meant for `0 < cutoff_hz < sample_rate_hz / 2`, `q > 0` and a finite `gain_db`,
   and outside those ranges their results may be infinite or NaN; `allpass1::coeff_*` is meant for
-  `0 < corner_hz < sample_rate_hz / 2`.
+  `0 < corner_hz < sample_rate_hz / 2`, and `biquad::CoeffsF64::bilinear*` for
+  `0 < freq_hz < sample_rate_hz / 2`.
 - The proofs cover the translated code under the assumptions above. They say nothing about the
   machine code a compiler produces.
 

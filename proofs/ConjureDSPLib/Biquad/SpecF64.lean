@@ -5,13 +5,17 @@ public import ConjureDSPLib.Code.Funs
 /-!
 # The biquad filter in f64: what the translated Rust does
 
-About `step_f64` and `process_f64` from `src/biquad.rs`, as Aeneas translated them. This file
-proves:
+About `step_f64`, `process_f64`, `CoeffsF64::bilinear` and `CoeffsF64::bilinear1` from
+`src/biquad.rs`, as Aeneas translated them. This file proves:
 
 1. `step_f64_eq`: one Rust step is exactly the transposed-direct-form-II step `tdf2_f64` in
    Lean's `Float` (IEEE binary64), and never fails.
 2. `process_f64_spec`: the Rust block loop never fails and produces exactly the outputs and final
    state of `filt_f64`, which applies `tdf2_f64` to each sample in turn.
+3. `CoeffsF64.bilinear_eq`, `CoeffsF64.bilinear1_eq`: the bilinear transforms never fail and
+   return exactly the coefficients of their formulas, in binary64, in the Rust code's order and
+   grouping, with libm's `tan` as the unknown function `libm.tanModel_f64`. The exact formulas'
+   properties are in `Biquad/Exact.lean`.
 -/
 
 @[expose] public section
@@ -104,6 +108,43 @@ theorem process_f64_spec (c : CoeffsF64) (state : StateF64) (buf : Slice Float) 
     process_f64 c state buf ⦃ fun r =>
       r.2.val = (filt_f64 c state buf.val).2 ∧ r.1 = (filt_f64 c state buf.val).1 ⦄ := by
   simpa using process_f64_loop_spec c state buf 0#usize (by simp)
+
+/-- Second-order bilinear transform: never fails, and returns exactly these coefficients, each
+operation in binary64 in this order:
+`k = libm.tanModel_f64 (core.f64.consts.PI * freq_hz / sample_rate_hz)`, `k2 = k * k`,
+`a0 = (d2 + d1 * k) + d0 * k2`, `b0 = ((n2 + n1 * k) + n0 * k2) / a0`,
+`b1 = (2 * (n0 * k2 - n2)) / a0`, `b2 = ((n2 - n1 * k) + n0 * k2) / a0`,
+`a1 = (2 * (d0 * k2 - d2)) / a0`, `a2 = ((d2 - d1 * k) + d0 * k2) / a0`, with `n2` … `d0` the
+fields of `s`. `libm.tanModel_f64` is an unknown function (`Code/FunsExternal.lean`). -/
+theorem CoeffsF64.bilinear_eq (s : analog.SectionF64) (freq_hz sample_rate_hz : Float) :
+    CoeffsF64.bilinear s freq_hz sample_rate_hz =
+      let k := libm.tanModel_f64 (core.f64.consts.PI * freq_hz / sample_rate_hz)
+      let k2 := k * k
+      let a0 := (s.d2 + s.d1 * k) + s.d0 * k2
+      ok { b0 := ((s.n2 + s.n1 * k) + s.n0 * k2) / a0,
+           b1 := (2 * (s.n0 * k2 - s.n2)) / a0,
+           b2 := ((s.n2 - s.n1 * k) + s.n0 * k2) / a0,
+           a1 := (2 * (s.d0 * k2 - s.d2)) / a0,
+           a2 := ((s.d2 - s.d1 * k) + s.d0 * k2) / a0 } := by
+  simp only [CoeffsF64.bilinear, libm.math.tan.tan, bind_ok]
+  rfl
+
+/-- First-order bilinear transform: never fails, and returns exactly these coefficients, each
+operation in binary64 in this order:
+`k = libm.tanModel_f64 (core.f64.consts.PI * freq_hz / sample_rate_hz)`, `a0 = d1 + d0 * k`,
+`b0 = (n1 + n0 * k) / a0`, `b1 = (n0 * k - n1) / a0`, `a1 = (d0 * k - d1) / a0`, and
+`b2 = a2 = 0` (`+0`). It reads only `n1`, `n0`, `d1` and `d0` of `s`. -/
+theorem CoeffsF64.bilinear1_eq (s : analog.SectionF64) (freq_hz sample_rate_hz : Float) :
+    CoeffsF64.bilinear1 s freq_hz sample_rate_hz =
+      let k := libm.tanModel_f64 (core.f64.consts.PI * freq_hz / sample_rate_hz)
+      let a0 := s.d1 + s.d0 * k
+      ok { b0 := (s.n1 + s.n0 * k) / a0,
+           b1 := (s.n0 * k - s.n1) / a0,
+           b2 := 0,
+           a1 := (s.d0 * k - s.d1) / a0,
+           a2 := 0 } := by
+  simp only [CoeffsF64.bilinear1, libm.math.tan.tan, bind_ok]
+  rfl
 
 end conjure_dsp_lib.biquad
 

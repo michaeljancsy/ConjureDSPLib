@@ -32,10 +32,10 @@
 //! One set of coefficients can be shared by several channels, each with its own state. The
 //! coefficients can change between calls; the state is kept.
 //!
-//! Designing coefficients (low-pass, shelf, ...) is not part of this module. The filter is stable
-//! when both poles are inside the unit circle, that is when `|a2| < 1` and `|a1| < 1 + a2` (a
-//! standard result, not proved in Lean). Proved in Lean: for distinct real poles, these two
-//! inequalities hold exactly when both poles are inside the unit circle
+//! Coefficients can come from an analog section by the bilinear transform (below). The filter
+//! is stable when both poles are inside the unit circle, that is when `|a2| < 1` and
+//! `|a1| < 1 + a2` (a standard result, not proved in Lean). Proved in Lean: for distinct real
+//! poles, these two inequalities hold exactly when both poles are inside the unit circle
 //! (`biquad.realPoles_lt_one_iff`); and for poles inside the unit circle, the proofs supply the
 //! `Contraction` the error-bound theorems need (`biquad.complexPolesContraction`,
 //! `biquad.realPolesContraction`, `biquad.repeatedPoleContraction`,
@@ -49,10 +49,80 @@
 //! (`biquad.lowPass1Hz_pole_one_f32`). Consider the `f64` filter there; that its coefficients
 //! avoid the problem is not proved.
 //!
+//! # Coefficients from an analog section: the bilinear transform
+//!
+//! [`CoeffsF64::bilinear`] turns an analog section [`analog::SectionF64`],
+//! `H(s) = (n2·s² + n1·s + n0)/(d2·s² + d1·s + d0)` with `s` normalized so that `s = j` (`j` the
+//! imaginary unit) is the frequency `freq_hz`, into coefficients at `sample_rate_hz`. With
+//! `ω0 = 2π·freq_hz/sample_rate_hz` and `K = tan(ω0/2)` it substitutes
+//! `s = (1/K)·(1 - z⁻¹)/(1 + z⁻¹)`: the bilinear transform, prewarped so that `freq_hz` lands
+//! exactly (J. O. Smith III, *Introduction to Digital Filters with Audio Applications*, W3K
+//! Publishing, 2007, "Bilinear Transformation" and "Frequency Warping"; R. Bristow-Johnson,
+//! *Audio EQ Cookbook*, ed. R. Toy, W3C Working Group Note, 8 June 2021, the normalized form in
+//! the text after its coefficient formulas). With `a0 = d2 + d1·K + d0·K²`:
+//!
+//! ```text
+//! b0 = (n2 + n1·K + n0·K²)/a0    b1 = 2·(n0·K² - n2)/a0    b2 = (n2 - n1·K + n0·K²)/a0
+//! a1 = 2·(d0·K² - d2)/a0         a2 = (d2 - d1·K + d0·K²)/a0
+//! ```
+//!
+//! [`CoeffsF64::bilinear1`] does the same for a first-order section, reading only `n1`, `n0`,
+//! `d1` and `d0`: with `a0 = d1 + d0·K`, `b0 = (n1 + n0·K)/a0`, `b1 = (n0·K - n1)/a0`,
+//! `a1 = (d0·K - d1)/a0` and `b2 = a2 = 0`. Use it for first-order sections: through `bilinear`,
+//! `n2 = d2 = 0` gives `b0 - b1 + b2 = 1 - a1 + a2 = 0` in exact arithmetic
+//! (`biquad.bilinear_real_sums`), a pole at `z = -1` cancelled by a zero there, which rounding need
+//! not cancel (worked out outside Lean, not proved).
+//!
+//! Both compute the operations their documentation lists, in that order, with libm's `tan`
+//! (`tanf` in `f32`), and never panic, for any arguments (`biquad.CoeffsF64.bilinear_eq`,
+//! `biquad.CoeffsF64.bilinear1_eq` and the `CoeffsF32` ones, under the assumptions in
+//! `proofs/README.md`, where libm's `tan` is an unknown function that always returns).
+//!
+//! Proved in Lean of the formulas above in exact arithmetic, for real coefficients and a real
+//! `K`, when `a0 ≠ 0` (`proofs/ConjureDSPLib/Biquad/Exact.lean`):
+//!
+//! - **It is the bilinear transform.** For `K ≠ 0` and every complex `z ≠ 0, -1` at which `H`'s
+//!   denominator is nonzero, `(b0 + b1·z⁻¹ + b2·z⁻²)/(1 + a1·z⁻¹ + a2·z⁻²) = H(s)` with
+//!   `s = (1/K)·(1 - z⁻¹)/(1 + z⁻¹)` (`biquad.bilinear_real_transfer`).
+//! - **DC and Nyquist.** `(b0 + b1 + b2)/(1 + a1 + a2) = n0/d0` (for `K ≠ 0` and `d0 ≠ 0`) and
+//!   `(b0 - b1 + b2)/(1 - a1 + a2) = n2/d2` (for `d2 ≠ 0`) (`biquad.bilinear_real_dc`,
+//!   `biquad.bilinear_real_nyquist`): the gains at `z = 1` and `z = -1` are `H(0)` and the limit
+//!   of `H(jω)` as `ω → ∞` (`analog.transfer_real_zero`,
+//!   `analog.cookbook.tendsto_transfer_real_atTop`).
+//! - **The matching frequency.** For `0 < ω0 < π` and `K = tan(ω0/2)`, the response at
+//!   `z = e^{jω0}` is `H(j)`, when `H`'s denominator at `j` is nonzero
+//!   (`biquad.bilinear_real_match`).
+//! - **Stability carries over.** For `K > 0` and `d2, d1, d0 > 0`, `|a2| < 1` and
+//!   `|a1| < 1 + a2` (`biquad.bilinear_real_stable`), the stability conditions above.
+//! - **First order.** The same for `bilinear1`, with `(n1·s + n0)/(d1·s + d0)` in place of `H`,
+//!   `(b0 + b1)/(1 + a1) = n0/d0` (for `K ≠ 0` and `d0 ≠ 0`), `(b0 - b1)/(1 - a1) = n1/d1` (for
+//!   `d1 ≠ 0`), and `|a1| < 1` for `K > 0` and `d1, d0 > 0` (`biquad.bilinear1_real_transfer`,
+//!   `biquad.bilinear1_real_dc`, `biquad.bilinear1_real_nyquist`, `biquad.bilinear1_real_match`,
+//!   `biquad.bilinear1_real_stable`).
+//!
+//! Not proved: the frequency response of the stored floating-point coefficients, that rounding
+//! keeps the poles inside the unit circle, and anything that depends on how accurate libm's `tan`
+//! is. Measured, not proved: in `f32` at 48 kHz, the stored coefficients of `1/(s² + s/Q + 1)`
+//! fail `|a1| < 1 + a2` at 0.5, 1 and 2 Hz for `Q` = 0.5, 1/√2, 2 and 10.
+//!
+//! Intended arguments: `0 < freq_hz < sample_rate_hz / 2`, and finite section coefficients with
+//! `a0 ≠ 0`. Nothing is checked. Outside these ranges the coefficients may be infinite or NaN:
+//! `a0 = 0` divides by zero (follows from IEEE 754 rounding, not proved; checked by the tests),
+//! and a NaN `freq_hz` or `sample_rate_hz` gives NaN coefficients, but `bilinear1`'s
+//! `b2 = a2 = 0` (a property of the code, not proved; checked by the tests). At 0 Hz, `K = 0`,
+//! and a section with finite coefficients and `d2 ≠ 0` gets `a1 = -2` and `a2 = 1`, both poles at
+//! `z = 1` (worked out outside Lean, not proved; checked by the tests for one section). At or
+//! above `sample_rate_hz / 2`, `K` can be very large or of either sign, and the result is not the
+//! intended filter (worked out outside Lean, not proved).
+//!
 //! Flushing subnormal numbers to zero is the caller's job (if the caller turns on the processor's
 //! flush-to-zero mode, the error bounds are not proved for that mode; see `proofs/README.md`).
 //!
 //! Call these through the module, as `biquad::process_f32`.
+
+use crate::analog;
+use core::f32::consts::PI as PI_F32;
+use core::f64::consts::PI as PI_F64;
 
 /// Biquad coefficients in `f64`, normalized so that `a0 = 1`.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -81,6 +151,52 @@ impl CoeffsF64 {
         a1: 0.0,
         a2: 0.0,
     };
+
+    /// Coefficients from the analog section `section` by the bilinear transform, prewarped so
+    /// that `s = j` lands at `freq_hz`; see the module documentation for the method, the
+    /// intended arguments and what is proved. Computed, each operation in `f64`, as
+    /// `k = libm::tan(PI * freq_hz / sample_rate_hz)` (`PI` is `core::f64::consts::PI`; the
+    /// multiplication first, then the division), `k2 = k * k`,
+    /// `a0 = (d2 + d1 * k) + d0 * k2`, then
+    ///
+    /// ```text
+    /// b0 = ((n2 + n1 * k) + n0 * k2) / a0
+    /// b1 = (2.0 * (n0 * k2 - n2)) / a0
+    /// b2 = ((n2 - n1 * k) + n0 * k2) / a0
+    /// a1 = (2.0 * (d0 * k2 - d2)) / a0
+    /// a2 = ((d2 - d1 * k) + d0 * k2) / a0
+    /// ```
+    ///
+    /// (`biquad.CoeffsF64.bilinear_eq`).
+    pub fn bilinear(section: &analog::SectionF64, freq_hz: f64, sample_rate_hz: f64) -> Self {
+        let k = libm::tan(PI_F64 * freq_hz / sample_rate_hz);
+        let k2 = k * k;
+        let a0 = (section.d2 + section.d1 * k) + section.d0 * k2;
+        Self {
+            b0: ((section.n2 + section.n1 * k) + section.n0 * k2) / a0,
+            b1: (2.0 * (section.n0 * k2 - section.n2)) / a0,
+            b2: ((section.n2 - section.n1 * k) + section.n0 * k2) / a0,
+            a1: (2.0 * (section.d0 * k2 - section.d2)) / a0,
+            a2: ((section.d2 - section.d1 * k) + section.d0 * k2) / a0,
+        }
+    }
+
+    /// Coefficients from a first-order analog section by the bilinear transform, as
+    /// [`Self::bilinear`]; reads only `n1`, `n0`, `d1` and `d0`. Computed, each operation in
+    /// `f64`, as `k = libm::tan(PI * freq_hz / sample_rate_hz)` (as in [`Self::bilinear`]),
+    /// `a0 = d1 + d0 * k`, then `b0 = (n1 + n0 * k) / a0`, `b1 = (n0 * k - n1) / a0`,
+    /// `a1 = (d0 * k - d1) / a0` and `b2 = a2 = 0.0` (`biquad.CoeffsF64.bilinear1_eq`).
+    pub fn bilinear1(section: &analog::SectionF64, freq_hz: f64, sample_rate_hz: f64) -> Self {
+        let k = libm::tan(PI_F64 * freq_hz / sample_rate_hz);
+        let a0 = section.d1 + section.d0 * k;
+        Self {
+            b0: (section.n1 + section.n0 * k) / a0,
+            b1: (section.n0 * k - section.n1) / a0,
+            b2: 0.0,
+            a1: (section.d0 * k - section.d1) / a0,
+            a2: 0.0,
+        }
+    }
 }
 
 /// The two state values of one biquad channel, in `f64`. `StateF64::default()` is the zero
@@ -140,6 +256,35 @@ impl CoeffsF32 {
         a1: 0.0,
         a2: 0.0,
     };
+
+    /// [`CoeffsF64::bilinear`] in `f32`, with `libm::tanf` and `core::f32::consts::PI`
+    /// (`biquad.CoeffsF32.bilinear_eq`).
+    pub fn bilinear(section: &analog::SectionF32, freq_hz: f32, sample_rate_hz: f32) -> Self {
+        let k = libm::tanf(PI_F32 * freq_hz / sample_rate_hz);
+        let k2 = k * k;
+        let a0 = (section.d2 + section.d1 * k) + section.d0 * k2;
+        Self {
+            b0: ((section.n2 + section.n1 * k) + section.n0 * k2) / a0,
+            b1: (2.0 * (section.n0 * k2 - section.n2)) / a0,
+            b2: ((section.n2 - section.n1 * k) + section.n0 * k2) / a0,
+            a1: (2.0 * (section.d0 * k2 - section.d2)) / a0,
+            a2: ((section.d2 - section.d1 * k) + section.d0 * k2) / a0,
+        }
+    }
+
+    /// [`CoeffsF64::bilinear1`] in `f32`, with `libm::tanf` and `core::f32::consts::PI`
+    /// (`biquad.CoeffsF32.bilinear1_eq`).
+    pub fn bilinear1(section: &analog::SectionF32, freq_hz: f32, sample_rate_hz: f32) -> Self {
+        let k = libm::tanf(PI_F32 * freq_hz / sample_rate_hz);
+        let a0 = section.d1 + section.d0 * k;
+        Self {
+            b0: (section.n1 + section.n0 * k) / a0,
+            b1: (section.n0 * k - section.n1) / a0,
+            b2: 0.0,
+            a1: (section.d0 * k - section.d1) / a0,
+            a2: 0.0,
+        }
+    }
 }
 
 /// The two state values of one biquad channel, in `f32`. `StateF32::default()` is the zero
@@ -473,4 +618,330 @@ mod fma_tests {
         process_fma_f32,
         1e-5
     );
+}
+
+#[cfg(test)]
+mod bilinear_tests {
+    use super::*;
+
+    /// `|H(e^{jω})|` of coefficients `[b0, b1, b2, a1, a2]` at `ω = 2π·freq_hz / fs`, evaluated
+    /// in `f64`.
+    fn magnitude(c: [f64; 5], freq_hz: f64, fs: f64) -> f64 {
+        let [b0, b1, b2, a1, a2] = c;
+        let w = 2.0 * PI_F64 * freq_hz / fs;
+        // z⁻¹ = cos w - j·sin w and z⁻² = cos 2w - j·sin 2w.
+        let (c1, s1) = (libm::cos(w), -libm::sin(w));
+        let (c2, s2) = (libm::cos(2.0 * w), -libm::sin(2.0 * w));
+        let (nr, ni) = (b0 + b1 * c1 + b2 * c2, b1 * s1 + b2 * s2);
+        let (dr, di) = (1.0 + a1 * c1 + a2 * c2, a1 * s1 + a2 * s2);
+        libm::sqrt((nr * nr + ni * ni) / (dr * dr + di * di))
+    }
+
+    fn arr64(c: &CoeffsF64) -> [f64; 5] {
+        [c.b0, c.b1, c.b2, c.a1, c.a2]
+    }
+
+    /// `f32` coefficients widened to `f64` (exactly).
+    fn arr32(c: &CoeffsF32) -> [f64; 5] {
+        [c.b0, c.b1, c.b2, c.a1, c.a2].map(f64::from)
+    }
+
+    /// A small deterministic generator (xorshift64), so the "random" inputs are the same on
+    /// every run: values in `[lo, hi)`.
+    struct Rng(u64);
+    impl Rng {
+        fn next(&mut self, lo: f64, hi: f64) -> f64 {
+            self.0 ^= self.0 << 13;
+            self.0 ^= self.0 >> 7;
+            self.0 ^= self.0 << 17;
+            lo + (hi - lo) * ((self.0 >> 11) as f64 / (1u64 << 53) as f64)
+        }
+    }
+
+    const FS: f64 = 48000.0;
+    const FC: f64 = 1000.0;
+    const INV_SQRT2: f64 = core::f64::consts::FRAC_1_SQRT_2;
+
+    /// The second-order Butterworth low-pass prototype `1 / (s² + √2·s + 1)`.
+    const BUTTER_64: analog::SectionF64 = analog::SectionF64 {
+        n2: 0.0,
+        n1: 0.0,
+        n0: 1.0,
+        d2: 1.0,
+        d1: core::f64::consts::SQRT_2,
+        d0: 1.0,
+    };
+    const BUTTER_32: analog::SectionF32 = analog::SectionF32 {
+        n2: 0.0,
+        n1: 0.0,
+        n0: 1.0,
+        d2: 1.0,
+        d1: core::f32::consts::SQRT_2,
+        d0: 1.0,
+    };
+
+    /// The first-order low-pass prototype `1 / (s + 1)`.
+    const LP1_64: analog::SectionF64 = analog::SectionF64 {
+        n2: 0.0,
+        n1: 0.0,
+        n0: 1.0,
+        d2: 0.0,
+        d1: 1.0,
+        d0: 1.0,
+    };
+    const LP1_32: analog::SectionF32 = analog::SectionF32 {
+        n2: 0.0,
+        n1: 0.0,
+        n0: 1.0,
+        d2: 0.0,
+        d1: 1.0,
+        d0: 1.0,
+    };
+
+    /// The functions compute exactly their documented formulas, bit for bit, in both
+    /// precisions.
+    macro_rules! formula_tests {
+        ($name:ident, $t:ty, $coeffs:ident, $section:ident, $tan:path, $pi:expr) => {
+            mod $name {
+                use super::*;
+
+                fn bits(c: &$coeffs) -> [u64; 5] {
+                    [c.b0, c.b1, c.b2, c.a1, c.a2].map(|v| v.to_bits() as u64)
+                }
+
+                #[test]
+                fn bilinear_matches_its_formula() {
+                    let mut rng = Rng(0x9e37_79b9_7f4a_7c15);
+                    for _ in 0..1000 {
+                        let s = analog::$section {
+                            n2: rng.next(-3.0, 3.0) as $t,
+                            n1: rng.next(-3.0, 3.0) as $t,
+                            n0: rng.next(-3.0, 3.0) as $t,
+                            d2: rng.next(0.1, 3.0) as $t,
+                            d1: rng.next(0.1, 3.0) as $t,
+                            d0: rng.next(0.1, 3.0) as $t,
+                        };
+                        let fs = rng.next(8000.0, 192000.0) as $t;
+                        let f = rng.next(0.0, 0.5) as $t * fs;
+                        let k = $tan($pi * f / fs);
+                        let k2 = k * k;
+                        let a0 = (s.d2 + s.d1 * k) + s.d0 * k2;
+                        let expected = $coeffs {
+                            b0: ((s.n2 + s.n1 * k) + s.n0 * k2) / a0,
+                            b1: (2.0 * (s.n0 * k2 - s.n2)) / a0,
+                            b2: ((s.n2 - s.n1 * k) + s.n0 * k2) / a0,
+                            a1: (2.0 * (s.d0 * k2 - s.d2)) / a0,
+                            a2: ((s.d2 - s.d1 * k) + s.d0 * k2) / a0,
+                        };
+                        assert_eq!(bits(&$coeffs::bilinear(&s, f, fs)), bits(&expected));
+
+                        let a0 = s.d1 + s.d0 * k;
+                        let expected = $coeffs {
+                            b0: (s.n1 + s.n0 * k) / a0,
+                            b1: (s.n0 * k - s.n1) / a0,
+                            b2: 0.0,
+                            a1: (s.d0 * k - s.d1) / a0,
+                            a2: 0.0,
+                        };
+                        assert_eq!(bits(&$coeffs::bilinear1(&s, f, fs)), bits(&expected));
+                    }
+                }
+
+                #[test]
+                fn extreme_arguments_do_not_panic() {
+                    let odd: [$t; 8] = [
+                        0.0,
+                        -1.0,
+                        24000.0,
+                        48000.0,
+                        1e30,
+                        <$t>::INFINITY,
+                        <$t>::NEG_INFINITY,
+                        <$t>::NAN,
+                    ];
+                    for &a in &odd {
+                        for &b in &odd {
+                            let s = analog::$section {
+                                n2: a,
+                                n1: b,
+                                n0: 1.0,
+                                d2: b,
+                                d1: a,
+                                d0: 1.0,
+                            };
+                            let _ = $coeffs::bilinear(&s, a, b);
+                            let _ = $coeffs::bilinear1(&s, a, b);
+                            let _ = $coeffs::bilinear(&s, 1000.0, 48000.0);
+                            let _ = $coeffs::bilinear1(&s, b, 48000.0);
+                        }
+                    }
+                }
+
+                #[test]
+                fn outside_the_intended_ranges() {
+                    // `a0 = 0` (a zero denominator) divides by zero: `b0 = k2 / 0 = +∞`,
+                    // `a1 = 0 / 0` is NaN.
+                    let s = analog::$section {
+                        n2: 0.0,
+                        n1: 0.0,
+                        n0: 1.0,
+                        d2: 0.0,
+                        d1: 0.0,
+                        d0: 0.0,
+                    };
+                    let c = $coeffs::bilinear(&s, 1000.0, 48000.0);
+                    assert!(c.b0 == <$t>::INFINITY && c.a1.is_nan());
+                    let c = $coeffs::bilinear1(&s, 1000.0, 48000.0);
+                    assert!(c.b0 == <$t>::INFINITY && c.a1.is_nan());
+                    // A NaN frequency or sample rate gives NaN coefficients (b2 = a2 = 0 in
+                    // `bilinear1`).
+                    let c = $coeffs::bilinear(&s, <$t>::NAN, 48000.0);
+                    assert!(c.b0.is_nan() && c.b1.is_nan() && c.b2.is_nan());
+                    assert!(c.a1.is_nan() && c.a2.is_nan());
+                    let c = $coeffs::bilinear1(&s, 1000.0, <$t>::NAN);
+                    assert!(c.b0.is_nan() && c.b1.is_nan() && c.a1.is_nan());
+                    assert_eq!((c.b2, c.a2), (0.0, 0.0));
+                    // At 0 Hz, K = 0: a low-pass `1/(s² + 1.5·s + 1)` gives b = 0 and both
+                    // poles at z = 1 (a1 = -2, a2 = 1).
+                    let butter = analog::$section {
+                        n2: 0.0,
+                        n1: 0.0,
+                        n0: 1.0,
+                        d2: 1.0,
+                        d1: 1.5,
+                        d0: 1.0,
+                    };
+                    let c = $coeffs::bilinear(&butter, 0.0, 48000.0);
+                    assert_eq!((c.b0, c.b1, c.b2, c.a1, c.a2), (0.0, 0.0, 0.0, -2.0, 1.0));
+                }
+            }
+        };
+    }
+
+    formula_tests!(f64_formula, f64, CoeffsF64, SectionF64, libm::tan, PI_F64);
+    formula_tests!(f32_formula, f32, CoeffsF32, SectionF32, libm::tanf, PI_F32);
+
+    #[test]
+    fn butterworth_low_pass_magnitude_f64() {
+        let c = CoeffsF64::bilinear(&BUTTER_64, FC, FS);
+        assert!((magnitude(arr64(&c), 0.0, FS) - 1.0).abs() <= 1e-14);
+        assert!((magnitude(arr64(&c), FC, FS) - INV_SQRT2).abs() <= 1e-14);
+        // At Nyquist the numerator b0 - b1 + b2 is exactly 0 here.
+        assert_eq!(c.b0 - c.b1 + c.b2, 0.0);
+        assert!(magnitude(arr64(&c), FS / 2.0, FS) <= 1e-15);
+    }
+
+    #[test]
+    fn butterworth_low_pass_magnitude_f32() {
+        let c = CoeffsF32::bilinear(&BUTTER_32, 1000.0, 48000.0);
+        assert!((magnitude(arr32(&c), 0.0, FS) - 1.0).abs() <= 1e-5);
+        assert!((magnitude(arr32(&c), FC, FS) - INV_SQRT2).abs() <= 1e-6);
+        assert_eq!(c.b0 - c.b1 + c.b2, 0.0);
+        assert!(magnitude(arr32(&c), FS / 2.0, FS) <= 1e-7);
+    }
+
+    /// The magnitude measured from 4096 samples of the impulse response (a sum
+    /// `Σ h[n]·e^{-jωn}`) agrees with the one computed from the coefficients.
+    #[test]
+    fn butterworth_low_pass_impulse_response_f64() {
+        let c = CoeffsF64::bilinear(&BUTTER_64, FC, FS);
+        let mut h = [0.0f64; 4096];
+        h[0] = 1.0;
+        process_f64(&c, &mut StateF64::default(), &mut h);
+        for f in [0.0, FC, FS / 2.0] {
+            let w = 2.0 * PI_F64 * f / FS;
+            let (mut re, mut im) = (0.0, 0.0);
+            for (n, &x) in h.iter().enumerate() {
+                re += x * libm::cos(w * n as f64);
+                im -= x * libm::sin(w * n as f64);
+            }
+            let measured = libm::sqrt(re * re + im * im);
+            assert!(
+                (measured - magnitude(arr64(&c), f, FS)).abs() <= 1e-12,
+                "{f}"
+            );
+        }
+    }
+
+    /// The Audio EQ Cookbook's LPF (section 2, "Biquad Filter Formulae"), with `Q = 1/√2`,
+    /// computed here: `b0 = b2 = (1 - cos ω0)/2`, `b1 = 1 - cos ω0`, `a0 = 1 + α`,
+    /// `a1 = -2·cos ω0`, `a2 = 1 - α`, `α = sin ω0/(2Q)`, each divided by `a0`.
+    #[test]
+    fn butterworth_low_pass_matches_the_cookbook_f64() {
+        let w0 = 2.0 * PI_F64 * FC / FS;
+        let alpha = libm::sin(w0) / (2.0 * INV_SQRT2);
+        let cw = libm::cos(w0);
+        let a0 = 1.0 + alpha;
+        let cookbook = [
+            (1.0 - cw) / 2.0 / a0,
+            (1.0 - cw) / a0,
+            (1.0 - cw) / 2.0 / a0,
+            -2.0 * cw / a0,
+            (1.0 - alpha) / a0,
+        ];
+        let got = arr64(&CoeffsF64::bilinear(&BUTTER_64, FC, FS));
+        for (g, e) in got.iter().zip(cookbook) {
+            assert!((g - e).abs() <= 1e-14 * e.abs(), "{g} vs {e}");
+        }
+    }
+
+    #[test]
+    fn first_order_low_pass() {
+        let c = CoeffsF64::bilinear1(&LP1_64, FC, FS);
+        assert_eq!((c.b2, c.a2), (0.0, 0.0));
+        assert!((magnitude(arr64(&c), 0.0, FS) - 1.0).abs() <= 1e-14);
+        assert!((magnitude(arr64(&c), FC, FS) - INV_SQRT2).abs() <= 1e-14);
+
+        let c = CoeffsF32::bilinear1(&LP1_32, 1000.0, 48000.0);
+        assert_eq!((c.b2, c.a2), (0.0, 0.0));
+        assert!((magnitude(arr32(&c), 0.0, FS) - 1.0).abs() <= 1e-6);
+        assert!((magnitude(arr32(&c), FC, FS) - INV_SQRT2).abs() <= 1e-6);
+    }
+
+    /// The stored `f64` coefficients of `1 / (s² + s/Q + 1)` satisfy `|a2| < 1` and
+    /// `|a1| < 1 + a2` at sample rates 44.1, 48, 96 and 192 kHz, for 200 frequencies spaced
+    /// evenly in log frequency from 0.5 Hz to 0.499 times the sample rate, and 50 values of `Q`
+    /// spaced evenly in log `Q` from 0.1 to 100.
+    #[test]
+    fn stored_f64_coefficients_stable_on_a_grid() {
+        for fs in [44100.0, 48000.0, 96000.0, 192000.0] {
+            for i in 0..200 {
+                let f = 0.5 * libm::pow(0.499 * fs / 0.5, i as f64 / 199.0);
+                for j in 0..50 {
+                    let q = 0.1 * libm::pow(1000.0, j as f64 / 49.0);
+                    let s = analog::SectionF64 {
+                        n2: 0.0,
+                        n1: 0.0,
+                        n0: 1.0,
+                        d2: 1.0,
+                        d1: 1.0 / q,
+                        d0: 1.0,
+                    };
+                    let c = CoeffsF64::bilinear(&s, f, fs);
+                    assert!(c.a2.abs() < 1.0 && c.a1.abs() < 1.0 + c.a2, "{fs} {f} {q}");
+                }
+            }
+        }
+    }
+
+    /// In `f32`, rounding can break the stability conditions at very low frequencies: at
+    /// 48 kHz, for `Q` = 0.5, 1/√2, 2 and 10, the stored coefficients of
+    /// `1 / (s² + s/Q + 1)` fail `|a1| < 1 + a2` at 0.5, 1 and 2 Hz.
+    #[test]
+    fn stored_f32_coefficients_can_fail_at_low_frequencies() {
+        for f in [0.5f32, 1.0, 2.0] {
+            for q in [0.5, core::f32::consts::FRAC_1_SQRT_2, 2.0, 10.0] {
+                let s = analog::SectionF32 {
+                    n2: 0.0,
+                    n1: 0.0,
+                    n0: 1.0,
+                    d2: 1.0,
+                    d1: 1.0 / q,
+                    d0: 1.0,
+                };
+                let c = CoeffsF32::bilinear(&s, f, 48000.0);
+                assert!(c.a1.abs() >= 1.0 + c.a2, "{f} {q}");
+            }
+        }
+    }
 }

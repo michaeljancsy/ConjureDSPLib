@@ -45,7 +45,7 @@ open conjure_dsp_lib.complex
 namespace conjure_dsp_lib.analog
 
 /-- The binary64 number `-2` (bits `0xC000000000000000`). -/
-def negTwo_f64 : Float := Float.ofBits 13835058055282163712
+def negTwo_f64 : Float := Float.ofBits 0xC000000000000000
 
 /-- A section is first-order when `n2 == 0` and `d2 == 0` (IEEE comparisons, so `-0` counts). -/
 def isFirst_f64 (s : SectionF64) : Bool := s.n2 == zero_f64 && s.d2 == zero_f64
@@ -508,7 +508,8 @@ def polePairs (realPoleLast : Bool) (n : ℕ) : ℕ :=
 /-- Section `i`, of pole `p`, in binary64: `poleSection_f64` with `isPair = (i < pairs)`,
 `hasZero = (i < zeros.len())` and `z = zeros[i]` (`0` when there is none), its numerator then
 multiplied by `gain` when `i = 0`. -/
-def poleOut_f64 (zeros : List Float) (gain : Float) (pairs i : ℕ) (p : ComplexF64) : SectionF64 :=
+def poleOut_f64 (zeros : List Float) (gain : Float) (pairs i : ℕ) (p : ComplexF64) :
+    SectionF64 :=
   let s := poleSection_f64 p (decide (i < pairs)) (decide (i < zeros.length))
     (zeros.getD i zero_f64)
   if i = 0 then gainNum_f64 s gain else s

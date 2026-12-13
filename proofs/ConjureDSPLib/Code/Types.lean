@@ -35,7 +35,7 @@ structure allpass1.StateF32 where
   y1 : Float32
 
 /-- [conjure_dsp_lib::analog::SectionF64]
-    Source: 'src/analog.rs', lines 248:0-261:1
+    Source: 'src/analog.rs', lines 239:0-252:1
     Visibility: public -/
 structure analog.SectionF64 where
   n2 : Float
@@ -46,7 +46,7 @@ structure analog.SectionF64 where
   d0 : Float
 
 /-- [conjure_dsp_lib::analog::SectionF32]
-    Source: 'src/analog.rs', lines 266:0-279:1
+    Source: 'src/analog.rs', lines 257:0-270:1
     Visibility: public -/
 structure analog.SectionF32 where
   n2 : Float32

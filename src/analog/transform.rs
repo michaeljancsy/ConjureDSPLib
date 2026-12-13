@@ -676,6 +676,15 @@ mod tests {
         (x - y).abs() / y.abs()
     }
 
+    /// The larger of `worst` and `r`, with a NaN `r` counted as a failure (`f64::max` skips NaN).
+    fn worse(worst: f64, r: f64) -> f64 {
+        if r.is_nan() {
+            f64::INFINITY
+        } else {
+            worst.max(r)
+        }
+    }
+
     /// Frequencies from `lo` to `hi`, 2% apart.
     fn sweep(lo: f64, hi: f64) -> impl Iterator<Item = f64> {
         let mut w = lo;
@@ -700,7 +709,7 @@ mod tests {
             for (p, o) in protos.iter().zip(out.iter()) {
                 for w in sweep(w0 / 1000.0, w0 * 1000.0) {
                     let want = power_f64(p, w / w0);
-                    worst = worst.max(rel(power_f64(o, w), want));
+                    worst = worse(worst, rel(power_f64(o, w), want));
                 }
             }
         }
@@ -719,10 +728,13 @@ mod tests {
             for w in sweep(w0 / 1000.0, w0 * 1000.0) {
                 let x = w0 / w;
                 // Closed forms: Butterworth 1/(1 + x⁴), first-order 1/(1 + x²).
-                worst = worst.max(rel(power_f64(&out[0], w), 1.0 / (1.0 + x * x * x * x)));
-                worst = worst.max(rel(power_f64(&out[1], w), 1.0 / (1.0 + x * x)));
+                worst = worse(
+                    worst,
+                    rel(power_f64(&out[0], w), 1.0 / (1.0 + x * x * x * x)),
+                );
+                worst = worse(worst, rel(power_f64(&out[1], w), 1.0 / (1.0 + x * x)));
                 for (p, o) in protos.iter().zip(out.iter()).skip(2) {
-                    worst = worst.max(rel(power_f64(o, w), power_f64(p, x)));
+                    worst = worse(worst, rel(power_f64(o, w), power_f64(p, x)));
                 }
             }
         }
@@ -740,7 +752,7 @@ mod tests {
             assert_eq!(m, bp_sections_needed_f64(core::slice::from_ref(p)));
             for w in sweep(w0 / 100.0, w0 * 100.0) {
                 let x = q * (w / w0 - w0 / w);
-                worst = worst.max(rel(cascade_power_f64(&out[..m], w), power_f64(p, x)));
+                worst = worse(worst, rel(cascade_power_f64(&out[..m], w), power_f64(p, x)));
             }
         }
         worst
@@ -934,8 +946,9 @@ mod tests {
 
     #[test]
     fn leading_zero_denominator_with_a_quadratic_numerator() {
-        // d2 = 0 with n2 ≠ 0 is treated as second-order: the first band-pass section's
-        // denominator is all zeros, so its response is not finite.
+        // d2 = 0 with n2 ≠ 0 is treated as second-order: the first band-pass section's d2 is 0
+        // and its d1, d0 are each zero or NaN; here, with finite inputs, all three are zero, so
+        // its response is not finite.
         let mut out = [SectionF64::default(); 2];
         let proto = [sec([1.0, 0.0, 1.0], [0.0, 1.0, 1.0])];
         assert_eq!(lp_to_bp_f64(&proto, 1.0, 1.0, &mut out), 2);
@@ -959,16 +972,16 @@ mod tests {
             for w in sweep(0.03, 300.0) {
                 let wf = w as f32;
                 let at = |x: f32| cascade_power_f32(core::slice::from_ref(p), x) as f64;
-                worst = worst.max(rel(
-                    cascade_power_f32(&lp[k..k + 1], wf) as f64,
-                    at(wf / w0),
-                ));
-                worst = worst.max(rel(
-                    cascade_power_f32(&hp[k..k + 1], wf) as f64,
-                    at(w0 / wf),
-                ));
+                worst = worse(
+                    worst,
+                    rel(cascade_power_f32(&lp[k..k + 1], wf) as f64, at(wf / w0)),
+                );
+                worst = worse(
+                    worst,
+                    rel(cascade_power_f32(&hp[k..k + 1], wf) as f64, at(w0 / wf)),
+                );
                 let x = q * (wf / w0 - w0 / wf);
-                worst = worst.max(rel(cascade_power_f32(&bp[..m], wf) as f64, at(x)));
+                worst = worse(worst, rel(cascade_power_f32(&bp[..m], wf) as f64, at(x)));
             }
         }
         assert!(worst < 1e-4, "{worst}");

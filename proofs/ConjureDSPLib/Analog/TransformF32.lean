@@ -46,7 +46,7 @@ open conjure_dsp_lib.complex
 namespace conjure_dsp_lib.analog
 
 /-- The binary32 number `-2` (bits `0xC0000000`). -/
-def negTwo_f32 : Float32 := Float32.ofBits 3221225472
+def negTwo_f32 : Float32 := Float32.ofBits 0xC0000000
 
 /-- A section is first-order when `n2 == 0` and `d2 == 0` (IEEE comparisons, so `-0` counts). -/
 def isFirst_f32 (s : SectionF32) : Bool := s.n2 == zero_f32 && s.d2 == zero_f32
@@ -497,7 +497,8 @@ def gainNum_f32 (s : SectionF32) (g : Float32) : SectionF32 :=
 /-- Section `i`, of pole `p`, in binary32: `poleSection_f32` with `isPair = (i < pairs)`,
 `hasZero = (i < zeros.len())` and `z = zeros[i]` (`0` when there is none), its numerator then
 multiplied by `gain` when `i = 0`. -/
-def poleOut_f32 (zeros : List Float32) (gain : Float32) (pairs i : ℕ) (p : ComplexF32) : SectionF32 :=
+def poleOut_f32 (zeros : List Float32) (gain : Float32) (pairs i : ℕ) (p : ComplexF32) :
+    SectionF32 :=
   let s := poleSection_f32 p (decide (i < pairs)) (decide (i < zeros.length))
     (zeros.getD i zero_f32)
   if i = 0 then gainNum_f32 s gain else s

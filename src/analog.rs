@@ -154,7 +154,7 @@
 //! ```text
 //! pair i:     (1, 0, z * z) with z = zeros[i] if i < zeros.len(), else (0, 0, 1),
 //!             over (1, (-2.0) * p.re, p.re * p.re + p.im * p.im)        (s - p)(s - conj(p))
-//! real pole:  (0, 0, 1) / (0, 1, -p.re)                                  1/(s - p)
+//! real pole:  (0, 0, 1) / (0, 1, -p.re)                                  1/(s - Re(p))
 //! gain:       the first section's numerator becomes (n2 * gain, n1 * gain, n0 * gain)
 //! ```
 //!
@@ -171,25 +171,14 @@
 //! results may be infinite or NaN; nothing is checked at run time (a property of the code, not
 //! proved). For example, `w0 * w0` overflows to `+∞` for `w0` above about `1.3e154` (`1.8e19` in
 //! `f32`), and `q = 0` gives `b = ±∞` (follows from IEEE 754 rounding, not proved); `d2 = 0` with
-//! `n2 ≠ 0` is treated as second-order, and then, for finite coefficients, `w0` and `q`, `X`'s
-//! denominator is all zeros, so its response is infinite or NaN (a property of the code, not
-//! proved; checked by the tests).
+//! `n2 ≠ 0` is treated as second-order, and then `X`'s `d2` is 0 and its `d1`, `d0` are each zero
+//! or NaN, so its response is infinite or NaN (a property of the code, not proved; checked by the
+//! tests for one finite case).
 //!
-//! **Accuracy (measured, not proved).** In the tests, for the six prototype sections there
-//! (Butterworth, first-order, real poles, zeros on the axis, one finite zero, two zeros at 0), `w0`
-//! in `{0.37, 1, 3, 6283}` and frequencies `ω` from `w0/1000` to `1000·w0`, the low-pass and
-//! high-pass outputs' `|H(jω)|²` from [`power_f64`] are within a relative `1e-13` of the
-//! prototype's at `ω/w0` and `w0/ω` (for the high-pass of the first two, the exact value of `|H|²`
-//! written out in the test); with `q` in `{0.3, 0.75, 1, 4, 20}` and `ω` from `w0/100` to `100·w0`,
-//! the band-pass outputs' [`cascade_power_f64`] is within a relative `1e-12` of the prototype's at
-//! `q·(ω/w0 - w0/ω)`. For the Butterworth prototype and `(w0, q)` in `{(1, 1), (3, 0.5), (6283,
-//! 10)}`: the band-pass denominators' roots are within `1e-14·|ρ|` of the poles `ρ` computed in the
-//! test as `p·B/2 ± √((p·B/2)² - w0²)`; the gain at `w0` is within a relative `1e-14` of the
-//! prototype's at 0; and the band edges where the gain equals the prototype's at 1 rad/s, found by
-//! bisection, satisfy `ω2 - ω1 = w0/q` and `ω1·ω2 = w0²` within a relative `1e-12`. In `f32`, for
-//! the six sections, `w0 = 3`, `q = 2` and `ω` from `0.03` to `300`, the low-pass, high-pass and
-//! band-pass responses are within a relative `1e-4` of the prototype's. No error bound is proved:
-//! the band-pass sections depend on computed roots, for which none is proved.
+//! **Accuracy (measured, not proved).** In the tests, over three decades either side of `w0`, the
+//! low-pass and high-pass `|H(jω)|²` are within a relative `1e-13` of the prototype's; over two
+//! decades, the band-pass within `1e-12` (with `q` from 0.3 to 20) and the `f32` versions within
+//! `1e-4`; and the band-pass poles of the Butterworth prototype within `1e-14·|ρ|`.
 //!
 //! Proved in Lean (`proofs/ConjureDSPLib/Analog/Transform*.lean`), under the assumptions in
 //! `proofs/README.md`; each `_f64` theorem named here has an `_f32` version:
@@ -203,21 +192,23 @@
 //!   which calls libm's `sqrt`, `hypot`, `ilogb` and `scalbn`; the proofs model them as unknown
 //!   functions that always return.
 //! - **Exact arithmetic**, on real numbers and Mathlib's complex numbers, for each section of the
-//!   formulas above with exact operations: `H_out(s) = H_in(s/w0)` for `w0 ≠ 0`
-//!   (`analog.lpSection_real_transfer`); `H_out(s) = H_in(w0/s)` for `w0 ≠ 0` and `s ≠ 0`, first-
-//!   and second-order (`analog.hpSection_real_transfer`); for `b ≠ 0` and `s ≠ 0`, a first-order
-//!   section's `H_out(s) = H_in((s² + w0²)/(b·s))` (`analog.bpFirst_real_transfer`), and for a
-//!   second-order section with `d2 ≠ 0`, when `r1`, `r2` are exact roots of the denominator's
-//!   quadratic and, if `r1` is not real, `ρ1`, `ρ2` exact roots of `s² - r1·b·s + w0²` (and the
-//!   same for the numerator's when `n2 ≠ 0`), `H_X(s)·H_Y(s) = H_in((s² + w0²)/(b·s))`
+//!   formulas above with exact operations, wherever the prototype's denominator at the substituted
+//!   point is nonzero: `H_out(s) = H_in(s/w0)` for `w0 ≠ 0` (`analog.lpSection_real_transfer`);
+//!   `H_out(s) = H_in(w0/s)` for `w0 ≠ 0` and `s ≠ 0`, first- and second-order
+//!   (`analog.hpSection_real_transfer`); for `b ≠ 0` and `s ≠ 0`, a first-order section's
+//!   `H_out(s) = H_in((s² + w0²)/(b·s))` (`analog.bpFirst_real_transfer`), and for a second-order
+//!   section with `d2 ≠ 0`, when `r1`, `r2` are exact roots of the denominator's quadratic and, if
+//!   `r1` is not real, `ρ1`, `ρ2` exact roots of `s² - r1·b·s + w0²` (and the same for the
+//!   numerator's when `n2 ≠ 0`), `H_X(s)·H_Y(s) = H_in((s² + w0²)/(b·s))`
 //!   (`analog.bpSecond_real_transfer`). On the axis, for `ω ≠ 0`, `w0 ≠ 0`, `q ≠ 0` and
-//!   `b = w0/q`, the band-pass section (or product of two) at `s = jω` equals
-//!   `H_in(j·q·(ω/w0 - w0/ω))`, so their magnitudes are equal (`analog.bpFirst_real_axis`,
+//!   `b = w0/q`, the band-pass section, or the product of two under the same conditions on `d2`
+//!   and the roots, at `s = jω` equals `H_in(j·q·(ω/w0 - w0/ω))` (`analog.bpFirst_real_axis`,
 //!   `analog.bpSecond_real_axis`). From poles, for every complex `s`: a pair's denominator is
 //!   `(s - p)(s - conj(p))`, a pair's numerator with `z` is `(s - j·z)(s + j·z)`, the real pole's
-//!   denominator is `s - Re(p)`, and the gain multiplies `H` (`analog.poleSection_real_pair_den`,
-//!   `analog.poleSection_real_zero_num`, `analog.poleSection_real_real_den`,
-//!   `analog.gainNum_real_transfer`).
+//!   denominator is `s - Re(p)`, and, where `H` is defined, the gain multiplies `H`
+//!   (`analog.poleSection_real_pair_den`, `analog.poleSection_real_zero_num`,
+//!   `analog.poleSection_real_real_den`, `analog.gainNum_real_transfer`). Lean's division by zero
+//!   gives zero, so the theorems also hold, trivially, where a denominator is zero.
 //!
 //! Not proved: an error bound for any of the computed sections against exact arithmetic.
 //!

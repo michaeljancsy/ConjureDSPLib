@@ -94,7 +94,7 @@
 //! - **The matching frequency.** For `0 < ω0 < π` and `K = tan(ω0/2)`, the response at
 //!   `z = e^{jω0}` is `H(j)` (`biquad.bilinear_real_match`).
 //! - **Stability carries over.** For `K > 0` and `d2, d1, d0 > 0`, `|a2| < 1` and
-//!   `|a1| < 1 + a2` (`biquad.bilinear_real_stable`), the conditions above.
+//!   `|a1| < 1 + a2` (`biquad.bilinear_real_stable`), the stability conditions above.
 //! - **First order.** The same for `bilinear1`, with `(n1·s + n0)/(d1·s + d0)` in place of `H`,
 //!   `(b0 + b1)/(1 + a1) = n0/d0` (for `K ≠ 0`), `(b0 - b1)/(1 - a1) = n1/d1`, and `|a1| < 1` for
 //!   `K > 0` and `d1, d0 > 0` (`biquad.bilinear1_real_transfer`, `biquad.bilinear1_real_dc`,
@@ -114,13 +114,14 @@
 //!
 //! Intended arguments: `0 < freq_hz < sample_rate_hz / 2`, and finite section coefficients with
 //! `a0 ≠ 0`. Nothing is checked. Outside these ranges the coefficients may be infinite or NaN:
-//! `a0 = 0` divides by zero, and a NaN argument gives NaN coefficients (follows from IEEE 754
-//! rounding, not proved; checked by the tests). At 0 Hz, `K = 0`, and a section with `d2 ≠ 0`
-//! gets `a1 = -2` and `a2 = 1`, both poles at `z = 1` (worked out outside Lean, not proved;
-//! checked by the tests for one section). As `freq_hz` nears `sample_rate_hz / 2`, `K` grows
-//! without bound and depends more and more on the rounding of `π·freq_hz/sample_rate_hz`; at or
-//! above it, that rounded value can fall on either side of `π/2`, and the result is not the
-//! intended filter (worked out outside Lean, not proved).
+//! `a0 = 0` divides by zero, and a NaN `freq_hz` or `sample_rate_hz` gives NaN coefficients
+//! (but `bilinear1`'s `b2 = a2 = 0`; follows from IEEE 754 rounding, not proved; checked by the
+//! tests). At 0 Hz, `K = 0`, and a section with `d2 ≠ 0` gets `a1 = -2` and `a2 = 1`, both
+//! poles at `z = 1` (worked out outside Lean, not proved; checked by the tests for one section).
+//! As `freq_hz` nears `sample_rate_hz / 2`, `K` grows without bound and depends more and more on
+//! the rounding of `π·freq_hz/sample_rate_hz`; at or above it, that rounded value can fall on
+//! either side of `π/2`, and the result is not the intended filter (worked out outside Lean, not
+//! proved).
 //!
 //! Flushing subnormal numbers to zero is the caller's job (if the caller turns on the processor's
 //! flush-to-zero mode, the error bounds are not proved for that mode; see `proofs/README.md`).

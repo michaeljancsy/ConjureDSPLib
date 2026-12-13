@@ -20,7 +20,7 @@ comparisons; `isFirst_f64`). This file proves:
 2. `bp_sections_needed_f64_spec`: never fails and returns `bpNeeded_f64`: `usize::MAX` when
    `proto.len() > usize::MAX / 2`, else `bpCount_f64`, 1 per first-order section and 2 per other.
 3. `lp_to_bp_f64_spec`: never fails, for any arguments (libm's `sqrt`, `hypot`, `ilogb` and
-   `scalbn` modelled as unknown functions, through `complex.quad_roots_f64_eq`); returns
+   `scalbn` modeled as unknown functions, through `complex.quad_roots_f64_eq`); returns
    `bpNeeded_f64`; when `out` is shorter or `proto.len() > usize::MAX / 2`, `out` is unchanged;
    otherwise the first sections of `out` become `lpToBp_f64`, `bpFirst_f64` of a first-order
    section and the two sections `bpSecond_f64` of any other, in order, and the rest are unchanged.

@@ -14,7 +14,7 @@ About `response_f32`, `power_f32`, `cascade_response_f32` and `cascade_power_f32
 
 1. `response_f32_eq`: `response_f32` never fails and returns exactly `sectionResponse_f32`,
    `cdiv_f32 (nr, ni) (dr, di)` (the complex division of `Complex/SpecF32.lean`, which calls
-   libm's `ilogb` and `scalbn`, modelled as unknown functions).
+   libm's `ilogb` and `scalbn`, modeled as unknown functions).
 2. `power_f32_eq`: `power_f32` never fails and returns exactly `sectionPower_f32`,
    `(nr * nr + ni * ni) / (dr * dr + di * di)`.
 3. `cascade_response_f32_spec`, `cascade_power_f32_spec`: the cascades never fail, for any slice,
@@ -55,7 +55,7 @@ def cascadePower_f32 (l : List SectionF32) (w : Float32) : Float32 :=
   l.foldl (fun p s => p * sectionPower_f32 s w) one_f32
 
 /-- The Rust `response_f32` is exactly `sectionResponse_f32`, and cannot fail (with libm's
-`ilogb` and `scalbn` modelled as unknown functions that always return). -/
+`ilogb` and `scalbn` modeled as unknown functions that always return). -/
 theorem response_f32_eq (s : SectionF32) (w : Float32) :
     response_f32 s w = ok (sectionResponse_f32 s w) := by
   unfold response_f32 sectionResponse_f32

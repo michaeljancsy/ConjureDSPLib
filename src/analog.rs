@@ -92,7 +92,7 @@
 //!
 //! **Frequency transformations.** A normalized analog low-pass prototype (cutoff 1 rad/s), given
 //! as a cascade of first- and second-order sections, becomes a low-pass or a high-pass with cutoff
-//! `w0` ([`lp_to_lp_f64`], [`lp_to_hp_f64`]), or a band-pass centred on `w0` with quality factor
+//! `w0` ([`lp_to_lp_f64`], [`lp_to_hp_f64`]), or a band-pass centered on `w0` with quality factor
 //! `q` ([`lp_to_bp_f64`]), by a substitution for `s` (A. Antoniou, *Digital Signal Processing:
 //! Signals, Systems, and Filters*, McGraw-Hill, 2005, §10.8, "Analog-Filter Transformations";
 //! "Prototype filter", Wikipedia, sections "Lowpass to highpass" and "Lowpass to bandpass"):

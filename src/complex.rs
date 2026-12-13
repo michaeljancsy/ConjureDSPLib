@@ -79,7 +79,7 @@
 //! computes (`complex.cmul_f64` and the others in `Complex/SpecF64.lean`):
 //!
 //! - **Exact identities, bit for bit, for every argument** (infinities and signed zeros
-//!   included; NaN bit patterns are not modelled, so a NaN part is only known to stay NaN): the
+//!   included; NaN bit patterns are not modeled, so a NaN part is only known to stay NaN): the
 //!   conjugate of the conjugate is the number itself
 //!   (`complex.cconj_cconj_f64`); addition and multiplication commute
 //!   (`complex.cadd_comm_f64`, `complex.cmul_comm_f64`).
@@ -103,7 +103,7 @@
 //! - **Error of a quotient.** For finite `a`, `b`, `c`, `d` with `c` and `d` not both zero,
 //!   `div_f64` scales by `nk` (`complex.cdiv_f64_eq_scaled`). Suppose each of its four `scalbn`
 //!   calls gives a finite result whose value is exactly its argument's times `2^nk` (stated as a
-//!   hypothesis, `complex.ScalesExactly_f64`, since `scalbn` is modelled as an unknown
+//!   hypothesis, `complex.ScalesExactly_f64`, since `scalbn` is modeled as an unknown
 //!   function), the computed
 //!   `denom` and the part of `(a * c' + b * d') / denom` (or `(b * c' - a * d') / denom`) are
 //!   finite, and `4η <= u²·Q'`, with `Q' = C'² + D'²` the exact value of the scaled

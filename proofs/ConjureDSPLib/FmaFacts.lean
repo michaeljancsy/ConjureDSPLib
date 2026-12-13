@@ -33,7 +33,7 @@ is private, so its proof is repeated here (`roundDyadic_addDyadic_eq_ofModel_add
 (https://github.com/lean-dojo/FloatLib), file
 `FloatLib/Floats/Formats/BinaryInterchange/Arithmetic/LeanModel/AddSub.lean`, where they are the
 private theorems `round_natAbs_eq_normalize`, `round_addFields_eq_normalize` and
-`round_addDyadic_eq_ofModel_add_finite`. FloatLib is under the MIT licence:
+`round_addDyadic_eq_ofModel_add_finite`. FloatLib is under the MIT license:
 
 Copyright (c) 2026 FloatLib
 

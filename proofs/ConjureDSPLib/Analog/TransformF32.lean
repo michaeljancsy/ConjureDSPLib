@@ -21,7 +21,7 @@ comparisons; `isFirst_f32`). This file proves:
 2. `bp_sections_needed_f32_spec`: never fails and returns `bpNeeded_f32`: `usize::MAX` when
    `proto.len() > usize::MAX / 2`, else `bpCount_f32`, 1 per first-order section and 2 per other.
 3. `lp_to_bp_f32_spec`: never fails, for any arguments (libm's `sqrt`, `hypot`, `ilogb` and
-   `scalbn` modelled as unknown functions, through `complex.quad_roots_f32_eq`); returns
+   `scalbn` modeled as unknown functions, through `complex.quad_roots_f32_eq`); returns
    `bpNeeded_f32`; when `out` is shorter or `proto.len() > usize::MAX / 2`, `out` is unchanged;
    otherwise the first sections of `out` become `lpToBp_f32`, `bpFirst_f32` of a first-order
    section and the two sections `bpSecond_f32` of any other, in order, and the rest are unchanged.

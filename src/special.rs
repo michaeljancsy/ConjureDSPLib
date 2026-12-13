@@ -34,7 +34,7 @@
 //! - **Exact facts.** `bessel_i0_f64(0.0)` and `bessel_i0_f64(-0.0)` are exactly `1.0`
 //!   (`special.bessel_i0_f64_zero`, `special.bessel_i0_f64_negZero`). The function is even, bit
 //!   for bit, for every `x`: `bessel_i0_f64(-x)` is `bessel_i0_f64(x)`
-//!   (`special.bessel_i0_f64_neg`; NaN bit patterns are not modelled, so for a NaN `x` this says
+//!   (`special.bessel_i0_f64_neg`; NaN bit patterns are not modeled, so for a NaN `x` this says
 //!   only that both are NaN). For every `x`, a finite result is at least 1
 //!   (`special.one_le_real_i0_f64`).
 //! - **Accuracy.** For finite `x` with `|X| <= 700`, the result is finite, `m <= 499`, and it is

@@ -5,7 +5,7 @@ public import ConjureDSPLib.FloatFacts
 /-!
 # Analog sections: real-number rounding-error arguments shared by both precisions
 
-With `V = W²` and one rounding modelled as `|x̂ - x| ≤ u·|x| + η`, this file proves:
+With `V = W²` and one rounding modeled as `|x̂ - x| ≤ u·|x| + η`, this file proves:
 
 1. `part_error`: `x0 - x2·v` computed as `fl(x0 - fl(x2·fl(W·W)))` is within
    `4u·(|x0| + |x2|·V) + (2|x2| + 3)·η` of `x0 - x2·V`.

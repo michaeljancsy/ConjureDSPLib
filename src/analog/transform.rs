@@ -218,7 +218,7 @@ pub fn bp_sections_needed_f64(proto: &[SectionF64]) -> usize {
     count
 }
 
-/// Low-pass prototype to band-pass centred on `w0` with quality factor `q`, in `f64`:
+/// Low-pass prototype to band-pass centered on `w0` with quality factor `q`, in `f64`:
 /// `s → (s² + w0²)/(B·s)` with `B = w0/q`. Writes the sections to the start of `out` and returns
 /// [`bp_sections_needed_f64`] of `proto`; writes nothing when `out` is shorter than that or
 /// `proto.len() > usize::MAX / 2`. A first-order section becomes one section and any other

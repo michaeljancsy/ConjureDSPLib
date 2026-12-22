@@ -228,7 +228,8 @@ theorem process_f64_loop_spec (s₀ : OutputStateF64) (l r : Slice Float) (n : S
       subst hg hp hsl hsr
       have hw : weightsAt_f64 s₀ (j.val + 1) = weights_f64 t.law
           (valueAfter_f64 s₀.gain (j.val + 1)) (valueAfter_f64 s₀.pan (j.val + 1))
-          (valueAfter_f64 s₀.sign_left (j.val + 1)) (valueAfter_f64 s₀.sign_right (j.val + 1)) := by rw [ht.law]; rfl
+          (valueAfter_f64 s₀.sign_left (j.val + 1))
+          (valueAfter_f64 s₀.sign_right (j.val + 1)) := by rw [ht.law]; rfl
       unfold weights_f64 at hw
       generalize panGains_f64 t.law (valueAfter_f64 s₀.pan (j.val + 1)) = G at hw
       obtain ⟨gl, gr⟩ := G

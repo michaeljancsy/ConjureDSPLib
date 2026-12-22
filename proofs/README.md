@@ -266,12 +266,13 @@ index, no arithmetic overflow on indices, and it terminates.
 | (`M` on real numbers) | `special.agmSeq_real_bounds`, `special.agmSeq_real_sub_le`, `special.tendsto_agmSeq_real` (and `special.agm_real_comm`, `special.agm_real_mul`, `special.agm_real_mono`, `special.agm_real_step`) | `Special/Agm.lean` | With `a₀ = a`, `g₀ = b`, `aₙ₊₁ = (aₙ + gₙ)/2`, `gₙ₊₁ = √(aₙ·gₙ)`, for `0 < b ≤ a`: `b ≤ gₙ ≤ gₙ₊₁ ≤ aₙ₊₁ ≤ aₙ ≤ a` and `aₙ₊₁ − gₙ₊₁ ≤ (aₙ − gₙ)²/(8b)`; for `a, b ≥ 0`, both sequences converge to `M(a, b)`. `M` is symmetric, `M(ka, kb) = k·M(a, b)` for `k ≥ 0`, and it never decreases when an argument grows. |
 
 For the SVF design functions (`low_pass` to `high_shelf`), `crossfade::equal_power_*`,
-`complex::sqrt_*`, `complex::quad_roots_*`, `analog::extrema_*`, `analog::fractional_slope_*`,
-`analog::butterworth_low_shelf_*`, `analog::lp_to_bp_*`, `analog::band_edges_*`,
-`analog::q_from_edges_*`, `analog::octaves_from_q_*`, `analog::q_from_octaves_*`, the functions of
-`analog::cookbook`, `prototype::butterworth_*`, `special::agm_*`, `ellipk_kp_*` and `ellipk_*`,
-"never fails" holds given the libm model in `Code/FunsExternal.lean`, which assumes that libm's
-functions never panic (see "What is assumed, not proved").
+`output_stage::*`, `complex::sqrt_*`, `complex::quad_roots_*`, `analog::extrema_*`,
+`analog::fractional_slope_*`, `analog::butterworth_low_shelf_*`, `analog::lp_to_bp_*`,
+`analog::band_edges_*`, `analog::q_from_edges_*`, `analog::octaves_from_q_*`,
+`analog::q_from_octaves_*`, the functions of `analog::cookbook`, `prototype::butterworth_*`,
+`special::agm_*`, `ellipk_kp_*` and `ellipk_*`, "never fails" holds given the libm model in
+`Code/FunsExternal.lean`, which assumes that libm's functions never panic (see "What is assumed,
+not proved").
 
 For the biquad whole-block theorems (`Biquad/Block.lean`, `Biquad/BlockF64.lean`), every
 quantity below is computed from the real values of the stored coefficients, with `u` and `η` of
@@ -955,10 +956,14 @@ Also measured, not proved:
 - For the output stage (`output_stage::*`), not proved: how close the squares of the computed
   constant-power gains come to adding to 1, which depends on libm's `cos` and `sin` (at the
   20,001 positions `k/10000` with `|k| ≤ 10000`, within `4e-16` in binary64 and `3e-7` in
-  binary32; measured, not proved); that a NaN position gives NaN constant-power gains (measured, not proved); that a NaN
-  gain or polarity gives NaN output (follows from IEEE 754 rounding, not proved); and anything
-  about perceived position or loudness, or clicks (the tests measure the largest change between
-  neighboring output samples with and without a glide).
+  binary32; measured, not proved); that in binary32, at the largest position below 1,
+  the constant-power `g_left` is a tiny negative number, above `-4.5e-8`, so the left channel's
+  polarity is inverted (measured, not proved); that a NaN position gives NaN constant-power gains,
+  because libm's `cos` and `sin` of NaN are NaN (a property of the code, not proved); that a NaN
+  gain or polarity gives NaN output, and that a glide of the position to an infinite target over
+  several steps makes it NaN until it lands (each follows from IEEE 754 rounding, not proved); and
+  anything about perceived position or loudness, or clicks (the tests measure the largest change
+  between neighboring output samples with and without a glide).
 - For complex numbers (`complex::*`), not proved: the normwise bound of R. P. Brent,
   C. Percival and P. Zimmermann (Mathematics of Computation 76(259), 2007), that the product is
   within `√5·u·|z·w|` of the exact product without underflow or overflow, and the `2u·|z·w|`

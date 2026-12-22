@@ -228,7 +228,8 @@ theorem process_f32_loop_spec (s₀ : OutputStateF32) (l r : Slice Float32) (n :
       subst hg hp hsl hsr
       have hw : weightsAt_f32 s₀ (j.val + 1) = weights_f32 t.law
           (valueAfter_f32 s₀.gain (j.val + 1)) (valueAfter_f32 s₀.pan (j.val + 1))
-          (valueAfter_f32 s₀.sign_left (j.val + 1)) (valueAfter_f32 s₀.sign_right (j.val + 1)) := by rw [ht.law]; rfl
+          (valueAfter_f32 s₀.sign_left (j.val + 1))
+          (valueAfter_f32 s₀.sign_right (j.val + 1)) := by rw [ht.law]; rfl
       unfold weights_f32 at hw
       generalize panGains_f32 t.law (valueAfter_f32 s₀.pan (j.val + 1)) = G at hw
       obtain ⟨gl, gr⟩ := G

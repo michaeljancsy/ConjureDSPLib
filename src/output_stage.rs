@@ -42,12 +42,15 @@
 //! and `sinf` (the `_f32` theorems).
 //!
 //! **Polarity.** `sign_left` and `sign_right` are `1.0` for normal and `-1.0` for inverted. A
-//! change glides from one to the other through the values between them, so the channel fades out
-//! and back in instead of jumping.
+//! change started with `set_target` over 2 or more steps passes through 0 (up to rounding; between
+//! two samples if the number of steps is odd), so the channel fades out and back in (a property
+//! of the code, not proved). With 0 or 1 steps it jumps.
 //!
 //! **Setting up.** Give each smoother its starting `value`, then start glides with
 //! [`crate::linear_smoother::set_target_f64`] (and its `f32` version), which takes the length in
-//! samples; a few milliseconds is typical:
+//! samples; a few milliseconds is typical. Give `pan` finite targets: a glide to `+∞` or `-∞` over
+//! several steps makes the position NaN until it lands (follows from IEEE 754 rounding, not
+//! proved).
 //!
 //! ```
 //! use conjure_dsp_lib::linear_smoother::{set_target_f32, StateF32};
@@ -72,8 +75,8 @@
 //! Proved in Lean (`proofs/ConjureDSPLib/OutputStage/`), under the assumptions in
 //! `proofs/README.md` (libm's `cos` and `sin` are unknown functions there):
 //!
-//! - **Never panics**, for any arguments, any state and any slice lengths, empty slices included
-//!   (`output_stage.pan_gains_f64_eq`, `output_stage.process_f64_ok`).
+//! - **Never panics**, given that libm's `cos` and `sin` never panic, for any arguments, any
+//!   state and any slice lengths, empty slices included (`output_stage.pan_gains_f64_eq`, `output_stage.process_f64_ok`).
 //! - **Balance.** The gains are exactly `(1, 1)` at `p = ±0`, `(0, 1)` for `p >= 1` and `(1, 0)`
 //!   for `p <= -1`, infinities included (`output_stage.balance_f64_center`,
 //!   `output_stage.balance_f64_right`, `output_stage.balance_f64_left`). For every `p` that is not
@@ -90,9 +93,9 @@
 //! - **Transparent at rest.** With no glide in progress, the gain at `1.0`, both polarities at
 //!   `1.0` and a `Balance` position of `±0.0`, `process_f64` leaves the state and every sample as
 //!   they were, bit for bit (a NaN sample is only known to stay NaN)
-//!   (`output_stage.process_f64_transparent`). With a channel's polarity at `-1.0` instead, that
-//!   channel's samples come out exactly negated, in the same sense
-//!   (`output_stage.process_f64_polarity`).
+//!   (`output_stage.process_f64_transparent`). With a channel's polarity at `-1.0` instead,
+//!   that channel's first `min(left.len(), right.len())` samples come out exactly negated, in the
+//!   same sense, and the rest unchanged (`output_stage.process_f64_polarity`).
 //! - **Lands exactly.** From the sample at which every glide has ended, the factors applied are
 //!   exactly those computed from the values the controls end on: a glide's target, or the value a
 //!   control holds (`output_stage.process_f64_lands`, `output_stage.set_target_f64_landedValue`).
@@ -108,8 +111,8 @@
 //! loudness, or about which glide length is inaudible.
 //!
 //! **NaN.** With `Balance`, a NaN position gives the gains `(1, 1)`
-//! (`output_stage.balance_f64_nan`). With `ConstantPower` it gives NaN gains (measured, not
-//! proved). A NaN gain or polarity gives NaN output (follows from IEEE 754 rounding, not proved).
+//! (`output_stage.balance_f64_nan`). With `ConstantPower` it gives NaN gains, because
+//! libm's `cos` and `sin` of NaN are NaN (a property of the code, not proved). A NaN gain or polarity gives NaN output (follows from IEEE 754 rounding, not proved).
 //!
 //! Call these through the module, as `output_stage::process_f32`.
 
@@ -129,7 +132,8 @@ pub enum PanLaw {
 /// `Default`: smoothers at their default value 0 would silence both channels.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct OutputStateF64 {
-    /// The law that turns the position into gains; a change takes effect at once, with no glide.
+    /// The law that turns the position into gains; a change takes effect at once, with
+    /// no glide, so changing it while audio plays can click.
     pub law: PanLaw,
     /// The output gain, a linear factor (1 leaves the level as it is).
     pub gain: linear_smoother::StateF64,
@@ -145,7 +149,8 @@ pub struct OutputStateF64 {
 /// `Default`: smoothers at their default value 0 would silence both channels.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct OutputStateF32 {
-    /// The law that turns the position into gains; a change takes effect at once, with no glide.
+    /// The law that turns the position into gains; a change takes effect at once, with
+    /// no glide, so changing it while audio plays can click.
     pub law: PanLaw,
     /// The output gain, a linear factor (1 leaves the level as it is).
     pub gain: linear_smoother::StateF32,
@@ -220,7 +225,9 @@ pub fn process_f64(state: &mut OutputStateF64, left: &mut [f64], right: &mut [f6
 }
 
 /// The position gains `(g_left, g_right)` at position `p`, in `f32`: the same as
-/// [`pan_gains_f64`], with libm's `cosf` and `sinf` (`output_stage.pan_gains_f32_eq`).
+/// [`pan_gains_f64`], with libm's `cosf` and `sinf` (`output_stage.pan_gains_f32_eq`). For
+/// `ConstantPower` at the largest `p` below 1, `g_left` is a tiny negative number, above
+/// `-4.5e-8`, so the left channel's polarity is inverted (measured, not proved).
 #[inline]
 #[allow(clippy::manual_clamp)] // written out so that the translation shows each comparison
 pub fn pan_gains_f32(law: PanLaw, p: f32) -> (f32, f32) {

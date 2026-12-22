@@ -38,6 +38,7 @@ pub mod allpass1;
 pub mod analog;
 pub mod biquad;
 pub mod complex;
+pub mod convolution;
 pub mod delay;
 pub mod fft_real;
 pub mod gain;

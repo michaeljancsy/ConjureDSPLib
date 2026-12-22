@@ -196,6 +196,11 @@ index, no arithmetic overflow on indices, and it terminates.
 | `analog::cookbook::low_pass_f32` … `q_from_shelf_slope_f32` | the `_f32` versions of the two rows above (`analog.cookbook.low_pass_f32_eq` … `analog.cookbook.q_from_shelf_slope_f32_eq`, `analog.cookbook.all_pass_f32_num_eq_den`, `analog.cookbook.notch_f32_num`, `analog.cookbook.peaking_f32_num_eq_den`) | `Analog/CookbookF32.lean` | The same in binary32, with `libm.powModel_f32` and `libm.sqrtModel_f32` standing for libm's `powf` and `sqrtf`. |
 | (Cookbook sections, exact arithmetic) | `analog.cookbook.normSq_transfer_real_axis`, `analog.cookbook.normSq_transfer_real_at_j`, `analog.transfer_real_zero` (in `Analog/Exact.lean`), `analog.cookbook.tendsto_transfer_real_atTop` | `Analog/CookbookExact.lean` | For any section with real coefficients and real `ω`: `\|H(jω)\|²` (`Complex.normSq`) is `((n0 - n2·ω²)² + (n1·ω)²)/((d0 - d2·ω²)² + (d1·ω)²)`, and `\|H(j)\|²` is `((n0 - n2)² + n1²)/((d0 - d2)² + d1²)`; `H(0) = n0/d0`; when `d2 ≠ 0`, `H(jω) → n2/d2` as `ω → ∞` (`Filter.atTop`). |
 | (Cookbook sections, exact arithmetic) | `analog.cookbook.peaking_real_normSq_at_j`, `peaking_real_at_zero`, `tendsto_peaking_real_atTop`, `lowShelf_real_at_zero`, `tendsto_lowShelf_real_atTop`, `lowShelf_real_normSq_at_j`, `highShelf_real_at_zero`, `tendsto_highShelf_real_atTop`, `highShelf_real_normSq_at_j`, `notch_real_at_j`, `allPass_real_norm`, `bandPassPeak_real_norm_at_j`, `bandPassSkirt_real_norm_at_j`, `lowPass_real_norm_at_j`, `highPass_real_norm_at_j` (and the helpers `analog.cookbook.norm_eq_of_normSq_eq`, `analog.cookbook.exists_sq_of_pos`) | `Analog/CookbookExact.lean` | The sections above with real coefficients, exact `a` (the Cookbook's `A`) and `√a` (`Real.sqrt`): `lowPass_real q` … `highShelf_real q a`. The peaking EQ has `\|H(j)\|² = a⁴` (for `a ≠ 0`, `q ≠ 0`), `H(0) = 1` and `H(jω) → 1`. The low shelf has `H(0) = a²`, `H(jω) → 1` (for `a ≠ 0`) and `\|H(j)\|² = a²` (for `a > 0`, `q ≠ 0`); the high shelf `H(0) = 1` (for `a ≠ 0`), `H(jω) → a²` and `\|H(j)\|² = a²` (for `a > 0`, `q ≠ 0`). The notch has `H(j) = 0`, for every `q`. For `q ≠ 0`, the all-pass has `\|H(jω)\| = 1` for every real `ω`, and the 0 dB band-pass `\|H(j)\| = 1`; for `q > 0`, the other band-pass, the low-pass and the high-pass have `\|H(j)\| = q`. |
+| `fft_real::trig_len`, `init_trig_f64` | `fft_real.trig_len_eq`, `fft_real.init_trig_f64_ok`, `fft_real.init_trig_f64_eq`, `fft_real.init_trig_f64_invalid`, `fft_real.trigEntry_f64_level` (and `fft_real.init_level_f64_spec`) | `FftReal/Spec.lean`, `FftReal/SpecF64.lean` | Never fail, for any arguments. `trig_len n` is `trigLen n`: `n/2 - 4` for `n ≥ 16`, else 0. When `n = 2^bits` with `bits ≤ 30` (`ValidSize`) and `trig` has at least `trigLen n` entries, `init_trig_f64` returns `true`, entry `k < trigLen n` becomes `trigEntry_f64 k`, and the others are unchanged. With `len` the largest power of two at most `k + 4`, `trigEntry_f64 k` is `libm.cosModel_f64 (castNat_f64 (k + 4 - len) * (PI / castNat_f64 (len * 2)))` (`PI` is `core.f64.consts.PI`), in binary64, in that order; it does not depend on `n`. So entry `2^(l-1) - 4 + i`, for `l ≥ 3` and `i < 2^(l-1)`, is the `cos` of `i * (PI / (2^(l-1) * 2))`. For any other sizes it returns `false` and `trig` is unchanged. |
+| `fft_real::forward_f64`, `inverse_f64` | `fft_real.forward_f64_ok`, `fft_real.forward_f64_eq`, `fft_real.forward_f64_invalid`, `fft_real.inverse_f64_ok`, `fft_real.inverse_f64_eq`, `fft_real.inverse_f64_invalid` (and `fft_real.size_bits_spec`, `fft_real.next_reversed_spec`, `fft_real.SQRT2_2_F64_eq`, the pass specs `fft_real.direct_pass_1_2_f64_spec`, `direct_pass_3_f64_spec`, `direct_pass_n_f64_spec`, `direct_block_f64_spec`, `direct_block_f64_loop_spec`, `forward_f64_loop_spec`, and the `inverse` ones) | `FftReal/SpecF64.lean`, `FftReal/Spec.lean` | Never fail, for any arguments. Sizes are valid (`Valid`) when the input has `n = 2^bits` elements with `bits ≤ 30`, the output exactly `n`, `scratch` at least `n` and `trig` at least `trigLen n`. Then they return `true`, and the output is `fft_real.forward` or `fft_real.inverse` (`FftReal/Basic.lean`) of the input and the table: the passes written out in the documentation of `src/fft_real.rs`, each operation in binary64 in that grouping, with `√2/2` the binary64 number of bits `0x3FE6A09E667F3BCD` and `2` the binary64 number 2. `scratch` is unchanged when `n < 8`, and its elements from `n` on always are. When the sizes are not valid they return `false`, and the output and `scratch` are unchanged. |
+| `fft_real::rescale_f64` | `fft_real.rescale_f64_ok`, `fft_real.rescale_f64_eq`, `fft_real.rescale_f64_exact` (and `fft_real.rescaleFactor_two_pow_f64`, `fft_real.genericFormat_div_two_pow_f64`) | `FftReal/SpecF64.lean`, `FftReal/BridgeF64.lean` | Never fails, for any slice, and multiplies every element by `rescaleFactor_f64 n = 1.0 / castNat_f64 n` (`n` the slice's length), in binary64. When `n = 2^bits` with `bits ≤ 30`: a finite element of value `X` becomes a finite one of value exactly `X / n`, provided `X / n` is 0 or at least `2⁻¹⁰²²` in size (the smallest normal number). |
+| `fft_real::init_trig_f32`, `forward_f32`, `inverse_f32`, `rescale_f32` | the `_f32` versions of the three rows above (`fft_real.init_trig_f32_eq` … `fft_real.rescale_f32_exact`; there is no `trigEntry_f32_level`) | `FftReal/SpecF32.lean`, `FftReal/BridgeF32.lean` | The same in binary32. The table's entry `k` is `trigEntry_f64 k` rounded to binary32 (`Float.castToFloat32`), and the factor of `rescale_f32` is `rescaleFactor_f64 n` rounded to binary32; `√2/2` is the binary32 number of bits `0x3F3504F3`. `rescale_f32_exact` has `2⁻¹²⁶` for `2⁻¹⁰²²`. |
+| (the FFT in exact arithmetic) | `fft_real.forward_real_eq_dft`, `fft_real.inverse_real_forward`, `fft_real.inverse_real_dft`, `fft_real.forward_real_inverse` | `FftReal/Exact.lean` | **The passes are the DFT.** `fft_real.forward` and `fft_real.inverse` on real numbers, with `√2/2` and `2` exact and a table of exact cosines (`ExactTable trig bits`: entry `2^(l-1) - 4 + i` is `cos(i·π/2^l)` for `3 ≤ l < bits` and `i < 2^(l-1)`), for every `n = 2^bits`, any `bits`. With `X[k] = Σ_{p<n} x[p]·e^(-j2πkp/n)` (`dft`), output `k` of the forward transform is `Re X[k]` for `k ≤ n/2` and `-Im X[k - n/2]` for `n/2 < k < n` (`dftLayout`). The inverse of the forward transform of `x`, and so the inverse of `dftLayout` of `x`, is `n·x`; the forward transform of the inverse of any `f` is `n·f`. |
 | `noise::LcgState::new`, `next_u15` | `noise.LcgState.new_eq`, `noise.next_u15_eq`, `noise.next_u15_lt` (and `noise.lcgStep_lt`, `noise.lcgStep_iterate_lt`, `noise.lcgStep_mod`, `Noise/Basic.lean`) | `Noise/Spec.lean` | Never fail. `new(seed)` stores a state of value `seed mod 2^31`. For any state `s`, `next_u15` sets the state to `lcgStep s = (1103515245·s + 12345) mod 2^31` (as natural numbers) and returns `out s' = ⌊s'/2^16⌋` of the new state `s'`, which is below `2^15`. The state after a step is below `2^31` (`lcgStep_lt`), and from a state below `2^31` it stays below (`lcgStep_iterate_lt`). Only `s mod 2^31` affects the step: `lcgStep (s mod 2^31) = lcgStep s` (`lcgStep_mod`). |
 | `noise::next_f64` | `noise.next_f64_eq`, `noise.next_f64_exact` (and `noise.u32_toFloat_eq_castNat_f64`) | `Noise/SpecF64.lean`, `Noise/BridgeF64.lean` | Never fails; advances the state as `next_u15` does and returns `noise_f64 r = (castNat_f64 r - 16384) / 16384` in binary64 (`16384` is `c16384_f64`, bits `0x40D0000000000000`; `castNat_f64` is Rust's `r as f64`), with `r` the new state's output. That value is finite and exactly `noise_real r = (r - 16384)/16384`. |
 | (noise values) | `noise.real_noise_f64`, `noise.noise_f64_range` (and `noise.noise_real_range`, `noise.noise_real_mul`, `Noise/Basic.lean`) | `Noise/BridgeF64.lean` | For every `r < 2^15`, `noise_f64 r` is finite with value exactly `(r - 16384)/16384` (the conversion, the subtraction and the division are each exact), so `-1 ≤ value < 1` and `16384·value` is the whole number `r - 16384`. |
@@ -213,10 +218,10 @@ index, no arithmetic overflow on indices, and it terminates.
 | (`I₀` on real numbers) | `special.one_le_besselI0_real`, `special.besselI0_real_le_exp`, `special.sum_le_besselI0_real`, `special.besselI0_real_sub_sum_le` | `Special/Basic.lean` | `1 ≤ I₀(x) ≤ e^\|x\|`; every partial sum of the series is at most `I₀(x)`; when `x²/4 < m²`, the terms after term `m` add up to at most `m/2` times term `m`. |
 
 For the SVF design functions (`low_pass` to `high_shelf`), `complex::sqrt_*`,
-`complex::quad_roots_*`, `analog::extrema_*`, `analog::fractional_slope_*`, `analog::lp_to_bp_*`
-and the functions of `analog::cookbook`, "never fails" holds given the libm model in
-`Code/FunsExternal.lean`, which assumes that libm's functions never panic
-(see "What is assumed, not proved").
+`complex::quad_roots_*`, `analog::extrema_*`, `analog::fractional_slope_*`, `analog::lp_to_bp_*`,
+the functions of `analog::cookbook` and `fft_real::init_trig_*`, "never fails" holds given the libm
+model in `Code/FunsExternal.lean`, which assumes that libm's functions never panic (see "What is
+assumed, not proved").
 
 For the biquad whole-block theorems (`Biquad/Block.lean`, `Biquad/BlockF64.lean`), every
 quantity below is computed from the real values of the stored coefficients, with `u` and `η` of
@@ -778,8 +783,8 @@ Also measured, not proved:
   and the `NAN` constant. This crate uses none of them.
 - The crate's one dependency, `libm` 0.2.16 (a pure-Rust port of the musl and FreeBSD math
   libraries, pinned exactly, default features off), is not translated. Its `tan`, `pow`, `sqrt`,
-  `hypot`, `ilogb` and `scalbn` (and the binary32 `tanf`, `powf`, `sqrtf`, `hypotf`, `ilogbf` and
-  `scalbnf`) are modeled in the hand-written `Code/FunsExternal.lean` as unknown functions that
+  `hypot`, `ilogb`, `scalbn` and `cos` (and the binary32 `tanf`, `powf`, `sqrtf`, `hypotf`, `ilogbf`
+  and `scalbnf`) are modeled in the hand-written `Code/FunsExternal.lean` as unknown functions that
   always return a float and return the same float for the same arguments: `libm.tanModel_f64` and
   the others are Lean `opaque` constants, which no proof can look inside (they are not axioms). So
   the proofs assume that these functions never panic, always return, and return the same float for
@@ -918,6 +923,17 @@ Also measured, not proved:
   from it NaN, `slope = +0.0` gives `0.0` and `-0.0` gives NaN, and for `slope > 1` the result is
   NaN when `(a + 1/a)·(1 - 1/slope) > 2` (follows from IEEE 754 rounding, not proved; checked by the
   tests).
+- For the FFT (`fft_real::*`), not proved: any bound on the rounding error of `forward_*` and
+  `inverse_*`. That the error of a radix-2 FFT, relative to the output in root mean square, is at
+  most about `log2(n)` times a small multiple of the unit roundoff and the table's error is a
+  standard result, not proved in Lean (N. J. Higham, *Accuracy and Stability of Numerical
+  Algorithms*, 2nd ed., SIAM, 2002, ch. 24). On pseudo-random blocks of every size up to `2^20`, the
+  root-mean-square error of a forward transform, inverse and rescaling was below `1e-15` of the
+  block's root mean square in `f64` and `3e-7` in `f32` (measured, not proved). Also not proved:
+  that negating the input negates every output, up to the sign of a zero, and that scaling the
+  input by a power of two scales every output by it exactly when no input, output or intermediate
+  value overflows or is subnormal, before or after (each follows from IEEE 754 rounding, not
+  proved; checked by the tests).
 - For noise (`noise::*`), not proved: any statistical property of the output beyond the exact
   facts in the table above, such as the independence of successive values or a flat spectrum
   (none is measured here either); that `2^31` samples at 48 kHz last about 12.4 hours (worked
@@ -1014,26 +1030,27 @@ Also measured, not proved:
   `BridgeF64.lean`/`BridgeF32.lean` relate one step to real numbers; `Block.lean` holds the
   whole-block argument on real numbers only, shared by both precisions, and
   `BlockF64.lean`/`BlockF32.lean` apply it to the Rust functions; `Exact.lean` (real numbers only,
-  `OnePole/`, `Smoother/`, `MidSide/`, `Complex/`, `Analog/`, `Biquad/`) proves what the filter (or
-  the matrix, or the complex, analog-section or bilinear-transform formulas) does in exact
-  arithmetic; `Textbook.lean` (real numbers only) shows the code's form of a filter equals the
-  textbook formula; `Contraction.lean` (real numbers only) builds a `Contraction` for biquads with
-  complex poles, distinct real poles or a repeated real pole inside the unit circle, or with poles
-  close together when its `ρ < 1` (`Biquad/`), or for the SVF with complex poles or from a biquad
-  one (`Svf/`); `Basic.lean` holds facts that both precisions' files use: in `Delay/`, about lists,
-  natural numbers and Aeneas's `Result`; in `MidSide/`, about lists, values on a format's grid and
-  the real-number rounding-error argument; in `Complex/`, about Lean's float model (commuting,
-  negating twice) and the real-number rounding-error arguments; in `Analog/`, the real-number
-  rounding-error arguments of one part, of the squared magnitude and of its quotient; in `Noise/`,
-  the generator on natural and real numbers (its period, low bits, sums over a period, and the C
-  example) and the list facts of the block loops; in `Special/`, about Aeneas's `Result`, Lean's
-  float model (multiplying two negated values, canonical unpacked values and their order), the
-  series `I₀` on real numbers and the real-number rounding-error argument; `Spec.lean` (`Noise/`)
-  says what translated code with no floats computes, shared by both precisions;
-  `BesselF64.lean`/`BesselF32.lean` (`Special/`) each hold, for one function, what the translated
-  code computes, the exact facts and the error bound; `Line.lean` (real numbers only, `Gain/`) holds
-  the gain ramp's straight line and the error of one ramp gain and of the step, shared by both
-  precisions' `Bridge` files.
+  `OnePole/`, `Smoother/`, `MidSide/`, `Complex/`, `Analog/`, `Biquad/`, `FftReal/`) proves what the
+  filter (or the matrix, the FFT, or the complex, analog-section or bilinear-transform formulas)
+  does in exact arithmetic; `Textbook.lean` (real numbers only) shows the code's form of a filter
+  equals the textbook formula; `Contraction.lean` (real numbers only) builds a `Contraction` for
+  biquads with complex poles, distinct real poles or a repeated real pole inside the unit circle, or
+  with poles close together when its `ρ < 1` (`Biquad/`), or for the SVF with complex poles or from
+  a biquad one (`Svf/`); `Basic.lean` holds facts that both precisions' files use: in `Delay/`,
+  about lists, natural numbers and Aeneas's `Result`; in `MidSide/`, about lists, values on a
+  format's grid and the real-number rounding-error argument; in `Complex/`, about Lean's float model
+  (commuting, negating twice) and the real-number rounding-error arguments; in `Analog/`, the
+  real-number rounding-error arguments of one part, of the squared magnitude and of its quotient; in
+  `FftReal/`, the passes for any kind of number, bit reversal, and the list and index facts of the
+  loops; in `Noise/`, the generator on natural and real numbers (its period, low bits, sums over a
+  period, and the C example) and the list facts of the block loops; in `Special/`, about Aeneas's
+  `Result`, Lean's float model (multiplying two negated values, canonical unpacked values and their
+  order), the series `I₀` on real numbers and the real-number rounding-error argument; `Spec.lean`
+  (`FftReal/`, `Noise/`) says what translated code with no floats computes, shared by both
+  precisions; `BesselF64.lean`/`BesselF32.lean` (`Special/`) each hold, for one function, what the
+  translated code computes, the exact facts and the error bound; `Line.lean` (real numbers only,
+  `Gain/`) holds the gain ramp's straight line and the error of one ramp gain and of the step,
+  shared by both precisions' `Bridge` files.
 - Names: Lean names about one precision end in `_f64` or `_f32`, like the Rust names
   (`filt_f64`, `real_f32`, `NoOverflow_f64`), and the filter functions keep the `filt_` prefix
   (`filt_real`). Otherwise Lean names follow Mathlib: definitions that are statements start with
@@ -1117,6 +1134,14 @@ Also measured, not proved:
   and `analog.transfer_real` from `Exact.lean` (and their `f32` versions).
 - `Biquad/Exact.lean` reuses `biquad.CoeffsReal` from `Textbook.lean` and `analog.SectionReal`
   and `analog.transfer_real` from `Analog/Exact.lean`.
+- `FftReal/` has `Basic.lean` (the passes, for any kind of number, and the facts the loops need),
+  `Spec.lean` (the size check, the table's length and the bit-reversed indices),
+  `SpecF64.lean`/`SpecF32.lean` (what the translated code computes), `Exact.lean` (real numbers
+  only: the passes are the DFT and its inverse) and `BridgeF64.lean`/`BridgeF32.lean` (rescaling by
+  a power of two is exact). It reuses `gain.castNat_f64` and `gain.usize_toFloat_eq_castNat_f64`
+  from `Gain/SpecF64.lean`, `delay.exists_ok_of_spec` from `Delay/Basic.lean`, `complex.one_f64`
+  from `Complex/BridgeF64.lean`, and `mid_side.genericFormat_half` and
+  `mid_side.genericFormat_real_f64` from `MidSide/`.
 - `Noise/` has `Basic.lean` (natural and real numbers only, shared by both precisions: the
   generator's step and output, the C example, the low bits, the full period, the mean and mean
   square over a period, and the list facts of the block loops), `Spec.lean` (what the translated

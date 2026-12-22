@@ -208,6 +208,50 @@ macro_rules! fft_tests {
             }
 
             #[test]
+            fn round_trips_are_accurate_at_every_size() {
+                let limit = if $t::EPSILON as f64 > 1e-10 {
+                    3e-7
+                } else {
+                    1e-15
+                };
+                for bits in 0..=20 {
+                    let n = 1usize << bits;
+                    let trig = table(n);
+                    let (mut f, mut y) = (vec![0.0; n], vec![0.0; n]);
+                    let mut scratch = vec![0.0; n];
+                    for seed in 1..=3 {
+                        let x = random(n, 0x9E37_79B9_7F4A_7C15 + 8 * bits as u64 + seed);
+                        assert!($fwd(&x, &mut f, &mut scratch, &trig));
+                        assert!($inv(&f, &mut y, &mut scratch, &trig));
+                        $rescale(&mut y);
+                        let square = |v: f64| v * v;
+                        let error: f64 = (x.iter().zip(&y))
+                            .map(|(a, b)| square(*a as f64 - *b as f64))
+                            .sum();
+                        let size: f64 = x.iter().map(|a| square(*a as f64)).sum();
+                        assert!((error / size).sqrt() < limit, "{n}");
+                    }
+                }
+            }
+
+            #[test]
+            fn negation_and_powers_of_two_pass_through() {
+                for bits in 0..=10 {
+                    let n = 1usize << bits;
+                    let x = random(n, 11 + bits as u64);
+                    for run in [forward, inverse] {
+                        let f = run(&x);
+                        for scale in [-1.0, 1024.0, 0.0625] {
+                            let scaled: Vec<$t> = x.iter().map(|v| v * scale).collect();
+                            let want: Vec<$t> = f.iter().map(|v| v * scale).collect();
+                            // Equal as numbers: a zero may have either sign.
+                            assert_eq!(run(&scaled), want);
+                        }
+                    }
+                }
+            }
+
+            #[test]
             fn rescale_divides_by_the_length() {
                 $rescale(&mut []);
                 for n in [1usize, 2, 3, 4, 7, 64] {

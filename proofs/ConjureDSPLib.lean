@@ -102,6 +102,13 @@ public import ConjureDSPLib.Analog.SlopeF32
 public import ConjureDSPLib.Analog.TransformExact
 public import ConjureDSPLib.Analog.TransformF64
 public import ConjureDSPLib.Analog.TransformF32
+public import ConjureDSPLib.FftReal.Basic
+public import ConjureDSPLib.FftReal.Exact
+public import ConjureDSPLib.FftReal.Spec
+public import ConjureDSPLib.FftReal.SpecF64
+public import ConjureDSPLib.FftReal.SpecF32
+public import ConjureDSPLib.FftReal.BridgeF64
+public import ConjureDSPLib.FftReal.BridgeF32
 public import ConjureDSPLib.Noise.Basic
 public import ConjureDSPLib.Noise.Spec
 public import ConjureDSPLib.Noise.SpecF64

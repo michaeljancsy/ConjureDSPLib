@@ -16,7 +16,139 @@
 //   0. You just DO WHAT THE FUCK YOU WANT TO.
 //
 
-//! doc
+//! Fast Fourier transform (FFT) of a block of `n` real samples, `n = 2^bits` with
+//! `0 ≤ bits ≤ 30`, and its inverse.
+//!
+//! ```text
+//! X[k] = Σ_{p=0}^{n-1} x[p]·e^(-j2πkp/n)         (the discrete Fourier transform, DFT)
+//!
+//! f[k]       =  Re X[k]    for 0 ≤ k ≤ n/2       (what the forward transform writes)
+//! f[n/2 + k] = -Im X[k]    for 1 ≤ k < n/2
+//! ```
+//!
+//! `x` is the block, `j` the imaginary unit. The other bins follow from
+//! `X[n-k] = conj(X[k])`, and `X[0]` and `X[n/2]` are real (a standard result, not proved in
+//! Lean). The inverse takes the same layout and returns `n·x`: it is unscaled, and [`rescale_f64`]
+//! divides by `n`.
+//!
+//! ```
+//! use conjure_dsp_lib::fft_real::*;
+//!
+//! const N: usize = 16;
+//! let mut trig = [0.0; trig_len(N)];
+//! assert!(init_trig_f64(&mut trig, N)); // once per size
+//!
+//! let x: [f64; N] = core::array::from_fn(|p| p as f64);
+//! let (mut f, mut y, mut scratch) = ([0.0; N], [0.0; N], [0.0; N]);
+//! assert!(forward_f64(&x, &mut f, &mut scratch, &trig));
+//! assert!(inverse_f64(&f, &mut y, &mut scratch, &trig));
+//! rescale_f64(&mut y); // y is x again, up to rounding
+//! assert!(x.iter().zip(&y).all(|(a, b)| (a - b).abs() < 1e-12));
+//! ```
+//!
+//! # Buffers
+//!
+//! The caller owns every buffer. The input and the output have `n` elements each. `scratch` has at
+//! least `n`; its first `n` are overwritten when `n ≥ 8`. `trig` has at least [`trig_len`]`(n)`:
+//! `n/2 - 4` entries for `n ≥ 16`, none below. When a size is wrong the functions return `false`
+//! and write nothing. Entry `k` of the table does not depend on `n`, so a table filled for one
+//! size also serves every smaller one (`fft_real.init_trig_f64_eq`).
+//!
+//! # The passes
+//!
+//! `n = 1`: `f[0] = x[0]`. `n = 2`: `f[0] = x[0] + x[1]`, `f[1] = x[0] - x[1]`. `n = 4`:
+//! `f[1] = x[0] - x[2]`, `f[3] = x[1] - x[3]`, and with `b0 = x[0] + x[2]` and
+//! `b2 = x[1] + x[3]`, `f[0] = b0 + b2`, `f[2] = b0 - b2`.
+//!
+//! For `n ≥ 8`, each pass reads one buffer, `sf`, and writes another, `df`. Indices of `sf` and
+//! `df` below count from the start of a block; every block of the pass is treated the same way.
+//!
+//! - **Passes 1 and 2**, for each `b = 0, 4, 8, …`, with `r0`, `r1`, `r2`, `r3` the bit-reversed
+//!   `b`, …, `b + 3` (the lowest `bits` binary digits in the opposite order): `s0 = x[r0] + x[r1]`,
+//!   `s2 = x[r2] + x[r3]`, `df[b] = s0 + s2`, `df[b+1] = x[r0] - x[r1]`, `df[b+2] = s0 - s2`,
+//!   `df[b+3] = x[r2] - x[r3]`.
+//! - **Pass 3**, blocks of 8, with `q = √2/2` rounded: `df[0] = sf[0] + sf[4]`,
+//!   `df[4] = sf[0] - sf[4]`, `df[2] = sf[2]`, `df[6] = sf[6]`; `v = (sf[5] - sf[7])·q`,
+//!   `df[1] = sf[1] + v`, `df[3] = sf[1] - v`; `v = (sf[5] + sf[7])·q`, `df[5] = v + sf[3]`,
+//!   `df[7] = v - sf[3]`.
+//! - **Each later pass**, for `m = 8, 16, …, n/2`, blocks of `2m`, with `h = m/2`:
+//!   `df[0] = sf[0] + sf[m]`, `df[m] = sf[0] - sf[m]`, `df[h] = sf[h]`, `df[m+h] = sf[m+h]`; and
+//!   for `0 < i < h`, with `c = trig[h-4+i]` and `s = trig[h-4+h-i]`:
+//!   `v = sf[m+i]·c - sf[m+h+i]·s`, `df[i] = sf[i] + v`, `df[m-i] = sf[i] - v`;
+//!   `v = sf[m+i]·s + sf[m+h+i]·c`, `df[m+i] = v + sf[h+i]`, `df[2m-i] = v - sf[h+i]`.
+//!
+//! The inverse runs the passes the other way round:
+//!
+//! - **Each earlier pass**, for `m = n/2, …, 16, 8`, blocks of `2m`, with `h`, `c` and `s` as
+//!   above: `df[0] = sf[0] + sf[m]`, `df[m] = sf[0] - sf[m]`, `df[h] = sf[h]·2`,
+//!   `df[m+h] = sf[m+h]·2`; and for `0 < i < h`: `df[i] = sf[i] + sf[m-i]`,
+//!   `df[h+i] = sf[m+i] - sf[2m-i]`; with `vr = sf[i] - sf[m-i]` and `vi = sf[m+i] + sf[2m-i]`,
+//!   `df[m+i] = vr·c + vi·s` and `df[m+h+i] = vi·c - vr·s`.
+//! - **Pass 3**, blocks of 8: `df[0] = sf[0] + sf[4]`, `df[4] = sf[0] - sf[4]`,
+//!   `df[2] = sf[2]·2`, `df[6] = sf[6]·2`, `df[1] = sf[1] + sf[3]`, `df[3] = sf[5] - sf[7]`; with
+//!   `vr = sf[1] - sf[3]` and `vi = sf[5] + sf[7]`, `df[5] = (vr + vi)·q` and
+//!   `df[7] = (vi - vr)·q`.
+//! - **Passes 2 and 1**, with `b` and `r0`, …, `r3` as above: `b0 = sf[b] + sf[b+2]`,
+//!   `b2 = sf[b] - sf[b+2]`, `b1 = sf[b+1]·2`, `b3 = sf[b+3]·2`, `x[r0] = b0 + b1`,
+//!   `x[r1] = b0 - b1`, `x[r2] = b2 + b3`, `x[r3] = b2 - b3`.
+//!
+//! For `n = 1` and `n = 2` the inverse is the forward transform; for `n = 4` it is these last two
+//! passes on `f`.
+//!
+//! # What is proved
+//!
+//! Proved in Lean (`proofs/ConjureDSPLib/FftReal/`), under the assumptions in `proofs/README.md`,
+//! libm's `cos` modeled as an unknown function; each `_f64` theorem has an `_f32` counterpart:
+//!
+//! - **What each function computes.** The functions never fail, for any arguments
+//!   (`fft_real.forward_f64_ok`, `fft_real.inverse_f64_ok`, `fft_real.init_trig_f64_ok`,
+//!   `fft_real.rescale_f64_ok`). For valid sizes the transforms compute exactly the operations
+//!   above, each rounded, in that grouping (`fft_real.forward_f64_eq`, `fft_real.inverse_f64_eq`);
+//!   for others they return `false` and write nothing (`fft_real.forward_f64_invalid`,
+//!   `fft_real.inverse_f64_invalid`, `fft_real.init_trig_f64_invalid`).
+//! - **They are the DFT and its inverse**, in exact arithmetic: for every `n = 2^bits`, with
+//!   `q = √2/2` and exact cosines in the table, the passes on real numbers give the layout above
+//!   (`fft_real.forward_real_eq_dft`), the inverse of the DFT of `x` in that layout is `n·x`
+//!   (`fft_real.inverse_real_dft`), and the forward transform of the inverse of any `f` is `n·f`
+//!   (`fft_real.forward_real_inverse`).
+//! - **Rescaling by a power of two is exact.** For a slice of `n = 2^bits` elements,
+//!   `bits ≤ 30`, [`rescale_f64`] divides a finite element by `n` with no rounding when the result
+//!   is 0 or at least `2^-1022` in size (`2^-126` in `f32`) (`fft_real.rescale_f64_exact`).
+//!
+//! Not proved in Lean:
+//!
+//! - **Accuracy.** That the rounding error of a radix-2 FFT, relative to the output in root mean
+//!   square, is at most about `log2(n)` times a small multiple of the unit roundoff and the
+//!   table's error is a standard result, not proved in Lean (Higham, ch. 24). On pseudo-random
+//!   blocks of every size up to `2^20`, the root-mean-square error of a forward transform, inverse
+//!   and rescaling was below `1e-15` of the block's root mean square in `f64` and `3e-7` in `f32`
+//!   (measured, not proved).
+//! - **Symmetry of rounding.** Negating the input negates every output, up to the sign of a zero.
+//!   Scaling the input by a power of two scales every output by it exactly, when no input, output
+//!   or intermediate value overflows or is subnormal, before or after (each follows from IEEE 754
+//!   rounding, not proved; checked by the tests).
+//!
+//! The values in `trig` are not checked: wrong ones give wrong results (a property of the code, not
+//! proved).
+//!
+//! # Sources
+//!
+//! A port of L. de Soras, FFTReal 2.11 (2010), <https://ldesoras.fr/prod.html>: its passes, operand
+//! order and data layout. It differs in two ways:
+//!
+//! 1. FFTReal computes the passes above its 12th with a recursive sine and cosine oscillator. Here
+//!    every pass uses the table.
+//! 2. FFTReal keeps a table of bit-reversed indices. Here each is computed from the one before.
+//!
+//! The method is that of J. W. Cooley and J. W. Tukey, "An algorithm for the machine calculation of
+//! complex Fourier series", *Mathematics of Computation* 19(90), 297–301, 1965,
+//! doi:10.1090/S0025-5718-1965-0178586-1. On FFTs of real samples: H. V. Sorensen, D. L. Jones,
+//! M. T. Heideman and C. S. Burrus, "Real-valued fast Fourier transform algorithms", *IEEE Trans.
+//! Acoustics, Speech, and Signal Processing* 35(6), 849–863, 1987,
+//! doi:10.1109/TASSP.1987.1165220. On rounding errors: N. J. Higham, *Accuracy and Stability of
+//! Numerical Algorithms*, 2nd ed., SIAM, 2002, ch. 24.
+//!
+//! Call these through the module, as `fft_real::forward_f32`.
 
 use core::f64::consts::PI;
 

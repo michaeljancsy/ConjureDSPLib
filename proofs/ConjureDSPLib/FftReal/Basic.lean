@@ -15,10 +15,10 @@ proves that with `α` the real numbers they are the DFT and its inverse. A buffe
 1. `trigLen` and `Valid`: the table's length, and the buffer sizes the functions accept.
 2. `rev` and `revSucc`: the bit-reversed index, and the one after it; `rev_lt`, `rev_rev`,
    `revSucc_rev`.
-3. `forward` and `inverse`, from the passes `directPass12`, `directPass3`, `directPass`,
-   `inversePass`, `inversePass3`, `inversePass12`.
-4. That each pass depends only on the first `n` values (`directPass_congr` and the others), and
-   the list facts of the loops.
+3. `forward` and `inverse`, from the passes, each a function on one block (`direct4`, `direct8`,
+   `directBlock`, `inverseBlock`, `inverse8`, `inverse4`) applied to every block (`blocks`).
+4. That each pass depends only on the first `n` values (`blocks_congr`), and the list and index
+   facts of the loops.
 -/
 
 @[expose] public section

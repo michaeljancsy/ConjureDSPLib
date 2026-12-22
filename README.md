@@ -15,8 +15,8 @@ and hold under stated conditions and the assumptions listed [below](#what-is-ass
 ## What's in it
 
 Every module has `f32` and `f64` versions (functions end in `_f32` / `_f64`, types in `F32` /
-`F64`). The exception is `noise::LcgState` and `noise::next_u15`, integer code shared by both
-precisions.
+`F64`). The exceptions are `noise::LcgState`, `noise::next_u15` and `fft_real::trig_len`, integer
+code shared by both precisions.
 
 - `gain`: multiply by a fixed gain (`apply`), or by a gain that moves in a straight line across a
   block (`ramp`).
@@ -66,6 +66,10 @@ precisions.
   shelf and high shelf, from a quality factor `Q` and (for the last three) a gain in decibels
   `gain_db`, through `A = 10^(gain_db/40)`; and the `Q` of a shelf from the Cookbook's shelf
   slope (`q_from_shelf_slope`).
+- `fft_real`: fast Fourier transform of a block of `n` real samples, `n` a power of two up to
+  `2^30`, into `n` real numbers (`forward`), and back (`inverse`, which returns `n` times the
+  samples; `rescale` divides by `n`), with a cosine table computed once per size (`init_trig`). A
+  port of L. de Soras's FFTReal 2.11.
 - `noise`: noise in `[-1, 1)` from the linear congruential generator of the C standard's example
   `rand` (15 output bits from a 31-bit state), the same on every run: one value at a time
   (`next`), or a block filled (`fill`) or added to (`add`). Not for statistical work.
@@ -209,6 +213,7 @@ substitute for them.
 | `analog` (`fractional_slope`) | When libm's `pow` returns exactly 1 for `r^(-α)` (`r` the spacing ratio of the poles), every section's numerator equals its denominator, bit for bit (a NaN is only known to stay NaN); in exact arithmetic, for a first pole `w_first > 0` and `r > 0`: gain 1 at DC, real negative poles and zeros, every section stable; for `r > 1` and `0 < \|α\| < 1`, the poles and zeros interleave; how close the slope is to `α` is measured, not proved |
 | `analog` (transforms) | Each function computes exactly the stated operations (libm modeled, see below) and leaves `out` unchanged when it is too short. In exact arithmetic, with `H_in` the prototype section's `H` and `H_out` the output's, where the prototype's denominator at the substituted point is nonzero: the low-pass section has `H_out(s) = H_in(s/ω₀)` and the high-pass `H_out(s) = H_in(ω₀/s)` (`ω₀ ≠ 0`, and `s ≠ 0` for the high-pass); the band-pass section of a first-order section, and the product of the two of a second-order section (given exact roots of the quadratics the code solves and `d2 ≠ 0`), equal `H_in((s² + ω₀²)/(B·s))` (`B ≠ 0`, `s ≠ 0`), so at `s = jω` they equal `H_in(j·Q(ω/ω₀ - ω₀/ω))` (`ω`, `ω₀`, `Q` nonzero); from poles, the denominator of a pair with pole `p` is `(s - p)(s - conj p)` and its numerator with a zero `z` is `(s - jz)(s + jz)`; no error bound for the computed sections |
 | `analog::cookbook` | Each function computes exactly the stated operations (libm modeled, see below); exact facts for the all-pass, the notch and the 0 dB peaking EQ (given an exact `pow`); in exact arithmetic (for `Q > 0` and `A > 0`), each section's value or level at `ω = 1`, the all-pass's level 1 at every `ω`, and the peaking EQ's and shelves' values at `ω = 0` and as `ω → ∞`; nothing about the stored coefficients' responses |
+| `fft_real` | Each function computes exactly the stated operations (libm's `cos` modeled, see below), and writes nothing when a size is not valid. In exact arithmetic, for every `n = 2^bits` and a table of exact cosines: the forward transform is the discrete Fourier transform `X[k] = Σ_{p=0}^{n-1} x[p]·e^(-j2πkp/n)` (`x` the block, `j` the imaginary unit), with `Re X[k]` stored at `k` for `0 ≤ k ≤ n/2` and `-Im X[k]` at `n/2 + k` for `1 ≤ k < n/2`, and the inverse of that is `n·x`. For `n = 2^bits` elements with `bits ≤ 30`, `rescale` divides a finite element by `n` exactly when the result is 0 or at least `2^-1022` in size (`2^-126` in `f32`). No error bound for the rounded transforms |
 | `noise` | Each value is exactly `(r - 16384)/16384` for the generator's output `r`, the same `r` as the C standard's example; from a state below `2^31` (every state after `new` or one step), the state repeats after exactly `2^31` steps; exact mean and mean square over those steps; how often each low bit of the state repeats |
 | `special` | `bessel_i0(±0.0)` is exactly 1, and `bessel_i0(-x)` gives the same bits as `bessel_i0(x)` (a NaN is only known to stay NaN); a finite result is at least 1; for a finite `x` with `\|x\| ≤ 700` (`85` in `f32`) the result is finite and within a relative error of `3.1e-13` (`2.7e-5`) of `I₀(x)`, the sum of the series |
 | fused `one_pole`, `smoother`, `allpass1`, `biquad`, `svf` (`std` feature) | Never fail; compute exactly the stated fused operations; the same whole-block error bounds (and, for the smoother, settling bounds) as the unfused version, with the same constants ((*) for the biquad and the SVF) |
@@ -216,8 +221,8 @@ substitute for them.
 
 (†) Every public DSP function. For the SVF design functions, the bilinear transform
 (`biquad::CoeffsF64::bilinear*` and the `f32` ones), `allpass1::coeff_*`, `complex::sqrt_*`,
-`complex::quad_roots_*`, `analog::extrema_*`, `analog::fractional_slope_*`, `analog::lp_to_bp_*`
-and `analog::cookbook`, "never fails" assumes libm's functions never panic.
+`complex::quad_roots_*`, `analog::extrema_*`, `analog::fractional_slope_*`, `analog::lp_to_bp_*`,
+`analog::cookbook` and `fft_real::init_trig_*`, "never fails" assumes libm's functions never panic.
 
 (*) Given a contraction for the stored coefficients: a way of measuring the filter's two state
 values under which each step, without input, multiplies the measure by at most a fixed factor
@@ -321,6 +326,10 @@ In the namespace `conjure_dsp_lib`; each `_f64` theorem here has an `_f32` count
   `analog.cookbook.peaking_real_normSq_at_j`, `analog.cookbook.lowShelf_real_normSq_at_j`,
   `analog.cookbook.highShelf_real_normSq_at_j`, `analog.cookbook.notch_real_at_j`,
   `analog.cookbook.allPass_real_norm`, `analog.cookbook.tendsto_transfer_real_atTop`.
+- `fft_real`: `fft_real.forward_f64_eq`, `fft_real.inverse_f64_eq`, `fft_real.init_trig_f64_eq`,
+  `fft_real.rescale_f64_eq` (and the `_ok` and `_invalid` ones), `fft_real.rescale_f64_exact`; in
+  exact arithmetic, `fft_real.forward_real_eq_dft`, `fft_real.inverse_real_dft`,
+  `fft_real.inverse_real_forward`, `fft_real.forward_real_inverse`.
 - `noise`: `noise.next_u15_eq`, `noise.next_f64_exact`, `noise.fill_f64_spec`,
   `noise.add_f64_spec`, `noise.add_f64_zero_level`; on natural and real numbers,
   `noise.cRand_eq_lcg_32`, `noise.lcgStep_period`, `noise.bit_minimalPeriod`, `noise.noise_mean`,
@@ -362,15 +371,15 @@ In brief; the full list is in
   like Lean's `Float.fma` / `Float32.fma`: done by the processor's instruction or by the
   platform's software routine.
 - **libm.** The one dependency, `libm` 0.2.16, is not translated. Its `tan`, `pow`, `sqrt`, `hypot`,
-  `ilogb` and `scalbn` (and `tanf`, `powf`, `sqrtf`, `hypotf`, `ilogbf`, `scalbnf`) are modeled as
-  unknown functions that always return, and return the same float for the same arguments. The proofs
-  hold whatever values these functions return, so they don't depend on `libm`'s accuracy; that
-  accuracy is not proved here either. The exceptions, each stated as a hypothesis of the theorems
-  that need it: the error bounds of complex division take that `scalbn` scales exactly where the
-  division calls it, and the theorem that real coefficients give roots with imaginary part `±0`
-  takes that `sqrt` is correctly rounded, that `hypot(x, ±0)` is `|x|`, that `scalbn` keeps zeros,
-  and that `scalbn` scales exactly where the division calls it (`ScalesExactly`). That libm gives
-  the same results on every platform is not proved.
+  `ilogb`, `scalbn` and `cos` (and `tanf`, `powf`, `sqrtf`, `hypotf`, `ilogbf`, `scalbnf`) are
+  modeled as unknown functions that always return, and return the same float for the same arguments.
+  The proofs hold whatever values these functions return, so they don't depend on `libm`'s accuracy;
+  that accuracy is not proved here either. The exceptions, each stated as a hypothesis of the
+  theorems that need it: the error bounds of complex division take that `scalbn` scales exactly
+  where the division calls it, and the theorem that real coefficients give roots with imaginary part
+  `±0` takes that `sqrt` is correctly rounded, that `hypot(x, ±0)` is `|x|`, that `scalbn` keeps
+  zeros, and that `scalbn` scales exactly where the division calls it (`ScalesExactly`). That libm
+  gives the same results on every platform is not proved.
 - **Filter design.** The frequency responses of the SVF design functions' coefficients are not
   proved, nor the all-pass filter's (that its level is the same at every frequency, and that
   `allpass1::coeff_*` gives a 90° phase shift at the corner frequency), nor that those
@@ -426,6 +435,12 @@ In brief; the full list is in
 - **Cookbook sections.** The responses of `analog::cookbook`'s formulas are proved in exact
   arithmetic, not those of the stored coefficients, which depend on libm's `pow` and `sqrt`; that
   they are close at the frequencies tested is measured, not proved.
+- **FFT.** No bound on the rounding error of `fft_real::forward_*` and `inverse_*` is proved. That
+  a radix-2 FFT's, relative to the output in root mean square, is at most about `log2(n)` times a
+  small multiple of the unit roundoff and the table's error is a standard result, not proved in
+  Lean (N. J. Higham, *Accuracy and Stability of Numerical Algorithms*, 2nd ed., 2002, ch. 24).
+  Its size in the tests is measured, not proved. That negating the input negates every output, up
+  to the sign of a zero, follows from IEEE 754 rounding, not proved.
 - **Noise.** Nothing about the statistical quality of `noise`'s output, such as the
   independence of successive values or a flat spectrum, is proved or measured.
 - **Bessel function.** That the series is the Bessel function of the other definitions in the
@@ -444,11 +459,12 @@ In brief; the full list is in
 
 - Not a plug-in framework: nothing about plug-in formats, hosts, threads, parameters, saved state
   or user interfaces.
-- Not a complete DSP library: no FFT, no resampling, no SIMD.
+- Not a complete DSP library: no resampling, no SIMD.
 - No performance claims.
-- Not checked for every input: nothing is validated at run time. For example, the SVF design
-  functions are meant for `0 < cutoff_hz < sample_rate_hz / 2`, `q > 0` and a finite `gain_db`,
-  and outside those ranges their results may be infinite or NaN; `allpass1::coeff_*` is meant for
+- Not checked for every input: apart from buffer sizes, where a function's documentation says so,
+  nothing is validated at run time. For example, the SVF design functions are meant for
+  `0 < cutoff_hz < sample_rate_hz / 2`, `q > 0` and a finite `gain_db`, and outside those ranges
+  their results may be infinite or NaN; `allpass1::coeff_*` is meant for
   `0 < corner_hz < sample_rate_hz / 2`, and `biquad::CoeffsF64::bilinear*` for
   `0 < freq_hz < sample_rate_hz / 2`.
 - The proofs cover the translated code under the assumptions above. They say nothing about the

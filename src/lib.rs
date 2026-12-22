@@ -11,8 +11,8 @@
 //! run the program's panic handler, which can allocate, lock and make system calls; that the
 //! functions never panic is proved of the translated code (`proofs/README.md`). None of this is
 //! otherwise proved in Lean. The crate's one dependency is `libm` (pinned exactly, default
-//! features off), for `tan`, `pow` and `sqrt` in filter design, and `ilogb` and `scalbn` in
-//! complex division.
+//! features off), for `tan`, `pow` and `sqrt` in filter design, `ilogb` and `scalbn` in complex
+//! division, and `cos` in the FFT's table.
 //!
 //! The optional `std` feature adds fused multiply-add versions of the one-pole, smoother,
 //! first-order all-pass, biquad and SVF (`step_fma_f64`, `process_fma_f64` and the `f32` ones, and
@@ -28,8 +28,9 @@
 //! Naming: each function comes in `_f32` and `_f64` versions, and is called through its module,
 //! which names the algorithm: `gain::apply_f32`, `one_pole::process_f64`. Function names inside a
 //! module are short (`step`, `process`, `apply`) and repeat across modules.
-//! Types carry the precision as a capitalized suffix: `biquad::CoeffsF32`. The exception is
-//! `noise::LcgState` and `noise::next_u15`, integer code shared by both precisions.
+//! Types carry the precision as a capitalized suffix: `biquad::CoeffsF32`. The exceptions are
+//! `noise::LcgState`, `noise::next_u15` and `fft_real::trig_len`, integer code shared by both
+//! precisions.
 
 #![cfg_attr(not(feature = "std"), no_std)]
 

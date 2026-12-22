@@ -47,6 +47,12 @@ public import ConjureDSPLib.MidSide.SpecF64
 public import ConjureDSPLib.MidSide.SpecF32
 public import ConjureDSPLib.MidSide.BridgeF64
 public import ConjureDSPLib.MidSide.BridgeF32
+public import ConjureDSPLib.OutputStage.Basic
+public import ConjureDSPLib.OutputStage.Exact
+public import ConjureDSPLib.OutputStage.SpecF64
+public import ConjureDSPLib.OutputStage.SpecF32
+public import ConjureDSPLib.OutputStage.BridgeF64
+public import ConjureDSPLib.OutputStage.BridgeF32
 public import ConjureDSPLib.Biquad.SpecF64
 public import ConjureDSPLib.Biquad.SpecF32
 public import ConjureDSPLib.Biquad.Textbook

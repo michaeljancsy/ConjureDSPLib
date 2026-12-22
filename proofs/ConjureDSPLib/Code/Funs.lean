@@ -6256,6 +6256,405 @@ def one_pole.process_fma_f32
   := do
   one_pole.process_fma_f32_loop a state buf 0#usize
 
+/-- [conjure_dsp_lib::output_stage::{impl core::clone::Clone for conjure_dsp_lib::output_stage::PanLaw}::clone]:
+    Source: 'src/output_stage.rs', lines 119:9-119:14
+    Visibility: public -/
+def output_stage.PanLaw.Insts.CoreCloneClone.clone
+  (self : output_stage.PanLaw) : Result output_stage.PanLaw := do
+  ok self
+
+/-- Trait implementation: [conjure_dsp_lib::output_stage::{impl core::clone::Clone for conjure_dsp_lib::output_stage::PanLaw}]
+    Source: 'src/output_stage.rs', lines 119:9-119:14 -/
+@[reducible]
+def output_stage.PanLaw.Insts.CoreCloneClone : core.clone.Clone
+  output_stage.PanLaw := {
+  clone := output_stage.PanLaw.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [conjure_dsp_lib::output_stage::{impl core::marker::Copy for conjure_dsp_lib::output_stage::PanLaw}]
+    Source: 'src/output_stage.rs', lines 119:16-119:20 -/
+@[reducible]
+def output_stage.PanLaw.Insts.CoreMarkerCopy : core.marker.Copy
+  output_stage.PanLaw := {
+  cloneInst := output_stage.PanLaw.Insts.CoreCloneClone
+}
+
+/-- Trait implementation: [conjure_dsp_lib::output_stage::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::output_stage::PanLaw}]
+    Source: 'src/output_stage.rs', lines 119:29-119:38 -/
+@[reducible]
+def output_stage.PanLaw.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq output_stage.PanLaw := {
+}
+
+/-- [conjure_dsp_lib::output_stage::{impl core::cmp::PartialEq<conjure_dsp_lib::output_stage::PanLaw> for conjure_dsp_lib::output_stage::PanLaw}::eq]:
+    Source: 'src/output_stage.rs', lines 119:29-119:38
+    Visibility: public -/
+def output_stage.PanLaw.Insts.CoreCmpPartialEqPanLaw.eq
+  (self : output_stage.PanLaw) (other : output_stage.PanLaw) :
+  Result Bool
+  := do
+  let self1 := read_discriminant self
+  let other1 := read_discriminant other
+  ok (self1 = other1)
+
+/-- Trait implementation: [conjure_dsp_lib::output_stage::{impl core::cmp::PartialEq<conjure_dsp_lib::output_stage::PanLaw> for conjure_dsp_lib::output_stage::PanLaw}]
+    Source: 'src/output_stage.rs', lines 119:29-119:38 -/
+@[reducible]
+def output_stage.PanLaw.Insts.CoreCmpPartialEqPanLaw : core.cmp.PartialEq
+  output_stage.PanLaw output_stage.PanLaw := {
+  eq := output_stage.PanLaw.Insts.CoreCmpPartialEqPanLaw.eq
+}
+
+/-- Trait implementation: [conjure_dsp_lib::output_stage::{impl core::cmp::Eq for conjure_dsp_lib::output_stage::PanLaw}]
+    Source: 'src/output_stage.rs', lines 119:40-119:42 -/
+@[reducible]
+impl_def output_stage.PanLaw.Insts.CoreCmpEq : core.cmp.Eq output_stage.PanLaw
+  := {
+  partialEqInst := output_stage.PanLaw.Insts.CoreCmpPartialEqPanLaw
+  assert_fields_are_eq := core.cmp.Eq.assert_fields_are_eq.default
+    output_stage.PanLaw.Insts.CoreCmpEq
+}
+
+/-- [conjure_dsp_lib::output_stage::{impl core::clone::Clone for conjure_dsp_lib::output_stage::OutputStateF64}::clone]:
+    Source: 'src/output_stage.rs', lines 130:9-130:14
+    Visibility: public -/
+def output_stage.OutputStateF64.Insts.CoreCloneClone.clone
+  (self : output_stage.OutputStateF64) :
+  Result output_stage.OutputStateF64
+  := do
+  ok self
+
+/-- Trait implementation: [conjure_dsp_lib::output_stage::{impl core::clone::Clone for conjure_dsp_lib::output_stage::OutputStateF64}]
+    Source: 'src/output_stage.rs', lines 130:9-130:14 -/
+@[reducible]
+def output_stage.OutputStateF64.Insts.CoreCloneClone : core.clone.Clone
+  output_stage.OutputStateF64 := {
+  clone := output_stage.OutputStateF64.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [conjure_dsp_lib::output_stage::{impl core::marker::Copy for conjure_dsp_lib::output_stage::OutputStateF64}]
+    Source: 'src/output_stage.rs', lines 130:16-130:20 -/
+@[reducible]
+def output_stage.OutputStateF64.Insts.CoreMarkerCopy : core.marker.Copy
+  output_stage.OutputStateF64 := {
+  cloneInst := output_stage.OutputStateF64.Insts.CoreCloneClone
+}
+
+/-- Trait implementation: [conjure_dsp_lib::output_stage::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::output_stage::OutputStateF64}]
+    Source: 'src/output_stage.rs', lines 130:29-130:38 -/
+@[reducible]
+def output_stage.OutputStateF64.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq output_stage.OutputStateF64 := {
+}
+
+/-- [conjure_dsp_lib::output_stage::{impl core::cmp::PartialEq<conjure_dsp_lib::output_stage::OutputStateF64> for conjure_dsp_lib::output_stage::OutputStateF64}::eq]:
+    Source: 'src/output_stage.rs', lines 130:29-130:38
+    Visibility: public -/
+def output_stage.OutputStateF64.Insts.CoreCmpPartialEqOutputStateF64.eq
+  (self : output_stage.OutputStateF64) (other : output_stage.OutputStateF64) :
+  Result Bool
+  := do
+  let b ←
+    output_stage.PanLaw.Insts.CoreCmpPartialEqPanLaw.eq self.law other.law
+  if b
+  then
+    let b1 ←
+      linear_smoother.StateF64.Insts.CoreCmpPartialEqStateF64.eq self.gain
+        other.gain
+    if b1
+    then
+      let b2 ←
+        linear_smoother.StateF64.Insts.CoreCmpPartialEqStateF64.eq self.pan
+          other.pan
+      if b2
+      then
+        let b3 ←
+          linear_smoother.StateF64.Insts.CoreCmpPartialEqStateF64.eq
+            self.sign_left other.sign_left
+        if b3
+        then
+          linear_smoother.StateF64.Insts.CoreCmpPartialEqStateF64.eq
+            self.sign_right other.sign_right
+        else ok false
+      else ok false
+    else ok false
+  else ok false
+
+/-- Trait implementation: [conjure_dsp_lib::output_stage::{impl core::cmp::PartialEq<conjure_dsp_lib::output_stage::OutputStateF64> for conjure_dsp_lib::output_stage::OutputStateF64}]
+    Source: 'src/output_stage.rs', lines 130:29-130:38 -/
+@[reducible]
+def output_stage.OutputStateF64.Insts.CoreCmpPartialEqOutputStateF64 :
+  core.cmp.PartialEq output_stage.OutputStateF64 output_stage.OutputStateF64
+  := {
+  eq := output_stage.OutputStateF64.Insts.CoreCmpPartialEqOutputStateF64.eq
+}
+
+/-- [conjure_dsp_lib::output_stage::{impl core::clone::Clone for conjure_dsp_lib::output_stage::OutputStateF32}::clone]:
+    Source: 'src/output_stage.rs', lines 146:9-146:14
+    Visibility: public -/
+def output_stage.OutputStateF32.Insts.CoreCloneClone.clone
+  (self : output_stage.OutputStateF32) :
+  Result output_stage.OutputStateF32
+  := do
+  ok self
+
+/-- Trait implementation: [conjure_dsp_lib::output_stage::{impl core::clone::Clone for conjure_dsp_lib::output_stage::OutputStateF32}]
+    Source: 'src/output_stage.rs', lines 146:9-146:14 -/
+@[reducible]
+def output_stage.OutputStateF32.Insts.CoreCloneClone : core.clone.Clone
+  output_stage.OutputStateF32 := {
+  clone := output_stage.OutputStateF32.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [conjure_dsp_lib::output_stage::{impl core::marker::Copy for conjure_dsp_lib::output_stage::OutputStateF32}]
+    Source: 'src/output_stage.rs', lines 146:16-146:20 -/
+@[reducible]
+def output_stage.OutputStateF32.Insts.CoreMarkerCopy : core.marker.Copy
+  output_stage.OutputStateF32 := {
+  cloneInst := output_stage.OutputStateF32.Insts.CoreCloneClone
+}
+
+/-- Trait implementation: [conjure_dsp_lib::output_stage::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::output_stage::OutputStateF32}]
+    Source: 'src/output_stage.rs', lines 146:29-146:38 -/
+@[reducible]
+def output_stage.OutputStateF32.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq output_stage.OutputStateF32 := {
+}
+
+/-- [conjure_dsp_lib::output_stage::{impl core::cmp::PartialEq<conjure_dsp_lib::output_stage::OutputStateF32> for conjure_dsp_lib::output_stage::OutputStateF32}::eq]:
+    Source: 'src/output_stage.rs', lines 146:29-146:38
+    Visibility: public -/
+def output_stage.OutputStateF32.Insts.CoreCmpPartialEqOutputStateF32.eq
+  (self : output_stage.OutputStateF32) (other : output_stage.OutputStateF32) :
+  Result Bool
+  := do
+  let b ←
+    output_stage.PanLaw.Insts.CoreCmpPartialEqPanLaw.eq self.law other.law
+  if b
+  then
+    let b1 ←
+      linear_smoother.StateF32.Insts.CoreCmpPartialEqStateF32.eq self.gain
+        other.gain
+    if b1
+    then
+      let b2 ←
+        linear_smoother.StateF32.Insts.CoreCmpPartialEqStateF32.eq self.pan
+          other.pan
+      if b2
+      then
+        let b3 ←
+          linear_smoother.StateF32.Insts.CoreCmpPartialEqStateF32.eq
+            self.sign_left other.sign_left
+        if b3
+        then
+          linear_smoother.StateF32.Insts.CoreCmpPartialEqStateF32.eq
+            self.sign_right other.sign_right
+        else ok false
+      else ok false
+    else ok false
+  else ok false
+
+/-- Trait implementation: [conjure_dsp_lib::output_stage::{impl core::cmp::PartialEq<conjure_dsp_lib::output_stage::OutputStateF32> for conjure_dsp_lib::output_stage::OutputStateF32}]
+    Source: 'src/output_stage.rs', lines 146:29-146:38 -/
+@[reducible]
+def output_stage.OutputStateF32.Insts.CoreCmpPartialEqOutputStateF32 :
+  core.cmp.PartialEq output_stage.OutputStateF32 output_stage.OutputStateF32
+  := {
+  eq := output_stage.OutputStateF32.Insts.CoreCmpPartialEqOutputStateF32.eq
+}
+
+/-- [conjure_dsp_lib::output_stage::pan_gains_f64]:
+    Source: 'src/output_stage.rs', lines 167:0-192:1
+    Visibility: public -/
+def output_stage.pan_gains_f64
+  (law : output_stage.PanLaw) (p : Float) : Result (Float × Float) := do
+  let p1 ←
+    if p > (Float.ofBits 4607182418800017408)
+    then ok (Float.ofBits 4607182418800017408)
+    else
+      if p < (Float.ofBits 13830554455654793216)
+      then ok (Float.ofBits 13830554455654793216)
+      else ok p
+  match law with
+  | output_stage.PanLaw.Balance =>
+    let left ←
+      if p1 > (Float.ofBits 0)
+      then ok (Float.sub (Float.ofBits 4607182418800017408) p1)
+      else ok (Float.ofBits 4607182418800017408)
+    if p1 < (Float.ofBits 0)
+    then ok (left, Float.add (Float.ofBits 4607182418800017408) p1)
+    else ok (left, (Float.ofBits 4607182418800017408))
+  | output_stage.PanLaw.ConstantPower =>
+    if p1 <= (Float.ofBits 13830554455654793216)
+    then ok ((Float.ofBits 4607182418800017408), (Float.ofBits 0))
+    else
+      if p1 >= (Float.ofBits 4607182418800017408)
+      then ok ((Float.ofBits 0), (Float.ofBits 4607182418800017408))
+      else
+        let fl ←
+          libm.math.cos.cos (Float.mul (Float.add p1
+            (Float.ofBits 4607182418800017408)) core.f64.consts.FRAC_PI_4)
+        let fl1 ←
+          libm.math.sin.sin (Float.mul (Float.add p1
+            (Float.ofBits 4607182418800017408)) core.f64.consts.FRAC_PI_4)
+        ok (fl, fl1)
+
+/-- [conjure_dsp_lib::output_stage::process_f64]: loop body 0:
+    Source: 'src/output_stage.rs', lines 208:4-219:5
+    Visibility: public -/
+@[rust_loop_body]
+def output_stage.process_f64_loop.body
+  (n : Std.Usize) (state : output_stage.OutputStateF64) (left : Slice Float)
+  (right : Slice Float) (i : Std.Usize) :
+  Result (ControlFlow (output_stage.OutputStateF64 × (Slice Float) × (Slice
+    Float) × Std.Usize) (output_stage.OutputStateF64 × (Slice Float) ×
+    (Slice Float)))
+  := do
+  if i < n
+  then
+    let (g, sf) ← linear_smoother.step_f64 state.gain
+    let (pan, sf1) ← linear_smoother.step_f64 state.pan
+    let (sign_left, sf2) ← linear_smoother.step_f64 state.sign_left
+    let (sign_right, sf3) ← linear_smoother.step_f64 state.sign_right
+    let (g_left, g_right) ← output_stage.pan_gains_f64 state.law pan
+    let fl ← Slice.index_usize left i
+    let fl1 ← gain.apply_f64 (Float.mul (Float.mul g g_left) sign_left) fl
+    let s ← Slice.update left i fl1
+    let fl2 ← Slice.index_usize right i
+    let fl3 ← gain.apply_f64 (Float.mul (Float.mul g g_right) sign_right) fl2
+    let s1 ← Slice.update right i fl3
+    let i1 ← i + 1#usize
+    ok (cont
+      ({ state with gain := sf, pan := sf1, sign_left := sf2, sign_right := sf3
+       }, s, s1, i1))
+  else ok (done (state, left, right))
+
+/-- [conjure_dsp_lib::output_stage::process_f64]: loop 0:
+    Source: 'src/output_stage.rs', lines 208:4-219:5
+    Visibility: public -/
+@[rust_loop]
+def output_stage.process_f64_loop
+  (state : output_stage.OutputStateF64) (left : Slice Float)
+  (right : Slice Float) (n : Std.Usize) (i : Std.Usize) :
+  Result (output_stage.OutputStateF64 × (Slice Float) × (Slice Float))
+  := do
+  loop
+    (fun (state1, left1, right1, i1) => output_stage.process_f64_loop.body n
+      state1 left1 right1 i1)
+    (state, left, right, i)
+
+/-- [conjure_dsp_lib::output_stage::process_f64]:
+    Source: 'src/output_stage.rs', lines 200:0-220:1
+    Visibility: public -/
+def output_stage.process_f64
+  (state : output_stage.OutputStateF64) (left : Slice Float)
+  (right : Slice Float) :
+  Result (output_stage.OutputStateF64 × (Slice Float) × (Slice Float))
+  := do
+  let i := Slice.len left
+  let i1 := Slice.len right
+  let n ← if i < i1
+            then ok (Slice.len left)
+            else ok (Slice.len right)
+  output_stage.process_f64_loop state left right n 0#usize
+
+/-- [conjure_dsp_lib::output_stage::pan_gains_f32]:
+    Source: 'src/output_stage.rs', lines 226:0-251:1
+    Visibility: public -/
+def output_stage.pan_gains_f32
+  (law : output_stage.PanLaw) (p : Float32) : Result (Float32 × Float32) := do
+  let p1 ←
+    if p > (Float32.ofBits 1065353216)
+    then ok (Float32.ofBits 1065353216)
+    else
+      if p < (Float32.ofBits 3212836864)
+      then ok (Float32.ofBits 3212836864)
+      else ok p
+  match law with
+  | output_stage.PanLaw.Balance =>
+    let left ←
+      if p1 > (Float32.ofBits 0)
+      then ok (Float32.sub (Float32.ofBits 1065353216) p1)
+      else ok (Float32.ofBits 1065353216)
+    if p1 < (Float32.ofBits 0)
+    then ok (left, Float32.add (Float32.ofBits 1065353216) p1)
+    else ok (left, (Float32.ofBits 1065353216))
+  | output_stage.PanLaw.ConstantPower =>
+    if p1 <= (Float32.ofBits 3212836864)
+    then ok ((Float32.ofBits 1065353216), (Float32.ofBits 0))
+    else
+      if p1 >= (Float32.ofBits 1065353216)
+      then ok ((Float32.ofBits 0), (Float32.ofBits 1065353216))
+      else
+        let fl ←
+          libm.math.cosf.cosf (Float32.mul (Float32.add p1
+            (Float32.ofBits 1065353216)) core.f32.consts.FRAC_PI_4)
+        let fl1 ←
+          libm.math.sinf.sinf (Float32.mul (Float32.add p1
+            (Float32.ofBits 1065353216)) core.f32.consts.FRAC_PI_4)
+        ok (fl, fl1)
+
+/-- [conjure_dsp_lib::output_stage::process_f32]: loop body 0:
+    Source: 'src/output_stage.rs', lines 263:4-274:5
+    Visibility: public -/
+@[rust_loop_body]
+def output_stage.process_f32_loop.body
+  (n : Std.Usize) (state : output_stage.OutputStateF32) (left : Slice Float32)
+  (right : Slice Float32) (i : Std.Usize) :
+  Result (ControlFlow (output_stage.OutputStateF32 × (Slice Float32) × (Slice
+    Float32) × Std.Usize) (output_stage.OutputStateF32 × (Slice Float32) ×
+    (Slice Float32)))
+  := do
+  if i < n
+  then
+    let (g, sf) ← linear_smoother.step_f32 state.gain
+    let (pan, sf1) ← linear_smoother.step_f32 state.pan
+    let (sign_left, sf2) ← linear_smoother.step_f32 state.sign_left
+    let (sign_right, sf3) ← linear_smoother.step_f32 state.sign_right
+    let (g_left, g_right) ← output_stage.pan_gains_f32 state.law pan
+    let fl ← Slice.index_usize left i
+    let fl1 ←
+      gain.apply_f32 (Float32.mul (Float32.mul g g_left) sign_left) fl
+    let s ← Slice.update left i fl1
+    let fl2 ← Slice.index_usize right i
+    let fl3 ←
+      gain.apply_f32 (Float32.mul (Float32.mul g g_right) sign_right) fl2
+    let s1 ← Slice.update right i fl3
+    let i1 ← i + 1#usize
+    ok (cont
+      ({ state with gain := sf, pan := sf1, sign_left := sf2, sign_right := sf3
+       }, s, s1, i1))
+  else ok (done (state, left, right))
+
+/-- [conjure_dsp_lib::output_stage::process_f32]: loop 0:
+    Source: 'src/output_stage.rs', lines 263:4-274:5
+    Visibility: public -/
+@[rust_loop]
+def output_stage.process_f32_loop
+  (state : output_stage.OutputStateF32) (left : Slice Float32)
+  (right : Slice Float32) (n : Std.Usize) (i : Std.Usize) :
+  Result (output_stage.OutputStateF32 × (Slice Float32) × (Slice Float32))
+  := do
+  loop
+    (fun (state1, left1, right1, i1) => output_stage.process_f32_loop.body n
+      state1 left1 right1 i1)
+    (state, left, right, i)
+
+/-- [conjure_dsp_lib::output_stage::process_f32]:
+    Source: 'src/output_stage.rs', lines 255:0-275:1
+    Visibility: public -/
+def output_stage.process_f32
+  (state : output_stage.OutputStateF32) (left : Slice Float32)
+  (right : Slice Float32) :
+  Result (output_stage.OutputStateF32 × (Slice Float32) × (Slice Float32))
+  := do
+  let i := Slice.len left
+  let i1 := Slice.len right
+  let n ← if i < i1
+            then ok (Slice.len left)
+            else ok (Slice.len right)
+  output_stage.process_f32_loop state left right n 0#usize
+
 /-- [conjure_dsp_lib::prototype::pair_angle_f64]:
     Source: 'src/prototype.rs', lines 97:0-99:1 -/
 def prototype.pair_angle_f64

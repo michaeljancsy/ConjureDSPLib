@@ -206,6 +206,34 @@ structure linear_smoother.StateF32 where
 structure noise.LcgState where
   s : Std.U32
 
+/-- [conjure_dsp_lib::output_stage::PanLaw]
+    Source: 'src/output_stage.rs', lines 120:0-126:1
+    Visibility: public -/
+@[discriminant isize]
+inductive output_stage.PanLaw where
+| Balance : output_stage.PanLaw
+| ConstantPower : output_stage.PanLaw
+
+/-- [conjure_dsp_lib::output_stage::OutputStateF64]
+    Source: 'src/output_stage.rs', lines 131:0-142:1
+    Visibility: public -/
+structure output_stage.OutputStateF64 where
+  law : output_stage.PanLaw
+  gain : linear_smoother.StateF64
+  pan : linear_smoother.StateF64
+  sign_left : linear_smoother.StateF64
+  sign_right : linear_smoother.StateF64
+
+/-- [conjure_dsp_lib::output_stage::OutputStateF32]
+    Source: 'src/output_stage.rs', lines 147:0-158:1
+    Visibility: public -/
+structure output_stage.OutputStateF32 where
+  law : output_stage.PanLaw
+  gain : linear_smoother.StateF32
+  pan : linear_smoother.StateF32
+  sign_left : linear_smoother.StateF32
+  sign_right : linear_smoother.StateF32
+
 /-- [conjure_dsp_lib::svf::CoeffsF64]
     Source: 'src/svf.rs', lines 77:0-91:1
     Visibility: public -/

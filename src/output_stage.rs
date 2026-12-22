@@ -1,0 +1,540 @@
+//! Stereo output stage: an output gain, a left/right position and a polarity per channel, each
+//! gliding to its new value, applied to a stereo block in place.
+//!
+//! With `p` the position, from -1 (full left) to +1 (full right) and clamped to that range, a law
+//! ([`PanLaw`]) gives the two channels' position gains:
+//!
+//! ```text
+//! Balance:        g_left  = 1 - p  if p > 0, else 1
+//!                 g_right = 1 + p  if p < 0, else 1
+//! ConstantPower:  g_left  = cos θ,  g_right = sin θ,  θ = (p + 1)·π/4
+//!                 (1, 0) at p = -1 and (0, 1) at p = 1
+//! ```
+//!
+//! `Balance` turns the far channel of a stereo signal down in a straight line to silence and
+//! leaves the near one at full level. `ConstantPower` places a signal between two loudspeakers
+//! with gains whose squares add to 1: it is the constant-power law of "Loudness Concepts & Panning
+//! Laws", course notes for *Introduction to Computer Music*, Carnegie Mellon University,
+//! <https://www.cs.cmu.edu/~music/icm-online/readings/panlaws/>. V. Pulkki, "Virtual Sound Source
+//! Positioning Using Vector Base Amplitude Panning", J. Audio Eng. Soc. 45(6), 456–466, 1997,
+//! normalizes loudspeaker gains the same way; see also D. Rocchesso, "Spatial Effects", chapter 6
+//! of U. Zölzer (ed.), *DAFX – Digital Audio Effects*, Wiley, 2002, section "Panorama".
+//!
+//! **What each function computes.** [`pan_gains_f64`] first clamps `p` by comparisons: `1.0` if
+//! `p > 1.0`, `-1.0` if `p < -1.0`, else `p` itself. Then, for `Balance`, it computes `1.0 - p`
+//! and `1.0 + p` under the conditions above; for `ConstantPower` it returns `(1.0, 0.0)` if
+//! `p <= -1.0`, `(0.0, 1.0)` if `p >= 1.0`, and otherwise `(cos(theta), sin(theta))` with
+//! `theta = (p + 1.0) * FRAC_PI_4`, the sum first, and libm's `cos` and `sin`
+//! (`output_stage.pan_gains_f64_eq`).
+//!
+//! [`process_f64`] runs over the first `min(left.len(), right.len())` samples. For each it moves
+//! the four smoothers of [`OutputStateF64`] (see [`crate::linear_smoother`]) one step on, takes
+//! the position gains at the new position, and sets
+//!
+//! ```text
+//! left[i]  = ((gain * g_left)  * sign_left)  * left[i]
+//! right[i] = ((gain * g_right) * sign_right) * right[i]
+//! ```
+//!
+//! multiplying in that order, the last time with [`crate::gain::apply_f64`]
+//! (`output_stage.process_f64_spec`). The rest of the longer slice is left unchanged, and the
+//! smoothers do not advance for it. The `f32` functions are the same in `f32`, with libm's `cosf`
+//! and `sinf` (the `_f32` theorems).
+//!
+//! **Polarity.** `sign_left` and `sign_right` are `1.0` for normal and `-1.0` for inverted. A
+//! change glides from one to the other through the values between them, so the channel fades out
+//! and back in instead of jumping.
+//!
+//! **Setting up.** Give each smoother its starting `value`, then start glides with
+//! [`crate::linear_smoother::set_target_f64`] (and its `f32` version), which takes the length in
+//! samples; a few milliseconds is typical:
+//!
+//! ```
+//! use conjure_dsp_lib::linear_smoother::{set_target_f32, StateF32};
+//! use conjure_dsp_lib::output_stage::{process_f32, OutputStateF32, PanLaw};
+//!
+//! let at = |value| StateF32 { value, ..Default::default() };
+//! let mut state = OutputStateF32 {
+//!     law: PanLaw::Balance,
+//!     gain: at(1.0),
+//!     pan: at(0.0),
+//!     sign_left: at(1.0),
+//!     sign_right: at(1.0),
+//! };
+//! set_target_f32(&mut state.gain, 0.5, 240); // to half, over 5 ms at 48 kHz
+//! set_target_f32(&mut state.sign_right, -1.0, 240); // invert the right channel
+//!
+//! let (mut left, mut right) = ([0.25_f32; 256], [0.25_f32; 256]);
+//! process_f32(&mut state, &mut left, &mut right);
+//! assert_eq!((left[255], right[255]), (0.125, -0.125));
+//! ```
+//!
+//! Proved in Lean (`proofs/ConjureDSPLib/OutputStage/`), under the assumptions in
+//! `proofs/README.md` (libm's `cos` and `sin` are unknown functions there):
+//!
+//! - **Never panics**, for any arguments, any state and any slice lengths, empty slices included
+//!   (`output_stage.pan_gains_f64_eq`, `output_stage.process_f64_ok`).
+//! - **Balance.** The gains are exactly `(1, 1)` at `p = ±0`, `(0, 1)` for `p >= 1` and `(1, 0)`
+//!   for `p <= -1`, infinities included (`output_stage.balance_f64_center`,
+//!   `output_stage.balance_f64_right`, `output_stage.balance_f64_left`). For every `p` that is not
+//!   NaN both are finite and in `[0, 1]` (`output_stage.balance_f64_range`), and as `p` increases
+//!   `g_left` never increases and `g_right` never decreases (`output_stage.balance_f64_mono`). For
+//!   `1/2 <= |p| <= 1` the falling gain is exactly `1 - |p|`, with no rounding
+//!   (`output_stage.balance_f64_exact_right`, `output_stage.balance_f64_exact_left`).
+//! - **Constant power.** The gains are exactly `(1, 0)` for `p <= -1` and `(0, 1)` for `p >= 1`
+//!   (`output_stage.constantPower_f64_left`, `output_stage.constantPower_f64_right`). In exact
+//!   arithmetic, with the real `cos` and `sin`, the squares of the two gains add to 1 for every
+//!   `p` (`output_stage.constantPower_real_sq_add_sq`), and at the ends the formula itself gives
+//!   `(1, 0)` and `(0, 1)` (`output_stage.constantPower_real_left`,
+//!   `output_stage.constantPower_real_right`).
+//! - **Transparent at rest.** With no glide in progress, the gain at `1.0`, both polarities at
+//!   `1.0` and a `Balance` position of `±0.0`, `process_f64` leaves the state and every sample as
+//!   they were, bit for bit (a NaN sample is only known to stay NaN)
+//!   (`output_stage.process_f64_transparent`). With a channel's polarity at `-1.0` instead, that
+//!   channel's samples come out exactly negated, in the same sense
+//!   (`output_stage.process_f64_polarity`).
+//! - **Lands exactly.** From the sample at which every glide has ended, the factors applied are
+//!   exactly those computed from the values the controls end on: a glide's target, or the value a
+//!   control holds (`output_stage.process_f64_lands`, `output_stage.set_target_f64_landedValue`).
+//! - **Blocks join.** Two calls one after the other give the same samples and the same state as
+//!   one call on the joined blocks, when the first call's two slices have the same length
+//!   (`output_stage.process_f64_append`).
+//!
+//! Not proved: how close the squares of the computed constant-power gains come to adding to 1,
+//! which depends on libm's accuracy (at the 20,001 positions `k/10000` with `|k| <= 10000` they
+//! add to 1 within `4e-16` in `f64` and `3e-7` in `f32`; measured, not proved). In `f32`, for `p`
+//! the largest number below 1, `p + 1.0` rounds to 2 and the computed `g_left` is a tiny negative
+//! number, above `-4.5e-8` (measured, not proved). Nothing is claimed about perceived position or
+//! loudness, or about which glide length is inaudible.
+//!
+//! **NaN.** With `Balance`, a NaN position gives the gains `(1, 1)`
+//! (`output_stage.balance_f64_nan`). With `ConstantPower` it gives NaN gains (measured, not
+//! proved). A NaN gain or polarity gives NaN output (follows from IEEE 754 rounding, not proved).
+//!
+//! Call these through the module, as `output_stage::process_f32`.
+
+use crate::{gain, linear_smoother};
+
+/// How the position sets the two channels' gains (formulas in the [module](self) documentation).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PanLaw {
+    /// For a stereo signal: the far channel falls in a straight line to 0, the near one stays at 1.
+    Balance,
+    /// For a signal placed between two loudspeakers: `cos` and `sin` gains, whose squares add to
+    /// 1 in exact arithmetic.
+    ConstantPower,
+}
+
+/// The state of one stereo output stage, in `f64`: the law and one smoother per control. It has no
+/// `Default`: smoothers at their default value 0 would silence both channels.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct OutputStateF64 {
+    /// The law that turns the position into gains; a change takes effect at once, with no glide.
+    pub law: PanLaw,
+    /// The output gain, a linear factor (1 leaves the level as it is).
+    pub gain: linear_smoother::StateF64,
+    /// The position, from -1 (full left) to +1 (full right).
+    pub pan: linear_smoother::StateF64,
+    /// The left channel's polarity: `1.0`, or `-1.0` for inverted.
+    pub sign_left: linear_smoother::StateF64,
+    /// The right channel's polarity: `1.0`, or `-1.0` for inverted.
+    pub sign_right: linear_smoother::StateF64,
+}
+
+/// The state of one stereo output stage, in `f32`: the law and one smoother per control. It has no
+/// `Default`: smoothers at their default value 0 would silence both channels.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct OutputStateF32 {
+    /// The law that turns the position into gains; a change takes effect at once, with no glide.
+    pub law: PanLaw,
+    /// The output gain, a linear factor (1 leaves the level as it is).
+    pub gain: linear_smoother::StateF32,
+    /// The position, from -1 (full left) to +1 (full right).
+    pub pan: linear_smoother::StateF32,
+    /// The left channel's polarity: `1.0`, or `-1.0` for inverted.
+    pub sign_left: linear_smoother::StateF32,
+    /// The right channel's polarity: `1.0`, or `-1.0` for inverted.
+    pub sign_right: linear_smoother::StateF32,
+}
+
+/// The position gains `(g_left, g_right)` at position `p`, in `f64`. `p` is clamped to `[-1, 1]`
+/// by comparisons first. `Balance`: `g_left = 1.0 - p` if `p > 0.0`, else `1.0`, and
+/// `g_right = 1.0 + p` if `p < 0.0`, else `1.0`. `ConstantPower`: `(1.0, 0.0)` if `p <= -1.0`,
+/// `(0.0, 1.0)` if `p >= 1.0`, else `(cos(theta), sin(theta))` with
+/// `theta = (p + 1.0) * FRAC_PI_4` (`output_stage.pan_gains_f64_eq`).
+#[inline]
+#[allow(clippy::manual_clamp)] // written out so that the translation shows each comparison
+pub fn pan_gains_f64(law: PanLaw, p: f64) -> (f64, f64) {
+    let p = if p > 1.0 {
+        1.0
+    } else if p < -1.0 {
+        -1.0
+    } else {
+        p
+    };
+    match law {
+        PanLaw::Balance => {
+            let left = if p > 0.0 { 1.0 - p } else { 1.0 };
+            let right = if p < 0.0 { 1.0 + p } else { 1.0 };
+            (left, right)
+        }
+        PanLaw::ConstantPower => {
+            if p <= -1.0 {
+                (1.0, 0.0)
+            } else if p >= 1.0 {
+                (0.0, 1.0)
+            } else {
+                let theta = (p + 1.0) * core::f64::consts::FRAC_PI_4;
+                (libm::cos(theta), libm::sin(theta))
+            }
+        }
+    }
+}
+
+/// Applies the output stage in place, in `f64`: for each `i < min(left.len(), right.len())`, moves
+/// the four smoothers one step on, takes `(g_left, g_right)` from [`pan_gains_f64`] at the new
+/// position, and sets `left[i] = ((gain * g_left) * sign_left) * left[i]` and
+/// `right[i] = ((gain * g_right) * sign_right) * right[i]`. Samples past the shorter slice's
+/// length are left unchanged, and the smoothers do not advance for them
+/// (`output_stage.process_f64_spec`).
+pub fn process_f64(state: &mut OutputStateF64, left: &mut [f64], right: &mut [f64]) {
+    let n = if left.len() < right.len() {
+        left.len()
+    } else {
+        right.len()
+    };
+    // An index loop rather than an iterator, so that Aeneas can translate it.
+    let mut i = 0;
+    while i < n {
+        let g = linear_smoother::step_f64(&mut state.gain);
+        let pan = linear_smoother::step_f64(&mut state.pan);
+        let sign_left = linear_smoother::step_f64(&mut state.sign_left);
+        let sign_right = linear_smoother::step_f64(&mut state.sign_right);
+        let (g_left, g_right) = pan_gains_f64(state.law, pan);
+        let weight_left = (g * g_left) * sign_left;
+        left[i] = gain::apply_f64(weight_left, left[i]);
+        let weight_right = (g * g_right) * sign_right;
+        right[i] = gain::apply_f64(weight_right, right[i]);
+        i += 1;
+    }
+}
+
+/// The position gains `(g_left, g_right)` at position `p`, in `f32`: the same as
+/// [`pan_gains_f64`], with libm's `cosf` and `sinf` (`output_stage.pan_gains_f32_eq`).
+#[inline]
+#[allow(clippy::manual_clamp)] // written out so that the translation shows each comparison
+pub fn pan_gains_f32(law: PanLaw, p: f32) -> (f32, f32) {
+    let p = if p > 1.0 {
+        1.0
+    } else if p < -1.0 {
+        -1.0
+    } else {
+        p
+    };
+    match law {
+        PanLaw::Balance => {
+            let left = if p > 0.0 { 1.0 - p } else { 1.0 };
+            let right = if p < 0.0 { 1.0 + p } else { 1.0 };
+            (left, right)
+        }
+        PanLaw::ConstantPower => {
+            if p <= -1.0 {
+                (1.0, 0.0)
+            } else if p >= 1.0 {
+                (0.0, 1.0)
+            } else {
+                let theta = (p + 1.0) * core::f32::consts::FRAC_PI_4;
+                (libm::cosf(theta), libm::sinf(theta))
+            }
+        }
+    }
+}
+
+/// Applies the output stage in place, in `f32`: the same as [`process_f64`]
+/// (`output_stage.process_f32_spec`).
+pub fn process_f32(state: &mut OutputStateF32, left: &mut [f32], right: &mut [f32]) {
+    let n = if left.len() < right.len() {
+        left.len()
+    } else {
+        right.len()
+    };
+    // An index loop rather than an iterator, so that Aeneas can translate it.
+    let mut i = 0;
+    while i < n {
+        let g = linear_smoother::step_f32(&mut state.gain);
+        let pan = linear_smoother::step_f32(&mut state.pan);
+        let sign_left = linear_smoother::step_f32(&mut state.sign_left);
+        let sign_right = linear_smoother::step_f32(&mut state.sign_right);
+        let (g_left, g_right) = pan_gains_f32(state.law, pan);
+        let weight_left = (g * g_left) * sign_left;
+        left[i] = gain::apply_f32(weight_left, left[i]);
+        let weight_right = (g * g_right) * sign_right;
+        right[i] = gain::apply_f32(weight_right, right[i]);
+        i += 1;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The same tests for both precisions. `$tol` is the tolerance of the
+    /// constant-power gains and `$power_tol` that of the sum of their squares.
+    macro_rules! output_stage_tests {
+        ($name:ident, $t:ident, $smoother:ident, $state:ident, $set:ident, $gains:ident,
+         $process:ident, $tol:expr, $power_tol:expr) => {
+            mod $name {
+                use super::*;
+                use linear_smoother::{$set, $smoother};
+
+                fn at(value: $t) -> $smoother {
+                    $smoother {
+                        value,
+                        ..Default::default()
+                    }
+                }
+
+                fn rest(law: PanLaw, gain: $t, pan: $t, l: $t, r: $t) -> $state {
+                    $state {
+                        law,
+                        gain: at(gain),
+                        pan: at(pan),
+                        sign_left: at(l),
+                        sign_right: at(r),
+                    }
+                }
+
+                /// Values with every kind of bit pattern but NaN.
+                fn samples() -> [$t; 12] {
+                    [
+                        0.0,
+                        -0.0,
+                        1.0,
+                        -0.3,
+                        <$t>::from_bits(1),
+                        -<$t>::from_bits(1),
+                        <$t>::MIN_POSITIVE / 2.0,
+                        <$t>::MIN_POSITIVE,
+                        <$t>::MAX,
+                        <$t>::MIN,
+                        <$t>::INFINITY,
+                        <$t>::NEG_INFINITY,
+                    ]
+                }
+
+                #[test]
+                fn gains_match_the_formulas() {
+                    for &(p, l, r) in &[
+                        (-1.0, 1.0, 0.0),
+                        (-0.5, 1.0, 0.5),
+                        (0.0, 1.0, 1.0),
+                        (-0.0, 1.0, 1.0),
+                        (0.5, 0.5, 1.0),
+                        (1.0, 0.0, 1.0),
+                        (3.0, 0.0, 1.0),
+                        (<$t>::NEG_INFINITY, 1.0, 0.0),
+                    ] {
+                        assert_eq!($gains(PanLaw::Balance, p), (l, r), "{p}");
+                    }
+                    for &p in &[-1.0, -0.5, 0.0, 0.5, 1.0] {
+                        let (l, r) = $gains(PanLaw::ConstantPower, p);
+                        let theta = (p as f64 + 1.0) * core::f64::consts::FRAC_PI_4;
+                        assert!((l as f64 - libm::cos(theta)).abs() <= $tol, "{p}");
+                        assert!((r as f64 - libm::sin(theta)).abs() <= $tol, "{p}");
+                    }
+                }
+
+                #[test]
+                fn constant_power_ends_are_exact() {
+                    for p in [-1.0, -7.0, <$t>::NEG_INFINITY] {
+                        let (l, r) = $gains(PanLaw::ConstantPower, p);
+                        assert_eq!((l, r.to_bits()), (1.0, 0));
+                    }
+                    for p in [1.0, 7.0, <$t>::INFINITY] {
+                        let (l, r) = $gains(PanLaw::ConstantPower, p);
+                        assert_eq!((l.to_bits(), r), (0, 1.0));
+                    }
+                }
+
+                #[test]
+                fn constant_power_squares_add_to_one() {
+                    // Measured, not proved.
+                    for k in -10_000..=10_000 {
+                        let p = k as $t / 10_000.0;
+                        let (l, r) = $gains(PanLaw::ConstantPower, p);
+                        let (l, r) = (l as f64, r as f64);
+                        assert!((l * l + r * r - 1.0).abs() <= $power_tol, "{p}");
+                        // sin²θ = (1 + sin(p·π/2))/2 for θ = (p + 1)·π/4.
+                        let half_pi = core::f64::consts::FRAC_PI_2;
+                        let square = (1.0 + libm::sin(p as f64 * half_pi)) / 2.0;
+                        assert!((r * r - square).abs() <= $power_tol, "{p}");
+                    }
+                }
+
+                #[test]
+                fn balance_gains_are_monotone_and_in_range() {
+                    let mut last = (1.0, 0.0);
+                    for k in -12_000..=12_000 {
+                        let g = $gains(PanLaw::Balance, k as $t / 10_000.0);
+                        assert!((0.0..=1.0).contains(&g.0) && (0.0..=1.0).contains(&g.1));
+                        assert!(g.0 <= last.0 && g.1 >= last.1);
+                        last = g;
+                    }
+                }
+
+                #[test]
+                fn transparent_at_rest_and_exactly_negated() {
+                    for pan in [0.0, -0.0] {
+                        let mut s = rest(PanLaw::Balance, 1.0, pan, 1.0, -1.0);
+                        let before = s;
+                        let (mut l, mut r) = (samples(), samples());
+                        $process(&mut s, &mut l, &mut r);
+                        for (i, x) in samples().iter().enumerate() {
+                            assert_eq!(l[i].to_bits(), x.to_bits());
+                            assert_eq!(r[i].to_bits(), (-x).to_bits());
+                        }
+                        assert_eq!(s, before);
+                    }
+                }
+
+                /// The largest change between neighboring output samples of a steady sine when the
+                /// gain goes from 1 to 0.1 at a peak, over `steps` samples.
+                fn largest_change(steps: usize) -> f64 {
+                    let mut s = rest(PanLaw::Balance, 1.0, 0.0, 1.0, 1.0);
+                    let sine =
+                        |i: usize| libm::sin(core::f64::consts::TAU * i as f64 / 480.0) as $t;
+                    let (mut last, mut largest) = (0.0, 0.0);
+                    for i in 0..2_000 {
+                        if i == 600 {
+                            $set(&mut s.gain, 0.1, steps);
+                        }
+                        let (mut l, mut r) = ([sine(i)], [sine(i)]);
+                        $process(&mut s, &mut l, &mut r);
+                        assert!(l[0].is_finite());
+                        let change = (l[0] as f64 - last).abs();
+                        if change > largest {
+                            largest = change;
+                        }
+                        last = l[0] as f64;
+                    }
+                    largest
+                }
+
+                #[test]
+                fn a_glide_keeps_a_gain_change_smooth() {
+                    // Measured, not proved. The sine alone changes by at most 2π/480 < 0.0131 per
+                    // sample, and the gain by 0.9/240 = 0.00375.
+                    assert!(largest_change(240) <= 0.017);
+                    assert!(largest_change(0) >= 0.89);
+                }
+
+                #[test]
+                fn polarity_glides_through_zero_to_the_exact_negation() {
+                    let mut s = rest(PanLaw::Balance, 1.0, 0.0, 1.0, 1.0);
+                    $set(&mut s.sign_left, -1.0, 8);
+                    let (mut l, mut r): ([$t; 12], [$t; 12]) = ([0.3; 12], [0.3; 12]);
+                    $process(&mut s, &mut l, &mut r);
+                    assert_eq!((l[3], l[0]), (0.0, 0.3 * 0.75));
+                    for i in 1..8 {
+                        assert!(l[i] < l[i - 1]);
+                    }
+                    assert_eq!(l[7..], [-0.3; 5]);
+                    assert_eq!(r, [0.3; 12]);
+                }
+
+                #[test]
+                fn landed_controls_apply_the_targets_gains() {
+                    for law in [PanLaw::Balance, PanLaw::ConstantPower] {
+                        let mut s = rest(law, 1.0, 0.0, 1.0, 1.0);
+                        $set(&mut s.gain, 0.7, 5);
+                        $set(&mut s.pan, -0.3, 7);
+                        $set(&mut s.sign_right, -1.0, 3);
+                        let (mut l, mut r): ([$t; 10], [$t; 10]) = ([0.9; 10], [0.8; 10]);
+                        $process(&mut s, &mut l, &mut r);
+                        let (gl, gr) = $gains(law, -0.3);
+                        for i in 6..10 {
+                            assert_eq!(l[i], (0.7 * gl) * 0.9);
+                            assert_eq!(r[i], -(0.7 * gr) * 0.8);
+                        }
+                    }
+                }
+
+                #[test]
+                fn blocks_join() {
+                    let start = || {
+                        let mut s = rest(PanLaw::ConstantPower, 1.0, -0.8, 1.0, 1.0);
+                        $set(&mut s.gain, 0.2, 9);
+                        $set(&mut s.pan, 0.6, 15);
+                        $set(&mut s.sign_left, -1.0, 4);
+                        s
+                    };
+                    let (mut l, mut r): ([$t; 20], [$t; 20]) = ([0.5; 20], [-0.4; 20]);
+                    let (mut l2, mut r2) = (l, r);
+                    let (mut s, mut s2) = (start(), start());
+                    $process(&mut s, &mut l, &mut r);
+                    let (la, lb) = l2.split_at_mut(6);
+                    let (ra, rb) = r2.split_at_mut(6);
+                    $process(&mut s2, la, ra);
+                    $process(&mut s2, lb, rb);
+                    assert_eq!((l, r, s), (l2, r2, s2));
+                }
+
+                #[test]
+                fn nan_mismatched_and_empty_slices_do_not_panic() {
+                    assert_eq!($gains(PanLaw::Balance, <$t>::NAN), (1.0, 1.0));
+                    let (l, r) = $gains(PanLaw::ConstantPower, <$t>::NAN);
+                    assert!(l.is_nan() && r.is_nan());
+
+                    let mut s = rest(PanLaw::Balance, 1.0, 0.0, 1.0, 1.0);
+                    $set(&mut s.gain, 0.0, 4);
+                    let (mut l, mut r): ([$t; 5], [$t; 2]) = ([1.0; 5], [1.0; 2]);
+                    $process(&mut s, &mut l, &mut r);
+                    assert_eq!(l, [0.75, 0.5, 1.0, 1.0, 1.0]);
+                    assert_eq!(r, [0.75, 0.5]);
+                    assert_eq!(s.gain.remaining, 2);
+                    let before = s;
+                    $process(&mut s, &mut [], &mut r);
+                    $process(&mut s, &mut l, &mut []);
+                    $process(&mut s, &mut [], &mut []);
+                    assert_eq!(s, before);
+
+                    let mut s = rest(PanLaw::Balance, <$t>::NAN, 0.0, 1.0, 1.0);
+                    $process(&mut s, &mut l, &mut r);
+                    assert!(l[0].is_nan() && r[0].is_nan());
+                }
+            }
+        };
+    }
+
+    output_stage_tests!(
+        f64_tests,
+        f64,
+        StateF64,
+        OutputStateF64,
+        set_target_f64,
+        pan_gains_f64,
+        process_f64,
+        2.5e-16,
+        4e-16
+    );
+    output_stage_tests!(
+        f32_tests,
+        f32,
+        StateF32,
+        OutputStateF32,
+        set_target_f32,
+        pan_gains_f32,
+        process_f32,
+        1.2e-7,
+        3e-7
+    );
+
+    #[test]
+    fn f32_gain_just_below_full_right_is_a_tiny_negative_number() {
+        // Measured, not proved: `p + 1.0` rounds to 2, and the `f32` nearest `π/2` is above it.
+        let p = f32::from_bits(1.0_f32.to_bits() - 1);
+        let (l, r) = pan_gains_f32(PanLaw::ConstantPower, p);
+        assert!(l < 0.0 && l > -4.5e-8, "{l}");
+        assert_eq!(r, 1.0);
+    }
+}

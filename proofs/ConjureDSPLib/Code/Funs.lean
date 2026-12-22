@@ -8504,7 +8504,7 @@ def smoother.process_coeff_fma_f32
   smoother.process_coeff_fma_f32_loop c state buf 0#usize
 
 /-- [conjure_dsp_lib::special::bessel_i0_f64]: loop body 0:
-    Source: 'src/special.rs', lines 81:4-86:5
+    Source: 'src/special.rs', lines 158:4-163:5
     Visibility: public -/
 @[rust_loop_body]
 def special.bessel_i0_f64_loop.body
@@ -8524,7 +8524,7 @@ def special.bessel_i0_f64_loop.body
   else ok (done s)
 
 /-- [conjure_dsp_lib::special::bessel_i0_f64]: loop 0:
-    Source: 'src/special.rs', lines 81:4-86:5
+    Source: 'src/special.rs', lines 158:4-163:5
     Visibility: public -/
 @[rust_loop]
 def special.bessel_i0_f64_loop
@@ -8534,7 +8534,7 @@ def special.bessel_i0_f64_loop
     (t, s, k)
 
 /-- [conjure_dsp_lib::special::bessel_i0_f64]:
-    Source: 'src/special.rs', lines 74:0-88:1
+    Source: 'src/special.rs', lines 151:0-165:1
     Visibility: public -/
 @[reducible]
 def special.bessel_i0_f64 (x : Float) : Result Float := do
@@ -8543,7 +8543,7 @@ def special.bessel_i0_f64 (x : Float) : Result Float := do
     (Float.ofBits 4607182418800017408) 1#usize
 
 /-- [conjure_dsp_lib::special::bessel_i0_f32]: loop body 0:
-    Source: 'src/special.rs', lines 102:4-107:5
+    Source: 'src/special.rs', lines 179:4-184:5
     Visibility: public -/
 @[rust_loop_body]
 def special.bessel_i0_f32_loop.body
@@ -8563,7 +8563,7 @@ def special.bessel_i0_f32_loop.body
   else ok (done s)
 
 /-- [conjure_dsp_lib::special::bessel_i0_f32]: loop 0:
-    Source: 'src/special.rs', lines 102:4-107:5
+    Source: 'src/special.rs', lines 179:4-184:5
     Visibility: public -/
 @[rust_loop]
 def special.bessel_i0_f32_loop
@@ -8575,13 +8575,134 @@ def special.bessel_i0_f32_loop
     (t, s, k)
 
 /-- [conjure_dsp_lib::special::bessel_i0_f32]:
-    Source: 'src/special.rs', lines 95:0-109:1
+    Source: 'src/special.rs', lines 172:0-186:1
     Visibility: public -/
 @[reducible]
 def special.bessel_i0_f32 (x : Float32) : Result Float32 := do
   special.bessel_i0_f32_loop (Float32.mul (Float32.ofBits 1048576000)
     (Float32.mul x x)) (Float32.ofBits 1065353216) (Float32.ofBits 1065353216)
     1#usize
+
+/-- [conjure_dsp_lib::special::agm_f64]: loop body 0:
+    Source: 'src/special.rs', lines 202:4-208:5
+    Visibility: public -/
+@[rust_loop_body]
+def special.agm_f64_loop.body
+  (a : Float) (b : Float) (i : Std.Usize) :
+  Result (ControlFlow (Float × Float × Std.Usize) Float)
+  := do
+  if i < 32#usize
+  then
+    if (Float.sub a b) <= (Float.mul core.f64.F64.EPSILON a)
+    then ok (done a)
+    else
+      let bn ← libm.math.sqrt.sqrt (Float.mul a b)
+      let i1 ← i + 1#usize
+      ok (cont (Float.mul (Float.ofBits 4602678819172646912) (Float.add a b),
+        bn, i1))
+  else ok (done a)
+
+/-- [conjure_dsp_lib::special::agm_f64]: loop 0:
+    Source: 'src/special.rs', lines 202:4-208:5
+    Visibility: public -/
+@[rust_loop]
+def special.agm_f64_loop
+  (a : Float) (b : Float) (i : Std.Usize) : Result Float := do
+  loop
+    (fun (a1, b1, i1) => special.agm_f64_loop.body a1 b1 i1)
+    (a, b, i)
+
+/-- [conjure_dsp_lib::special::agm_f64]:
+    Source: 'src/special.rs', lines 194:0-210:1
+    Visibility: public -/
+def special.agm_f64 (a : Float) (b : Float) : Result Float := do
+  if a == (Float.ofBits 0)
+  then ok (Float.ofBits 0)
+  else
+    if b == (Float.ofBits 0)
+    then ok (Float.ofBits 0)
+    else
+      let (a1, b1) ← if b > a
+                       then ok (b, a)
+                       else ok (a, b)
+      special.agm_f64_loop a1 b1 0#usize
+
+/-- [conjure_dsp_lib::special::agm_f32]: loop body 0:
+    Source: 'src/special.rs', lines 224:4-230:5
+    Visibility: public -/
+@[rust_loop_body]
+def special.agm_f32_loop.body
+  (a : Float32) (b : Float32) (i : Std.Usize) :
+  Result (ControlFlow (Float32 × Float32 × Std.Usize) Float32)
+  := do
+  if i < 32#usize
+  then
+    if (Float32.sub a b) <= (Float32.mul core.f32.F32.EPSILON a)
+    then ok (done a)
+    else
+      let bn ← libm.math.sqrt.sqrtf (Float32.mul a b)
+      let i1 ← i + 1#usize
+      ok (cont (Float32.mul (Float32.ofBits 1056964608) (Float32.add a b), bn,
+        i1))
+  else ok (done a)
+
+/-- [conjure_dsp_lib::special::agm_f32]: loop 0:
+    Source: 'src/special.rs', lines 224:4-230:5
+    Visibility: public -/
+@[rust_loop]
+def special.agm_f32_loop
+  (a : Float32) (b : Float32) (i : Std.Usize) : Result Float32 := do
+  loop
+    (fun (a1, b1, i1) => special.agm_f32_loop.body a1 b1 i1)
+    (a, b, i)
+
+/-- [conjure_dsp_lib::special::agm_f32]:
+    Source: 'src/special.rs', lines 216:0-232:1
+    Visibility: public -/
+def special.agm_f32 (a : Float32) (b : Float32) : Result Float32 := do
+  if a == (Float32.ofBits 0)
+  then ok (Float32.ofBits 0)
+  else
+    if b == (Float32.ofBits 0)
+    then ok (Float32.ofBits 0)
+    else
+      let (a1, b1) ← if b > a
+                       then ok (b, a)
+                       else ok (a, b)
+      special.agm_f32_loop a1 b1 0#usize
+
+/-- [conjure_dsp_lib::special::ellipk_kp_f64]:
+    Source: 'src/special.rs', lines 238:0-240:1
+    Visibility: public -/
+def special.ellipk_kp_f64 (kp : Float) : Result Float := do
+  let fl ← special.agm_f64 (Float.ofBits 4607182418800017408) kp
+  ok (Float.div core.f64.consts.FRAC_PI_2 fl)
+
+/-- [conjure_dsp_lib::special::ellipk_kp_f32]:
+    Source: 'src/special.rs', lines 244:0-246:1
+    Visibility: public -/
+def special.ellipk_kp_f32 (kp : Float32) : Result Float32 := do
+  let fl ← special.agm_f32 (Float32.ofBits 1065353216) kp
+  ok (Float32.div core.f32.consts.FRAC_PI_2 fl)
+
+/-- [conjure_dsp_lib::special::ellipk_f64]:
+    Source: 'src/special.rs', lines 251:0-253:1
+    Visibility: public -/
+def special.ellipk_f64 (k : Float) : Result Float := do
+  let fl ←
+    libm.math.sqrt.sqrt (Float.mul (Float.sub
+      (Float.ofBits 4607182418800017408) k) (Float.add
+      (Float.ofBits 4607182418800017408) k))
+  special.ellipk_kp_f64 fl
+
+/-- [conjure_dsp_lib::special::ellipk_f32]:
+    Source: 'src/special.rs', lines 257:0-259:1
+    Visibility: public -/
+def special.ellipk_f32 (k : Float32) : Result Float32 := do
+  let fl ←
+    libm.math.sqrt.sqrtf (Float32.mul (Float32.sub (Float32.ofBits 1065353216)
+      k) (Float32.add (Float32.ofBits 1065353216) k))
+  special.ellipk_kp_f32 fl
 
 /-- [conjure_dsp_lib::svf::{impl core::clone::Clone for conjure_dsp_lib::svf::CoeffsF64}::clone]:
     Source: 'src/svf.rs', lines 76:9-76:14

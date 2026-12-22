@@ -6850,8 +6850,8 @@ def bypass.mix_linear_f64
     Source: 'src/bypass.rs', lines 142:0-159:1
     Visibility: public -/
 def bypass.process_f64
-  (state : bypass.BypassStateF64) (dry_buffer : Slice Float)
-  (latency : Std.Usize) (dry : Slice Float) (wet : Slice Float) :
+  (latency : Std.Usize) (state : bypass.BypassStateF64)
+  (dry_buffer : Slice Float) (dry : Slice Float) (wet : Slice Float) :
   Result (bypass.BypassStateF64 × (Slice Float) × (Slice Float) × (Slice
     Float))
   := do
@@ -7138,8 +7138,8 @@ def bypass.mix_linear_f32
     Source: 'src/bypass.rs', lines 202:0-219:1
     Visibility: public -/
 def bypass.process_f32
-  (state : bypass.BypassStateF32) (dry_buffer : Slice Float32)
-  (latency : Std.Usize) (dry : Slice Float32) (wet : Slice Float32) :
+  (latency : Std.Usize) (state : bypass.BypassStateF32)
+  (dry_buffer : Slice Float32) (dry : Slice Float32) (wet : Slice Float32) :
   Result (bypass.BypassStateF32 × (Slice Float32) × (Slice Float32) × (Slice
     Float32))
   := do
@@ -17832,7 +17832,7 @@ def noise.fill_f64_loop.body
     Visibility: public -/
 @[rust_loop]
 def noise.fill_f64_loop
-  (state : noise.LcgState) (level : Float) (buf : Slice Float) (i : Std.Usize)
+  (level : Float) (state : noise.LcgState) (buf : Slice Float) (i : Std.Usize)
   :
   Result (noise.LcgState × (Slice Float))
   := do
@@ -17845,10 +17845,10 @@ def noise.fill_f64_loop
     Visibility: public -/
 @[reducible]
 def noise.fill_f64
-  (state : noise.LcgState) (level : Float) (buf : Slice Float) :
+  (level : Float) (state : noise.LcgState) (buf : Slice Float) :
   Result (noise.LcgState × (Slice Float))
   := do
-  noise.fill_f64_loop state level buf 0#usize
+  noise.fill_f64_loop level state buf 0#usize
 
 /-- [conjure_dsp_lib::noise::add_f64]: loop body 0:
     Source: 'src/noise.rs', lines 127:4-132:5
@@ -17875,7 +17875,7 @@ def noise.add_f64_loop.body
     Visibility: public -/
 @[rust_loop]
 def noise.add_f64_loop
-  (state : noise.LcgState) (level : Float) (buf : Slice Float) (i : Std.Usize)
+  (level : Float) (state : noise.LcgState) (buf : Slice Float) (i : Std.Usize)
   :
   Result (noise.LcgState × (Slice Float))
   := do
@@ -17888,10 +17888,10 @@ def noise.add_f64_loop
     Visibility: public -/
 @[reducible]
 def noise.add_f64
-  (state : noise.LcgState) (level : Float) (buf : Slice Float) :
+  (level : Float) (state : noise.LcgState) (buf : Slice Float) :
   Result (noise.LcgState × (Slice Float))
   := do
-  noise.add_f64_loop state level buf 0#usize
+  noise.add_f64_loop level state buf 0#usize
 
 /-- [conjure_dsp_lib::noise::next_f32]:
     Source: 'src/noise.rs', lines 138:0-141:1
@@ -17927,7 +17927,7 @@ def noise.fill_f32_loop.body
     Visibility: public -/
 @[rust_loop]
 def noise.fill_f32_loop
-  (state : noise.LcgState) (level : Float32) (buf : Slice Float32)
+  (level : Float32) (state : noise.LcgState) (buf : Slice Float32)
   (i : Std.Usize) :
   Result (noise.LcgState × (Slice Float32))
   := do
@@ -17940,10 +17940,10 @@ def noise.fill_f32_loop
     Visibility: public -/
 @[reducible]
 def noise.fill_f32
-  (state : noise.LcgState) (level : Float32) (buf : Slice Float32) :
+  (level : Float32) (state : noise.LcgState) (buf : Slice Float32) :
   Result (noise.LcgState × (Slice Float32))
   := do
-  noise.fill_f32_loop state level buf 0#usize
+  noise.fill_f32_loop level state buf 0#usize
 
 /-- [conjure_dsp_lib::noise::add_f32]: loop body 0:
     Source: 'src/noise.rs', lines 160:4-165:5
@@ -17970,7 +17970,7 @@ def noise.add_f32_loop.body
     Visibility: public -/
 @[rust_loop]
 def noise.add_f32_loop
-  (state : noise.LcgState) (level : Float32) (buf : Slice Float32)
+  (level : Float32) (state : noise.LcgState) (buf : Slice Float32)
   (i : Std.Usize) :
   Result (noise.LcgState × (Slice Float32))
   := do
@@ -17983,10 +17983,10 @@ def noise.add_f32_loop
     Visibility: public -/
 @[reducible]
 def noise.add_f32
-  (state : noise.LcgState) (level : Float32) (buf : Slice Float32) :
+  (level : Float32) (state : noise.LcgState) (buf : Slice Float32) :
   Result (noise.LcgState × (Slice Float32))
   := do
-  noise.add_f32_loop state level buf 0#usize
+  noise.add_f32_loop level state buf 0#usize
 
 /-- [conjure_dsp_lib::one_pole::step_f64]:
     Source: 'src/one_pole.rs', lines 36:0-38:1
@@ -22417,8 +22417,8 @@ def svf_smoothed.SmoothedSvfF64.Insts.CoreCmpPartialEqSmoothedSvfF64 :
 /-- [conjure_dsp_lib::svf_smoothed::control_f64]:
     Source: 'src/svf_smoothed.rs', lines 125:0-138:1 -/
 def svf_smoothed.control_f64
-  (f : svf_smoothed.SmoothedSvfF64) (sample_rate_hz : Float)
-  (control_period : Std.Usize) :
+  (sample_rate_hz : Float) (control_period : Std.Usize)
+  (f : svf_smoothed.SmoothedSvfF64) :
   Result svf_smoothed.SmoothedSvfF64
   := do
   let (cutoff_hz, sf) ← linear_smoother.step_f64 f.cutoff_hz
@@ -22452,11 +22452,11 @@ def svf_smoothed.control_f64
     Source: 'src/svf_smoothed.rs', lines 143:0-146:1
     Visibility: public -/
 def svf_smoothed.step_f64
-  (f : svf_smoothed.SmoothedSvfF64) (sample_rate_hz : Float)
-  (control_period : Std.Usize) (x : Float) :
+  (sample_rate_hz : Float) (control_period : Std.Usize)
+  (f : svf_smoothed.SmoothedSvfF64) (x : Float) :
   Result (Float × svf_smoothed.SmoothedSvfF64)
   := do
-  let f1 ← svf_smoothed.control_f64 f sample_rate_hz control_period
+  let f1 ← svf_smoothed.control_f64 sample_rate_hz control_period f
   let (fl, sf) ← svf.step_f64 f1.coeffs f1.filter x
   ok (fl, { f1 with filter := sf })
 
@@ -22474,7 +22474,7 @@ def svf_smoothed.process_f64_loop.body
   if i < i1
   then
     let fl ← Slice.index_usize buf i
-    let (fl1, f1) ← svf_smoothed.step_f64 f sample_rate_hz control_period fl
+    let (fl1, f1) ← svf_smoothed.step_f64 sample_rate_hz control_period f fl
     let s ← Slice.update buf i fl1
     let i2 ← i + 1#usize
     ok (cont (f1, s, i2))
@@ -22485,8 +22485,8 @@ def svf_smoothed.process_f64_loop.body
     Visibility: public -/
 @[rust_loop]
 def svf_smoothed.process_f64_loop
-  (f : svf_smoothed.SmoothedSvfF64) (sample_rate_hz : Float)
-  (control_period : Std.Usize) (buf : Slice Float) (i : Std.Usize) :
+  (sample_rate_hz : Float) (control_period : Std.Usize)
+  (f : svf_smoothed.SmoothedSvfF64) (buf : Slice Float) (i : Std.Usize) :
   Result (svf_smoothed.SmoothedSvfF64 × (Slice Float))
   := do
   loop
@@ -22499,21 +22499,21 @@ def svf_smoothed.process_f64_loop
     Visibility: public -/
 @[reducible]
 def svf_smoothed.process_f64
-  (f : svf_smoothed.SmoothedSvfF64) (sample_rate_hz : Float)
-  (control_period : Std.Usize) (buf : Slice Float) :
+  (sample_rate_hz : Float) (control_period : Std.Usize)
+  (f : svf_smoothed.SmoothedSvfF64) (buf : Slice Float) :
   Result (svf_smoothed.SmoothedSvfF64 × (Slice Float))
   := do
-  svf_smoothed.process_f64_loop f sample_rate_hz control_period buf 0#usize
+  svf_smoothed.process_f64_loop sample_rate_hz control_period f buf 0#usize
 
 /-- [conjure_dsp_lib::svf_smoothed::step_fma_f64]:
     Source: 'src/svf_smoothed.rs', lines 167:0-175:1
     Visibility: public -/
 def svf_smoothed.step_fma_f64
-  (f : svf_smoothed.SmoothedSvfF64) (sample_rate_hz : Float)
-  (control_period : Std.Usize) (x : Float) :
+  (sample_rate_hz : Float) (control_period : Std.Usize)
+  (f : svf_smoothed.SmoothedSvfF64) (x : Float) :
   Result (Float × svf_smoothed.SmoothedSvfF64)
   := do
-  let f1 ← svf_smoothed.control_f64 f sample_rate_hz control_period
+  let f1 ← svf_smoothed.control_f64 sample_rate_hz control_period f
   let (fl, sf) ← svf.step_fma_f64 f1.coeffs f1.filter x
   ok (fl, { f1 with filter := sf })
 
@@ -22532,7 +22532,7 @@ def svf_smoothed.process_fma_f64_loop.body
   then
     let fl ← Slice.index_usize buf i
     let (fl1, f1) ←
-      svf_smoothed.step_fma_f64 f sample_rate_hz control_period fl
+      svf_smoothed.step_fma_f64 sample_rate_hz control_period f fl
     let s ← Slice.update buf i fl1
     let i2 ← i + 1#usize
     ok (cont (f1, s, i2))
@@ -22543,8 +22543,8 @@ def svf_smoothed.process_fma_f64_loop.body
     Visibility: public -/
 @[rust_loop]
 def svf_smoothed.process_fma_f64_loop
-  (f : svf_smoothed.SmoothedSvfF64) (sample_rate_hz : Float)
-  (control_period : Std.Usize) (buf : Slice Float) (i : Std.Usize) :
+  (sample_rate_hz : Float) (control_period : Std.Usize)
+  (f : svf_smoothed.SmoothedSvfF64) (buf : Slice Float) (i : Std.Usize) :
   Result (svf_smoothed.SmoothedSvfF64 × (Slice Float))
   := do
   loop
@@ -22557,11 +22557,11 @@ def svf_smoothed.process_fma_f64_loop
     Visibility: public -/
 @[reducible]
 def svf_smoothed.process_fma_f64
-  (f : svf_smoothed.SmoothedSvfF64) (sample_rate_hz : Float)
-  (control_period : Std.Usize) (buf : Slice Float) :
+  (sample_rate_hz : Float) (control_period : Std.Usize)
+  (f : svf_smoothed.SmoothedSvfF64) (buf : Slice Float) :
   Result (svf_smoothed.SmoothedSvfF64 × (Slice Float))
   := do
-  svf_smoothed.process_fma_f64_loop f sample_rate_hz control_period buf 0#usize
+  svf_smoothed.process_fma_f64_loop sample_rate_hz control_period f buf 0#usize
 
 /-- [conjure_dsp_lib::svf_smoothed::ramp_steps_f64]:
     Source: 'src/svf_smoothed.rs', lines 207:0-218:1
@@ -22668,8 +22668,8 @@ def svf_smoothed.SmoothedSvfF32.Insts.CoreCmpPartialEqSmoothedSvfF32 :
 /-- [conjure_dsp_lib::svf_smoothed::control_f32]:
     Source: 'src/svf_smoothed.rs', lines 243:0-256:1 -/
 def svf_smoothed.control_f32
-  (f : svf_smoothed.SmoothedSvfF32) (sample_rate_hz : Float32)
-  (control_period : Std.Usize) :
+  (sample_rate_hz : Float32) (control_period : Std.Usize)
+  (f : svf_smoothed.SmoothedSvfF32) :
   Result svf_smoothed.SmoothedSvfF32
   := do
   let (cutoff_hz, sf) ← linear_smoother.step_f32 f.cutoff_hz
@@ -22703,11 +22703,11 @@ def svf_smoothed.control_f32
     Source: 'src/svf_smoothed.rs', lines 261:0-264:1
     Visibility: public -/
 def svf_smoothed.step_f32
-  (f : svf_smoothed.SmoothedSvfF32) (sample_rate_hz : Float32)
-  (control_period : Std.Usize) (x : Float32) :
+  (sample_rate_hz : Float32) (control_period : Std.Usize)
+  (f : svf_smoothed.SmoothedSvfF32) (x : Float32) :
   Result (Float32 × svf_smoothed.SmoothedSvfF32)
   := do
-  let f1 ← svf_smoothed.control_f32 f sample_rate_hz control_period
+  let f1 ← svf_smoothed.control_f32 sample_rate_hz control_period f
   let (fl, sf) ← svf.step_f32 f1.coeffs f1.filter x
   ok (fl, { f1 with filter := sf })
 
@@ -22725,7 +22725,7 @@ def svf_smoothed.process_f32_loop.body
   if i < i1
   then
     let fl ← Slice.index_usize buf i
-    let (fl1, f1) ← svf_smoothed.step_f32 f sample_rate_hz control_period fl
+    let (fl1, f1) ← svf_smoothed.step_f32 sample_rate_hz control_period f fl
     let s ← Slice.update buf i fl1
     let i2 ← i + 1#usize
     ok (cont (f1, s, i2))
@@ -22736,8 +22736,8 @@ def svf_smoothed.process_f32_loop.body
     Visibility: public -/
 @[rust_loop]
 def svf_smoothed.process_f32_loop
-  (f : svf_smoothed.SmoothedSvfF32) (sample_rate_hz : Float32)
-  (control_period : Std.Usize) (buf : Slice Float32) (i : Std.Usize) :
+  (sample_rate_hz : Float32) (control_period : Std.Usize)
+  (f : svf_smoothed.SmoothedSvfF32) (buf : Slice Float32) (i : Std.Usize) :
   Result (svf_smoothed.SmoothedSvfF32 × (Slice Float32))
   := do
   loop
@@ -22750,21 +22750,21 @@ def svf_smoothed.process_f32_loop
     Visibility: public -/
 @[reducible]
 def svf_smoothed.process_f32
-  (f : svf_smoothed.SmoothedSvfF32) (sample_rate_hz : Float32)
-  (control_period : Std.Usize) (buf : Slice Float32) :
+  (sample_rate_hz : Float32) (control_period : Std.Usize)
+  (f : svf_smoothed.SmoothedSvfF32) (buf : Slice Float32) :
   Result (svf_smoothed.SmoothedSvfF32 × (Slice Float32))
   := do
-  svf_smoothed.process_f32_loop f sample_rate_hz control_period buf 0#usize
+  svf_smoothed.process_f32_loop sample_rate_hz control_period f buf 0#usize
 
 /-- [conjure_dsp_lib::svf_smoothed::step_fma_f32]:
     Source: 'src/svf_smoothed.rs', lines 285:0-293:1
     Visibility: public -/
 def svf_smoothed.step_fma_f32
-  (f : svf_smoothed.SmoothedSvfF32) (sample_rate_hz : Float32)
-  (control_period : Std.Usize) (x : Float32) :
+  (sample_rate_hz : Float32) (control_period : Std.Usize)
+  (f : svf_smoothed.SmoothedSvfF32) (x : Float32) :
   Result (Float32 × svf_smoothed.SmoothedSvfF32)
   := do
-  let f1 ← svf_smoothed.control_f32 f sample_rate_hz control_period
+  let f1 ← svf_smoothed.control_f32 sample_rate_hz control_period f
   let (fl, sf) ← svf.step_fma_f32 f1.coeffs f1.filter x
   ok (fl, { f1 with filter := sf })
 
@@ -22783,7 +22783,7 @@ def svf_smoothed.process_fma_f32_loop.body
   then
     let fl ← Slice.index_usize buf i
     let (fl1, f1) ←
-      svf_smoothed.step_fma_f32 f sample_rate_hz control_period fl
+      svf_smoothed.step_fma_f32 sample_rate_hz control_period f fl
     let s ← Slice.update buf i fl1
     let i2 ← i + 1#usize
     ok (cont (f1, s, i2))
@@ -22794,8 +22794,8 @@ def svf_smoothed.process_fma_f32_loop.body
     Visibility: public -/
 @[rust_loop]
 def svf_smoothed.process_fma_f32_loop
-  (f : svf_smoothed.SmoothedSvfF32) (sample_rate_hz : Float32)
-  (control_period : Std.Usize) (buf : Slice Float32) (i : Std.Usize) :
+  (sample_rate_hz : Float32) (control_period : Std.Usize)
+  (f : svf_smoothed.SmoothedSvfF32) (buf : Slice Float32) (i : Std.Usize) :
   Result (svf_smoothed.SmoothedSvfF32 × (Slice Float32))
   := do
   loop
@@ -22808,11 +22808,11 @@ def svf_smoothed.process_fma_f32_loop
     Visibility: public -/
 @[reducible]
 def svf_smoothed.process_fma_f32
-  (f : svf_smoothed.SmoothedSvfF32) (sample_rate_hz : Float32)
-  (control_period : Std.Usize) (buf : Slice Float32) :
+  (sample_rate_hz : Float32) (control_period : Std.Usize)
+  (f : svf_smoothed.SmoothedSvfF32) (buf : Slice Float32) :
   Result (svf_smoothed.SmoothedSvfF32 × (Slice Float32))
   := do
-  svf_smoothed.process_fma_f32_loop f sample_rate_hz control_period buf 0#usize
+  svf_smoothed.process_fma_f32_loop sample_rate_hz control_period f buf 0#usize
 
 /-- [conjure_dsp_lib::svf_smoothed::ramp_steps_f32]:
     Source: 'src/svf_smoothed.rs', lines 325:0-336:1

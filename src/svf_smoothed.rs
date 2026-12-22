@@ -24,7 +24,7 @@
 //! let steps = svf_smoothed::ramp_steps_f64(f.cutoff_hz.value, 4_000.0, 1.0, 4_800);
 //! linear_smoother::set_target_f64(&mut f.cutoff_hz, 4_000.0, steps);
 //! let mut block = [0.0_f64; 64]; // your audio
-//! svf_smoothed::process_f64(&mut f, 48_000.0, 32, &mut block); // filters in place
+//! svf_smoothed::process_f64(48_000.0, 32, &mut f, &mut block); // filters in place
 //! ```
 //!
 //! **What each sample does**, in order:
@@ -122,7 +122,7 @@ pub struct SmoothedSvfF64 {
 }
 
 /// Steps 1 to 3 of the module documentation, in `f64`: everything but the filtering.
-fn control_f64(f: &mut SmoothedSvfF64, sample_rate_hz: f64, control_period: usize) {
+fn control_f64(sample_rate_hz: f64, control_period: usize, f: &mut SmoothedSvfF64) {
     let cutoff_hz = linear_smoother::step_f64(&mut f.cutoff_hz);
     let q = linear_smoother::step_f64(&mut f.q);
     let gain_db = linear_smoother::step_f64(&mut f.gain_db);
@@ -140,23 +140,23 @@ fn control_f64(f: &mut SmoothedSvfF64, sample_rate_hz: f64, control_period: usiz
 /// One sample of the filter, in `f64`: the four steps of the module documentation. Returns the
 /// output and updates `f` (`svf_smoothed.step_f64_eq`).
 #[inline]
-pub fn step_f64(f: &mut SmoothedSvfF64, sample_rate_hz: f64, control_period: usize, x: f64) -> f64 {
-    control_f64(f, sample_rate_hz, control_period);
+pub fn step_f64(sample_rate_hz: f64, control_period: usize, f: &mut SmoothedSvfF64, x: f64) -> f64 {
+    control_f64(sample_rate_hz, control_period, f);
     svf::step_f64(&f.coeffs, &mut f.filter, x)
 }
 
 /// Filters `buf` in place, in `f64`: [`step_f64`] for each sample in turn, carrying `f` from block
 /// to block (`svf_smoothed.process_f64_spec`). An empty block leaves `f` unchanged.
 pub fn process_f64(
-    f: &mut SmoothedSvfF64,
     sample_rate_hz: f64,
     control_period: usize,
+    f: &mut SmoothedSvfF64,
     buf: &mut [f64],
 ) {
     // An index loop rather than an iterator, so that Aeneas can translate it.
     let mut i = 0;
     while i < buf.len() {
-        buf[i] = step_f64(f, sample_rate_hz, control_period, buf[i]);
+        buf[i] = step_f64(sample_rate_hz, control_period, f, buf[i]);
         i += 1;
     }
 }
@@ -165,12 +165,12 @@ pub fn process_f64(
 #[cfg(feature = "std")]
 #[inline]
 pub fn step_fma_f64(
-    f: &mut SmoothedSvfF64,
     sample_rate_hz: f64,
     control_period: usize,
+    f: &mut SmoothedSvfF64,
     x: f64,
 ) -> f64 {
-    control_f64(f, sample_rate_hz, control_period);
+    control_f64(sample_rate_hz, control_period, f);
     svf::step_fma_f64(&f.coeffs, &mut f.filter, x)
 }
 
@@ -178,15 +178,15 @@ pub fn step_fma_f64(
 /// leaves `f` unchanged (`svf_smoothed.process_fma_f64_spec`).
 #[cfg(feature = "std")]
 pub fn process_fma_f64(
-    f: &mut SmoothedSvfF64,
     sample_rate_hz: f64,
     control_period: usize,
+    f: &mut SmoothedSvfF64,
     buf: &mut [f64],
 ) {
     // An index loop rather than an iterator, so that Aeneas can translate it.
     let mut i = 0;
     while i < buf.len() {
-        buf[i] = step_fma_f64(f, sample_rate_hz, control_period, buf[i]);
+        buf[i] = step_fma_f64(sample_rate_hz, control_period, f, buf[i]);
         i += 1;
     }
 }
@@ -240,7 +240,7 @@ pub struct SmoothedSvfF32 {
 }
 
 /// Steps 1 to 3 of the module documentation, in `f32`: everything but the filtering.
-fn control_f32(f: &mut SmoothedSvfF32, sample_rate_hz: f32, control_period: usize) {
+fn control_f32(sample_rate_hz: f32, control_period: usize, f: &mut SmoothedSvfF32) {
     let cutoff_hz = linear_smoother::step_f32(&mut f.cutoff_hz);
     let q = linear_smoother::step_f32(&mut f.q);
     let gain_db = linear_smoother::step_f32(&mut f.gain_db);
@@ -258,23 +258,23 @@ fn control_f32(f: &mut SmoothedSvfF32, sample_rate_hz: f32, control_period: usiz
 /// One sample of the filter, in `f32`: the four steps of the module documentation. Returns the
 /// output and updates `f` (`svf_smoothed.step_f32_eq`).
 #[inline]
-pub fn step_f32(f: &mut SmoothedSvfF32, sample_rate_hz: f32, control_period: usize, x: f32) -> f32 {
-    control_f32(f, sample_rate_hz, control_period);
+pub fn step_f32(sample_rate_hz: f32, control_period: usize, f: &mut SmoothedSvfF32, x: f32) -> f32 {
+    control_f32(sample_rate_hz, control_period, f);
     svf::step_f32(&f.coeffs, &mut f.filter, x)
 }
 
 /// Filters `buf` in place, in `f32`: [`step_f32`] for each sample in turn, carrying `f` from block
 /// to block (`svf_smoothed.process_f32_spec`). An empty block leaves `f` unchanged.
 pub fn process_f32(
-    f: &mut SmoothedSvfF32,
     sample_rate_hz: f32,
     control_period: usize,
+    f: &mut SmoothedSvfF32,
     buf: &mut [f32],
 ) {
     // An index loop rather than an iterator, so that Aeneas can translate it.
     let mut i = 0;
     while i < buf.len() {
-        buf[i] = step_f32(f, sample_rate_hz, control_period, buf[i]);
+        buf[i] = step_f32(sample_rate_hz, control_period, f, buf[i]);
         i += 1;
     }
 }
@@ -283,12 +283,12 @@ pub fn process_f32(
 #[cfg(feature = "std")]
 #[inline]
 pub fn step_fma_f32(
-    f: &mut SmoothedSvfF32,
     sample_rate_hz: f32,
     control_period: usize,
+    f: &mut SmoothedSvfF32,
     x: f32,
 ) -> f32 {
-    control_f32(f, sample_rate_hz, control_period);
+    control_f32(sample_rate_hz, control_period, f);
     svf::step_fma_f32(&f.coeffs, &mut f.filter, x)
 }
 
@@ -296,15 +296,15 @@ pub fn step_fma_f32(
 /// leaves `f` unchanged (`svf_smoothed.process_fma_f32_spec`).
 #[cfg(feature = "std")]
 pub fn process_fma_f32(
-    f: &mut SmoothedSvfF32,
     sample_rate_hz: f32,
     control_period: usize,
+    f: &mut SmoothedSvfF32,
     buf: &mut [f32],
 ) {
     // An index loop rather than an iterator, so that Aeneas can translate it.
     let mut i = 0;
     while i < buf.len() {
-        buf[i] = step_fma_f32(f, sample_rate_hz, control_period, buf[i]);
+        buf[i] = step_fma_f32(sample_rate_hz, control_period, f, buf[i]);
         i += 1;
     }
 }
@@ -397,7 +397,7 @@ mod tests {
                         let mut f = gliding();
                         f.countdown = 5;
                         let mut buf = input();
-                        $process(&mut f, FS, period, &mut buf);
+                        $process(FS, period, &mut f, &mut buf);
 
                         let start = gliding();
                         let (mut fc, mut q, mut db) = (start.cutoff_hz, start.q, start.gain_db);
@@ -423,12 +423,12 @@ mod tests {
                 fn block_sizes_do_not_matter() {
                     let mut whole = input();
                     let mut f1 = gliding();
-                    $process(&mut f1, FS, 32, &mut whole);
+                    $process(FS, 32, &mut f1, &mut whole);
                     for size in [1, 7, 64, 1000] {
                         let mut split = input();
                         let mut f2 = gliding();
                         for block in split.chunks_mut(size) {
-                            $process(&mut f2, FS, 32, block);
+                            $process(FS, 32, &mut f2, block);
                         }
                         assert!(whole
                             .iter()
@@ -445,7 +445,7 @@ mod tests {
                     let target = svf::$coeffs::bell(5_000.0, FS, 3.3, 7.1);
                     let mut f = gliding();
                     for (n, x) in input().iter().enumerate() {
-                        $step(&mut f, FS, 32, *x);
+                        $step(FS, 32, &mut f, *x);
                         assert_eq!(bits(&f.coeffs) == bits(&target), n >= 928, "{n}");
                     }
                 }
@@ -454,8 +454,8 @@ mod tests {
                 fn period_zero_is_period_one() {
                     let (mut a, mut b) = (input(), input());
                     let (mut f0, mut f1) = (gliding(), gliding());
-                    $process(&mut f0, FS, 0, &mut a);
-                    $process(&mut f1, FS, 1, &mut b);
+                    $process(FS, 0, &mut f0, &mut a);
+                    $process(FS, 1, &mut f1, &mut b);
                     assert_eq!(a, b);
                     assert_eq!(f0, f1);
                 }
@@ -463,7 +463,7 @@ mod tests {
                 #[test]
                 fn empty_block_changes_nothing() {
                     let mut f = gliding();
-                    $process(&mut f, FS, 32, &mut []);
+                    $process(FS, 32, &mut f, &mut []);
                     assert_eq!(f, gliding());
                 }
 
@@ -518,7 +518,7 @@ mod tests {
                             linear_smoother::$set(&mut f.cutoff_hz, 4_000.0, steps);
                         }
                         let x = libm::sin(w * n as f64) as $t;
-                        let y = $step(&mut f, FS, period, x);
+                        let y = $step(FS, period, &mut f, x);
                         if n >= 8192 {
                             out[n - 8192] = y as f64;
                         }

@@ -5501,6 +5501,445 @@ def biquad.process_df1_varying_fma_f32
   := do
   biquad.process_df1_varying_fma_f32_loop c state buf 0#usize
 
+/-- [conjure_dsp_lib::clip::TWO_THIRDS_F64]
+    Source: 'src/clip.rs', lines 98:0-98:38 -/
+@[global_simps, irreducible]
+def clip.TWO_THIRDS_F64 : Result Float :=
+  ok (Float.div (Float.ofBits 4611686018427387904)
+    (Float.ofBits 4613937818241073152))
+
+/-- [conjure_dsp_lib::clip::TWO_OVER_PI_F64]
+    Source: 'src/clip.rs', lines 101:0-101:57 -/
+@[global_simps, irreducible]
+def clip.TWO_OVER_PI_F64 : Result Float :=
+  ok (Float.div (Float.ofBits 4611686018427387904) core.f64.consts.PI)
+
+/-- [conjure_dsp_lib::clip::PI_OVER_2_F64]
+    Source: 'src/clip.rs', lines 104:0-104:55 -/
+@[global_simps, irreducible]
+def clip.PI_OVER_2_F64 : Result Float :=
+  ok (Float.div core.f64.consts.PI (Float.ofBits 4611686018427387904))
+
+/-- [conjure_dsp_lib::clip::TWO_THIRDS_F32]
+    Source: 'src/clip.rs', lines 107:0-107:38 -/
+@[global_simps, irreducible]
+def clip.TWO_THIRDS_F32 : Result Float32 :=
+  ok (Float32.div (Float32.ofBits 1073741824) (Float32.ofBits 1077936128))
+
+/-- [conjure_dsp_lib::clip::TWO_OVER_PI_F32]
+    Source: 'src/clip.rs', lines 110:0-110:57 -/
+@[global_simps, irreducible]
+def clip.TWO_OVER_PI_F32 : Result Float32 :=
+  ok (Float32.div (Float32.ofBits 1073741824) core.f32.consts.PI)
+
+/-- [conjure_dsp_lib::clip::PI_OVER_2_F32]
+    Source: 'src/clip.rs', lines 113:0-113:55 -/
+@[global_simps, irreducible]
+def clip.PI_OVER_2_F32 : Result Float32 :=
+  ok (Float32.div core.f32.consts.PI (Float32.ofBits 1073741824))
+
+/-- [conjure_dsp_lib::clip::cubic_f64]:
+    Source: 'src/clip.rs', lines 119:0-127:1
+    Visibility: public -/
+def clip.cubic_f64 (v : Float) : Result Float := do
+  if v <= (Float.ofBits 13830554455654793216)
+  then let fl ← clip.TWO_THIRDS_F64
+       ok (Float.neg fl)
+  else
+    if v >= (Float.ofBits 4607182418800017408)
+    then clip.TWO_THIRDS_F64
+    else
+      ok (Float.sub v (Float.div (Float.mul (Float.mul v v) v)
+        (Float.ofBits 4613937818241073152)))
+
+/-- [conjure_dsp_lib::clip::tanh_f64]:
+    Source: 'src/clip.rs', lines 132:0-134:1
+    Visibility: public -/
+def clip.tanh_f64 (v : Float) : Result Float := do
+  libm.math.tanh.tanh v
+
+/-- [conjure_dsp_lib::clip::algebraic_f64]:
+    Source: 'src/clip.rs', lines 140:0-151:1
+    Visibility: public -/
+def clip.algebraic_f64 (v : Float) : Result Float := do
+  if (Float.add (Float.ofBits 4607182418800017408) (Float.mul v
+    v)) == core.f64.F64.INFINITY
+  then
+    if v > (Float.ofBits 0)
+    then ok (Float.ofBits 4607182418800017408)
+    else ok (Float.ofBits 13830554455654793216)
+  else
+    let fl ←
+      libm.math.sqrt.sqrt (Float.add (Float.ofBits 4607182418800017408)
+        (Float.mul v v))
+    ok (Float.div v fl)
+
+/-- [conjure_dsp_lib::clip::arctan_f64]:
+    Source: 'src/clip.rs', lines 156:0-158:1
+    Visibility: public -/
+def clip.arctan_f64 (v : Float) : Result Float := do
+  let fl ← clip.PI_OVER_2_F64
+  let fl1 ← libm.math.atan.atan (Float.mul fl v)
+  let fl2 ← clip.TWO_OVER_PI_F64
+  ok (Float.mul fl2 fl1)
+
+/-- [conjure_dsp_lib::clip::process_cubic_f64]: loop body 0:
+    Source: 'src/clip.rs', lines 166:4-169:5
+    Visibility: public -/
+@[rust_loop_body]
+def clip.process_cubic_f64_loop.body
+  (pre : Float) (post : Float) (buf : Slice Float) (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float) × Std.Usize) (Slice Float))
+  := do
+  let i1 := Slice.len buf
+  if i < i1
+  then
+    let fl ← Slice.index_usize buf i
+    let fl1 ← clip.cubic_f64 (Float.mul pre fl)
+    let s ← Slice.update buf i (Float.mul post fl1)
+    let i2 ← i + 1#usize
+    ok (cont (s, i2))
+  else ok (done buf)
+
+/-- [conjure_dsp_lib::clip::process_cubic_f64]: loop 0:
+    Source: 'src/clip.rs', lines 166:4-169:5
+    Visibility: public -/
+@[rust_loop]
+def clip.process_cubic_f64_loop
+  (pre : Float) (post : Float) (buf : Slice Float) (i : Std.Usize) :
+  Result (Slice Float)
+  := do
+  loop
+    (fun (buf1, i1) => clip.process_cubic_f64_loop.body pre post buf1 i1)
+    (buf, i)
+
+/-- [conjure_dsp_lib::clip::process_cubic_f64]:
+    Source: 'src/clip.rs', lines 163:0-170:1
+    Visibility: public -/
+@[reducible]
+def clip.process_cubic_f64
+  (pre : Float) (post : Float) (buf : Slice Float) : Result (Slice Float) := do
+  clip.process_cubic_f64_loop pre post buf 0#usize
+
+/-- [conjure_dsp_lib::clip::process_tanh_f64]: loop body 0:
+    Source: 'src/clip.rs', lines 178:4-181:5
+    Visibility: public -/
+@[rust_loop_body]
+def clip.process_tanh_f64_loop.body
+  (pre : Float) (post : Float) (buf : Slice Float) (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float) × Std.Usize) (Slice Float))
+  := do
+  let i1 := Slice.len buf
+  if i < i1
+  then
+    let fl ← Slice.index_usize buf i
+    let fl1 ← clip.tanh_f64 (Float.mul pre fl)
+    let s ← Slice.update buf i (Float.mul post fl1)
+    let i2 ← i + 1#usize
+    ok (cont (s, i2))
+  else ok (done buf)
+
+/-- [conjure_dsp_lib::clip::process_tanh_f64]: loop 0:
+    Source: 'src/clip.rs', lines 178:4-181:5
+    Visibility: public -/
+@[rust_loop]
+def clip.process_tanh_f64_loop
+  (pre : Float) (post : Float) (buf : Slice Float) (i : Std.Usize) :
+  Result (Slice Float)
+  := do
+  loop
+    (fun (buf1, i1) => clip.process_tanh_f64_loop.body pre post buf1 i1)
+    (buf, i)
+
+/-- [conjure_dsp_lib::clip::process_tanh_f64]:
+    Source: 'src/clip.rs', lines 175:0-182:1
+    Visibility: public -/
+@[reducible]
+def clip.process_tanh_f64
+  (pre : Float) (post : Float) (buf : Slice Float) : Result (Slice Float) := do
+  clip.process_tanh_f64_loop pre post buf 0#usize
+
+/-- [conjure_dsp_lib::clip::process_algebraic_f64]: loop body 0:
+    Source: 'src/clip.rs', lines 190:4-193:5
+    Visibility: public -/
+@[rust_loop_body]
+def clip.process_algebraic_f64_loop.body
+  (pre : Float) (post : Float) (buf : Slice Float) (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float) × Std.Usize) (Slice Float))
+  := do
+  let i1 := Slice.len buf
+  if i < i1
+  then
+    let fl ← Slice.index_usize buf i
+    let fl1 ← clip.algebraic_f64 (Float.mul pre fl)
+    let s ← Slice.update buf i (Float.mul post fl1)
+    let i2 ← i + 1#usize
+    ok (cont (s, i2))
+  else ok (done buf)
+
+/-- [conjure_dsp_lib::clip::process_algebraic_f64]: loop 0:
+    Source: 'src/clip.rs', lines 190:4-193:5
+    Visibility: public -/
+@[rust_loop]
+def clip.process_algebraic_f64_loop
+  (pre : Float) (post : Float) (buf : Slice Float) (i : Std.Usize) :
+  Result (Slice Float)
+  := do
+  loop
+    (fun (buf1, i1) => clip.process_algebraic_f64_loop.body pre post buf1 i1)
+    (buf, i)
+
+/-- [conjure_dsp_lib::clip::process_algebraic_f64]:
+    Source: 'src/clip.rs', lines 187:0-194:1
+    Visibility: public -/
+@[reducible]
+def clip.process_algebraic_f64
+  (pre : Float) (post : Float) (buf : Slice Float) : Result (Slice Float) := do
+  clip.process_algebraic_f64_loop pre post buf 0#usize
+
+/-- [conjure_dsp_lib::clip::process_arctan_f64]: loop body 0:
+    Source: 'src/clip.rs', lines 202:4-205:5
+    Visibility: public -/
+@[rust_loop_body]
+def clip.process_arctan_f64_loop.body
+  (pre : Float) (post : Float) (buf : Slice Float) (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float) × Std.Usize) (Slice Float))
+  := do
+  let i1 := Slice.len buf
+  if i < i1
+  then
+    let fl ← Slice.index_usize buf i
+    let fl1 ← clip.arctan_f64 (Float.mul pre fl)
+    let s ← Slice.update buf i (Float.mul post fl1)
+    let i2 ← i + 1#usize
+    ok (cont (s, i2))
+  else ok (done buf)
+
+/-- [conjure_dsp_lib::clip::process_arctan_f64]: loop 0:
+    Source: 'src/clip.rs', lines 202:4-205:5
+    Visibility: public -/
+@[rust_loop]
+def clip.process_arctan_f64_loop
+  (pre : Float) (post : Float) (buf : Slice Float) (i : Std.Usize) :
+  Result (Slice Float)
+  := do
+  loop
+    (fun (buf1, i1) => clip.process_arctan_f64_loop.body pre post buf1 i1)
+    (buf, i)
+
+/-- [conjure_dsp_lib::clip::process_arctan_f64]:
+    Source: 'src/clip.rs', lines 199:0-206:1
+    Visibility: public -/
+@[reducible]
+def clip.process_arctan_f64
+  (pre : Float) (post : Float) (buf : Slice Float) : Result (Slice Float) := do
+  clip.process_arctan_f64_loop pre post buf 0#usize
+
+/-- [conjure_dsp_lib::clip::cubic_f32]:
+    Source: 'src/clip.rs', lines 212:0-220:1
+    Visibility: public -/
+def clip.cubic_f32 (v : Float32) : Result Float32 := do
+  if v <= (Float32.ofBits 3212836864)
+  then let fl ← clip.TWO_THIRDS_F32
+       ok (Float32.neg fl)
+  else
+    if v >= (Float32.ofBits 1065353216)
+    then clip.TWO_THIRDS_F32
+    else
+      ok (Float32.sub v (Float32.div (Float32.mul (Float32.mul v v) v)
+        (Float32.ofBits 1077936128)))
+
+/-- [conjure_dsp_lib::clip::tanh_f32]:
+    Source: 'src/clip.rs', lines 225:0-227:1
+    Visibility: public -/
+def clip.tanh_f32 (v : Float32) : Result Float32 := do
+  libm.math.tanhf.tanhf v
+
+/-- [conjure_dsp_lib::clip::algebraic_f32]:
+    Source: 'src/clip.rs', lines 233:0-244:1
+    Visibility: public -/
+def clip.algebraic_f32 (v : Float32) : Result Float32 := do
+  if (Float32.add (Float32.ofBits 1065353216) (Float32.mul v
+    v)) == core.f32.F32.INFINITY
+  then
+    if v > (Float32.ofBits 0)
+    then ok (Float32.ofBits 1065353216)
+    else ok (Float32.ofBits 3212836864)
+  else
+    let fl ←
+      libm.math.sqrt.sqrtf (Float32.add (Float32.ofBits 1065353216)
+        (Float32.mul v v))
+    ok (Float32.div v fl)
+
+/-- [conjure_dsp_lib::clip::arctan_f32]:
+    Source: 'src/clip.rs', lines 249:0-251:1
+    Visibility: public -/
+def clip.arctan_f32 (v : Float32) : Result Float32 := do
+  let fl ← clip.PI_OVER_2_F32
+  let fl1 ← libm.math.atanf.atanf (Float32.mul fl v)
+  let fl2 ← clip.TWO_OVER_PI_F32
+  ok (Float32.mul fl2 fl1)
+
+/-- [conjure_dsp_lib::clip::process_cubic_f32]: loop body 0:
+    Source: 'src/clip.rs', lines 259:4-262:5
+    Visibility: public -/
+@[rust_loop_body]
+def clip.process_cubic_f32_loop.body
+  (pre : Float32) (post : Float32) (buf : Slice Float32) (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float32) × Std.Usize) (Slice Float32))
+  := do
+  let i1 := Slice.len buf
+  if i < i1
+  then
+    let fl ← Slice.index_usize buf i
+    let fl1 ← clip.cubic_f32 (Float32.mul pre fl)
+    let s ← Slice.update buf i (Float32.mul post fl1)
+    let i2 ← i + 1#usize
+    ok (cont (s, i2))
+  else ok (done buf)
+
+/-- [conjure_dsp_lib::clip::process_cubic_f32]: loop 0:
+    Source: 'src/clip.rs', lines 259:4-262:5
+    Visibility: public -/
+@[rust_loop]
+def clip.process_cubic_f32_loop
+  (pre : Float32) (post : Float32) (buf : Slice Float32) (i : Std.Usize) :
+  Result (Slice Float32)
+  := do
+  loop
+    (fun (buf1, i1) => clip.process_cubic_f32_loop.body pre post buf1 i1)
+    (buf, i)
+
+/-- [conjure_dsp_lib::clip::process_cubic_f32]:
+    Source: 'src/clip.rs', lines 256:0-263:1
+    Visibility: public -/
+@[reducible]
+def clip.process_cubic_f32
+  (pre : Float32) (post : Float32) (buf : Slice Float32) :
+  Result (Slice Float32)
+  := do
+  clip.process_cubic_f32_loop pre post buf 0#usize
+
+/-- [conjure_dsp_lib::clip::process_tanh_f32]: loop body 0:
+    Source: 'src/clip.rs', lines 271:4-274:5
+    Visibility: public -/
+@[rust_loop_body]
+def clip.process_tanh_f32_loop.body
+  (pre : Float32) (post : Float32) (buf : Slice Float32) (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float32) × Std.Usize) (Slice Float32))
+  := do
+  let i1 := Slice.len buf
+  if i < i1
+  then
+    let fl ← Slice.index_usize buf i
+    let fl1 ← clip.tanh_f32 (Float32.mul pre fl)
+    let s ← Slice.update buf i (Float32.mul post fl1)
+    let i2 ← i + 1#usize
+    ok (cont (s, i2))
+  else ok (done buf)
+
+/-- [conjure_dsp_lib::clip::process_tanh_f32]: loop 0:
+    Source: 'src/clip.rs', lines 271:4-274:5
+    Visibility: public -/
+@[rust_loop]
+def clip.process_tanh_f32_loop
+  (pre : Float32) (post : Float32) (buf : Slice Float32) (i : Std.Usize) :
+  Result (Slice Float32)
+  := do
+  loop
+    (fun (buf1, i1) => clip.process_tanh_f32_loop.body pre post buf1 i1)
+    (buf, i)
+
+/-- [conjure_dsp_lib::clip::process_tanh_f32]:
+    Source: 'src/clip.rs', lines 268:0-275:1
+    Visibility: public -/
+@[reducible]
+def clip.process_tanh_f32
+  (pre : Float32) (post : Float32) (buf : Slice Float32) :
+  Result (Slice Float32)
+  := do
+  clip.process_tanh_f32_loop pre post buf 0#usize
+
+/-- [conjure_dsp_lib::clip::process_algebraic_f32]: loop body 0:
+    Source: 'src/clip.rs', lines 283:4-286:5
+    Visibility: public -/
+@[rust_loop_body]
+def clip.process_algebraic_f32_loop.body
+  (pre : Float32) (post : Float32) (buf : Slice Float32) (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float32) × Std.Usize) (Slice Float32))
+  := do
+  let i1 := Slice.len buf
+  if i < i1
+  then
+    let fl ← Slice.index_usize buf i
+    let fl1 ← clip.algebraic_f32 (Float32.mul pre fl)
+    let s ← Slice.update buf i (Float32.mul post fl1)
+    let i2 ← i + 1#usize
+    ok (cont (s, i2))
+  else ok (done buf)
+
+/-- [conjure_dsp_lib::clip::process_algebraic_f32]: loop 0:
+    Source: 'src/clip.rs', lines 283:4-286:5
+    Visibility: public -/
+@[rust_loop]
+def clip.process_algebraic_f32_loop
+  (pre : Float32) (post : Float32) (buf : Slice Float32) (i : Std.Usize) :
+  Result (Slice Float32)
+  := do
+  loop
+    (fun (buf1, i1) => clip.process_algebraic_f32_loop.body pre post buf1 i1)
+    (buf, i)
+
+/-- [conjure_dsp_lib::clip::process_algebraic_f32]:
+    Source: 'src/clip.rs', lines 280:0-287:1
+    Visibility: public -/
+@[reducible]
+def clip.process_algebraic_f32
+  (pre : Float32) (post : Float32) (buf : Slice Float32) :
+  Result (Slice Float32)
+  := do
+  clip.process_algebraic_f32_loop pre post buf 0#usize
+
+/-- [conjure_dsp_lib::clip::process_arctan_f32]: loop body 0:
+    Source: 'src/clip.rs', lines 295:4-298:5
+    Visibility: public -/
+@[rust_loop_body]
+def clip.process_arctan_f32_loop.body
+  (pre : Float32) (post : Float32) (buf : Slice Float32) (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float32) × Std.Usize) (Slice Float32))
+  := do
+  let i1 := Slice.len buf
+  if i < i1
+  then
+    let fl ← Slice.index_usize buf i
+    let fl1 ← clip.arctan_f32 (Float32.mul pre fl)
+    let s ← Slice.update buf i (Float32.mul post fl1)
+    let i2 ← i + 1#usize
+    ok (cont (s, i2))
+  else ok (done buf)
+
+/-- [conjure_dsp_lib::clip::process_arctan_f32]: loop 0:
+    Source: 'src/clip.rs', lines 295:4-298:5
+    Visibility: public -/
+@[rust_loop]
+def clip.process_arctan_f32_loop
+  (pre : Float32) (post : Float32) (buf : Slice Float32) (i : Std.Usize) :
+  Result (Slice Float32)
+  := do
+  loop
+    (fun (buf1, i1) => clip.process_arctan_f32_loop.body pre post buf1 i1)
+    (buf, i)
+
+/-- [conjure_dsp_lib::clip::process_arctan_f32]:
+    Source: 'src/clip.rs', lines 292:0-299:1
+    Visibility: public -/
+@[reducible]
+def clip.process_arctan_f32
+  (pre : Float32) (post : Float32) (buf : Slice Float32) :
+  Result (Slice Float32)
+  := do
+  clip.process_arctan_f32_loop pre post buf 0#usize
+
 /-- [conjure_dsp_lib::complex::{impl core::clone::Clone for conjure_dsp_lib::complex::ComplexF64}::clone]:
     Source: 'src/complex.rs', lines 231:9-231:14
     Visibility: public -/

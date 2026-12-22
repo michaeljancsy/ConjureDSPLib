@@ -33,6 +33,10 @@ Every module has `f32` and `f64` versions (functions end in `_f32` / `_f64`, typ
   function for `c` from a corner frequency (`coeff`).
 - `mid_side`: a stereo pair as mid (half the sum) and side (half the difference), and back
   (`encode`, `decode`, and `encode_block`, `decode_block` in place on two slices).
+- `clip`: soft clippers, `y = post·f(pre·x)` with a gain before and after the curve `f`: a cubic
+  (`v - v³/3` between -1 and 1, `±2/3` outside), `tanh(v)`, `v/√(1 + v²)` and
+  `(2/π)·arctan((π/2)·v)` (`process_cubic`, `process_tanh`, `process_algebraic`, `process_arctan`
+  in place on a block; `cubic`, `tanh`, `algebraic`, `arctan` for one sample, without the gains).
 - `biquad`: second-order filter in transposed direct form II, with coefficients you supply or
   compute from an analog section (`analog::SectionF64`) by the bilinear transform, prewarped so
   that a chosen frequency lands exactly (`CoeffsF64::bilinear`, and `bilinear1` for first-order
@@ -228,6 +232,7 @@ substitute for them.
 | `crossfade` | At `f = 0` the output is `from` and at `f = 1` it is `to`, whatever the other signal holds, infinity and NaN included (bit for bit, except that a NaN is only known to stay NaN); after `linear_smoother::set_target` to 1 (or 0) with `n` steps, output sample `n - 1` (counting from 0) and every later one in the block are `to` (or `from`, within the shorter of the two lengths), and so on across blocks until the next `set_target` (applying `crossfade.linear_f64_lands` or `crossfade.equal_power_f64_lands` to each block in turn; no single theorem states it across blocks); splitting a block changes nothing when the first part's two slices have the same length; the linear weights add to exactly 1 for `1/2 ≤ f ≤ 1`, and to 1 within half the unit roundoff for `0 ≤ f < 1/2`; for `0 ≤ f ≤ 1` and finite inputs not too large, the linear output is within a stated bound of exact arithmetic; in exact arithmetic, the linear weights keep the power factor `w_from² + 2·w_from·w_to·r + w_to²` at 1 for correlation `r = 1`, and the equal-power weights for `r = 0`; no error bound for the equal-power curve (libm modeled, see below) |
 | `allpass1` | Error bound for every output of a block of any length, against exact arithmetic; in exact arithmetic, the outputs stay bounded when `\|c\| < 1`; the design function computes exactly the stated operations (libm modeled, see below) |
 | `mid_side` | Decoding an encoded pair gives it back exactly (bit for bit, except that a zero may come back with the other sign) when the sum and difference are not rounded and are each 0 or at least `2^-1021` in size (`2^-125` in `f32`); encoding a decoded pair, when the sum and difference are not rounded and twice each input is at most the largest finite value. Both hold for whole multiples of `2^-52` (`2^-23` in `f32`) at most 1 in size. Not exact in general (an example is proved). For finite inputs not too large, each channel of either round trip is within a stated bound of the input. In exact arithmetic the two matrices are inverse to each other |
+| `clip` | The computed cubic is exactly `±2.0 / 3.0` from `±1` outward; for every `v` that is not NaN its size is at most `2.0 / 3.0 + 2^-53` in `f64` (reached for some `v`) and at most `2.0 / 3.0` in `f32`; for every finite `v` it is within `(13/12)·2^-53` (`(13/12)·2^-24` in `f32`) of the exact curve. The computed cubic (except at the two zeros, which both give `+0`) and algebraic curve are odd, bit for bit (a NaN is only known to stay NaN). In exact arithmetic: all four curves are odd, continuous and never decrease, have slope 1 at 0, and are at most `2/3` (cubic) or below 1 (the others) in size; and for `\|A\| ≤ 1` the cubic turns `A·sin θ` into `(A - A³/4)·sin θ + (A³/12)·sin 3θ` |
 | `biquad` | From a zero state (or one matching a given history), equals the textbook recurrence in exact arithmetic; whole-block error bound (*); the bilinear transform computes exactly the stated operations (libm modeled, see below), and in exact arithmetic (for `a0 ≠ 0` and `K ≠ 0`, `a0` the normalizing term and `K` the prewarping constant) its formula is the analog section's `H(s)` at `s = (1/K)·(1 - z⁻¹)/(1 + z⁻¹)` (`z` the digital frequency variable, where `H`'s denominator is nonzero), keeps the gains at DC, at Nyquist (the analog limit at infinity) and at the chosen frequency (each where the analog denominator there is nonzero), and gives `\|a2\| < 1` and `\|a1\| < 1 + a2` for `K > 0` and a stable analog second-order section; nothing about the stored coefficients' responses |
 | `biquad`, direct form I (`*_df1_*`) | Computes exactly the stated operations; the new state is the last two inputs and outputs, whatever the coefficients; with one set of coefficients per sample, every output is the step's formula applied to the actual previous inputs and outputs; two blocks in turn give the outputs and final state of one (with per-sample coefficients, when the first block has one set per sample); a cascade is its sections in turn; for one section with fixed coefficients, whole-block error bound against the textbook recurrence (*) |
 | `svf` | Design functions compute exactly the stated operations (libm modeled, see below); whole-block error bound (*) |
@@ -250,11 +255,12 @@ substitute for them.
 
 (†) Every public DSP function. For the SVF design functions, the bilinear transform
 (`biquad::CoeffsF64::bilinear*` and the `f32` ones), `allpass1::coeff_*`,
-`crossfade::equal_power_*`, `complex::sqrt_*`, `complex::quad_roots_*`, `analog::extrema_*`,
-`analog::fractional_slope_*`, `analog::butterworth_low_shelf_*`, `analog::lp_to_bp_*`,
-`analog::band_edges_*`, `analog::q_from_edges_*`, `analog::octaves_from_q_*`,
-`analog::q_from_octaves_*`, `analog::cookbook`, `prototype`, `special::agm_*` and
-`special::ellipk*`, "never fails" assumes libm's functions never panic.
+`crossfade::equal_power_*`, the `tanh`, algebraic and `arctan` functions of `clip`,
+`complex::sqrt_*`, `complex::quad_roots_*`, `analog::extrema_*`, `analog::fractional_slope_*`,
+`analog::butterworth_low_shelf_*`, `analog::lp_to_bp_*`, `analog::band_edges_*`,
+`analog::q_from_edges_*`, `analog::octaves_from_q_*`, `analog::q_from_octaves_*`,
+`analog::cookbook`, `prototype`, `special::agm_*` and `special::ellipk*`, "never fails" assumes
+libm's functions never panic.
 
 (*) Given a contraction for the stored coefficients: a way of measuring the filter's two state
 values under which each step, without input, multiplies the measure by at most a fixed factor
@@ -289,7 +295,8 @@ Things to know before relying on the error bounds:
 <details>
 <summary>Key theorems and definitions</summary>
 
-In the namespace `conjure_dsp_lib`; each `_f64` theorem here has an `_f32` counterpart.
+In the namespace `conjure_dsp_lib`; each `_f64` theorem here has an `_f32` counterpart unless
+noted.
 
 - `gain`: `gain.apply_f64_eq`, `gain.ramp_f64_spec`, `gain.rampGain_f64_error`,
   `gain.rampGain_f64_mono`.
@@ -316,6 +323,11 @@ In the namespace `conjure_dsp_lib`; each `_f64` theorem here has an `_f32` count
   `mid_side.decode_encode_f64_not_exact`, `mid_side.decode_encode_f64_error` and the
   `encode_decode` ones; in exact arithmetic, `mid_side.decode_encode_real`,
   `mid_side.encode_decode_real`.
+- `clip`: `clip.cubic_f64_eq`, `clip.process_cubic_f64_spec` (and one of each for the other
+  curves), `clip.cubic_f64_of_one_le`, `clip.cubic_f64_of_le_neg_one`, `clip.abs_cubic_f64_le`,
+  `clip.cubic_f64_error`, `clip.cubic_f64_neg`, `clip.algebraic_f64_neg`, and
+  `clip.cubic_f64_exceeds` (`f64` only); in exact arithmetic, `clip.cubic_real_sin`,
+  `clip.hasDerivAt_cubic_real`, `clip.abs_cubic_real_le`.
 - `biquad`: `biquad.process_f64_spec`, `biquad.process_f64_block_error`; in exact arithmetic,
   `biquad.filt_real_eq_df1_real_zero` (the textbook recurrence) and
   `biquad.complexPolesContraction`; direct form I, `biquad.step_df1_f64_eq`,
@@ -431,19 +443,19 @@ In brief; the full list is in
   like Lean's `Float.fma` / `Float32.fma`: done by the processor's instruction or by the
   platform's software routine.
 - **libm.** The one dependency, `libm` 0.2.16, is not translated. Its `tan`, `pow`, `sqrt`, `hypot`,
-  `ilogb`, `scalbn`, `cos`, `sin`, `asinh` and `sinh` (and `tanf`, `powf`, `sqrtf`, `hypotf`,
-  `ilogbf`, `scalbnf`, `cosf`, `sinf`, `asinhf`, `sinhf`) are modeled as unknown functions that
-  always return, and return the same float for the same arguments. The proofs hold whatever values
-  these functions return, so they don't depend on `libm`'s accuracy; that accuracy is not proved
-  here either. The exceptions, each stated as a hypothesis of the theorems that need it: the error
-  bounds of complex division take that `scalbn` scales exactly where the division calls it, and the
-  theorem that real coefficients give roots with imaginary part `±0` takes that `sqrt` is correctly
-  rounded, that `hypot(x, ±0)` is `|x|`, that `scalbn` keeps zeros, and that `scalbn` scales exactly
-  where the division calls it (`ScalesExactly`); the error bounds of the arithmetic-geometric mean
-  and of `K` take that `sqrt` is correctly rounded; and the theorems on the order and the error of
-  `analog::band_edges_*` take, for the order, that `sqrt` returns a finite value of at least 1 for
-  every finite argument of at least 1, and for the error, that it is correctly rounded. That libm
-  gives the same results on every platform is not proved.
+  `ilogb`, `scalbn`, `cos`, `sin`, `asinh`, `sinh`, `tanh` and `atan` (and `tanf`, `powf`, `sqrtf`,
+  `hypotf`, `ilogbf`, `scalbnf`, `cosf`, `sinf`, `asinhf`, `sinhf`, `tanhf`, `atanf`) are modeled as
+  unknown functions that always return, and return the same float for the same arguments. The proofs
+  hold whatever values these functions return, so they don't depend on `libm`'s accuracy; that
+  accuracy is not proved here either. The exceptions, each stated as a hypothesis of the theorems
+  that need it: the error bounds of complex division take that `scalbn` scales exactly where the
+  division calls it, and the theorem that real coefficients give roots with imaginary part `±0`
+  takes that `sqrt` is correctly rounded, that `hypot(x, ±0)` is `|x|`, that `scalbn` keeps zeros,
+  and that `scalbn` scales exactly where the division calls it (`ScalesExactly`); the error bounds
+  of the arithmetic-geometric mean and of `K` take that `sqrt` is correctly rounded; and the
+  theorems on the order and the error of `analog::band_edges_*` take, for the order, that `sqrt`
+  returns a finite value of at least 1 for every finite argument of at least 1, and for the error,
+  that it is correctly rounded. That libm gives the same results on every platform is not proved.
 - **Filter design.** The frequency responses of the SVF design functions' coefficients are not
   proved, nor the all-pass filter's (that its level is the same at every frequency, and that
   `allpass1::coeff_*` gives a 90° phase shift at the corner frequency), nor that those
@@ -473,6 +485,13 @@ In brief; the full list is in
   outside Lean, not proved. A round trip of a zero input can return the other zero (for example
   `left = -0.0`, `right = +0.0` comes back as `(+0.0, +0.0)`; follows from IEEE 754 rounding, not
   proved). Nothing about NaN or infinite inputs is proved.
+- **Soft clippers.** Nothing about the values of the computed `tanh` and `arctan` curves is proved,
+  and of the computed algebraic curve only that it is odd: they depend on libm's `tanh`, `atan` and
+  `sqrt`. The computed curves can decrease by a rounding step between neighboring floats
+  (`cubic_f64` does just below 1: `clip.cubic_f64_exceeds`, `clip.cubic_f64_of_one_le`). The
+  harmonics the `tanh`, algebraic and `arctan` curves give a sine (M. Vicanek, "Waveshaper
+  Harmonics", 2021) are a standard result, not proved in Lean. The clippers do not limit aliasing (a
+  property of the code, not proved).
 - **Complex numbers.** The normwise error bounds of the product published by Brent, Percival
   and Zimmermann (2007), and of the fused product by Jeannerod, Kornerup, Louvet and Muller
   (2017), are not proved (each a standard result, not proved in Lean). With an infinite or NaN

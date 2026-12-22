@@ -200,6 +200,24 @@ structure biquad.Df1StateF32 where
   y1 : Float32
   y2 : Float32
 
+/-- [conjure_dsp_lib::linear_smoother::StateF64]
+    Source: 'src/linear_smoother.rs', lines 54:0-63:1
+    Visibility: public -/
+structure linear_smoother.StateF64 where
+  value : Float
+  step : Float
+  remaining : Std.Usize
+  target : Float
+
+/-- [conjure_dsp_lib::linear_smoother::StateF32]
+    Source: 'src/linear_smoother.rs', lines 68:0-77:1
+    Visibility: public -/
+structure linear_smoother.StateF32 where
+  value : Float32
+  step : Float32
+  remaining : Std.Usize
+  target : Float32
+
 /-- [conjure_dsp_lib::limiter::ParamsF64]
     Source: 'src/limiter.rs', lines 120:0-130:1
     Visibility: public -/
@@ -231,24 +249,6 @@ structure limiter.ParamsF32 where
 structure limiter.StateF32 where
   e : Float32
   position : Std.Usize
-
-/-- [conjure_dsp_lib::linear_smoother::StateF64]
-    Source: 'src/linear_smoother.rs', lines 54:0-63:1
-    Visibility: public -/
-structure linear_smoother.StateF64 where
-  value : Float
-  step : Float
-  remaining : Std.Usize
-  target : Float
-
-/-- [conjure_dsp_lib::linear_smoother::StateF32]
-    Source: 'src/linear_smoother.rs', lines 68:0-77:1
-    Visibility: public -/
-structure linear_smoother.StateF32 where
-  value : Float32
-  step : Float32
-  remaining : Std.Usize
-  target : Float32
 
 /-- [conjure_dsp_lib::noise::LcgState]
     Source: 'src/noise.rs', lines 66:0-69:1

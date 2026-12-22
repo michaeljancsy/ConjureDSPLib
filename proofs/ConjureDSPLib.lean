@@ -36,6 +36,12 @@ public import ConjureDSPLib.LinearSmoother.SpecF64
 public import ConjureDSPLib.LinearSmoother.SpecF32
 public import ConjureDSPLib.LinearSmoother.BridgeF64
 public import ConjureDSPLib.LinearSmoother.BridgeF32
+public import ConjureDSPLib.Crossfade.Exact
+public import ConjureDSPLib.Crossfade.Basic
+public import ConjureDSPLib.Crossfade.SpecF64
+public import ConjureDSPLib.Crossfade.SpecF32
+public import ConjureDSPLib.Crossfade.BridgeF64
+public import ConjureDSPLib.Crossfade.BridgeF32
 public import ConjureDSPLib.Allpass1.SpecF64
 public import ConjureDSPLib.Allpass1.SpecF32
 public import ConjureDSPLib.Allpass1.Block

@@ -105,6 +105,12 @@ public import ConjureDSPLib.Analog.ShelfF32
 public import ConjureDSPLib.Analog.TransformExact
 public import ConjureDSPLib.Analog.TransformF64
 public import ConjureDSPLib.Analog.TransformF32
+public import ConjureDSPLib.Prototype.Basic
+public import ConjureDSPLib.Prototype.SpecF64
+public import ConjureDSPLib.Prototype.SpecF32
+public import ConjureDSPLib.Prototype.ButterworthExact
+public import ConjureDSPLib.Prototype.ButterworthF64
+public import ConjureDSPLib.Prototype.ButterworthF32
 public import ConjureDSPLib.Noise.Basic
 public import ConjureDSPLib.Noise.Spec
 public import ConjureDSPLib.Noise.SpecF64

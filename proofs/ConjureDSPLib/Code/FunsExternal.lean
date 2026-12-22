@@ -42,12 +42,24 @@ opaque scalbnModel_f32 : Float32 → Std.I32 → Float32
 opaque hypotModel_f64 : Float → Float → Float
 /-- libm's `hypotf` (binary32): an unknown function. -/
 opaque hypotModel_f32 : Float32 → Float32 → Float32
+/-- libm's `cos` (binary64): an unknown function. -/
+opaque cosModel_f64 : Float → Float
+/-- libm's `cosf` (binary32): an unknown function. -/
+opaque cosModel_f32 : Float32 → Float32
 /-- libm's `sin` (binary64): an unknown function. -/
 opaque sinModel_f64 : Float → Float
 /-- libm's `sinf` (binary32): an unknown function. -/
 opaque sinModel_f32 : Float32 → Float32
 
 end libm
+
+/-- [libm::math::cos::cos]: never fails; returns `libm.cosModel_f64 x`. -/
+@[rust_fun "libm::math::cos::cos"]
+def libm.math.cos.cos (x : Float) : Result Float := ok (libm.cosModel_f64 x)
+
+/-- [libm::math::cosf::cosf]: never fails; returns `libm.cosModel_f32 x`. -/
+@[rust_fun "libm::math::cosf::cosf"]
+def libm.math.cosf.cosf (x : Float32) : Result Float32 := ok (libm.cosModel_f32 x)
 
 /-- [libm::math::hypot::hypot]: never fails; returns `libm.hypotModel_f64 x y`. -/
 @[rust_fun "libm::math::hypot::hypot"]

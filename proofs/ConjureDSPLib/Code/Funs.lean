@@ -13603,6 +13603,569 @@ def special.ellipk_f32 (k : Float32) : Result Float32 := do
       k) (Float32.add (Float32.ofBits 1065353216) k))
   special.ellipk_kp_f32 fl
 
+/-- [conjure_dsp_lib::stft::MAX_LEN]
+    Source: 'src/stft.rs', lines 139:0-139:31 -/
+@[global_simps, irreducible]
+def stft.MAX_LEN : Result Std.Usize := 1#usize <<< 30#i32
+
+/-- [conjure_dsp_lib::stft::valid_sizes]:
+    Source: 'src/stft.rs', lines 143:0-163:1 -/
+def stft.valid_sizes
+  (n : Std.Usize) (window : Std.Usize) (frame : Std.Usize)
+  (spectrum : Std.Usize) (scratch : Std.Usize) (trig : Std.Usize)
+  (mag : Std.Usize) :
+  Result Bool
+  := do
+  if n < 4#usize
+  then ok false
+  else
+    let i ← n - 1#usize
+    let i1 ← lift (n &&& i)
+    if i1 != 0#usize
+    then ok false
+    else
+      let i2 ← stft.MAX_LEN
+      if n <= i2
+      then
+        if window = n
+        then
+          if frame = n
+          then
+            if spectrum = n
+            then
+              if scratch >= n
+              then
+                let i3 ← fft_real.trig_len n
+                if trig >= i3
+                then
+                  let i4 ← n / 2#usize
+                  let i5 ← i4 + 1#usize
+                  ok (mag = i5)
+                else ok false
+              else ok false
+            else ok false
+          else ok false
+        else ok false
+      else ok false
+
+/-- [conjure_dsp_lib::stft::reset_f64]: loop body 0:
+    Source: 'src/stft.rs', lines 170:4-173:5
+    Visibility: public -/
+@[rust_loop_body]
+def stft.reset_f64_loop.body
+  (n : Std.Usize) (buffer : Slice Float) (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float) × Std.Usize) (Slice Float))
+  := do
+  if i < n
+  then
+    let s ← Slice.update buffer i (Float.ofBits 0)
+    let i1 ← i + 1#usize
+    ok (cont (s, i1))
+  else ok (done buffer)
+
+/-- [conjure_dsp_lib::stft::reset_f64]: loop 0:
+    Source: 'src/stft.rs', lines 170:4-173:5
+    Visibility: public -/
+@[rust_loop]
+def stft.reset_f64_loop
+  (buffer : Slice Float) (n : Std.Usize) (i : Std.Usize) :
+  Result (Slice Float)
+  := do
+  loop
+    (fun (buffer1, i1) => stft.reset_f64_loop.body n buffer1 i1)
+    (buffer, i)
+
+/-- [conjure_dsp_lib::stft::reset_f64]:
+    Source: 'src/stft.rs', lines 167:0-175:1
+    Visibility: public -/
+def stft.reset_f64
+  (buffer : Slice Float) (fill : Std.Usize) :
+  Result ((Slice Float) × Std.Usize)
+  := do
+  let n := Slice.len buffer
+  let buffer1 ← stft.reset_f64_loop buffer n 0#usize
+  ok (buffer1, 0#usize)
+
+/-- [conjure_dsp_lib::stft::push_f64]: loop body 0:
+    Source: 'src/stft.rs', lines 193:4-196:5
+    Visibility: public -/
+@[rust_loop_body]
+def stft.push_f64_loop.body
+  (input : Slice Float) (start : Std.Usize) (count : Std.Usize)
+  (buffer : Slice Float) (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float) × Std.Usize) (Slice Float))
+  := do
+  if i < count
+  then
+    let fl ← Slice.index_usize input i
+    let i1 ← start + i
+    let s ← Slice.update buffer i1 fl
+    let i2 ← i + 1#usize
+    ok (cont (s, i2))
+  else ok (done buffer)
+
+/-- [conjure_dsp_lib::stft::push_f64]: loop 0:
+    Source: 'src/stft.rs', lines 193:4-196:5
+    Visibility: public -/
+@[rust_loop]
+def stft.push_f64_loop
+  (buffer : Slice Float) (input : Slice Float) (start : Std.Usize)
+  (count : Std.Usize) (i : Std.Usize) :
+  Result (Slice Float)
+  := do
+  loop
+    (fun (buffer1, i1) => stft.push_f64_loop.body input start count buffer1 i1)
+    (buffer, i)
+
+/-- [conjure_dsp_lib::stft::push_f64]:
+    Source: 'src/stft.rs', lines 183:0-199:1
+    Visibility: public -/
+def stft.push_f64
+  (buffer : Slice Float) (fill : Std.Usize) (input : Slice Float) :
+  Result (Std.Usize × (Slice Float) × Std.Usize)
+  := do
+  let n := Slice.len buffer
+  let start ← if fill < n
+                then ok fill
+                else ok n
+  let room ← n - start
+  let i := Slice.len input
+  let count ← if i < room
+                then ok (Slice.len input)
+                else ok room
+  let buffer1 ← stft.push_f64_loop buffer input start count 0#usize
+  let fill1 ← start + count
+  ok (count, buffer1, fill1)
+
+/-- [conjure_dsp_lib::stft::keep_newer_half_f64]: loop body 0:
+    Source: 'src/stft.rs', lines 287:4-290:5 -/
+@[rust_loop_body]
+def stft.keep_newer_half_f64_loop.body
+  (half : Std.Usize) (buffer : Slice Float) (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float) × Std.Usize) (Slice Float))
+  := do
+  if i < half
+  then
+    let i1 ← half + i
+    let fl ← Slice.index_usize buffer i1
+    let s ← Slice.update buffer i fl
+    let i2 ← i + 1#usize
+    ok (cont (s, i2))
+  else ok (done buffer)
+
+/-- [conjure_dsp_lib::stft::keep_newer_half_f64]: loop 0:
+    Source: 'src/stft.rs', lines 287:4-290:5 -/
+@[rust_loop]
+def stft.keep_newer_half_f64_loop
+  (buffer : Slice Float) (half : Std.Usize) (i : Std.Usize) :
+  Result (Slice Float)
+  := do
+  loop
+    (fun (buffer1, i1) => stft.keep_newer_half_f64_loop.body half buffer1 i1)
+    (buffer, i)
+
+/-- [conjure_dsp_lib::stft::keep_newer_half_f64]:
+    Source: 'src/stft.rs', lines 284:0-291:1 -/
+def stft.keep_newer_half_f64
+  (buffer : Slice Float) : Result (Slice Float) := do
+  let i := Slice.len buffer
+  let half ← i / 2#usize
+  stft.keep_newer_half_f64_loop buffer half 0#usize
+
+/-- [conjure_dsp_lib::stft::abs_f64]:
+    Source: 'src/stft.rs', lines 256:0-262:1 -/
+def stft.abs_f64 (v : Float) : Result Float := do
+  if v < (Float.ofBits 0)
+  then ok (Float.neg v)
+  else ok v
+
+/-- [conjure_dsp_lib::stft::magnitudes_f64]: loop body 0:
+    Source: 'src/stft.rs', lines 274:4-279:5 -/
+@[rust_loop_body]
+def stft.magnitudes_f64_loop.body
+  (f : Slice Float) (half : Std.Usize) (inner : Float) (mag : Slice Float)
+  (k : Std.Usize) :
+  Result (ControlFlow ((Slice Float) × Std.Usize) (Slice Float))
+  := do
+  if k < half
+  then
+    let re ← Slice.index_usize f k
+    let i ← half + k
+    let im ← Slice.index_usize f i
+    let fl ←
+      libm.math.sqrt.sqrt (Float.add (Float.mul re re) (Float.mul im im))
+    let s ← Slice.update mag k (Float.mul fl inner)
+    let k1 ← k + 1#usize
+    ok (cont (s, k1))
+  else ok (done mag)
+
+/-- [conjure_dsp_lib::stft::magnitudes_f64]: loop 0:
+    Source: 'src/stft.rs', lines 274:4-279:5 -/
+@[rust_loop]
+def stft.magnitudes_f64_loop
+  (f : Slice Float) (mag : Slice Float) (half : Std.Usize) (inner : Float)
+  (k : Std.Usize) :
+  Result (Slice Float)
+  := do
+  loop
+    (fun (mag1, k1) => stft.magnitudes_f64_loop.body f half inner mag1 k1)
+    (mag, k)
+
+/-- [conjure_dsp_lib::stft::magnitudes_f64]:
+    Source: 'src/stft.rs', lines 266:0-280:1 -/
+def stft.magnitudes_f64
+  (f : Slice Float) (mag : Slice Float) : Result (Slice Float) := do
+  let n := Slice.len f
+  let half ← n / 2#usize
+  let fl ← lift (UScalar.toFloat n)
+  let fl1 ← lift (UScalar.toFloat n)
+  let fl2 ← Slice.index_usize f 0#usize
+  let fl3 ← stft.abs_f64 fl2
+  let mag1 ←
+    Slice.update mag 0#usize (Float.mul fl3 (Float.div
+      (Float.ofBits 4611686018427387904) fl))
+  let fl4 ← Slice.index_usize f half
+  let fl5 ← stft.abs_f64 fl4
+  let s ←
+    Slice.update mag1 half (Float.mul fl5 (Float.div
+      (Float.ofBits 4611686018427387904) fl))
+  stft.magnitudes_f64_loop f s half (Float.div
+    (Float.ofBits 4616189618054758400) fl1) 1#usize
+
+/-- [conjure_dsp_lib::stft::apply_window_f64]: loop body 0:
+    Source: 'src/stft.rs', lines 249:4-252:5 -/
+@[rust_loop_body]
+def stft.apply_window_f64_loop.body
+  (buffer : Slice Float) (window : Slice Float) (n : Std.Usize)
+  (frame : Slice Float) (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float) × Std.Usize) (Slice Float))
+  := do
+  if i < n
+  then
+    let fl ← Slice.index_usize buffer i
+    let fl1 ← Slice.index_usize window i
+    let s ← Slice.update frame i (Float.mul fl fl1)
+    let i1 ← i + 1#usize
+    ok (cont (s, i1))
+  else ok (done frame)
+
+/-- [conjure_dsp_lib::stft::apply_window_f64]: loop 0:
+    Source: 'src/stft.rs', lines 249:4-252:5 -/
+@[rust_loop]
+def stft.apply_window_f64_loop
+  (buffer : Slice Float) (window : Slice Float) (frame : Slice Float)
+  (n : Std.Usize) (i : Std.Usize) :
+  Result (Slice Float)
+  := do
+  loop
+    (fun (frame1, i1) => stft.apply_window_f64_loop.body buffer window n frame1
+      i1)
+    (frame, i)
+
+/-- [conjure_dsp_lib::stft::apply_window_f64]:
+    Source: 'src/stft.rs', lines 246:0-253:1 -/
+def stft.apply_window_f64
+  (buffer : Slice Float) (window : Slice Float) (frame : Slice Float) :
+  Result (Slice Float)
+  := do
+  let n := Slice.len buffer
+  stft.apply_window_f64_loop buffer window frame n 0#usize
+
+/-- [conjure_dsp_lib::stft::analyze_f64]:
+    Source: 'src/stft.rs', lines 212:0-243:1
+    Visibility: public -/
+def stft.analyze_f64
+  (buffer : Slice Float) (fill : Std.Usize) (window : Slice Float)
+  (frame : Slice Float) (spectrum : Slice Float) (scratch : Slice Float)
+  (trig : Slice Float) (mag : Slice Float) :
+  Result (Bool × (Slice Float) × Std.Usize × (Slice Float) × (Slice Float)
+    × (Slice Float) × (Slice Float))
+  := do
+  let n := Slice.len buffer
+  let i := Slice.len window
+  let i1 := Slice.len frame
+  let i2 := Slice.len spectrum
+  let i3 := Slice.len scratch
+  let i4 := Slice.len trig
+  let i5 := Slice.len mag
+  let valid ← stft.valid_sizes n i i1 i2 i3 i4 i5
+  if valid
+  then
+    if fill < n
+    then ok (false, buffer, fill, frame, spectrum, scratch, mag)
+    else
+      let frame1 ← stft.apply_window_f64 buffer window frame
+      let (b, spectrum1, scratch1) ←
+        fft_real.forward_f64 frame1 spectrum scratch trig
+      if b
+      then
+        let mag1 ← stft.magnitudes_f64 spectrum1 mag
+        let buffer1 ← stft.keep_newer_half_f64 buffer
+        let fill1 ← n / 2#usize
+        ok (true, buffer1, fill1, frame1, spectrum1, scratch1, mag1)
+      else ok (false, buffer, fill, frame1, spectrum1, scratch1, mag)
+  else ok (false, buffer, fill, frame, spectrum, scratch, mag)
+
+/-- [conjure_dsp_lib::stft::reset_f32]: loop body 0:
+    Source: 'src/stft.rs', lines 298:4-301:5
+    Visibility: public -/
+@[rust_loop_body]
+def stft.reset_f32_loop.body
+  (n : Std.Usize) (buffer : Slice Float32) (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float32) × Std.Usize) (Slice Float32))
+  := do
+  if i < n
+  then
+    let s ← Slice.update buffer i (Float32.ofBits 0)
+    let i1 ← i + 1#usize
+    ok (cont (s, i1))
+  else ok (done buffer)
+
+/-- [conjure_dsp_lib::stft::reset_f32]: loop 0:
+    Source: 'src/stft.rs', lines 298:4-301:5
+    Visibility: public -/
+@[rust_loop]
+def stft.reset_f32_loop
+  (buffer : Slice Float32) (n : Std.Usize) (i : Std.Usize) :
+  Result (Slice Float32)
+  := do
+  loop
+    (fun (buffer1, i1) => stft.reset_f32_loop.body n buffer1 i1)
+    (buffer, i)
+
+/-- [conjure_dsp_lib::stft::reset_f32]:
+    Source: 'src/stft.rs', lines 295:0-303:1
+    Visibility: public -/
+def stft.reset_f32
+  (buffer : Slice Float32) (fill : Std.Usize) :
+  Result ((Slice Float32) × Std.Usize)
+  := do
+  let n := Slice.len buffer
+  let buffer1 ← stft.reset_f32_loop buffer n 0#usize
+  ok (buffer1, 0#usize)
+
+/-- [conjure_dsp_lib::stft::push_f32]: loop body 0:
+    Source: 'src/stft.rs', lines 321:4-324:5
+    Visibility: public -/
+@[rust_loop_body]
+def stft.push_f32_loop.body
+  (input : Slice Float32) (start : Std.Usize) (count : Std.Usize)
+  (buffer : Slice Float32) (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float32) × Std.Usize) (Slice Float32))
+  := do
+  if i < count
+  then
+    let fl ← Slice.index_usize input i
+    let i1 ← start + i
+    let s ← Slice.update buffer i1 fl
+    let i2 ← i + 1#usize
+    ok (cont (s, i2))
+  else ok (done buffer)
+
+/-- [conjure_dsp_lib::stft::push_f32]: loop 0:
+    Source: 'src/stft.rs', lines 321:4-324:5
+    Visibility: public -/
+@[rust_loop]
+def stft.push_f32_loop
+  (buffer : Slice Float32) (input : Slice Float32) (start : Std.Usize)
+  (count : Std.Usize) (i : Std.Usize) :
+  Result (Slice Float32)
+  := do
+  loop
+    (fun (buffer1, i1) => stft.push_f32_loop.body input start count buffer1 i1)
+    (buffer, i)
+
+/-- [conjure_dsp_lib::stft::push_f32]:
+    Source: 'src/stft.rs', lines 311:0-327:1
+    Visibility: public -/
+def stft.push_f32
+  (buffer : Slice Float32) (fill : Std.Usize) (input : Slice Float32) :
+  Result (Std.Usize × (Slice Float32) × Std.Usize)
+  := do
+  let n := Slice.len buffer
+  let start ← if fill < n
+                then ok fill
+                else ok n
+  let room ← n - start
+  let i := Slice.len input
+  let count ← if i < room
+                then ok (Slice.len input)
+                else ok room
+  let buffer1 ← stft.push_f32_loop buffer input start count 0#usize
+  let fill1 ← start + count
+  ok (count, buffer1, fill1)
+
+/-- [conjure_dsp_lib::stft::keep_newer_half_f32]: loop body 0:
+    Source: 'src/stft.rs', lines 415:4-418:5 -/
+@[rust_loop_body]
+def stft.keep_newer_half_f32_loop.body
+  (half : Std.Usize) (buffer : Slice Float32) (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float32) × Std.Usize) (Slice Float32))
+  := do
+  if i < half
+  then
+    let i1 ← half + i
+    let fl ← Slice.index_usize buffer i1
+    let s ← Slice.update buffer i fl
+    let i2 ← i + 1#usize
+    ok (cont (s, i2))
+  else ok (done buffer)
+
+/-- [conjure_dsp_lib::stft::keep_newer_half_f32]: loop 0:
+    Source: 'src/stft.rs', lines 415:4-418:5 -/
+@[rust_loop]
+def stft.keep_newer_half_f32_loop
+  (buffer : Slice Float32) (half : Std.Usize) (i : Std.Usize) :
+  Result (Slice Float32)
+  := do
+  loop
+    (fun (buffer1, i1) => stft.keep_newer_half_f32_loop.body half buffer1 i1)
+    (buffer, i)
+
+/-- [conjure_dsp_lib::stft::keep_newer_half_f32]:
+    Source: 'src/stft.rs', lines 412:0-419:1 -/
+def stft.keep_newer_half_f32
+  (buffer : Slice Float32) : Result (Slice Float32) := do
+  let i := Slice.len buffer
+  let half ← i / 2#usize
+  stft.keep_newer_half_f32_loop buffer half 0#usize
+
+/-- [conjure_dsp_lib::stft::abs_f32]:
+    Source: 'src/stft.rs', lines 384:0-390:1 -/
+def stft.abs_f32 (v : Float32) : Result Float32 := do
+  if v < (Float32.ofBits 0)
+  then ok (Float32.neg v)
+  else ok v
+
+/-- [conjure_dsp_lib::stft::magnitudes_f32]: loop body 0:
+    Source: 'src/stft.rs', lines 402:4-407:5 -/
+@[rust_loop_body]
+def stft.magnitudes_f32_loop.body
+  (f : Slice Float32) (half : Std.Usize) (inner : Float32)
+  (mag : Slice Float32) (k : Std.Usize) :
+  Result (ControlFlow ((Slice Float32) × Std.Usize) (Slice Float32))
+  := do
+  if k < half
+  then
+    let re ← Slice.index_usize f k
+    let i ← half + k
+    let im ← Slice.index_usize f i
+    let fl ←
+      libm.math.sqrt.sqrtf (Float32.add (Float32.mul re re) (Float32.mul im
+        im))
+    let s ← Slice.update mag k (Float32.mul fl inner)
+    let k1 ← k + 1#usize
+    ok (cont (s, k1))
+  else ok (done mag)
+
+/-- [conjure_dsp_lib::stft::magnitudes_f32]: loop 0:
+    Source: 'src/stft.rs', lines 402:4-407:5 -/
+@[rust_loop]
+def stft.magnitudes_f32_loop
+  (f : Slice Float32) (mag : Slice Float32) (half : Std.Usize)
+  (inner : Float32) (k : Std.Usize) :
+  Result (Slice Float32)
+  := do
+  loop
+    (fun (mag1, k1) => stft.magnitudes_f32_loop.body f half inner mag1 k1)
+    (mag, k)
+
+/-- [conjure_dsp_lib::stft::magnitudes_f32]:
+    Source: 'src/stft.rs', lines 394:0-408:1 -/
+def stft.magnitudes_f32
+  (f : Slice Float32) (mag : Slice Float32) : Result (Slice Float32) := do
+  let n := Slice.len f
+  let half ← n / 2#usize
+  let fl ← lift (UScalar.toFloat n)
+  let edge ←
+    lift (Float.castToFloat32 (Float.div (Float.ofBits 4611686018427387904)
+      fl))
+  let fl1 ← lift (UScalar.toFloat n)
+  let inner ←
+    lift (Float.castToFloat32 (Float.div (Float.ofBits 4616189618054758400)
+      fl1))
+  let fl2 ← Slice.index_usize f 0#usize
+  let fl3 ← stft.abs_f32 fl2
+  let mag1 ← Slice.update mag 0#usize (Float32.mul fl3 edge)
+  let fl4 ← Slice.index_usize f half
+  let fl5 ← stft.abs_f32 fl4
+  let s ← Slice.update mag1 half (Float32.mul fl5 edge)
+  stft.magnitudes_f32_loop f s half inner 1#usize
+
+/-- [conjure_dsp_lib::stft::apply_window_f32]: loop body 0:
+    Source: 'src/stft.rs', lines 377:4-380:5 -/
+@[rust_loop_body]
+def stft.apply_window_f32_loop.body
+  (buffer : Slice Float32) (window : Slice Float32) (n : Std.Usize)
+  (frame : Slice Float32) (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float32) × Std.Usize) (Slice Float32))
+  := do
+  if i < n
+  then
+    let fl ← Slice.index_usize buffer i
+    let fl1 ← Slice.index_usize window i
+    let s ← Slice.update frame i (Float32.mul fl fl1)
+    let i1 ← i + 1#usize
+    ok (cont (s, i1))
+  else ok (done frame)
+
+/-- [conjure_dsp_lib::stft::apply_window_f32]: loop 0:
+    Source: 'src/stft.rs', lines 377:4-380:5 -/
+@[rust_loop]
+def stft.apply_window_f32_loop
+  (buffer : Slice Float32) (window : Slice Float32) (frame : Slice Float32)
+  (n : Std.Usize) (i : Std.Usize) :
+  Result (Slice Float32)
+  := do
+  loop
+    (fun (frame1, i1) => stft.apply_window_f32_loop.body buffer window n frame1
+      i1)
+    (frame, i)
+
+/-- [conjure_dsp_lib::stft::apply_window_f32]:
+    Source: 'src/stft.rs', lines 374:0-381:1 -/
+def stft.apply_window_f32
+  (buffer : Slice Float32) (window : Slice Float32) (frame : Slice Float32) :
+  Result (Slice Float32)
+  := do
+  let n := Slice.len buffer
+  stft.apply_window_f32_loop buffer window frame n 0#usize
+
+/-- [conjure_dsp_lib::stft::analyze_f32]:
+    Source: 'src/stft.rs', lines 340:0-371:1
+    Visibility: public -/
+def stft.analyze_f32
+  (buffer : Slice Float32) (fill : Std.Usize) (window : Slice Float32)
+  (frame : Slice Float32) (spectrum : Slice Float32) (scratch : Slice Float32)
+  (trig : Slice Float32) (mag : Slice Float32) :
+  Result (Bool × (Slice Float32) × Std.Usize × (Slice Float32) × (Slice
+    Float32) × (Slice Float32) × (Slice Float32))
+  := do
+  let n := Slice.len buffer
+  let i := Slice.len window
+  let i1 := Slice.len frame
+  let i2 := Slice.len spectrum
+  let i3 := Slice.len scratch
+  let i4 := Slice.len trig
+  let i5 := Slice.len mag
+  let valid ← stft.valid_sizes n i i1 i2 i3 i4 i5
+  if valid
+  then
+    if fill < n
+    then ok (false, buffer, fill, frame, spectrum, scratch, mag)
+    else
+      let frame1 ← stft.apply_window_f32 buffer window frame
+      let (b, spectrum1, scratch1) ←
+        fft_real.forward_f32 frame1 spectrum scratch trig
+      if b
+      then
+        let mag1 ← stft.magnitudes_f32 spectrum1 mag
+        let buffer1 ← stft.keep_newer_half_f32 buffer
+        let fill1 ← n / 2#usize
+        ok (true, buffer1, fill1, frame1, spectrum1, scratch1, mag1)
+      else ok (false, buffer, fill, frame1, spectrum1, scratch1, mag)
+  else ok (false, buffer, fill, frame, spectrum, scratch, mag)
+
 /-- [conjure_dsp_lib::svf::{impl core::clone::Clone for conjure_dsp_lib::svf::Shape}::clone]:
     Source: 'src/svf.rs', lines 78:9-78:14
     Visibility: public -/

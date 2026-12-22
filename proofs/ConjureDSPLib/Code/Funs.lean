@@ -6240,6 +6240,493 @@ def gain.ramp_f32
     gain.ramp_f32_loop start buf (Float32.div (Float32.sub «end» start) fl)
       0#usize
 
+/-- [conjure_dsp_lib::interp2::previous]:
+    Source: 'src/interp2.rs', lines 73:0-79:1 -/
+def interp2.previous
+  (index : Std.Usize) (len : Std.Usize) : Result Std.Usize := do
+  if index = 0#usize
+  then len - 1#usize
+  else index - 1#usize
+
+/-- [conjure_dsp_lib::interp2::min_usize]:
+    Source: 'src/interp2.rs', lines 83:0-89:1 -/
+def interp2.min_usize (a : Std.Usize) (b : Std.Usize) : Result Std.Usize := do
+  if a < b
+  then ok a
+  else ok b
+
+/-- [conjure_dsp_lib::interp2::branch_f64]: loop body 0:
+    Source: 'src/interp2.rs', lines 103:4-107:5 -/
+@[rust_loop_body]
+def interp2.branch_f64_loop.body
+  (h : Slice Float) (history : Slice Float) (parity : Std.Usize)
+  (count : Std.Usize) (len : Std.Usize) (r : Std.Usize) (acc : Float)
+  (n : Std.Usize) :
+  Result (ControlFlow (Std.Usize × Float × Std.Usize) Float)
+  := do
+  if n < count
+  then
+    let r1 ← interp2.previous r len
+    let i ← 2#usize * n
+    let i1 ← i + parity
+    let fl ← Slice.index_usize h i1
+    let fl1 ← Slice.index_usize history r1
+    let n1 ← n + 1#usize
+    ok (cont (r1, Float.add acc (Float.mul fl fl1), n1))
+  else ok (done acc)
+
+/-- [conjure_dsp_lib::interp2::branch_f64]: loop 0:
+    Source: 'src/interp2.rs', lines 103:4-107:5 -/
+@[rust_loop]
+def interp2.branch_f64_loop
+  (h : Slice Float) (history : Slice Float) (parity : Std.Usize)
+  (count : Std.Usize) (len : Std.Usize) (r : Std.Usize) (acc : Float)
+  (n : Std.Usize) :
+  Result Float
+  := do
+  loop
+    (fun (r1, acc1, n1) => interp2.branch_f64_loop.body h history parity count
+      len r1 acc1 n1)
+    (r, acc, n)
+
+/-- [conjure_dsp_lib::interp2::branch_f64]:
+    Source: 'src/interp2.rs', lines 94:0-109:1 -/
+def interp2.branch_f64
+  (h : Slice Float) (history : Slice Float) (position : Std.Usize)
+  (parity : Std.Usize) (count : Std.Usize) :
+  Result Float
+  := do
+  if count = 0#usize
+  then ok (Float.ofBits 0)
+  else
+    let len := Slice.len history
+    let r ← interp2.previous position len
+    let fl ← Slice.index_usize h parity
+    let fl1 ← Slice.index_usize history r
+    interp2.branch_f64_loop h history parity count len r (Float.mul fl fl1)
+      1#usize
+
+/-- [conjure_dsp_lib::interp2::process_f64]: loop body 0:
+    Source: 'src/interp2.rs', lines 152:4-157:5
+    Visibility: public -/
+@[rust_loop_body]
+def interp2.process_f64_loop.body
+  (h : Slice Float) (input : Slice Float) (even_count : Std.Usize)
+  (odd_count : Std.Usize) (samples : Std.Usize) (history : Slice Float)
+  (position : Std.Usize) (output : Slice Float) (m : Std.Usize) :
+  Result (ControlFlow ((Slice Float) × Std.Usize × (Slice Float) ×
+    Std.Usize) ((Slice Float) × Std.Usize × (Slice Float)))
+  := do
+  if m < samples
+  then
+    let fl ← Slice.index_usize input m
+    let (history1, position1) ← delay.write_f64 history position fl
+    let fl1 ← interp2.branch_f64 h history1 position1 0#usize even_count
+    let i ← 2#usize * m
+    let output1 ← Slice.update output i fl1
+    let fl2 ← interp2.branch_f64 h history1 position1 1#usize odd_count
+    let i1 ← i + 1#usize
+    let s ← Slice.update output1 i1 fl2
+    let m1 ← m + 1#usize
+    ok (cont (history1, position1, s, m1))
+  else ok (done (history, position, output))
+
+/-- [conjure_dsp_lib::interp2::process_f64]: loop 0:
+    Source: 'src/interp2.rs', lines 152:4-157:5
+    Visibility: public -/
+@[rust_loop]
+def interp2.process_f64_loop
+  (h : Slice Float) (history : Slice Float) (position : Std.Usize)
+  (input : Slice Float) (output : Slice Float) (even_count : Std.Usize)
+  (odd_count : Std.Usize) (samples : Std.Usize) (m : Std.Usize) :
+  Result ((Slice Float) × Std.Usize × (Slice Float))
+  := do
+  loop
+    (fun (history1, position1, output1, m1) => interp2.process_f64_loop.body h
+      input even_count odd_count samples history1 position1 output1 m1)
+    (history, position, output, m)
+
+/-- [conjure_dsp_lib::interp2::process_f64]:
+    Source: 'src/interp2.rs', lines 135:0-158:1
+    Visibility: public -/
+def interp2.process_f64
+  (h : Slice Float) (history : Slice Float) (position : Std.Usize)
+  (input : Slice Float) (output : Slice Float) :
+  Result ((Slice Float) × Std.Usize × (Slice Float))
+  := do
+  let len := Slice.len history
+  let position1 ← if len != 0#usize
+                    then position % len
+                    else ok position
+  let i := Slice.len h
+  let odd ← i / 2#usize
+  let i1 := Slice.len h
+  let i2 ← i1 % 2#usize
+  let even ← odd + i2
+  let even_count ← interp2.min_usize even len
+  let odd_count ← interp2.min_usize odd len
+  let i3 := Slice.len input
+  let i4 := Slice.len output
+  let i5 ← i4 / 2#usize
+  let samples ← interp2.min_usize i3 i5
+  interp2.process_f64_loop h history position1 input output even_count
+    odd_count samples 0#usize
+
+/-- [conjure_dsp_lib::interp2::branch_fma_f64]: loop body 0:
+    Source: 'src/interp2.rs', lines 174:4-178:5 -/
+@[rust_loop_body]
+def interp2.branch_fma_f64_loop.body
+  (h : Slice Float) (history : Slice Float) (parity : Std.Usize)
+  (count : Std.Usize) (len : Std.Usize) (r : Std.Usize) (acc : Float)
+  (n : Std.Usize) :
+  Result (ControlFlow (Std.Usize × Float × Std.Usize) Float)
+  := do
+  if n < count
+  then
+    let r1 ← interp2.previous r len
+    let i ← 2#usize * n
+    let i1 ← i + parity
+    let fl ← Slice.index_usize h i1
+    let fl1 ← Slice.index_usize history r1
+    let acc1 ← lift (std.f64.mul_add fl fl1 acc)
+    let n1 ← n + 1#usize
+    ok (cont (r1, acc1, n1))
+  else ok (done acc)
+
+/-- [conjure_dsp_lib::interp2::branch_fma_f64]: loop 0:
+    Source: 'src/interp2.rs', lines 174:4-178:5 -/
+@[rust_loop]
+def interp2.branch_fma_f64_loop
+  (h : Slice Float) (history : Slice Float) (parity : Std.Usize)
+  (count : Std.Usize) (len : Std.Usize) (r : Std.Usize) (acc : Float)
+  (n : Std.Usize) :
+  Result Float
+  := do
+  loop
+    (fun (r1, acc1, n1) => interp2.branch_fma_f64_loop.body h history parity
+      count len r1 acc1 n1)
+    (r, acc, n)
+
+/-- [conjure_dsp_lib::interp2::branch_fma_f64]:
+    Source: 'src/interp2.rs', lines 165:0-180:1 -/
+def interp2.branch_fma_f64
+  (h : Slice Float) (history : Slice Float) (position : Std.Usize)
+  (parity : Std.Usize) (count : Std.Usize) :
+  Result Float
+  := do
+  if count = 0#usize
+  then ok (Float.ofBits 0)
+  else
+    let len := Slice.len history
+    let r ← interp2.previous position len
+    let fl ← Slice.index_usize h parity
+    let fl1 ← Slice.index_usize history r
+    interp2.branch_fma_f64_loop h history parity count len r (Float.mul fl fl1)
+      1#usize
+
+/-- [conjure_dsp_lib::interp2::process_fma_f64]: loop body 0:
+    Source: 'src/interp2.rs', lines 203:4-208:5
+    Visibility: public -/
+@[rust_loop_body]
+def interp2.process_fma_f64_loop.body
+  (h : Slice Float) (input : Slice Float) (even_count : Std.Usize)
+  (odd_count : Std.Usize) (samples : Std.Usize) (history : Slice Float)
+  (position : Std.Usize) (output : Slice Float) (m : Std.Usize) :
+  Result (ControlFlow ((Slice Float) × Std.Usize × (Slice Float) ×
+    Std.Usize) ((Slice Float) × Std.Usize × (Slice Float)))
+  := do
+  if m < samples
+  then
+    let fl ← Slice.index_usize input m
+    let (history1, position1) ← delay.write_f64 history position fl
+    let fl1 ← interp2.branch_fma_f64 h history1 position1 0#usize even_count
+    let i ← 2#usize * m
+    let output1 ← Slice.update output i fl1
+    let fl2 ← interp2.branch_fma_f64 h history1 position1 1#usize odd_count
+    let i1 ← i + 1#usize
+    let s ← Slice.update output1 i1 fl2
+    let m1 ← m + 1#usize
+    ok (cont (history1, position1, s, m1))
+  else ok (done (history, position, output))
+
+/-- [conjure_dsp_lib::interp2::process_fma_f64]: loop 0:
+    Source: 'src/interp2.rs', lines 203:4-208:5
+    Visibility: public -/
+@[rust_loop]
+def interp2.process_fma_f64_loop
+  (h : Slice Float) (history : Slice Float) (position : Std.Usize)
+  (input : Slice Float) (output : Slice Float) (even_count : Std.Usize)
+  (odd_count : Std.Usize) (samples : Std.Usize) (m : Std.Usize) :
+  Result ((Slice Float) × Std.Usize × (Slice Float))
+  := do
+  loop
+    (fun (history1, position1, output1, m1) =>
+      interp2.process_fma_f64_loop.body h input even_count odd_count samples
+      history1 position1 output1 m1)
+    (history, position, output, m)
+
+/-- [conjure_dsp_lib::interp2::process_fma_f64]:
+    Source: 'src/interp2.rs', lines 186:0-209:1
+    Visibility: public -/
+def interp2.process_fma_f64
+  (h : Slice Float) (history : Slice Float) (position : Std.Usize)
+  (input : Slice Float) (output : Slice Float) :
+  Result ((Slice Float) × Std.Usize × (Slice Float))
+  := do
+  let len := Slice.len history
+  let position1 ← if len != 0#usize
+                    then position % len
+                    else ok position
+  let i := Slice.len h
+  let odd ← i / 2#usize
+  let i1 := Slice.len h
+  let i2 ← i1 % 2#usize
+  let even ← odd + i2
+  let even_count ← interp2.min_usize even len
+  let odd_count ← interp2.min_usize odd len
+  let i3 := Slice.len input
+  let i4 := Slice.len output
+  let i5 ← i4 / 2#usize
+  let samples ← interp2.min_usize i3 i5
+  interp2.process_fma_f64_loop h history position1 input output even_count
+    odd_count samples 0#usize
+
+/-- [conjure_dsp_lib::interp2::branch_f32]: loop body 0:
+    Source: 'src/interp2.rs', lines 223:4-227:5 -/
+@[rust_loop_body]
+def interp2.branch_f32_loop.body
+  (h : Slice Float32) (history : Slice Float32) (parity : Std.Usize)
+  (count : Std.Usize) (len : Std.Usize) (r : Std.Usize) (acc : Float32)
+  (n : Std.Usize) :
+  Result (ControlFlow (Std.Usize × Float32 × Std.Usize) Float32)
+  := do
+  if n < count
+  then
+    let r1 ← interp2.previous r len
+    let i ← 2#usize * n
+    let i1 ← i + parity
+    let fl ← Slice.index_usize h i1
+    let fl1 ← Slice.index_usize history r1
+    let n1 ← n + 1#usize
+    ok (cont (r1, Float32.add acc (Float32.mul fl fl1), n1))
+  else ok (done acc)
+
+/-- [conjure_dsp_lib::interp2::branch_f32]: loop 0:
+    Source: 'src/interp2.rs', lines 223:4-227:5 -/
+@[rust_loop]
+def interp2.branch_f32_loop
+  (h : Slice Float32) (history : Slice Float32) (parity : Std.Usize)
+  (count : Std.Usize) (len : Std.Usize) (r : Std.Usize) (acc : Float32)
+  (n : Std.Usize) :
+  Result Float32
+  := do
+  loop
+    (fun (r1, acc1, n1) => interp2.branch_f32_loop.body h history parity count
+      len r1 acc1 n1)
+    (r, acc, n)
+
+/-- [conjure_dsp_lib::interp2::branch_f32]:
+    Source: 'src/interp2.rs', lines 214:0-229:1 -/
+def interp2.branch_f32
+  (h : Slice Float32) (history : Slice Float32) (position : Std.Usize)
+  (parity : Std.Usize) (count : Std.Usize) :
+  Result Float32
+  := do
+  if count = 0#usize
+  then ok (Float32.ofBits 0)
+  else
+    let len := Slice.len history
+    let r ← interp2.previous position len
+    let fl ← Slice.index_usize h parity
+    let fl1 ← Slice.index_usize history r
+    interp2.branch_f32_loop h history parity count len r (Float32.mul fl fl1)
+      1#usize
+
+/-- [conjure_dsp_lib::interp2::process_f32]: loop body 0:
+    Source: 'src/interp2.rs', lines 250:4-255:5
+    Visibility: public -/
+@[rust_loop_body]
+def interp2.process_f32_loop.body
+  (h : Slice Float32) (input : Slice Float32) (even_count : Std.Usize)
+  (odd_count : Std.Usize) (samples : Std.Usize) (history : Slice Float32)
+  (position : Std.Usize) (output : Slice Float32) (m : Std.Usize) :
+  Result (ControlFlow ((Slice Float32) × Std.Usize × (Slice Float32) ×
+    Std.Usize) ((Slice Float32) × Std.Usize × (Slice Float32)))
+  := do
+  if m < samples
+  then
+    let fl ← Slice.index_usize input m
+    let (history1, position1) ← delay.write_f32 history position fl
+    let fl1 ← interp2.branch_f32 h history1 position1 0#usize even_count
+    let i ← 2#usize * m
+    let output1 ← Slice.update output i fl1
+    let fl2 ← interp2.branch_f32 h history1 position1 1#usize odd_count
+    let i1 ← i + 1#usize
+    let s ← Slice.update output1 i1 fl2
+    let m1 ← m + 1#usize
+    ok (cont (history1, position1, s, m1))
+  else ok (done (history, position, output))
+
+/-- [conjure_dsp_lib::interp2::process_f32]: loop 0:
+    Source: 'src/interp2.rs', lines 250:4-255:5
+    Visibility: public -/
+@[rust_loop]
+def interp2.process_f32_loop
+  (h : Slice Float32) (history : Slice Float32) (position : Std.Usize)
+  (input : Slice Float32) (output : Slice Float32) (even_count : Std.Usize)
+  (odd_count : Std.Usize) (samples : Std.Usize) (m : Std.Usize) :
+  Result ((Slice Float32) × Std.Usize × (Slice Float32))
+  := do
+  loop
+    (fun (history1, position1, output1, m1) => interp2.process_f32_loop.body h
+      input even_count odd_count samples history1 position1 output1 m1)
+    (history, position, output, m)
+
+/-- [conjure_dsp_lib::interp2::process_f32]:
+    Source: 'src/interp2.rs', lines 233:0-256:1
+    Visibility: public -/
+def interp2.process_f32
+  (h : Slice Float32) (history : Slice Float32) (position : Std.Usize)
+  (input : Slice Float32) (output : Slice Float32) :
+  Result ((Slice Float32) × Std.Usize × (Slice Float32))
+  := do
+  let len := Slice.len history
+  let position1 ← if len != 0#usize
+                    then position % len
+                    else ok position
+  let i := Slice.len h
+  let odd ← i / 2#usize
+  let i1 := Slice.len h
+  let i2 ← i1 % 2#usize
+  let even ← odd + i2
+  let even_count ← interp2.min_usize even len
+  let odd_count ← interp2.min_usize odd len
+  let i3 := Slice.len input
+  let i4 := Slice.len output
+  let i5 ← i4 / 2#usize
+  let samples ← interp2.min_usize i3 i5
+  interp2.process_f32_loop h history position1 input output even_count
+    odd_count samples 0#usize
+
+/-- [conjure_dsp_lib::interp2::branch_fma_f32]: loop body 0:
+    Source: 'src/interp2.rs', lines 272:4-276:5 -/
+@[rust_loop_body]
+def interp2.branch_fma_f32_loop.body
+  (h : Slice Float32) (history : Slice Float32) (parity : Std.Usize)
+  (count : Std.Usize) (len : Std.Usize) (r : Std.Usize) (acc : Float32)
+  (n : Std.Usize) :
+  Result (ControlFlow (Std.Usize × Float32 × Std.Usize) Float32)
+  := do
+  if n < count
+  then
+    let r1 ← interp2.previous r len
+    let i ← 2#usize * n
+    let i1 ← i + parity
+    let fl ← Slice.index_usize h i1
+    let fl1 ← Slice.index_usize history r1
+    let acc1 ← lift (std.f32.mul_add fl fl1 acc)
+    let n1 ← n + 1#usize
+    ok (cont (r1, acc1, n1))
+  else ok (done acc)
+
+/-- [conjure_dsp_lib::interp2::branch_fma_f32]: loop 0:
+    Source: 'src/interp2.rs', lines 272:4-276:5 -/
+@[rust_loop]
+def interp2.branch_fma_f32_loop
+  (h : Slice Float32) (history : Slice Float32) (parity : Std.Usize)
+  (count : Std.Usize) (len : Std.Usize) (r : Std.Usize) (acc : Float32)
+  (n : Std.Usize) :
+  Result Float32
+  := do
+  loop
+    (fun (r1, acc1, n1) => interp2.branch_fma_f32_loop.body h history parity
+      count len r1 acc1 n1)
+    (r, acc, n)
+
+/-- [conjure_dsp_lib::interp2::branch_fma_f32]:
+    Source: 'src/interp2.rs', lines 263:0-278:1 -/
+def interp2.branch_fma_f32
+  (h : Slice Float32) (history : Slice Float32) (position : Std.Usize)
+  (parity : Std.Usize) (count : Std.Usize) :
+  Result Float32
+  := do
+  if count = 0#usize
+  then ok (Float32.ofBits 0)
+  else
+    let len := Slice.len history
+    let r ← interp2.previous position len
+    let fl ← Slice.index_usize h parity
+    let fl1 ← Slice.index_usize history r
+    interp2.branch_fma_f32_loop h history parity count len r (Float32.mul fl
+      fl1) 1#usize
+
+/-- [conjure_dsp_lib::interp2::process_fma_f32]: loop body 0:
+    Source: 'src/interp2.rs', lines 301:4-306:5
+    Visibility: public -/
+@[rust_loop_body]
+def interp2.process_fma_f32_loop.body
+  (h : Slice Float32) (input : Slice Float32) (even_count : Std.Usize)
+  (odd_count : Std.Usize) (samples : Std.Usize) (history : Slice Float32)
+  (position : Std.Usize) (output : Slice Float32) (m : Std.Usize) :
+  Result (ControlFlow ((Slice Float32) × Std.Usize × (Slice Float32) ×
+    Std.Usize) ((Slice Float32) × Std.Usize × (Slice Float32)))
+  := do
+  if m < samples
+  then
+    let fl ← Slice.index_usize input m
+    let (history1, position1) ← delay.write_f32 history position fl
+    let fl1 ← interp2.branch_fma_f32 h history1 position1 0#usize even_count
+    let i ← 2#usize * m
+    let output1 ← Slice.update output i fl1
+    let fl2 ← interp2.branch_fma_f32 h history1 position1 1#usize odd_count
+    let i1 ← i + 1#usize
+    let s ← Slice.update output1 i1 fl2
+    let m1 ← m + 1#usize
+    ok (cont (history1, position1, s, m1))
+  else ok (done (history, position, output))
+
+/-- [conjure_dsp_lib::interp2::process_fma_f32]: loop 0:
+    Source: 'src/interp2.rs', lines 301:4-306:5
+    Visibility: public -/
+@[rust_loop]
+def interp2.process_fma_f32_loop
+  (h : Slice Float32) (history : Slice Float32) (position : Std.Usize)
+  (input : Slice Float32) (output : Slice Float32) (even_count : Std.Usize)
+  (odd_count : Std.Usize) (samples : Std.Usize) (m : Std.Usize) :
+  Result ((Slice Float32) × Std.Usize × (Slice Float32))
+  := do
+  loop
+    (fun (history1, position1, output1, m1) =>
+      interp2.process_fma_f32_loop.body h input even_count odd_count samples
+      history1 position1 output1 m1)
+    (history, position, output, m)
+
+/-- [conjure_dsp_lib::interp2::process_fma_f32]:
+    Source: 'src/interp2.rs', lines 284:0-307:1
+    Visibility: public -/
+def interp2.process_fma_f32
+  (h : Slice Float32) (history : Slice Float32) (position : Std.Usize)
+  (input : Slice Float32) (output : Slice Float32) :
+  Result ((Slice Float32) × Std.Usize × (Slice Float32))
+  := do
+  let len := Slice.len history
+  let position1 ← if len != 0#usize
+                    then position % len
+                    else ok position
+  let i := Slice.len h
+  let odd ← i / 2#usize
+  let i1 := Slice.len h
+  let i2 ← i1 % 2#usize
+  let even ← odd + i2
+  let even_count ← interp2.min_usize even len
+  let odd_count ← interp2.min_usize odd len
+  let i3 := Slice.len input
+  let i4 := Slice.len output
+  let i5 ← i4 / 2#usize
+  let samples ← interp2.min_usize i3 i5
+  interp2.process_fma_f32_loop h history position1 input output even_count
+    odd_count samples 0#usize
+
 /-- [conjure_dsp_lib::linear_smoother::{impl core::clone::Clone for conjure_dsp_lib::linear_smoother::StateF64}::clone]:
     Source: 'src/linear_smoother.rs', lines 53:9-53:14
     Visibility: public -/

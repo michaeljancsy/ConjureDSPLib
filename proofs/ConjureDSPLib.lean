@@ -145,6 +145,16 @@ public import ConjureDSPLib.Prototype.SpecF32
 public import ConjureDSPLib.Prototype.ButterworthExact
 public import ConjureDSPLib.Prototype.ButterworthF64
 public import ConjureDSPLib.Prototype.ButterworthF32
+public import ConjureDSPLib.FftReal.Basic
+public import ConjureDSPLib.FftReal.Exact
+public import ConjureDSPLib.FftReal.Spec
+public import ConjureDSPLib.FftReal.SpecF64
+public import ConjureDSPLib.FftReal.SpecF32
+public import ConjureDSPLib.FftReal.BridgeF64
+public import ConjureDSPLib.FftReal.BridgeF32
+public import ConjureDSPLib.FftReal.Neg
+public import ConjureDSPLib.FftReal.NegF64
+public import ConjureDSPLib.FftReal.NegF32
 public import ConjureDSPLib.Noise.Basic
 public import ConjureDSPLib.Noise.Spec
 public import ConjureDSPLib.Noise.SpecF64

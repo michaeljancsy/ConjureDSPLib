@@ -15,9 +15,9 @@ and hold under stated conditions and the assumptions listed [below](#what-is-ass
 ## What's in it
 
 Every module has `f32` and `f64` versions (functions end in `_f32` / `_f64`, types in `F32` /
-`F64`). The exceptions are `noise::LcgState`, `noise::next_u15` and
-`analog::shelf_sections_needed`, integer code shared by both precisions, and the design functions
-of `halfband`, which are `f64` only.
+`F64`). The exceptions are `noise::LcgState`, `noise::next_u15`, `analog::shelf_sections_needed` and
+`fft_real::trig_len`, integer code shared by both precisions, and the design functions of
+`halfband`, which are `f64` only.
 
 - `gain`: multiply by a fixed gain (`apply`), or by a gain that moves in a straight line across a
   block (`ramp`).
@@ -92,6 +92,10 @@ of `halfband`, which are `f64` only.
 - `prototype`: the poles and gain of normalized analog low-pass filters (cutoff 1 rad/s) of any
   order: Butterworth (`butterworth`). One pole is stored per conjugate pair, then the real pole of
   an odd order, ready for `analog::sections_from_poles`.
+- `fft_real`: fast Fourier transform of a block of `n` real samples, `n` a power of two up to
+  `2^30`, into `n` real numbers (`forward`), and back (`inverse`, which returns `n` times the
+  samples; `rescale` divides by `n`), with a cosine table computed once per size (`init_trig`). A
+  port of L. de Soras's FFTReal 2.11.
 - `noise`: noise in `[-1, 1)` from the linear congruential generator of the C standard's example
   `rand` (15 output bits from a 31-bit state), the same on every run: one value at a time
   (`next`), or a block filled (`fill`) or added to (`add`). Not for statistical work.
@@ -256,6 +260,7 @@ substitute for them.
 | `analog` (band edges) | Each function computes exactly the stated operations (libm modeled, see below). For finite `ω₀ > 0` and `Q > 0` without overflow, the computed edges are in order, lower edge ≤ `ω₀` ≤ upper edge (if libm's `sqrt` returns a finite value of at least 1 for every finite argument of at least 1), and each is within a stated bound of the exact edge (if libm's `sqrt` is correctly rounded). In exact arithmetic, for `ω₀ > 0` and `Q > 0`: the edges have product `ω₀²` and difference `ω₀/Q`; the bandwidth in octaves is `(2/ln 2)·asinh(1/(2Q))`; each conversion undoes the other (from a bandwidth other than 0, or from positive edges, lower below upper); the band-pass section made from a prototype has the prototype's response at `-1` and `+1` rad/s at the two edges (where that is defined, and for a second-order section given exact roots and `d2 ≠ 0`); and at the edges the Cookbook's band-passes have half their center power, and its peaking EQ half its center gain in decibels |
 | `analog::cookbook` | Each function computes exactly the stated operations (libm modeled, see below); exact facts for the all-pass, the notch and the 0 dB peaking EQ (given an exact `pow`); in exact arithmetic (for `Q > 0` and `A > 0`), each section's value or level at `ω = 1`, the all-pass's level 1 at every `ω`, and the peaking EQ's and shelves' values at `ω = 0` and as `ω → ∞`; nothing about the stored coefficients' responses |
 | `prototype` | Computes exactly the stated operations (libm modeled, see below); writes nothing and returns 0 for order 0 or a slice that is too short. In exact arithmetic, for order `n ≥ 1`, the Butterworth formula's poles lie on the unit circle, those of the pairs in the left half-plane with positive imaginary part, and are the published `e^(j(2k+n-1)π/(2n))` (`k` from 1), and with the stored layout they give `\|H(jω)\|² = 1/(1 + ω^(2n))`; no error bound for the stored poles |
+| `fft_real` | Each function computes exactly the stated operations (libm's `cos` modeled, see below), and writes nothing when a size is not valid. In exact arithmetic, for every `n = 2^bits` and a table of exact cosines: the forward transform is the discrete Fourier transform `X[k] = Σ_{p=0}^{n-1} x[p]·e^(-j2πkp/n)` (`x` the block, `j` the imaginary unit), with `Re X[k]` stored at `k` for `0 ≤ k ≤ n/2` and `-Im X[k]` at `n/2 + k` for `1 ≤ k < n/2`, and the inverse of that is `n·x`. For `n = 2^bits` elements with `bits ≤ 30`, `rescale` divides a finite element by `n` exactly when the result is 0 or at least `2^-1022` in size (`2^-126` in `f32`). Negating the input of a transform negates its output (a zero may have either sign, and a NaN is only known to stay NaN). No error bound for the rounded transforms |
 | `noise` | Each value is exactly `(r - 16384)/16384` for the generator's output `r`, the same `r` as the C standard's example; from a state below `2^31` (every state after `new` or one step), the state repeats after exactly `2^31` steps; exact mean and mean square over those steps; how often each low bit of the state repeats |
 | `special` | `bessel_i0(±0.0)` is exactly 1, and `bessel_i0(-x)` gives the same bits as `bessel_i0(x)` (a NaN is only known to stay NaN); a finite result is at least 1; for a finite `x` with `\|x\| ≤ 700` (`85` in `f32`) the result is finite and within a relative error of `3.1e-13` (`2.7e-5`) of `I₀(x)`, the sum of the series |
 | `special` (`agm`, `ellipk`) | Each function computes exactly the stated operations (libm modeled, see below). `agm(a, b)` and `agm(b, a)` give the same bits (a NaN is only known to stay NaN); `agm(a, a)` is `a` for a finite `a > 0`; `ellipk_kp(1)` is exactly `FRAC_PI_2`. If libm's `sqrt` is correctly rounded: `agm` is within a relative error of `7.8e-15` (`4.2e-6` in `f32`) of `M(a, b)`, for finite `a`, `b` above 0 and at most `2^511` (`2^63`) with `a·b ≥ 2^-1021` (`2^-125`); `ellipk_kp` is within `8.0e-15` (`4.3e-6`) of `π/(2·M(1, k'))` for a finite `k'` from `2^-1021` to `2^511` (`2^-125` to `2^63`); `ellipk` is within `8.4e-15` (`4.5e-6`) of `π/(2·M(1, √(1 - k²)))` for a finite `k` with `\|k\| < 1` |
@@ -270,8 +275,8 @@ substitute for them.
 `complex::sqrt_*`, `complex::quad_roots_*`, `analog::extrema_*`, `analog::fractional_slope_*`,
 `analog::butterworth_low_shelf_*`, `analog::lp_to_bp_*`, `analog::band_edges_*`,
 `analog::q_from_edges_*`, `analog::octaves_from_q_*`, `analog::q_from_octaves_*`,
-`analog::cookbook`, `prototype`, `special::agm_*` and `special::ellipk*`, "never fails" assumes
-libm's functions never panic.
+`analog::cookbook`, `prototype`, `fft_real::init_trig_*`, `special::agm_*` and `special::ellipk*`,
+"never fails" assumes libm's functions never panic.
 
 (*) Given a contraction for the stored coefficients: a way of measuring the filter's two state
 values under which each step, without input, multiplies the measure by at most a fixed factor
@@ -415,6 +420,11 @@ noted.
   `prototype.norm_butterworthPole_real`, `prototype.butterworthPole_real_re_neg`,
   `prototype.butterworthPole_real_im_pos`, `prototype.butterworthPole_real_eq_exp`,
   `prototype.butterworth_real_transfer_mul_neg`, `prototype.butterworth_real_power`.
+- `fft_real`: `fft_real.forward_f64_eq`, `fft_real.inverse_f64_eq`, `fft_real.init_trig_f64_eq`,
+  `fft_real.rescale_f64_eq` (and the `_ok` ones, and `_invalid` for the first three),
+  `fft_real.rescale_f64_exact`, `fft_real.forward_f64_neg`, `fft_real.inverse_f64_neg`; in exact
+  arithmetic, `fft_real.forward_real_eq_dft`, `fft_real.inverse_real_dft`,
+  `fft_real.inverse_real_forward`, `fft_real.forward_real_inverse`.
 - `noise`: `noise.next_u15_eq`, `noise.next_f64_exact`, `noise.fill_f64_spec`,
   `noise.add_f64_spec`, `noise.add_f64_zero_level`; on natural and real numbers,
   `noise.cRand_eq_lcg_32`, `noise.lcgStep_period`, `noise.bit_minimalPeriod`, `noise.noise_mean`,
@@ -567,6 +577,11 @@ In brief; the full list is in
   exact arithmetic, not of the stored poles, which depend on libm's `sin` and `cos`. For orders 1
   to 64, each stored pole's magnitude is within `4e-16` of 1 (`2e-7` in `f32`) (measured, not
   proved).
+- **FFT.** No bound on the rounding error of `fft_real::forward_*` and `inverse_*` is proved. That
+  a radix-2 FFT's, relative to the output in root mean square, is at most about `log2(n)` times a
+  small multiple of the unit roundoff and the table's error is a standard result, not proved in
+  Lean (N. J. Higham, *Accuracy and Stability of Numerical Algorithms*, 2nd ed., 2002, ch. 24).
+  Its size in the tests is measured, not proved.
 - **Noise.** Nothing about the statistical quality of `noise`'s output, such as the
   independence of successive values or a flat spectrum, is proved or measured.
 - **Bessel function.** That the series is the Bessel function of the other definitions in the
@@ -588,11 +603,12 @@ In brief; the full list is in
 
 - Not a plug-in framework: nothing about plug-in formats, hosts, threads, parameters, saved state
   or user interfaces.
-- Not a complete DSP library: no FFT, no resampling other than by 2, no SIMD.
+- Not a complete DSP library: no resampling other than by 2, no SIMD.
 - No performance claims.
-- Not checked for every input: nothing is validated at run time. For example, the SVF design
-  functions are meant for `0 < cutoff_hz < sample_rate_hz / 2`, `q > 0` and a finite `gain_db`,
-  and outside those ranges their results may be infinite or NaN; `allpass1::coeff_*` is meant for
+- Not checked for every input: apart from buffer sizes, where a function's documentation says so,
+  nothing is validated at run time. For example, the SVF design functions are meant for
+  `0 < cutoff_hz < sample_rate_hz / 2`, `q > 0` and a finite `gain_db`, and outside those ranges
+  their results may be infinite or NaN; `allpass1::coeff_*` is meant for
   `0 < corner_hz < sample_rate_hz / 2`, and `biquad::CoeffsF64::bilinear*` for
   `0 < freq_hz < sample_rate_hz / 2`; the design functions of `halfband` are meant for a transition
   width between 0 and 1/2 and an attenuation above 0.

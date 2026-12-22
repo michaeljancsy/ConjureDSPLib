@@ -31,8 +31,9 @@
 //! which names the algorithm: `gain::apply_f32`, `one_pole::process_f64`. Function names inside a
 //! module are short (`step`, `process`, `apply`) and repeat across modules.
 //! Types carry the precision as a capitalized suffix: `biquad::CoeffsF32`. The exceptions are
-//! `noise::LcgState`, `noise::next_u15` and `analog::shelf_sections_needed`, integer code shared by
-//! both precisions, and the design functions of `halfband`, which are `f64` only.
+//! `noise::LcgState`, `noise::next_u15`, `analog::shelf_sections_needed` and `fft_real::trig_len`,
+//! integer code shared by both precisions, and the design functions of `halfband`, which are `f64`
+//! only.
 
 #![cfg_attr(not(feature = "std"), no_std)]
 
@@ -43,6 +44,7 @@ pub mod clip;
 pub mod complex;
 pub mod crossfade;
 pub mod delay;
+pub mod fft_real;
 pub mod gain;
 pub mod halfband;
 pub mod linear_smoother;

@@ -69,6 +69,10 @@ precisions.
 - `prototype`: the poles and gain of normalized analog low-pass filters (cutoff 1 rad/s) of any
   order: Butterworth (`butterworth`). One pole is stored per conjugate pair, then the real pole of
   an odd order, ready for `analog::sections_from_poles`.
+- `kaiser`: linear-phase low-pass FIR (finite impulse response) filter design by the Kaiser window
+  method: the taps from a cutoff in radians per sample and a shape parameter `β` (`low_pass`),
+  Kaiser's estimates of `β` and of the filter's order from a stop-band attenuation in decibels and
+  a transition width (`beta`, `order`), and the window itself (`window`).
 - `noise`: noise in `[-1, 1)` from the linear congruential generator of the C standard's example
   `rand` (15 output bits from a 31-bit state), the same on every run: one value at a time
   (`next`), or a block filled (`fill`) or added to (`add`). Not for statistical work.
@@ -213,6 +217,7 @@ substitute for them.
 | `analog` (transforms) | Each function computes exactly the stated operations (libm modeled, see below) and leaves `out` unchanged when it is too short. In exact arithmetic, with `H_in` the prototype section's `H` and `H_out` the output's, where the prototype's denominator at the substituted point is nonzero: the low-pass section has `H_out(s) = H_in(s/ω₀)` and the high-pass `H_out(s) = H_in(ω₀/s)` (`ω₀ ≠ 0`, and `s ≠ 0` for the high-pass); the band-pass section of a first-order section, and the product of the two of a second-order section (given exact roots of the quadratics the code solves and `d2 ≠ 0`), equal `H_in((s² + ω₀²)/(B·s))` (`B ≠ 0`, `s ≠ 0`), so at `s = jω` they equal `H_in(j·Q(ω/ω₀ - ω₀/ω))` (`ω`, `ω₀`, `Q` nonzero); from poles, the denominator of a pair with pole `p` is `(s - p)(s - conj p)` and its numerator with a zero `z` is `(s - jz)(s + jz)`; no error bound for the computed sections |
 | `analog::cookbook` | Each function computes exactly the stated operations (libm modeled, see below); exact facts for the all-pass, the notch and the 0 dB peaking EQ (given an exact `pow`); in exact arithmetic (for `Q > 0` and `A > 0`), each section's value or level at `ω = 1`, the all-pass's level 1 at every `ω`, and the peaking EQ's and shelves' values at `ω = 0` and as `ω → ∞`; nothing about the stored coefficients' responses |
 | `prototype` | Computes exactly the stated operations (libm modeled, see below); writes nothing and returns 0 for order 0 or a slice that is too short. In exact arithmetic, for order `n ≥ 1`, the Butterworth formula's poles lie on the unit circle, those of the pairs in the left half-plane with positive imaginary part, and are the published `e^(j(2k+n-1)π/(2n))` (`k` from 1), and with the stored layout they give `\|H(jω)\|² = 1/(1 + ω^(2n))`; no error bound for the stored poles |
+| `kaiser` | Each function computes exactly the stated operations (libm modeled, see below); the order is its computed formula rounded up exactly (at least 0, at most the largest `usize`) when that formula is finite; for lengths up to `2^53` (`2^24` in `f32`), the computed window and the computed filter are exactly symmetric, and the center tap of an odd length is exactly the cutoff over `π` (each rounded) times the window's center. On real numbers, Kaiser's `β ≥ 0`, continuous at 21 dB and not at 50 dB. That the filters reach the attenuation is not proved: the formulas are estimates |
 | `noise` | Each value is exactly `(r - 16384)/16384` for the generator's output `r`, the same `r` as the C standard's example; from a state below `2^31` (every state after `new` or one step), the state repeats after exactly `2^31` steps; exact mean and mean square over those steps; how often each low bit of the state repeats |
 | `special` | `bessel_i0(±0.0)` is exactly 1, and `bessel_i0(-x)` gives the same bits as `bessel_i0(x)` (a NaN is only known to stay NaN); a finite result is at least 1; for a finite `x` with `\|x\| ≤ 700` (`85` in `f32`) the result is finite and within a relative error of `3.1e-13` (`2.7e-5`) of `I₀(x)`, the sum of the series |
 | fused `one_pole`, `smoother`, `allpass1`, `biquad`, `svf` (`std` feature) | Never fail; compute exactly the stated fused operations; the same whole-block error bounds (and, for the smoother, settling bounds) as the unfused version, with the same constants ((*) for the biquad and the SVF) |
@@ -221,7 +226,7 @@ substitute for them.
 (†) Every public DSP function. For the SVF design functions, the bilinear transform
 (`biquad::CoeffsF64::bilinear*` and the `f32` ones), `allpass1::coeff_*`, `complex::sqrt_*`,
 `complex::quad_roots_*`, `analog::extrema_*`, `analog::fractional_slope_*`, `analog::lp_to_bp_*`,
-`analog::cookbook` and `prototype`, "never fails" assumes libm's functions never panic.
+`analog::cookbook`, `prototype` and `kaiser`, "never fails" assumes libm's functions never panic.
 
 (*) Given a contraction for the stored coefficients: a way of measuring the filter's two state
 values under which each step, without input, multiplies the measure by at most a fixed factor
@@ -329,6 +334,11 @@ In the namespace `conjure_dsp_lib`; each `_f64` theorem here has an `_f32` count
   `prototype.norm_butterworthPole_real`, `prototype.butterworthPole_real_re_neg`,
   `prototype.butterworthPole_real_im_pos`, `prototype.butterworthPole_real_eq_exp`,
   `prototype.butterworth_real_transfer_mul_neg`, `prototype.butterworth_real_power`.
+- `kaiser`: `kaiser.beta_f64_eq`, `kaiser.order_f64_eq`, `kaiser.window_f64_eq`,
+  `kaiser.low_pass_f64_eq`, `kaiser.order_f64_ceil`, `kaiser.window_f64_symm`,
+  `kaiser.low_pass_f64_symm`, `kaiser.sqrtArg_f64_mem`, `kaiser.low_pass_f64_center`,
+  `kaiser.windowEntry_f64_center`, `kaiser.windowEntry_f64_first`; on real numbers,
+  `kaiser.shape_real_nonneg`, `kaiser.shape_real_continuousAt_21`, `kaiser.shape_real_step_50`.
 - `noise`: `noise.next_u15_eq`, `noise.next_f64_exact`, `noise.fill_f64_spec`,
   `noise.add_f64_spec`, `noise.add_f64_zero_level`; on natural and real numbers,
   `noise.cRand_eq_lcg_32`, `noise.lcgStep_period`, `noise.bit_minimalPeriod`, `noise.noise_mean`,
@@ -378,7 +388,8 @@ In brief; the full list is in
   scales exactly where the division calls it, and the theorem that real coefficients give roots with
   imaginary part `±0` takes that `sqrt` is correctly rounded, that `hypot(x, ±0)` is `|x|`, that
   `scalbn` keeps zeros, and that `scalbn` scales exactly where the division calls it
-  (`ScalesExactly`). That libm gives the same results on every platform is not proved.
+  (`ScalesExactly`); the values of the Kaiser window at its center and ends take that `sqrt` gives
+  1 for 1 and 0 for 0. That libm gives the same results on every platform is not proved.
 - **Filter design.** The frequency responses of the SVF design functions' coefficients are not
   proved, nor the all-pass filter's (that its level is the same at every frequency, and that
   `allpass1::coeff_*` gives a 90° phase shift at the corner frequency), nor that those
@@ -438,6 +449,11 @@ In brief; the full list is in
   exact arithmetic, not of the stored poles, which depend on libm's `sin` and `cos`. For orders 1
   to 64, each stored pole's magnitude is within `4e-16` of 1 (`2e-7` in `f32`) (measured, not
   proved).
+- **Kaiser design.** That a filter designed by `kaiser::*` reaches the attenuation asked for is a
+  standard result, not proved in Lean, and only approximate: the formulas are empirical. For
+  attenuations of 40, 60, 80 and 100 dB and cutoffs of 0.5, 1, `π/2`, 2 and 2.6 radians per sample,
+  the ripple was at worst 1.1 dB above the target for transition widths of 0.1 and 0.2, and 5.5 dB
+  for 0.8 (measured, not proved). No bound on the rounding error of the window or the taps is proved.
 - **Noise.** Nothing about the statistical quality of `noise`'s output, such as the
   independence of successive values or a flat spectrum, is proved or measured.
 - **Bessel function.** That the series is the Bessel function of the other definitions in the

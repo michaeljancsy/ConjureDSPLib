@@ -38,6 +38,7 @@ pub mod biquad;
 pub mod complex;
 pub mod delay;
 pub mod gain;
+pub mod kaiser;
 pub mod linear_smoother;
 pub mod mid_side;
 pub mod noise;

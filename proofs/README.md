@@ -200,6 +200,13 @@ index, no arithmetic overflow on indices, and it terminates.
 | `prototype::butterworth_f32` | the `_f32` versions of the row above (`prototype.butterworth_f32_spec`, `prototype.pair_angle_f32_eq`, `prototype.real_f32_negOne`, `prototype.length_butterworthPoles_f32`, `prototype.butterworth_f32_loop_spec`) | `Prototype/ButterworthF32.lean`, `Prototype/SpecF32.lean` | The same in binary32, with `libm.sinModel_f32` and `libm.cosModel_f32` (libm's `sinf` and `cosf`) and `core.f32.consts.PI`. |
 | (Butterworth poles, exact arithmetic) | `prototype.norm_butterworthPole_real`, `prototype.butterworthPole_real_re_neg`, `prototype.butterworthPole_real_im_pos`, `prototype.butterworthPole_real_re_lt`, `prototype.butterworthPole_real_eq_exp`, `prototype.butterworthPole_real_reflect`, `prototype.butterworthPole_real_middle` (and `prototype.butterworthPole_real_eq_I_mul_exp`; `prototype.pairAngle_real_pos`, `prototype.pairAngle_real_lt_half_pi`, `prototype.pairAngle_real_lt`, `prototype.pairAngle_real_reflect`, `prototype.pairAngle_real_middle`, `Prototype/Basic.lean`) | `Prototype/ButterworthExact.lean` | The formula with real `sin` and `cos`, `p_i = -sin θ_i + j·cos θ_i` with `θ_i = π·(2i + 1)/(2n)` (`butterworthPole_real`): `\|p_i\| = 1`; for `i < n / 2`, `Re p_i < 0` and `Im p_i > 0`, and `Re p_k < Re p_i` for `i < k < n / 2`; for `n ≥ 1`, `p_i = e^(j·(2k + n - 1)·π/(2n))` with `k = i + 1`; for `i < n`, `p_(n-1-i)` is the conjugate of `p_i`; and for odd `n`, `p_(n/2) = -1`. |
 | (Butterworth response, exact arithmetic) | `prototype.butterworth_real_prod`, `prototype.butterworth_real_transfer_mul_neg`, `prototype.butterworth_real_power` (and `prototype.poleProd_real_eq_prod`, `prototype.poleProd_real_axis_normSq`, `Prototype/Basic.lean`) | `Prototype/ButterworthExact.lean` | For `n ≥ 1` and every complex `s`, the product of `(s - p_i)·(-s - p_i)` over all `n` poles is `1 + (-s²)^n`. With `H(s)` one over the product of `(s - p_i)·(s - conj p_i)` for `i < n / 2`, times `s - p_(n/2)` for odd `n` (`butterworthTransfer_real`, the layout the code writes), `H(s)·H(-s) = 1/(1 + (-s²)^n)`, and `\|H(jω)\|² = 1/(1 + ω^(2n))` for every real `ω`. Lean's division by zero gives zero, so the first also holds, trivially, where a denominator is zero. For any poles with `p_(n-1-i)` the conjugate of `p_i`, the product in that layout is the product of `s - p_i` over all `n` poles, and at `s = jω` its squared magnitude is the product of `(s - p_i)·(-s - p_i)`. |
+| `kaiser::beta_f64`, `order_f64` | `kaiser.beta_f64_eq`, `kaiser.order_f64_eq` (and `kaiser.usize_max_eq`, `kaiser.usize_max_lt`, `Kaiser/Basic.lean`) | `Kaiser/SpecF64.lean` | Never fail, for any arguments. `beta_f64 A` returns exactly `shape_f64 A`: `0.1102 * (A - 8.7)` if `A > 50.0`, else `0.5842 * libm.powModel_f64 d 0.4 + 0.07886 * d` with `d = A - 21.0` if `A ≥ 21.0`, else `0.0`. `order_f64 A dw` returns exactly `roundUp_f64 q` with `q = orderArg_f64 A dw = (A - 8.0) / (2.285 * dw)`: with `m` the translated `q as usize`, `m + 1` if `m` is below the largest `usize` and `castNat_f64 m < q`, else `m`. Each operation in binary64, in that order. |
+| `kaiser::order_f64` | `kaiser.order_f64_ceil`, `kaiser.order_f64_zero`, `kaiser.order_f64_inf` (and `kaiser.roundUp_f64_eq`, `kaiser.roundUp_f64_zero`, `kaiser.castNat_floor_lt_iff_f64`, `kaiser.lt_iff_real_f64`, `kaiser.exists_nat_of_large_f64`; `kaiser.ceil_of_floor`, `kaiser.unpacked_lt_iff`, `kaiser.exists_nat_of_large`, `Kaiser/Basic.lean`) | `Kaiser/BridgeF64.lean` | **The rounding up is exact.** With `q` as computed above: when `q` is finite, of value `Q`, the order is `⌈Q⌉₊` (`Q` rounded up to a whole number; 0 for a negative `Q`), or the largest `usize` if that is smaller; when the comparison `0 < q` is false (a NaN, `-∞`, a zero or a negative number) it is 0; when `q` is `+∞` it is the largest `usize`. |
+| `kaiser::window_f64`, `low_pass_f64` | `kaiser.window_f64_eq`, `kaiser.low_pass_f64_eq` (and `kaiser.window_at_f64_eq`, `kaiser.ideal_at_f64_eq`, `kaiser.center_f64_beq_zero`, the loop specs `kaiser.window_f64_loop_spec`, `kaiser.low_pass_f64_loop_spec`) | `Kaiser/SpecF64.lean` | Never fail, for any arguments, and keep the slice's length `L`. With `m = L - 1`, `α = castNat_f64 m * 0.5` and `x = castNat_f64 i - α`: entry `i` of the window becomes exactly `windowEntry_f64 m β i`, which is `1.0` for `m = 0` and otherwise `i0_f64 (β * libm.sqrtModel_f64 t) / i0_f64 β` with `r = x / α` and `t = 1.0 - r * r` (`sqrtArg_f64 m i`); tap `i` of the filter becomes exactly `tap_f64 m wc β i = s * windowEntry_f64 m β i`, where, with `d = \|x\|`, `s` is `wc / PI` if `d == 0.0`, else `libm.sinModel_f64 (wc * d) / (PI * d)`. Each operation in binary64, in that order. |
+| `kaiser::window_f64`, `low_pass_f64` | `kaiser.window_f64_symm`, `kaiser.low_pass_f64_symm` (and `kaiser.windowEntry_f64_reflect`, `kaiser.tap_f64_reflect`, `kaiser.sqrtArg_f64_reflect`, `kaiser.offset_f64_reflect`, `kaiser.real_center_f64`, `kaiser.real_offset_f64`, `kaiser.real_ratio_f64`, `kaiser.real_ratio_f64_ne_zero`, `kaiser.abs_neg_f64`, `kaiser.genericFormat_half_int_f64`; `kaiser.genericFormat_half_int`, `kaiser.reverse_map_range`, `Kaiser/Basic.lean`) | `Kaiser/BridgeF64.lean` | **Exact symmetry.** For a slice of length `L ≤ 2^53`, any `wc` and any `β`, the result is its own reverse: entries `i` and `L - 1 - i` are the same Lean float. |
+| `kaiser::window_f64`, `low_pass_f64` | `kaiser.sqrtArg_f64_mem`, `kaiser.sqrtArg_f64_first`, `kaiser.sqrtArg_f64_last`, `kaiser.sqrtArg_f64_center`, `kaiser.low_pass_f64_center`, `kaiser.windowEntry_f64_center`, `kaiser.windowEntry_f64_first` (and `kaiser.real_ratio_sq_f64`, `kaiser.idealEntry_f64_center`, `kaiser.one_le_maxFinite_f64`) | `Kaiser/BridgeF64.lean` | **The argument of `sqrt`**, `t = sqrtArg_f64 m i` for `1 ≤ m ≤ 2^53` and `i ≤ m`, is finite with a value between 0 and 1, exactly `+0` for `i = 0` and `i = m`, and exactly 1 for `m = 2i`. **The center tap** of a slice of odd length `2c + 1 ≤ 2^53` is exactly `(wc / PI) * windowEntry_f64 (2c) β c`. That window entry is exactly 1 if `libm.sqrtModel_f64` gives 1 for 1 and `i0_f64 β` is finite; the window's entry 0, for `1 ≤ m ≤ 2^53`, is `1 / i0_f64 β` (one division) if `libm.sqrtModel_f64` gives `+0` for `+0` and `β` is finite. |
+| `kaiser::beta_f32`, `order_f32`, `window_f32`, `low_pass_f32` | the `_f32` versions of the five rows above (`kaiser.beta_f32_eq`, `kaiser.order_f32_eq`, `kaiser.order_f32_ceil`, `kaiser.order_f32_zero`, `kaiser.order_f32_inf`, `kaiser.window_f32_eq`, `kaiser.low_pass_f32_eq`, `kaiser.window_f32_symm`, `kaiser.low_pass_f32_symm`, `kaiser.sqrtArg_f32_mem`, `kaiser.sqrtArg_f32_first`, `kaiser.sqrtArg_f32_last`, `kaiser.sqrtArg_f32_center`, `kaiser.low_pass_f32_center`, `kaiser.windowEntry_f32_center`, `kaiser.windowEntry_f32_first` and their helpers) | `Kaiser/SpecF32.lean`, `Kaiser/BridgeF32.lean` | The same in binary32, with `libm.powModel_f32`, `libm.sqrtModel_f32` and `libm.sinModel_f32` (libm's `powf`, `sqrtf` and `sinf`), and `2^24` in place of `2^53`. |
+| (Kaiser's `β`, exact arithmetic) | `kaiser.shape_real_nonneg`, `kaiser.shape_real_continuousAt_21`, `kaiser.shape_real_step_50`, `kaiser.shape_real_not_continuousAt_50` (and `kaiser.shapeMid_real_21`, `kaiser.continuous_shapeMid_real`, `kaiser.rpow_29_bounds`) | `Kaiser/Exact.lean` | With `β(A)` (`shape_real`) `0.1102·(A - 8.7)` for `A > 50`, `0.5842·(A - 21)^0.4 + 0.07886·(A - 21)` for `21 ≤ A ≤ 50` and 0 for `A < 21`: `β(A) ≥ 0` for every real `A`; `β` is continuous at 21, where both formulas give 0; at 50 the first formula is above the second by more than 0.017 and less than 0.019, so `β` is not continuous there. |
 | `noise::LcgState::new`, `next_u15` | `noise.LcgState.new_eq`, `noise.next_u15_eq`, `noise.next_u15_lt` (and `noise.lcgStep_lt`, `noise.lcgStep_iterate_lt`, `noise.lcgStep_mod`, `Noise/Basic.lean`) | `Noise/Spec.lean` | Never fail. `new(seed)` stores a state of value `seed mod 2^31`. For any state `s`, `next_u15` sets the state to `lcgStep s = (1103515245·s + 12345) mod 2^31` (as natural numbers) and returns `out s' = ⌊s'/2^16⌋` of the new state `s'`, which is below `2^15`. The state after a step is below `2^31` (`lcgStep_lt`), and from a state below `2^31` it stays below (`lcgStep_iterate_lt`). Only `s mod 2^31` affects the step: `lcgStep (s mod 2^31) = lcgStep s` (`lcgStep_mod`). |
 | `noise::next_f64` | `noise.next_f64_eq`, `noise.next_f64_exact` (and `noise.u32_toFloat_eq_castNat_f64`) | `Noise/SpecF64.lean`, `Noise/BridgeF64.lean` | Never fails; advances the state as `next_u15` does and returns `noise_f64 r = (castNat_f64 r - 16384) / 16384` in binary64 (`16384` is `c16384_f64`, bits `0x40D0000000000000`; `castNat_f64` is Rust's `r as f64`), with `r` the new state's output. That value is finite and exactly `noise_real r = (r - 16384)/16384`. |
 | (noise values) | `noise.real_noise_f64`, `noise.noise_f64_range` (and `noise.noise_real_range`, `noise.noise_real_mul`, `Noise/Basic.lean`) | `Noise/BridgeF64.lean` | For every `r < 2^15`, `noise_f64 r` is finite with value exactly `(r - 16384)/16384` (the conversion, the subtraction and the division are each exact), so `-1 ≤ value < 1` and `16384·value` is the whole number `r - 16384`. |
@@ -218,8 +225,8 @@ index, no arithmetic overflow on indices, and it terminates.
 
 For the SVF design functions (`low_pass` to `high_shelf`), `complex::sqrt_*`,
 `complex::quad_roots_*`, `analog::extrema_*`, `analog::fractional_slope_*`, `analog::lp_to_bp_*`,
-the functions of `analog::cookbook` and `prototype::butterworth_*`, "never fails" holds given the
-libm model in `Code/FunsExternal.lean`, which assumes that libm's functions never panic
+the functions of `analog::cookbook` and `kaiser`, and `prototype::butterworth_*`, "never fails" holds
+given the libm model in `Code/FunsExternal.lean`, which assumes that libm's functions never panic
 (see "What is assumed, not proved").
 
 For the biquad whole-block theorems (`Biquad/Block.lean`, `Biquad/BlockF64.lean`), every
@@ -795,7 +802,9 @@ Also measured, not proved:
   `±0` (`complex.cquadRoots_f64_real_im_zero`) takes as hypotheses that `sqrt` is correctly rounded
   on finite arguments of at least 0, that `hypot(x, ±0)` is `|x|`, that `scalbn` keeps zeros, and
   the division's scaling (`complex.SqrtRounded_f64`, `complex.HypotOfZero_f64`,
-  `complex.ScalbnKeepsZero_f64`, `complex.DividesExactly_f64`); that libm meets them is not proved.
+  `complex.ScalbnKeepsZero_f64`, `complex.DividesExactly_f64`); the Kaiser window's values at its
+  center and ends (`kaiser.windowEntry_f64_center`, `kaiser.windowEntry_f64_first`) take that `sqrt`
+  gives 1 for 1 and `+0` for `+0`; that libm meets these is not proved.
   Nothing about the frequency responses of the coefficients the SVF design functions compute is
   proved.
 - The processor does `f32`/`f64` arithmetic in its default mode: round to nearest, with subnormal
@@ -927,6 +936,14 @@ Also measured, not proved:
   (unknown functions here). For orders 1 to 64, each stored pole's magnitude is within `4e-16` of
   1 in `f64` and within `2e-7` in `f32`, and the poles of the pairs have a negative real part and a
   positive imaginary part (measured, not proved).
+- For the Kaiser window design (`kaiser::*`), not proved: that the filter reaches the attenuation
+  `A` (Kaiser's formulas for `β` and the order are empirical estimates; a standard result, not
+  proved in Lean, and only approximate), and any bound on the rounding error of the window or the
+  taps, which depend on libm's `pow`, `sqrt` and `sin` (unknown functions here). For `A` = 40, 60, 80
+  and 100 dB and cutoffs of 0.5, 1, `π/2`, 2 and 2.6, in `f64` and `f32`, the ripple in the pass and
+  stop bands was at worst 1.1 dB above `10^(-A/20)` for transition widths of 0.1 and 0.2, and 5.5
+  dB for 0.8 (measured, not proved). That a symmetric FIR filter of order `M` delays every frequency
+  by `M/2` samples is a standard result, not proved in Lean.
 - For noise (`noise::*`), not proved: any statistical property of the output beyond the exact
   facts in the table above, such as the independence of successive values or a flat spectrum
   (none is measured here either); that `2^31` samples at 48 kHz last about 12.4 hours (worked
@@ -1025,9 +1042,9 @@ Also measured, not proved:
   `BridgeF64.lean`/`BridgeF32.lean` relate one step to real numbers; `Block.lean` holds the
   whole-block argument on real numbers only, shared by both precisions, and
   `BlockF64.lean`/`BlockF32.lean` apply it to the Rust functions; `Exact.lean` (real numbers only,
-  `OnePole/`, `Smoother/`, `MidSide/`, `Complex/`, `Analog/`, `Biquad/`) proves what the filter (or
-  the matrix, or the complex, analog-section or bilinear-transform formulas) does in exact
-  arithmetic; `Textbook.lean` (real numbers only) shows the code's form of a filter equals the
+  `OnePole/`, `Smoother/`, `MidSide/`, `Complex/`, `Analog/`, `Biquad/`, `Kaiser/`) proves what the
+  filter (or the matrix, or the complex, analog-section, bilinear-transform or Kaiser formulas) does
+  in exact arithmetic; `Textbook.lean` (real numbers only) shows the code's form of a filter equals the
   textbook formula; `Contraction.lean` (real numbers only) builds a `Contraction` for biquads with
   complex poles, distinct real poles or a repeated real pole inside the unit circle, or with poles
   close together when its `ρ < 1` (`Biquad/`), or for the SVF with complex poles or from a biquad
@@ -1036,7 +1053,8 @@ Also measured, not proved:
   the real-number rounding-error argument; in `Complex/`, about Lean's float model (commuting,
   negating twice) and the real-number rounding-error arguments; in `Analog/`, the real-number
   rounding-error arguments of one part, of the squared magnitude and of its quotient; in
-  `Prototype/`, the angles and the layout of the poles in exact arithmetic; in `Noise/`,
+  `Prototype/`, the angles and the layout of the poles in exact arithmetic; in `Kaiser/`, about
+  Lean's float model (the order `<`, large values are whole), rounding up and lists; in `Noise/`,
   the generator on natural and real numbers (its period, low bits, sums over a period, and the C
   example) and the list facts of the block loops; in `Special/`, about Aeneas's `Result`, Lean's
   float model (multiplying two negated values, canonical unpacked values and their order), the
@@ -1138,6 +1156,20 @@ Also measured, not proved:
   `Complex/RootsF64.lean`, `gain.castNat_f64` and `gain.usize_toFloat_eq_castNat_f64` from
   `Gain/SpecF64.lean` (and their `f32` versions), `noise.set_append_drop` from `Noise/Basic.lean`
   and `delay.exists_ok_of_spec` from `Delay/Basic.lean`.
+- `Kaiser/` has `SpecF64.lean`/`SpecF32.lean` (what the translated code computes),
+  `BridgeF64.lean`/`BridgeF32.lean` (the exact rounding up, the symmetry, the argument of `sqrt`, the
+  center and the ends), `Exact.lean` (real numbers only: `β`) and `Basic.lean` (the order `<` on
+  values at least 0 in Lean's float model, large values are whole, halves of whole numbers on the
+  grid, rounding up on real numbers, the largest `usize`, and a list equal to its reverse, shared by
+  both precisions). It
+  reuses `special.i0_f64` and its facts, `special.unpack_canonical` and `special.unpacked_le_iff`
+  from `Special/`, `gain.castNat_f64` and its facts from `Gain/`, `mid_side.half_f64`,
+  `mid_side.sub_exact_f64`, `mid_side.mul_half_exact_f64` and `mid_side.eq_of_real_f64_eq` from
+  `MidSide/`, `complex.zero_f64`, `complex.one_f64`, `complex.bne_zero_f64` and
+  `complex.mul_one_f64` from `Complex/`, `delay.zero_lt_f64_iff_real`,
+  `delay.zero_lt_of_toUScalar_f64` and `delay.unpack_zero_of_real_eq_zero_f64` from
+  `Delay/InterpInputF64.lean`, `toUScalar_usize_val_f64` from `Cast.lean`, `real_neg_f64` from
+  `FmaFacts.lean` (and their `f32` versions) and `noise.set_append_drop` from `Noise/Basic.lean`.
 - `Noise/` has `Basic.lean` (natural and real numbers only, shared by both precisions: the
   generator's step and output, the C example, the low bits, the full period, the mean and mean
   square over a period, and the list facts of the block loops), `Spec.lean` (what the translated

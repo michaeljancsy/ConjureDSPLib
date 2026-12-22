@@ -108,6 +108,12 @@ public import ConjureDSPLib.Prototype.SpecF32
 public import ConjureDSPLib.Prototype.ButterworthExact
 public import ConjureDSPLib.Prototype.ButterworthF64
 public import ConjureDSPLib.Prototype.ButterworthF32
+public import ConjureDSPLib.Kaiser.Basic
+public import ConjureDSPLib.Kaiser.Exact
+public import ConjureDSPLib.Kaiser.SpecF64
+public import ConjureDSPLib.Kaiser.SpecF32
+public import ConjureDSPLib.Kaiser.BridgeF64
+public import ConjureDSPLib.Kaiser.BridgeF32
 public import ConjureDSPLib.Noise.Basic
 public import ConjureDSPLib.Noise.Spec
 public import ConjureDSPLib.Noise.SpecF64

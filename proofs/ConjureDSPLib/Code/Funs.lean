@@ -5292,6 +5292,405 @@ def gain.ramp_f32
     gain.ramp_f32_loop start buf (Float32.div (Float32.sub «end» start) fl)
       0#usize
 
+/-- [conjure_dsp_lib::kaiser::beta_f64]:
+    Source: 'src/kaiser.rs', lines 104:0-113:1
+    Visibility: public -/
+def kaiser.beta_f64 (atten_db : Float) : Result Float := do
+  if atten_db > (Float.ofBits 4632233691727265792)
+  then
+    ok (Float.mul (Float.ofBits 4592605167526144587) (Float.sub atten_db
+      (Float.ofBits 4621087282649523814)))
+  else
+    if atten_db >= (Float.ofBits 4626604192193052672)
+    then
+      let fl ←
+        libm.math.pow.pow (Float.sub atten_db
+          (Float.ofBits 4626604192193052672))
+          (Float.ofBits 4600877379321698714)
+      ok (Float.add (Float.mul (Float.ofBits 4603437225349896104) fl)
+        (Float.mul (Float.ofBits 4590346882528995925) (Float.sub atten_db
+        (Float.ofBits 4626604192193052672))))
+    else ok (Float.ofBits 0)
+
+/-- [conjure_dsp_lib::kaiser::order_f64]:
+    Source: 'src/kaiser.rs', lines 124:0-132:1
+    Visibility: public -/
+def kaiser.order_f64
+  (atten_db : Float) (transition : Float) : Result Std.Usize := do
+  let m ←
+    lift (Float.toUScalar .Usize (Float.div (Float.sub atten_db
+      (Float.ofBits 4620693217682128896)) (Float.mul
+      (Float.ofBits 4612327781374288200) transition)))
+  if m < core.num.Usize.MAX
+  then
+    let fl ← lift (UScalar.toFloat m)
+    if fl < (Float.div (Float.sub atten_db (Float.ofBits 4620693217682128896))
+      (Float.mul (Float.ofBits 4612327781374288200) transition))
+    then m + 1#usize
+    else ok m
+  else ok m
+
+/-- [conjure_dsp_lib::special::bessel_i0_f64]: loop body 0:
+    Source: 'src/special.rs', lines 81:4-86:5
+    Visibility: public -/
+@[rust_loop_body]
+def special.bessel_i0_f64_loop.body
+  (q : Float) (t : Float) (s : Float) (k : Std.Usize) :
+  Result (ControlFlow (Float × Float × Std.Usize) Float)
+  := do
+  if k <= 500#usize
+  then
+    if t <= (Float.mul (Float.mul (Float.ofBits 4602678819172646912)
+      core.f64.F64.EPSILON) s)
+    then ok (done s)
+    else
+      let kf ← lift (UScalar.toFloat k)
+      let k1 ← k + 1#usize
+      ok (cont (Float.div (Float.mul t q) (Float.mul kf kf), Float.add s
+        (Float.div (Float.mul t q) (Float.mul kf kf)), k1))
+  else ok (done s)
+
+/-- [conjure_dsp_lib::special::bessel_i0_f64]: loop 0:
+    Source: 'src/special.rs', lines 81:4-86:5
+    Visibility: public -/
+@[rust_loop]
+def special.bessel_i0_f64_loop
+  (q : Float) (t : Float) (s : Float) (k : Std.Usize) : Result Float := do
+  loop
+    (fun (t1, s1, k1) => special.bessel_i0_f64_loop.body q t1 s1 k1)
+    (t, s, k)
+
+/-- [conjure_dsp_lib::special::bessel_i0_f64]:
+    Source: 'src/special.rs', lines 74:0-88:1
+    Visibility: public -/
+@[reducible]
+def special.bessel_i0_f64 (x : Float) : Result Float := do
+  special.bessel_i0_f64_loop (Float.mul (Float.ofBits 4598175219545276416)
+    (Float.mul x x)) (Float.ofBits 4607182418800017408)
+    (Float.ofBits 4607182418800017408) 1#usize
+
+/-- [conjure_dsp_lib::kaiser::window_at_f64]:
+    Source: 'src/kaiser.rs', lines 179:0-186:1 -/
+def kaiser.window_at_f64
+  (x : Float) (alpha : Float) (beta : Float) (i0_beta : Float) :
+  Result Float
+  := do
+  if alpha == (Float.ofBits 0)
+  then ok (Float.ofBits 4607182418800017408)
+  else
+    let fl ←
+      libm.math.sqrt.sqrt (Float.sub (Float.ofBits 4607182418800017408)
+        (Float.mul (Float.div x alpha) (Float.div x alpha)))
+    let fl1 ← special.bessel_i0_f64 (Float.mul beta fl)
+    ok (Float.div fl1 i0_beta)
+
+/-- [conjure_dsp_lib::kaiser::window_f64]: loop body 0:
+    Source: 'src/kaiser.rs', lines 148:4-151:5
+    Visibility: public -/
+@[rust_loop_body]
+def kaiser.window_f64_loop.body
+  (beta : Float) (n : Std.Usize) (alpha : Float) (i0_beta : Float)
+  (window : Slice Float) (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float) × Std.Usize) (Slice Float))
+  := do
+  if i < n
+  then
+    let fl ← lift (UScalar.toFloat i)
+    let fl1 ← kaiser.window_at_f64 (Float.sub fl alpha) alpha beta i0_beta
+    let s ← Slice.update window i fl1
+    let i1 ← i + 1#usize
+    ok (cont (s, i1))
+  else ok (done window)
+
+/-- [conjure_dsp_lib::kaiser::window_f64]: loop 0:
+    Source: 'src/kaiser.rs', lines 148:4-151:5
+    Visibility: public -/
+@[rust_loop]
+def kaiser.window_f64_loop
+  (window : Slice Float) (beta : Float) (n : Std.Usize) (alpha : Float)
+  (i0_beta : Float) (i : Std.Usize) :
+  Result (Slice Float)
+  := do
+  loop
+    (fun (window1, i1) => kaiser.window_f64_loop.body beta n alpha i0_beta
+      window1 i1)
+    (window, i)
+
+/-- [conjure_dsp_lib::kaiser::window_f64]:
+    Source: 'src/kaiser.rs', lines 140:0-152:1
+    Visibility: public -/
+def kaiser.window_f64
+  (window : Slice Float) (beta : Float) : Result (Slice Float) := do
+  let n := Slice.len window
+  if n = 0#usize
+  then ok window
+  else
+    let i ← n - 1#usize
+    let fl ← lift (UScalar.toFloat i)
+    let i0_beta ← special.bessel_i0_f64 beta
+    kaiser.window_f64_loop window beta n (Float.mul fl
+      (Float.ofBits 4602678819172646912)) i0_beta 0#usize
+
+/-- [conjure_dsp_lib::kaiser::ideal_at_f64]:
+    Source: 'src/kaiser.rs', lines 190:0-197:1 -/
+def kaiser.ideal_at_f64 (x : Float) (cutoff : Float) : Result Float := do
+  let d ← lift (core.f64.abs x)
+  if d == (Float.ofBits 0)
+  then ok (Float.div cutoff core.f64.consts.PI)
+  else
+    let fl ← libm.math.sin.sin (Float.mul cutoff d)
+    ok (Float.div fl (Float.mul core.f64.consts.PI d))
+
+/-- [conjure_dsp_lib::kaiser::low_pass_f64]: loop body 0:
+    Source: 'src/kaiser.rs', lines 170:4-174:5
+    Visibility: public -/
+@[rust_loop_body]
+def kaiser.low_pass_f64_loop.body
+  (cutoff : Float) (beta : Float) (n : Std.Usize) (alpha : Float)
+  (i0_beta : Float) (kernel : Slice Float) (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float) × Std.Usize) (Slice Float))
+  := do
+  if i < n
+  then
+    let fl ← lift (UScalar.toFloat i)
+    let fl1 ← kaiser.ideal_at_f64 (Float.sub fl alpha) cutoff
+    let fl2 ← kaiser.window_at_f64 (Float.sub fl alpha) alpha beta i0_beta
+    let s ← Slice.update kernel i (Float.mul fl1 fl2)
+    let i1 ← i + 1#usize
+    ok (cont (s, i1))
+  else ok (done kernel)
+
+/-- [conjure_dsp_lib::kaiser::low_pass_f64]: loop 0:
+    Source: 'src/kaiser.rs', lines 170:4-174:5
+    Visibility: public -/
+@[rust_loop]
+def kaiser.low_pass_f64_loop
+  (kernel : Slice Float) (cutoff : Float) (beta : Float) (n : Std.Usize)
+  (alpha : Float) (i0_beta : Float) (i : Std.Usize) :
+  Result (Slice Float)
+  := do
+  loop
+    (fun (kernel1, i1) => kaiser.low_pass_f64_loop.body cutoff beta n alpha
+      i0_beta kernel1 i1)
+    (kernel, i)
+
+/-- [conjure_dsp_lib::kaiser::low_pass_f64]:
+    Source: 'src/kaiser.rs', lines 162:0-175:1
+    Visibility: public -/
+def kaiser.low_pass_f64
+  (kernel : Slice Float) (cutoff : Float) (beta : Float) :
+  Result (Slice Float)
+  := do
+  let n := Slice.len kernel
+  if n = 0#usize
+  then ok kernel
+  else
+    let i ← n - 1#usize
+    let fl ← lift (UScalar.toFloat i)
+    let i0_beta ← special.bessel_i0_f64 beta
+    kaiser.low_pass_f64_loop kernel cutoff beta n (Float.mul fl
+      (Float.ofBits 4602678819172646912)) i0_beta 0#usize
+
+/-- [conjure_dsp_lib::kaiser::beta_f32]:
+    Source: 'src/kaiser.rs', lines 204:0-213:1
+    Visibility: public -/
+def kaiser.beta_f32 (atten_db : Float32) : Result Float32 := do
+  if atten_db > (Float32.ofBits 1112014848)
+  then
+    ok (Float32.mul (Float32.ofBits 1038200970) (Float32.sub atten_db
+      (Float32.ofBits 1091253043)))
+  else
+    if atten_db >= (Float32.ofBits 1101529088)
+    then
+      let fl ←
+        libm.math.powf.powf (Float32.sub atten_db (Float32.ofBits 1101529088))
+          (Float32.ofBits 1053609165)
+      ok (Float32.add (Float32.mul (Float32.ofBits 1058377250) fl) (Float32.mul
+        (Float32.ofBits 1033994586) (Float32.sub atten_db
+        (Float32.ofBits 1101529088))))
+    else ok (Float32.ofBits 0)
+
+/-- [conjure_dsp_lib::kaiser::order_f32]:
+    Source: 'src/kaiser.rs', lines 224:0-232:1
+    Visibility: public -/
+def kaiser.order_f32
+  (atten_db : Float32) (transition : Float32) : Result Std.Usize := do
+  let m ←
+    lift (Float32.toUScalar .Usize (Float32.div (Float32.sub atten_db
+      (Float32.ofBits 1090519040)) (Float32.mul (Float32.ofBits 1074937201)
+      transition)))
+  if m < core.num.Usize.MAX
+  then
+    let fl ← lift (UScalar.toFloat32 m)
+    if fl < (Float32.div (Float32.sub atten_db (Float32.ofBits 1090519040))
+      (Float32.mul (Float32.ofBits 1074937201) transition))
+    then m + 1#usize
+    else ok m
+  else ok m
+
+/-- [conjure_dsp_lib::special::bessel_i0_f32]: loop body 0:
+    Source: 'src/special.rs', lines 102:4-107:5
+    Visibility: public -/
+@[rust_loop_body]
+def special.bessel_i0_f32_loop.body
+  (q : Float32) (t : Float32) (s : Float32) (k : Std.Usize) :
+  Result (ControlFlow (Float32 × Float32 × Std.Usize) Float32)
+  := do
+  if k <= 500#usize
+  then
+    if t <= (Float32.mul (Float32.mul (Float32.ofBits 1056964608)
+      core.f32.F32.EPSILON) s)
+    then ok (done s)
+    else
+      let kf ← lift (UScalar.toFloat32 k)
+      let k1 ← k + 1#usize
+      ok (cont (Float32.div (Float32.mul t q) (Float32.mul kf kf), Float32.add
+        s (Float32.div (Float32.mul t q) (Float32.mul kf kf)), k1))
+  else ok (done s)
+
+/-- [conjure_dsp_lib::special::bessel_i0_f32]: loop 0:
+    Source: 'src/special.rs', lines 102:4-107:5
+    Visibility: public -/
+@[rust_loop]
+def special.bessel_i0_f32_loop
+  (q : Float32) (t : Float32) (s : Float32) (k : Std.Usize) :
+  Result Float32
+  := do
+  loop
+    (fun (t1, s1, k1) => special.bessel_i0_f32_loop.body q t1 s1 k1)
+    (t, s, k)
+
+/-- [conjure_dsp_lib::special::bessel_i0_f32]:
+    Source: 'src/special.rs', lines 95:0-109:1
+    Visibility: public -/
+@[reducible]
+def special.bessel_i0_f32 (x : Float32) : Result Float32 := do
+  special.bessel_i0_f32_loop (Float32.mul (Float32.ofBits 1048576000)
+    (Float32.mul x x)) (Float32.ofBits 1065353216) (Float32.ofBits 1065353216)
+    1#usize
+
+/-- [conjure_dsp_lib::kaiser::window_at_f32]:
+    Source: 'src/kaiser.rs', lines 279:0-286:1 -/
+def kaiser.window_at_f32
+  (x : Float32) (alpha : Float32) (beta : Float32) (i0_beta : Float32) :
+  Result Float32
+  := do
+  if alpha == (Float32.ofBits 0)
+  then ok (Float32.ofBits 1065353216)
+  else
+    let fl ←
+      libm.math.sqrt.sqrtf (Float32.sub (Float32.ofBits 1065353216)
+        (Float32.mul (Float32.div x alpha) (Float32.div x alpha)))
+    let fl1 ← special.bessel_i0_f32 (Float32.mul beta fl)
+    ok (Float32.div fl1 i0_beta)
+
+/-- [conjure_dsp_lib::kaiser::window_f32]: loop body 0:
+    Source: 'src/kaiser.rs', lines 248:4-251:5
+    Visibility: public -/
+@[rust_loop_body]
+def kaiser.window_f32_loop.body
+  (beta : Float32) (n : Std.Usize) (alpha : Float32) (i0_beta : Float32)
+  (window : Slice Float32) (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float32) × Std.Usize) (Slice Float32))
+  := do
+  if i < n
+  then
+    let fl ← lift (UScalar.toFloat32 i)
+    let fl1 ← kaiser.window_at_f32 (Float32.sub fl alpha) alpha beta i0_beta
+    let s ← Slice.update window i fl1
+    let i1 ← i + 1#usize
+    ok (cont (s, i1))
+  else ok (done window)
+
+/-- [conjure_dsp_lib::kaiser::window_f32]: loop 0:
+    Source: 'src/kaiser.rs', lines 248:4-251:5
+    Visibility: public -/
+@[rust_loop]
+def kaiser.window_f32_loop
+  (window : Slice Float32) (beta : Float32) (n : Std.Usize) (alpha : Float32)
+  (i0_beta : Float32) (i : Std.Usize) :
+  Result (Slice Float32)
+  := do
+  loop
+    (fun (window1, i1) => kaiser.window_f32_loop.body beta n alpha i0_beta
+      window1 i1)
+    (window, i)
+
+/-- [conjure_dsp_lib::kaiser::window_f32]:
+    Source: 'src/kaiser.rs', lines 240:0-252:1
+    Visibility: public -/
+def kaiser.window_f32
+  (window : Slice Float32) (beta : Float32) : Result (Slice Float32) := do
+  let n := Slice.len window
+  if n = 0#usize
+  then ok window
+  else
+    let i ← n - 1#usize
+    let fl ← lift (UScalar.toFloat32 i)
+    let i0_beta ← special.bessel_i0_f32 beta
+    kaiser.window_f32_loop window beta n (Float32.mul fl
+      (Float32.ofBits 1056964608)) i0_beta 0#usize
+
+/-- [conjure_dsp_lib::kaiser::ideal_at_f32]:
+    Source: 'src/kaiser.rs', lines 290:0-297:1 -/
+def kaiser.ideal_at_f32 (x : Float32) (cutoff : Float32) : Result Float32 := do
+  let d ← lift (core.f32.abs x)
+  if d == (Float32.ofBits 0)
+  then ok (Float32.div cutoff core.f32.consts.PI)
+  else
+    let fl ← libm.math.sinf.sinf (Float32.mul cutoff d)
+    ok (Float32.div fl (Float32.mul core.f32.consts.PI d))
+
+/-- [conjure_dsp_lib::kaiser::low_pass_f32]: loop body 0:
+    Source: 'src/kaiser.rs', lines 270:4-274:5
+    Visibility: public -/
+@[rust_loop_body]
+def kaiser.low_pass_f32_loop.body
+  (cutoff : Float32) (beta : Float32) (n : Std.Usize) (alpha : Float32)
+  (i0_beta : Float32) (kernel : Slice Float32) (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float32) × Std.Usize) (Slice Float32))
+  := do
+  if i < n
+  then
+    let fl ← lift (UScalar.toFloat32 i)
+    let fl1 ← kaiser.ideal_at_f32 (Float32.sub fl alpha) cutoff
+    let fl2 ← kaiser.window_at_f32 (Float32.sub fl alpha) alpha beta i0_beta
+    let s ← Slice.update kernel i (Float32.mul fl1 fl2)
+    let i1 ← i + 1#usize
+    ok (cont (s, i1))
+  else ok (done kernel)
+
+/-- [conjure_dsp_lib::kaiser::low_pass_f32]: loop 0:
+    Source: 'src/kaiser.rs', lines 270:4-274:5
+    Visibility: public -/
+@[rust_loop]
+def kaiser.low_pass_f32_loop
+  (kernel : Slice Float32) (cutoff : Float32) (beta : Float32) (n : Std.Usize)
+  (alpha : Float32) (i0_beta : Float32) (i : Std.Usize) :
+  Result (Slice Float32)
+  := do
+  loop
+    (fun (kernel1, i1) => kaiser.low_pass_f32_loop.body cutoff beta n alpha
+      i0_beta kernel1 i1)
+    (kernel, i)
+
+/-- [conjure_dsp_lib::kaiser::low_pass_f32]:
+    Source: 'src/kaiser.rs', lines 262:0-275:1
+    Visibility: public -/
+def kaiser.low_pass_f32
+  (kernel : Slice Float32) (cutoff : Float32) (beta : Float32) :
+  Result (Slice Float32)
+  := do
+  let n := Slice.len kernel
+  if n = 0#usize
+  then ok kernel
+  else
+    let i ← n - 1#usize
+    let fl ← lift (UScalar.toFloat32 i)
+    let i0_beta ← special.bessel_i0_f32 beta
+    kaiser.low_pass_f32_loop kernel cutoff beta n (Float32.mul fl
+      (Float32.ofBits 1056964608)) i0_beta 0#usize
+
 /-- [conjure_dsp_lib::linear_smoother::{impl core::clone::Clone for conjure_dsp_lib::linear_smoother::StateF64}::clone]:
     Source: 'src/linear_smoother.rs', lines 53:9-53:14
     Visibility: public -/
@@ -6814,86 +7213,6 @@ def smoother.process_coeff_fma_f32
   Result (Float32 × (Slice Float32))
   := do
   smoother.process_coeff_fma_f32_loop c state buf 0#usize
-
-/-- [conjure_dsp_lib::special::bessel_i0_f64]: loop body 0:
-    Source: 'src/special.rs', lines 81:4-86:5
-    Visibility: public -/
-@[rust_loop_body]
-def special.bessel_i0_f64_loop.body
-  (q : Float) (t : Float) (s : Float) (k : Std.Usize) :
-  Result (ControlFlow (Float × Float × Std.Usize) Float)
-  := do
-  if k <= 500#usize
-  then
-    if t <= (Float.mul (Float.mul (Float.ofBits 4602678819172646912)
-      core.f64.F64.EPSILON) s)
-    then ok (done s)
-    else
-      let kf ← lift (UScalar.toFloat k)
-      let k1 ← k + 1#usize
-      ok (cont (Float.div (Float.mul t q) (Float.mul kf kf), Float.add s
-        (Float.div (Float.mul t q) (Float.mul kf kf)), k1))
-  else ok (done s)
-
-/-- [conjure_dsp_lib::special::bessel_i0_f64]: loop 0:
-    Source: 'src/special.rs', lines 81:4-86:5
-    Visibility: public -/
-@[rust_loop]
-def special.bessel_i0_f64_loop
-  (q : Float) (t : Float) (s : Float) (k : Std.Usize) : Result Float := do
-  loop
-    (fun (t1, s1, k1) => special.bessel_i0_f64_loop.body q t1 s1 k1)
-    (t, s, k)
-
-/-- [conjure_dsp_lib::special::bessel_i0_f64]:
-    Source: 'src/special.rs', lines 74:0-88:1
-    Visibility: public -/
-@[reducible]
-def special.bessel_i0_f64 (x : Float) : Result Float := do
-  special.bessel_i0_f64_loop (Float.mul (Float.ofBits 4598175219545276416)
-    (Float.mul x x)) (Float.ofBits 4607182418800017408)
-    (Float.ofBits 4607182418800017408) 1#usize
-
-/-- [conjure_dsp_lib::special::bessel_i0_f32]: loop body 0:
-    Source: 'src/special.rs', lines 102:4-107:5
-    Visibility: public -/
-@[rust_loop_body]
-def special.bessel_i0_f32_loop.body
-  (q : Float32) (t : Float32) (s : Float32) (k : Std.Usize) :
-  Result (ControlFlow (Float32 × Float32 × Std.Usize) Float32)
-  := do
-  if k <= 500#usize
-  then
-    if t <= (Float32.mul (Float32.mul (Float32.ofBits 1056964608)
-      core.f32.F32.EPSILON) s)
-    then ok (done s)
-    else
-      let kf ← lift (UScalar.toFloat32 k)
-      let k1 ← k + 1#usize
-      ok (cont (Float32.div (Float32.mul t q) (Float32.mul kf kf), Float32.add
-        s (Float32.div (Float32.mul t q) (Float32.mul kf kf)), k1))
-  else ok (done s)
-
-/-- [conjure_dsp_lib::special::bessel_i0_f32]: loop 0:
-    Source: 'src/special.rs', lines 102:4-107:5
-    Visibility: public -/
-@[rust_loop]
-def special.bessel_i0_f32_loop
-  (q : Float32) (t : Float32) (s : Float32) (k : Std.Usize) :
-  Result Float32
-  := do
-  loop
-    (fun (t1, s1, k1) => special.bessel_i0_f32_loop.body q t1 s1 k1)
-    (t, s, k)
-
-/-- [conjure_dsp_lib::special::bessel_i0_f32]:
-    Source: 'src/special.rs', lines 95:0-109:1
-    Visibility: public -/
-@[reducible]
-def special.bessel_i0_f32 (x : Float32) : Result Float32 := do
-  special.bessel_i0_f32_loop (Float32.mul (Float32.ofBits 1048576000)
-    (Float32.mul x x)) (Float32.ofBits 1065353216) (Float32.ofBits 1065353216)
-    1#usize
 
 /-- [conjure_dsp_lib::svf::{impl core::clone::Clone for conjure_dsp_lib::svf::CoeffsF64}::clone]:
     Source: 'src/svf.rs', lines 76:9-76:14

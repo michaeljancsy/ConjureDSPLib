@@ -2,6 +2,7 @@ module
 
 public import ConjureDSPLib.Compressor.SpecF64
 public import ConjureDSPLib.Compressor.Basic
+public import ConjureDSPLib.Clip.BridgeF64
 public import ConjureDSPLib.Smoother.BridgeF64
 public import ConjureDSPLib.Special.BesselF64
 
@@ -17,10 +18,18 @@ About the formulas of `SpecF64.lean`, which are what the Rust code computes. Thi
    returns `-∞` for it.
 2. `gainComputer_f64_limiter`: with the ratio `+∞`, above the knee, the curve returns exactly the
    threshold.
-3. `onePole_f64_error`: one one-pole step is within `poleErr` of exact arithmetic.
+3. `coeffOut_f64_of_not_pos`, `coeffOut_f64_zero`: a time of either zero, like every product with
+   the sample rate that is not above 0, gives the coefficient `+0`.
+4. `finiteOr_f64_of_finite`, `finiteOr_f64_of_not_finite`: the test for finite numbers is right.
+   `detectorStep_f64_finite`, `branchingStep_f64_finite`: **one step of either detector leaves a
+   finite state, for any coefficients, state and input**, infinite ones and NaN included;
+   `process_f64_state_finite`, `process_sidechain_f64_state_finite`: so does the compressor.
+   `detectorStep_f64_not_finite`, `branchingStep_f64_not_finite`: an input that is not finite does
+   what an input of 0 does.
+5. `onePole_f64_error`: one one-pole step is within `poleErr` of exact arithmetic.
    `detectorStep_f64_nonneg`, `branchingStep_f64_nonneg`: one step of either detector keeps a
    state at least 0, and `le_peak_f64`: `y1` is at least the input.
-4. `detectorRun_f64_error`: over a run of any length, the decoupled detector is within
+6. `detectorRun_f64_error`: over a run of any length, the decoupled detector is within
    `detectorErr` of the same detector in exact arithmetic; `detectorRun_f64_error_example`: a
    numerical example.
 -/
@@ -133,6 +142,170 @@ theorem gainComputer_f64_limiter (T R W x_g : Float) (hR : R.toModel.unpack = .i
   obtain ⟨s, hs⟩ := div_inf_f64 _ R hd hR
   exact add_zero_of_ne_negZero_f64 T _ s hs hT
 
+/-! ## The coefficients -/
+
+/-- **A time that is not above 0 is instant**: the coefficient is `+0` whenever the code's test
+`0 < time_s * sample_rate_hz` fails. -/
+theorem coeffOut_f64_of_not_pos (time_s sample_rate_hz : Float)
+    (h : ¬ 0 < time_s * sample_rate_hz) : coeffOut_f64 time_s sample_rate_hz = 0 := by
+  simp only [coeffOut_f64, h, ↓reduceIte]
+
+/-- **A time of `0` or `-0` is instant**: the coefficient is `+0`, for every finite sample rate. -/
+theorem coeffOut_f64_zero (time_s sample_rate_hz : Float) (ht : time_s.isFinite = true)
+    (h0 : real_f64 time_s = 0) (hs : sample_rate_hz.isFinite = true) :
+    coeffOut_f64 time_s sample_rate_hz = 0 := by
+  apply coeffOut_f64_of_not_pos
+  have hf := isFinite_mul_f64 time_s sample_rate_hz ht hs (by
+    rw [h0, zero_mul, abs_zero]
+    exact (abs_nonneg _).trans (abs_real_le_maxFinite_f64 time_s ht))
+  intro h
+  have h1 := (special.lt_iff_real_f64 _ _ complex.zero_isFinite_f64 hf).mp h
+  rw [complex.real_f64_zero, real_mul_f64 _ _ ht hs hf, h0, zero_mul, Model.roundAt_zero] at h1
+  exact lt_irrefl _ h1
+
+/-! ## The test for finite numbers -/
+
+/-- The value of `f64::MAX`. -/
+theorem real_max_f64 : Aeneas.Std.core.f64.F64.MAX.isFinite = true ∧
+    real_f64 Aeneas.Std.core.f64.F64.MAX = maxFinite_f64 := by
+  refine ⟨by decide, ?_⟩
+  rw [special.real_f64_of_unpack (m := 2 ^ 53 - 1) (e := 971) (h := by decide) rfl,
+    maxFinite_f64_eq]
+  norm_num
+
+/-- **A finite number passes the test.** -/
+theorem finiteOr_f64_of_finite (v w : Float) (hv : v.isFinite = true) : finiteOr_f64 v w = v := by
+  have hn : ∀ z : Float, z.isFinite = true → z.toModel.unpack.isNaN = false := fun z hz => by
+    have hz' := isFinite_unpack_f64 z hz
+    revert hz'
+    cases z.toModel.unpack <;> simp [UnpackedFloat.isFinite, UnpackedFloat.isNaN]
+  have le : ∀ x y : Float, x.isFinite = true → y.isFinite = true → real_f64 x ≤ real_f64 y →
+      x ≤ y := fun x y hx hy h => by
+    rw [← not_lt, ← special.lt_iff_real_f64 y x hy hx, lt_iff_unpack_f64,
+      special.unpacked_lt_eq_not_le _ _ (hn y hy) (hn x hx)] at h
+    rw [clip.le_iff_unpack_f64]
+    simpa using h
+  obtain ⟨hm, hr⟩ := real_max_f64
+  have hb := abs_le.mp (abs_real_le_maxFinite_f64 v hv)
+  have h1 := le _ v (isFinite_neg_f64 _ hm) hv (by rw [real_neg_f64 _ hm, hr]; exact hb.1)
+  have h2 := le v _ hv hm (by rw [hr]; exact hb.2)
+  simp only [finiteOr_f64, h1, h2, ↓reduceIte]
+
+/-- **An infinite number or a NaN fails the test.** -/
+theorem finiteOr_f64_of_not_finite (v w : Float) (hv : v.isFinite = false) :
+    finiteOr_f64 v w = w := by
+  unfold finiteOr_f64
+  split_ifs with h1 h2
+  · exfalso
+    have e1 : (-Aeneas.Std.core.f64.F64.MAX).toModel.unpack =
+        .finite .negative (2 ^ 53 - 1) 971 (by decide) := rfl
+    have e2 : Aeneas.Std.core.f64.F64.MAX.toModel.unpack =
+        .finite .positive (2 ^ 53 - 1) 971 (by decide) := rfl
+    rw [clip.le_iff_unpack_f64, e1] at h1
+    rw [clip.le_iff_unpack_f64, e2] at h2
+    simp only [Float.isFinite, Float.Model.isFinite] at hv
+    cases hu : v.toModel.unpack with
+    | infinity s =>
+      rw [hu] at h1 h2
+      cases s <;> simp [UnpackedFloat.le, UnpackedFloat.compare] at h1 h2
+    | notANumber => rw [hu] at h1; simp [UnpackedFloat.le, UnpackedFloat.compare] at h1
+    | zero s => simp [hu, UnpackedFloat.isFinite] at hv
+    | finite s m e hm => simp [hu, UnpackedFloat.isFinite] at hv
+  · rfl
+  · rfl
+
+/-- With a finite number to fall back on, the result is finite. -/
+theorem finiteOr_f64_finite (v w : Float) (hw : w.isFinite = true) :
+    (finiteOr_f64 v w).isFinite = true := by
+  cases hv : v.isFinite with
+  | true => rwa [finiteOr_f64_of_finite v w hv]
+  | false => rwa [finiteOr_f64_of_not_finite v w hv]
+
+/-- With 0 to fall back on, the result is at least 0 if every finite input is. -/
+theorem finiteOr_f64_zero_nonneg (v : Float) (h : v.isFinite = true → 0 ≤ real_f64 v) :
+    0 ≤ real_f64 (finiteOr_f64 v 0) := by
+  cases hv : v.isFinite with
+  | true => rw [finiteOr_f64_of_finite v 0 hv]; exact h hv
+  | false => rw [finiteOr_f64_of_not_finite v 0 hv]; exact complex.real_f64_zero.ge
+
+/-- A one-pole step to a finite input is finite, for any coefficient and old value. -/
+theorem onePole_f64_finite (α y x : Float) (hx : x.isFinite = true) :
+    (onePole_f64 α y x).isFinite = true := finiteOr_f64_finite _ _ hx
+
+/-- The peak stage's value for a finite input is finite, for any coefficient and old value. -/
+theorem peak_f64_finite (αR y1 x : Float) (hx : x.isFinite = true) :
+    (peak_f64 αR y1 x).isFinite = true := by
+  unfold peak_f64
+  split_ifs
+  · exact hx
+  · exact onePole_f64_finite _ _ _ hx
+
+/-- **One step of the decoupled detector leaves a finite state**, for any coefficients, state and
+input, infinite ones and NaN included. -/
+theorem detectorStep_f64_finite (αA αR : Float) (s : StateF64) (x : Float) :
+    (detectorStep_f64 αA αR s x).y1.isFinite = true ∧
+      (detectorStep_f64 αA αR s x).y_l.isFinite = true := by
+  have h := peak_f64_finite αR s.y1 _ (finiteOr_f64_finite x 0 complex.zero_isFinite_f64)
+  exact ⟨h, onePole_f64_finite _ _ _ h⟩
+
+/-- **One step of the branching detector leaves a finite `y_l`**, for any coefficients, state and
+input, infinite ones and NaN included. -/
+theorem branchingStep_f64_finite (αA αR : Float) (s : StateF64) (x : Float) :
+    (branchingStep_f64 αA αR s x).y_l.isFinite = true :=
+  onePole_f64_finite _ _ _ (finiteOr_f64_finite x 0 complex.zero_isFinite_f64)
+
+/-- An input that is not finite moves the decoupled detector as an input of 0 does. -/
+theorem detectorStep_f64_not_finite (αA αR : Float) (s : StateF64) (x : Float)
+    (hx : x.isFinite = false) : detectorStep_f64 αA αR s x = detectorStep_f64 αA αR s 0 := by
+  simp only [detectorStep_f64, finiteOr_f64_of_not_finite x 0 hx,
+    finiteOr_f64_of_finite 0 0 complex.zero_isFinite_f64]
+
+/-- An input that is not finite moves the branching detector as an input of 0 does. -/
+theorem branchingStep_f64_not_finite (αA αR : Float) (s : StateF64) (x : Float)
+    (hx : x.isFinite = false) : branchingStep_f64 αA αR s x = branchingStep_f64 αA αR s 0 := by
+  simp only [branchingStep_f64, finiteOr_f64_of_not_finite x 0 hx,
+    finiteOr_f64_of_finite 0 0 complex.zero_isFinite_f64]
+
+/-- A run of the compressor from a finite state, or of at least one sample from any state, leaves a
+finite state. -/
+theorem filt_f64_finite (p : ParamsF64) (s : StateF64) (side audio : List Float)
+    (h : (s.y1.isFinite = true ∧ s.y_l.isFinite = true) ∨ (side ≠ [] ∧ audio ≠ [])) :
+    (filt_f64 p s side audio).1.y1.isFinite = true ∧
+      (filt_f64 p s side audio).1.y_l.isFinite = true := by
+  induction side generalizing s audio with
+  | nil => rw [filt_f64_nil_left]; exact h.resolve_right fun h => h.1 rfl
+  | cons x side ih =>
+    cases audio with
+    | nil => rw [filt_f64_nil_right]; exact h.resolve_right fun h => h.2 rfl
+    | cons a audio => exact ih _ _ (Or.inl (detectorStep_f64_finite _ _ _ _))
+
+open Aeneas Aeneas.Std Result in
+/-- **The compressor's state is finite after every block**, for any settings and any samples,
+infinite ones and NaN included, from a finite state, or from any state if the block is not empty. -/
+theorem process_f64_state_finite (p : ParamsF64) (s : StateF64) (audio : Slice Float)
+    (h : (s.y1.isFinite = true ∧ s.y_l.isFinite = true) ∨ 0 < audio.length) :
+    process_f64 p s audio ⦃ fun r => r.1.y1.isFinite = true ∧ r.1.y_l.isFinite = true ⦄ := by
+  apply WP.spec_mono (process_f64_spec p s audio)
+  rintro r ⟨-, h1⟩
+  rw [h1]
+  have hne : 0 < audio.length → audio.val ≠ [] := List.ne_nil_of_length_pos
+  exact filt_f64_finite p s _ _ (h.imp id fun h => ⟨hne h, hne h⟩)
+
+open Aeneas Aeneas.Std Result in
+/-- **The compressor's state is finite after every block**, for any settings, audio and side chain,
+infinite samples and NaN included, from a finite state, or from any state if neither slice is
+empty. -/
+theorem process_sidechain_f64_state_finite (p : ParamsF64) (s : StateF64)
+    (side audio : Slice Float) (h : (s.y1.isFinite = true ∧ s.y_l.isFinite = true) ∨
+      (0 < side.length ∧ 0 < audio.length)) :
+    process_sidechain_f64 p s side audio ⦃ fun r =>
+      r.1.y1.isFinite = true ∧ r.1.y_l.isFinite = true ⦄ := by
+  apply WP.spec_mono (process_sidechain_f64_spec p s side audio)
+  rintro r ⟨-, h1⟩
+  rw [h1]
+  exact filt_f64_finite p s _ _
+    (h.imp id fun h => ⟨List.ne_nil_of_length_pos h.1, List.ne_nil_of_length_pos h.2⟩)
+
 /-! ## The detectors: signs -/
 
 /-- The stored `1 - α`, for a finite `α` with a value in `[0, 1]`: finite, with a value in
@@ -189,16 +362,16 @@ theorem onePole_f64_error (α y x : Float) (B : ℝ) (hα : α.isFinite = true)
   have bq := mid_side.abs_le_of_round_f64 _ _ eq
   have fz : (α * y + (1 - α) * x).isFinite = true :=
     isFinite_add_f64 _ _ fp fq ((abs_add_le _ _).trans (by linarith))
+  rw [onePole_f64, finiteOr_f64_of_finite _ _ fz]
   refine ⟨fz, ?_⟩
   exact poleErr_of_roundings h0 h1 hu0 hu1 hη0 hηu hyB hxB hc0
     (smoother.coeff_f64_error α hα hcf) ep eq (abs_real_add_sub_le_f64 _ _ fp fq fz)
 
-/-- A one-pole step with a finite result keeps the sign: for finite numbers with `α` in `[0, 1]`
-and `y`, `x` at least 0, the result is at least 0. -/
+/-- A one-pole step keeps the sign: for finite numbers with `α` in `[0, 1]` and `y`, `x` at least 0,
+the result is at least 0. -/
 theorem onePole_f64_nonneg (α y x : Float) (hα : α.isFinite = true) (hy : y.isFinite = true)
     (hx : x.isFinite = true) (h0 : 0 ≤ real_f64 α) (h1 : real_f64 α ≤ 1)
-    (hy0 : 0 ≤ real_f64 y) (hx0 : 0 ≤ real_f64 x)
-    (hf : (onePole_f64 α y x).isFinite = true) : 0 ≤ real_f64 (onePole_f64 α y x) := by
+    (hy0 : 0 ≤ real_f64 y) (hx0 : 0 ≤ real_f64 x) : 0 ≤ real_f64 (onePole_f64 α y x) := by
   obtain ⟨hcf, hc0, hc1⟩ := one_sub_mem_f64 α hα h0 h1
   have fp : (α * y).isFinite = true := by
     refine isFinite_mul_f64 α y hα hy ?_
@@ -208,98 +381,71 @@ theorem onePole_f64_nonneg (α y x : Float) (hα : α.isFinite = true) (hy : y.i
     refine isFinite_mul_f64 (1 - α) x hcf hx ?_
     rw [abs_mul, abs_of_nonneg hc0]
     exact (mul_le_of_le_one_left (abs_nonneg _) hc1).trans (abs_real_le_maxFinite_f64 x hx)
-  unfold onePole_f64 at hf ⊢
-  rw [real_add_f64 _ _ fp fq hf]
-  refine special.roundAt_nonneg_f64 (add_nonneg ?_ ?_)
-  · rw [real_mul_f64 _ _ hα hy fp]; exact special.roundAt_nonneg_f64 (mul_nonneg h0 hy0)
-  · rw [real_mul_f64 _ _ hcf hx fq]; exact special.roundAt_nonneg_f64 (mul_nonneg hc0 hx0)
+  unfold onePole_f64
+  cases hf : (α * y + (1 - α) * x).isFinite with
+  | false => rwa [finiteOr_f64_of_not_finite _ _ hf]
+  | true =>
+    rw [finiteOr_f64_of_finite _ _ hf, real_add_f64 _ _ fp fq hf]
+    refine special.roundAt_nonneg_f64 (add_nonneg ?_ ?_)
+    · rw [real_mul_f64 _ _ hα hy fp]; exact special.roundAt_nonneg_f64 (mul_nonneg h0 hy0)
+    · rw [real_mul_f64 _ _ hcf hx fq]; exact special.roundAt_nonneg_f64 (mul_nonneg hc0 hx0)
 
-/-- The peak stage's value is the larger of the two it chooses from, for finite numbers. -/
-theorem real_peak_f64 (αR y1 x : Float) (hx : x.isFinite = true)
-    (hf : (onePole_f64 αR y1 x).isFinite = true) :
-    (peak_f64 αR y1 x).isFinite = true ∧
-      real_f64 (peak_f64 αR y1 x) = max (real_f64 x) (real_f64 (onePole_f64 αR y1 x)) := by
+/-- The peak stage's value is the larger of the two it chooses from, for a finite input. -/
+theorem real_peak_f64 (αR y1 x : Float) (hx : x.isFinite = true) :
+    real_f64 (peak_f64 αR y1 x) = max (real_f64 x) (real_f64 (onePole_f64 αR y1 x)) := by
+  have hf := onePole_f64_finite αR y1 x hx
   unfold peak_f64
   split_ifs with h
   · rw [special.lt_iff_real_f64 _ _ hf hx] at h
-    exact ⟨hx, (max_eq_left h.le).symm⟩
+    exact (max_eq_left h.le).symm
   · rw [special.lt_iff_real_f64 _ _ hf hx, not_lt] at h
-    exact ⟨hf, (max_eq_right h).symm⟩
+    exact (max_eq_right h).symm
 
-/-- **`y1` is at least the input**, exactly, for finite numbers and no overflow. -/
-theorem le_peak_f64 (αR y1 x : Float) (hx : x.isFinite = true)
-    (hf : (onePole_f64 αR y1 x).isFinite = true) :
+/-- **`y1` is at least the input**, exactly, for a finite input. -/
+theorem le_peak_f64 (αR y1 x : Float) (hx : x.isFinite = true) :
     real_f64 x ≤ real_f64 (peak_f64 αR y1 x) := by
-  rw [(real_peak_f64 αR y1 x hx hf).2]; exact le_max_left _ _
+  rw [real_peak_f64 αR y1 x hx]; exact le_max_left _ _
 
-/-- `poleErr` at `2^1019` is at most `2^1019`. -/
-theorem poleErr_f64_le : poleErr unitRoundoff_f64 underflowErr_f64 (2 ^ 1019) ≤ 2 ^ 1019 := by
-  have hP1 : (1 : ℝ) ≤ 2 ^ 1019 := one_le_pow₀ (by norm_num)
-  generalize (2 : ℝ) ^ 1019 = P at hP1
-  have hu : unitRoundoff_f64 ≤ 1 / 32 := complex.unitRoundoff_f64_le_32
-  have hη : underflowErr_f64 ≤ unitRoundoff_f64 / 2 := sizes_f64.2.2.2.2
-  unfold poleErr
-  nlinarith
-
-/-- **The decoupled detector keeps its state at least 0** (eq. 17). For finite coefficients with
-values in `[0, 1]`, and a finite state and input with values in `[0, 2^1019]`, the new state is
-finite, both its parts are at least 0, and `y1` is at least the input. -/
+/-- **The decoupled detector keeps its state at least 0** (eq. 17). For a finite attack
+coefficient with a value in `[0, 1]`, any release coefficient, a finite `y_l` with a value at least
+0, any `y1`, and an input that is at least 0, infinite or NaN, the new state is finite, both its parts
+are at least 0, and `y1` is at least a finite input. -/
 theorem detectorStep_f64_nonneg (αA αR : Float) (s : StateF64) (x : Float)
-    (hA : αA.isFinite = true) (hR : αR.isFinite = true) (h1 : s.y1.isFinite = true)
-    (hl : s.y_l.isFinite = true) (hx : x.isFinite = true)
-    (hA0 : 0 ≤ real_f64 αA) (hA1 : real_f64 αA ≤ 1) (hR0 : 0 ≤ real_f64 αR)
-    (hR1 : real_f64 αR ≤ 1) (h10 : 0 ≤ real_f64 s.y1) (h1B : real_f64 s.y1 ≤ 2 ^ 1019)
-    (hl0 : 0 ≤ real_f64 s.y_l) (hlB : real_f64 s.y_l ≤ 2 ^ 1019)
-    (hx0 : 0 ≤ real_f64 x) (hxB : real_f64 x ≤ 2 ^ 1019) :
+    (hA : αA.isFinite = true) (hl : s.y_l.isFinite = true) (hA0 : 0 ≤ real_f64 αA)
+    (hA1 : real_f64 αA ≤ 1) (hl0 : 0 ≤ real_f64 s.y_l)
+    (hx0 : x.isFinite = true → 0 ≤ real_f64 x) :
     (detectorStep_f64 αA αR s x).y1.isFinite = true ∧
       (detectorStep_f64 αA αR s x).y_l.isFinite = true ∧
       0 ≤ real_f64 (detectorStep_f64 αA αR s x).y1 ∧
       0 ≤ real_f64 (detectorStep_f64 αA αR s x).y_l ∧
-      real_f64 x ≤ real_f64 (detectorStep_f64 αA αR s x).y1 := by
-  have hpow : (2 : ℝ) ^ 1020 = 2 * 2 ^ 1019 := by rw [← pow_succ']
-  have hpos : (0 : ℝ) ≤ 2 ^ 1019 := by positivity
-  have hd := poleErr_f64_le
-  obtain ⟨ft, et⟩ := onePole_f64_error αR s.y1 x (2 ^ 1019) hR h1 hx hR0 hR1
-    (by rwa [abs_of_nonneg h10]) (by rwa [abs_of_nonneg hx0])
-    (pow_le_pow_right₀ (by norm_num) (by norm_num))
-  have hm := onePole_real_mem hR0 hR1 (Set.mem_Icc.mpr ⟨h10, h1B⟩) (Set.mem_Icc.mpr ⟨hx0, hxB⟩)
-  obtain ⟨fp, ep⟩ := real_peak_f64 αR s.y1 x hx ft
-  have hp0 : 0 ≤ real_f64 (peak_f64 αR s.y1 x) := by rw [ep]; exact hx0.trans (le_max_left _ _)
-  have hpB : real_f64 (peak_f64 αR s.y1 x) ≤ 2 ^ 1020 := by
-    rw [ep, hpow]
-    have h3 := (abs_le.mp et).2
-    have h4 := hm.2
-    clear hpow
-    generalize (2 : ℝ) ^ 1019 = P at *
-    exact max_le (by linarith) (by linarith)
-  obtain ⟨fl, -⟩ := onePole_f64_error αA s.y_l (peak_f64 αR s.y1 x) (2 ^ 1020) hA hl fp hA0 hA1
-    (by rw [abs_of_nonneg hl0, hpow]; clear hpow; generalize (2 : ℝ) ^ 1019 = P at *; linarith)
-    (by rwa [abs_of_nonneg hp0]) le_rfl
-  exact ⟨fp, fl, hp0, onePole_f64_nonneg αA _ _ hA hl fp hA0 hA1 hl0 hp0 fl,
-    le_peak_f64 αR s.y1 x hx ft⟩
+      (x.isFinite = true → real_f64 x ≤ real_f64 (detectorStep_f64 αA αR s x).y1) := by
+  obtain ⟨f1, f2⟩ := detectorStep_f64_finite αA αR s x
+  have fx := finiteOr_f64_finite x 0 complex.zero_isFinite_f64
+  have hx0' := finiteOr_f64_zero_nonneg x hx0
+  have hp := le_peak_f64 αR s.y1 _ fx
+  refine ⟨f1, f2, hx0'.trans hp,
+    onePole_f64_nonneg αA _ _ hA hl f1 hA0 hA1 hl0 (hx0'.trans hp), fun hx => ?_⟩
+  rw [finiteOr_f64_of_finite x 0 hx] at hp
+  simpa only [detectorStep_f64, finiteOr_f64_of_finite x 0 hx] using hp
 
 /-- **The branching detector keeps its state at least 0** (eq. 16). For finite coefficients with
-values in `[0, 1]`, and a finite `y_l` and input with values in `[0, 2^1020]`, the new `y_l` is
-finite and at least 0. -/
+values in `[0, 1]`, a finite `y_l` with a value at least 0, and an input that is at least 0,
+infinite or NaN, the new `y_l` is finite and at least 0. -/
 theorem branchingStep_f64_nonneg (αA αR : Float) (s : StateF64) (x : Float)
-    (hA : αA.isFinite = true) (hR : αR.isFinite = true)
-    (hl : s.y_l.isFinite = true) (hx : x.isFinite = true)
+    (hA : αA.isFinite = true) (hR : αR.isFinite = true) (hl : s.y_l.isFinite = true)
     (hA0 : 0 ≤ real_f64 αA) (hA1 : real_f64 αA ≤ 1) (hR0 : 0 ≤ real_f64 αR)
-    (hR1 : real_f64 αR ≤ 1) (hl0 : 0 ≤ real_f64 s.y_l) (hlB : real_f64 s.y_l ≤ 2 ^ 1020)
-    (hx0 : 0 ≤ real_f64 x) (hxB : real_f64 x ≤ 2 ^ 1020) :
+    (hR1 : real_f64 αR ≤ 1) (hl0 : 0 ≤ real_f64 s.y_l)
+    (hx0 : x.isFinite = true → 0 ≤ real_f64 x) :
     (branchingStep_f64 αA αR s x).y_l.isFinite = true ∧
       0 ≤ real_f64 (branchingStep_f64 αA αR s x).y_l := by
-  have key : ∀ α : Float, α.isFinite = true → 0 ≤ real_f64 α → real_f64 α ≤ 1 →
-      (onePole_f64 α s.y_l x).isFinite = true ∧ 0 ≤ real_f64 (onePole_f64 α s.y_l x) := by
-    intro α hα h0 h1
-    obtain ⟨f, -⟩ := onePole_f64_error α s.y_l x (2 ^ 1020) hα hl hx h0 h1
-      (by rwa [abs_of_nonneg hl0]) (by rwa [abs_of_nonneg hx0]) le_rfl
-    exact ⟨f, onePole_f64_nonneg α _ _ hα hl hx h0 h1 hl0 hx0 f⟩
+  refine ⟨branchingStep_f64_finite αA αR s x, ?_⟩
+  have fx := finiteOr_f64_finite x 0 complex.zero_isFinite_f64
+  have hx0' := finiteOr_f64_zero_nonneg x hx0
   unfold branchingStep_f64
   dsimp only
   split_ifs
-  · exact key αA hA hA0 hA1
-  · exact key αR hR hR0 hR1
+  · exact onePole_f64_nonneg αA _ _ hA hl fx hA0 hA1 hl0 hx0'
+  · exact onePole_f64_nonneg αR _ _ hR hl fx hR0 hR1 hl0 hx0'
 
 /-! ## The error bound over a run -/
 
@@ -346,9 +492,10 @@ theorem detectorRun_f64_error_aux (αA αR : Float) (X B : ℝ)
   | cons x xs ih =>
     obtain ⟨hx, hxX⟩ := hxs x List.mem_cons_self
     have hxB : |real_f64 x| ≤ B := by linarith [hP0.trans hPE]
-    obtain ⟨ft, et⟩ := onePole_f64_error αR s.y1 x B hR h1 hx hR0 hR1.le
+    obtain ⟨-, et⟩ := onePole_f64_error αR s.y1 x B hR h1 hx hR0 hR1.le
       (size ht1 (he1.trans hPE)) hxB hB
-    obtain ⟨fp, ep⟩ := real_peak_f64 αR s.y1 x hx ft
+    have fp := peak_f64_finite αR s.y1 x hx
+    have ep := real_peak_f64 αR s.y1 x hx
     have k1 := peakErr_step hR0 hR1 he1 et
     rw [← ep] at k1
     obtain ⟨m1, m2⟩ := detectorStep_real_mem hA0 hA1.le hR0 hR1.le
@@ -359,9 +506,13 @@ theorem detectorRun_f64_error_aux (αA αR : Float) (X B : ℝ)
     obtain ⟨fl, el⟩ := onePole_f64_error αA s.y_l (peak_f64 αR s.y1 x) B hA hl fp hA0 hA1.le
       (size ht2 he2) (size m1' (k1.trans hPE)) hB
     have k2 := detectorErr_step hA0 hA1 k1 he2 el
-    obtain ⟨r1, r2⟩ := ih (detectorStep_f64 αA αR s x)
+    have hs : detectorStep_f64 αA αR s x =
+        ⟨peak_f64 αR s.y1 x, onePole_f64 αA s.y_l (peak_f64 αR s.y1 x)⟩ := by
+      simp only [detectorStep_f64, finiteOr_f64_of_finite x 0 hx]
+    obtain ⟨r1, r2⟩ := ih ⟨peak_f64 αR s.y1 x, onePole_f64 αA s.y_l (peak_f64 αR s.y1 x)⟩
       (detectorStep_real (real_f64 αA) (real_f64 αR) t (real_f64 x))
       (fun z hz => hxs z (List.mem_cons_of_mem _ hz)) fp fl m1' m2' k1 k2
+    simp only [detectorRun_f64, hs]
     exact ⟨r1, List.Forall₂.cons ⟨fl, k2⟩ r2⟩
 
 /-- **The detector's error bound, f64.** Let `αA`, `αR` be finite with values in `[0, 1)`, and let

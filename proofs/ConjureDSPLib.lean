@@ -133,6 +133,8 @@ public import ConjureDSPLib.Compressor.Exact
 public import ConjureDSPLib.Compressor.Basic
 public import ConjureDSPLib.Compressor.BridgeF64
 public import ConjureDSPLib.Compressor.BridgeF32
+public import ConjureDSPLib.Compressor.ReductionF64
+public import ConjureDSPLib.Compressor.ReductionF32
 public import ConjureDSPLib.Limiter.Basic
 public import ConjureDSPLib.Limiter.Exact
 public import ConjureDSPLib.Limiter.Buffer

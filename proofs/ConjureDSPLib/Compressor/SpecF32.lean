@@ -11,10 +11,11 @@ About the `f32` functions of `src/compressor.rs`, as Aeneas translated them. lib
 `libm.exp10Model_f32`. This file proves:
 
 1. `coeff_f32_eq`, `level_db_f32_eq`, `gain_computer_f32_eq`, `gain_reduction_f32_eq`,
-   `detector_step_f32_eq`, `detector_branching_step_f32_eq`, `step_f32_eq` and
-   `ParamsF32.new_eq`: each function is exactly the formula stated here (`coeffOut_f32`,
-   `levelDb_f32`, `gainComputer_f32`, `gainReduction_f32`, `detectorStep_f32`,
-   `branchingStep_f32`, `gainStep_f32`) in Lean's `Float32` (IEEE binary32), and never fails.
+   `finite_or_f32_eq`, `one_pole_f32_eq`, `detector_step_f32_eq`,
+   `detector_branching_step_f32_eq`, `step_f32_eq` and `ParamsF32.new_eq`: each function is exactly
+   the formula stated here (`coeffOut_f32`, `levelDb_f32`, `gainComputer_f32`,
+   `gainReduction_f32`, `finiteOr_f32`, `onePole_f32`, `detectorStep_f32`, `branchingStep_f32`,
+   `gainStep_f32`) in Lean's `Float32` (IEEE binary32), and never fails.
 2. `process_f32_spec`, `process_sidechain_f32_spec`: the block functions never fail, and produce
    exactly the outputs and final state of `filt_f32`, which applies `gainStep_f32` to each
    side-chain sample in turn and multiplies the audio sample by the gain.
@@ -30,9 +31,10 @@ namespace conjure_dsp_lib.compressor
 
 /-! ## The formulas in binary32 -/
 
-/-- The coefficient of a time constant: `exp (-1 / (time_s * sample_rate_hz))`. -/
+/-- The coefficient of a time constant: `exp (-1 / (time_s * sample_rate_hz))` if the product is
+above 0, and `+0` otherwise. -/
 def coeffOut_f32 (time_s sample_rate_hz : Float32) : Float32 :=
-  libm.expModel_f32 (-1 / (time_s * sample_rate_hz))
+  if 0 < time_s * sample_rate_hz then libm.expModel_f32 (-1 / (time_s * sample_rate_hz)) else 0
 
 /-- The level in decibels: `20 * log10 a`, with `a` the size of `x`. -/
 def levelDb_f32 (x : Float32) : Float32 := 20 * libm.log10Model_f32 (if x < 0 then -x else x)
@@ -45,25 +47,40 @@ def gainComputer_f32 (T R W x_g : Float32) : Float32 :=
     x_g + ((1 / R - 1) * ((x_g - T + W / 2) * (x_g - T + W / 2))) / (2 * W)
   else x_g
 
-/-- The gain reduction `x_g - y_g` (eq. 23), exactly 0 below the knee. -/
+/-- The gain reduction `x_g - y_g` (eq. 23), computed without forming `y_g`, with the tests in the
+code's order. -/
 def gainReduction_f32 (T R W x_g : Float32) : Float32 :=
-  if 2 * (x_g - T) < -W then 0 else x_g - gainComputer_f32 T R W x_g
+  if 2 * (x_g - T) < -W then 0
+  else if W < 2 * (x_g - T) then (1 - 1 / R) * (x_g - T)
+  else if 0 < W then
+    ((1 - 1 / R) * ((x_g - T + W / 2) * (x_g - T + W / 2))) / (2 * W)
+  else 0
 
-/-- One step of the one-pole smoother (eq. 5): `α * y + (1 - α) * x`. -/
-def onePole_f32 (α y x : Float32) : Float32 := α * y + (1 - α) * x
+/-- `v` if it is finite, tested as `-max ≤ v ≤ max` with the largest finite value `max`, else
+`w`. -/
+def finiteOr_f32 (v w : Float32) : Float32 :=
+  if -core.f32.F32.MAX ≤ v then if v ≤ core.f32.F32.MAX then v else w else w
+
+/-- One step of the one-pole smoother (eq. 5): `α * y + (1 - α) * x`, or `x` where that is not
+finite. -/
+def onePole_f32 (α y x : Float32) : Float32 := finiteOr_f32 (α * y + (1 - α) * x) x
 
 /-- The peak stage of the decoupled detector: the larger of the input `x` and the released value
 `t = onePole_f32 αR y1 x`, chosen by the test `t < x`. -/
 def peak_f32 (αR y1 x : Float32) : Float32 :=
   if onePole_f32 αR y1 x < x then x else onePole_f32 αR y1 x
 
-/-- One step of the smooth decoupled detector (eq. 17): the new state. -/
+/-- One step of the smooth decoupled detector (eq. 17), an input that is not finite counting as 0:
+the new state. -/
 def detectorStep_f32 (αA αR : Float32) (s : StateF32) (x : Float32) : StateF32 :=
-  { y1 := peak_f32 αR s.y1 x, y_l := onePole_f32 αA s.y_l (peak_f32 αR s.y1 x) }
+  { y1 := peak_f32 αR s.y1 (finiteOr_f32 x 0),
+    y_l := onePole_f32 αA s.y_l (peak_f32 αR s.y1 (finiteOr_f32 x 0)) }
 
-/-- One step of the smooth branching detector (eq. 16): the new state. -/
+/-- One step of the smooth branching detector (eq. 16), an input that is not finite counting as 0:
+the new state. -/
 def branchingStep_f32 (αA αR : Float32) (s : StateF32) (x : Float32) : StateF32 :=
-  { y1 := s.y1, y_l := if s.y_l < x then onePole_f32 αA s.y_l x else onePole_f32 αR s.y_l x }
+  { y1 := s.y1,
+    y_l := onePole_f32 (if s.y_l < finiteOr_f32 x 0 then αA else αR) s.y_l (finiteOr_f32 x 0) }
 
 /-- The linear gain for a smoothed gain reduction `y_l` and a make-up gain `M`, both in decibels:
 `exp10 ((-y_l + M) / 20)`. -/
@@ -120,7 +137,11 @@ theorem filt_f32_eq_detectorRun (p : ParamsF32) (s : StateF32) (side audio : Lis
 
 /-- `coeff_f32` never fails, and is exactly `coeffOut_f32`. -/
 theorem coeff_f32_eq (time_s sample_rate_hz : Float32) :
-    coeff_f32 time_s sample_rate_hz = ok (coeffOut_f32 time_s sample_rate_hz) := rfl
+    coeff_f32 time_s sample_rate_hz = ok (coeffOut_f32 time_s sample_rate_hz) := by
+  unfold coeffOut_f32
+  change (if 0 < time_s * sample_rate_hz then
+    ok (libm.expModel_f32 (-1 / (time_s * sample_rate_hz))) else ok 0) = _
+  rw [delay.ite_ok]
 
 /-- `level_db_f32` never fails, and is exactly `levelDb_f32`. -/
 theorem level_db_f32_eq (x : Float32) : level_db_f32 x = ok (levelDb_f32 x) := by
@@ -149,10 +170,24 @@ theorem gain_reduction_f32_eq (threshold_db ratio knee_db x_g : Float32) :
     gain_reduction_f32 threshold_db ratio knee_db x_g =
       ok (gainReduction_f32 threshold_db ratio knee_db x_g) := by
   unfold gain_reduction_f32 gainReduction_f32
-  simp only [gain_computer_f32_eq, bind_ok]
   change (if 2 * (x_g - threshold_db) < -knee_db then ok 0
-    else ok (x_g - gainComputer_f32 threshold_db ratio knee_db x_g)) = _
+    else if knee_db < 2 * (x_g - threshold_db) then ok ((1 - 1 / ratio) * (x_g - threshold_db))
+    else if 0 < knee_db then
+      ok (((1 - 1 / ratio) * ((x_g - threshold_db + knee_db / 2) *
+        (x_g - threshold_db + knee_db / 2))) / (2 * knee_db))
+    else ok 0) = _
   split_ifs <;> rfl
+
+/-- `finite_or_f32` never fails, and is exactly `finiteOr_f32`. -/
+theorem finite_or_f32_eq (v w : Float32) : finite_or_f32 v w = ok (finiteOr_f32 v w) := by
+  unfold finite_or_f32 finiteOr_f32
+  change (if -core.f32.F32.MAX ≤ v then if v ≤ core.f32.F32.MAX then ok v else ok w else ok w) = _
+  split_ifs <;> rfl
+
+/-- `one_pole_f32` never fails, and is exactly `onePole_f32`. -/
+theorem one_pole_f32_eq (alpha y x : Float32) :
+    one_pole_f32 alpha y x = ok (onePole_f32 alpha y x) :=
+  finite_or_f32_eq _ _
 
 /-- `detector_step_f32` never fails; the new state is `detectorStep_f32`, and it returns its
 `y_l`. -/
@@ -161,11 +196,7 @@ theorem detector_step_f32_eq (alpha_a alpha_r : Float32) (state : StateF32) (x_l
       ok ((detectorStep_f32 alpha_a alpha_r state x_l).y_l,
         detectorStep_f32 alpha_a alpha_r state x_l) := by
   unfold detector_step_f32
-  change Std.bind (if onePole_f32 alpha_r state.y1 x_l < x_l then ok x_l
-      else ok (onePole_f32 alpha_r state.y1 x_l))
-    (fun y1 => ok (onePole_f32 alpha_a state.y_l y1,
-      ({ y1, y_l := onePole_f32 alpha_a state.y_l y1 } : StateF32))) = _
-  simp only [delay.ite_ok, bind_ok]
+  simp only [finite_or_f32_eq, one_pole_f32_eq, delay.ite_ok, bind_ok]
   rfl
 
 /-- `detector_branching_step_f32` never fails; the new state is `branchingStep_f32`, and it returns
@@ -174,13 +205,9 @@ theorem detector_branching_step_f32_eq (alpha_a alpha_r : Float32) (state : Stat
     detector_branching_step_f32 alpha_a alpha_r state x_l =
       ok ((branchingStep_f32 alpha_a alpha_r state x_l).y_l,
         branchingStep_f32 alpha_a alpha_r state x_l) := by
-  unfold detector_branching_step_f32 branchingStep_f32
-  change (if state.y_l < x_l then
-      ok (onePole_f32 alpha_a state.y_l x_l,
-        ({ state with y_l := onePole_f32 alpha_a state.y_l x_l } : StateF32))
-    else ok (onePole_f32 alpha_r state.y_l x_l,
-        ({ state with y_l := onePole_f32 alpha_r state.y_l x_l } : StateF32))) = _
-  split_ifs <;> rfl
+  unfold detector_branching_step_f32
+  simp only [finite_or_f32_eq, one_pole_f32_eq, delay.ite_ok, bind_ok]
+  rfl
 
 /-- `ParamsF32::new` never fails: the four settings as given, and the coefficients of the two
 times. -/

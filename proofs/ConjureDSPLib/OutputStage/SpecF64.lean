@@ -14,7 +14,7 @@ file proves:
 
 1. `pan_gains_f64_eq`: `pan_gains_f64` never fails and returns exactly `panGains_f64 law p`, in
    Lean's `Float` (IEEE binary64): the balance gains (`balanceGains_f64`) or the constant-power
-   gains (`constantPowerGains_f64`, with libm's `cos` and `sin` as unknown functions) at the
+   gains (`constantPowerGains_f64`, with libm's `sin` as an unknown function) at the
    clamped position (`clampPan_f64`).
 2. `process_f64_spec`, `process_f64_ok`: `process_f64` never fails. Sample `j` of each channel, for
    `j` below the shorter slice's length, is multiplied by that channel's factor at step `j + 1` of
@@ -47,16 +47,18 @@ def balanceGains_f64 (p : Float) : Float × Float :=
   (if zero_f64 < clampPan_f64 p then one_f64 - clampPan_f64 p else one_f64,
     if clampPan_f64 p < zero_f64 then one_f64 + clampPan_f64 p else one_f64)
 
-/-- The constant-power angle in binary64: `(c + 1) * FRAC_PI_4`, `c` the clamped position. -/
-def panAngle_f64 (p : Float) : Float :=
-  (clampPan_f64 p + one_f64) * core.f64.consts.FRAC_PI_4
+/-- The constant-power angles of the two channels in binary64: `(1 - c) * FRAC_PI_4` and
+`(1 + c) * FRAC_PI_4`, `c` the clamped position. -/
+def panAngles_f64 (p : Float) : Float × Float :=
+  ((one_f64 - clampPan_f64 p) * core.f64.consts.FRAC_PI_4,
+    (one_f64 + clampPan_f64 p) * core.f64.consts.FRAC_PI_4)
 
 /-- The constant-power gains in binary64, with `c` the clamped position: `(1, 0)` if `c ≤ -1`,
-`(0, 1)` if `1 ≤ c`, else libm's `cos` and `sin` (unknown functions) of `panAngle_f64 p`. -/
+`(0, 1)` if `1 ≤ c`, else libm's `sin` (an unknown function) of the two `panAngles_f64 p`. -/
 def constantPowerGains_f64 (p : Float) : Float × Float :=
   if clampPan_f64 p ≤ negOne_f64 then (one_f64, zero_f64)
   else if one_f64 ≤ clampPan_f64 p then (zero_f64, one_f64)
-  else (libm.cosModel_f64 (panAngle_f64 p), libm.sinModel_f64 (panAngle_f64 p))
+  else (libm.sinModel_f64 (panAngles_f64 p).1, libm.sinModel_f64 (panAngles_f64 p).2)
 
 /-- The position gains `(g_left, g_right)` of a law, in binary64. -/
 def panGains_f64 (law : PanLaw) (p : Float) : Float × Float :=
@@ -89,7 +91,7 @@ theorem pan_gains_f64_eq (law : PanLaw) (p : Float) :
       by_cases h2 : one_f64 ≤ clampPan_f64 p
       · rw [ite_eq_left h2]; exact ite_eq_left h2
       · rw [ite_eq_right h2]; refine (ite_eq_right h2).trans ?_
-        simp only [libm.math.cos.cos, libm.math.sin.sin, bind_ok]
+        simp only [libm.math.sin.sin, bind_ok]
         rfl
 
 /-! ## The factors at one step -/

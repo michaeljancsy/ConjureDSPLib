@@ -30,8 +30,9 @@
 //!
 //! **What each function computes**, each operation rounded in `f64`, in this order:
 //!
-//! - [`cubic_f64`]: `-(2.0 / 3.0)` if `v <= -1.0`, `2.0 / 3.0` if `v >= 1.0`, and
-//!   `v - ((v * v) * v) / 3.0` otherwise (`clip.cubic_f64_eq`).
+//! - [`cubic_f64`]: `-(2.0 / 3.0)` if `v <= -1.0`, `2.0 / 3.0` if `v >= 1.0`, and otherwise
+//!   `y = v - ((v * v) * v) / 3.0`, limited by comparisons to `2.0 / 3.0` in size
+//!   (`clip.cubic_f64_eq`).
 //! - [`tanh_f64`]: `libm::tanh(v)` (`clip.tanh_f64_eq`).
 //! - [`algebraic_f64`]: with `s = 1.0 + v * v`, `v / libm::sqrt(s)`, except that when `s` is `+∞`
 //!   it returns `1.0` if `v > 0.0` and `-1.0` if not (`clip.algebraic_f64_eq`). For a finite such
@@ -43,7 +44,8 @@
 //!   the function above (`clip.process_cubic_f64_spec` and the others).
 //!
 //! The `f32` functions are the same in `f32`, with `libm::tanhf`, `sqrtf` and `atanf` (the `_f32`
-//! theorems).
+//! theorems), except that [`cubic_f32`] does not compare `y` with the limit: in `f32` rounding
+//! never takes it past (`clip.abs_cubic_f32_le`).
 //!
 //! Proved in Lean (`proofs/ConjureDSPLib/Clip/`), under the assumptions in `proofs/README.md`:
 //!
@@ -51,12 +53,8 @@
 //!   theorems above).
 //! - **The computed cubic's limit.** `cubic_f64(v)` is exactly `2.0 / 3.0` for every `v >= 1.0`
 //!   and exactly `-(2.0 / 3.0)` for every `v <= -1.0`, infinities included
-//!   (`clip.cubic_f64_of_one_le`, `clip.cubic_f64_of_le_neg_one`). Between them rounding can go
-//!   one step past it: in `f64`, for every `v` that is not NaN, the result is finite and at most
-//!   `2.0 / 3.0 + 2^-53`, the next `f64` above `2.0 / 3.0`, in size (`clip.abs_cubic_f64_le`),
-//!   and it does reach that value, for example at the largest `f64` below 1
-//!   (`clip.cubic_f64_exceeds`). In `f32` the result is never above `2.0 / 3.0` in size
-//!   (`clip.abs_cubic_f32_le`).
+//!   (`clip.cubic_f64_of_one_le`, `clip.cubic_f64_of_le_neg_one`). For every `v` that is not NaN
+//!   the result is finite and at most the computed `2.0 / 3.0` in size (`clip.abs_cubic_f64_le`).
 //! - **The computed cubic's accuracy.** For every finite `v`, the result is within
 //!   `(13/12)·2^-53` of `f(v)` in `f64` (`clip.cubic_f64_error`), and `(13/12)·2^-24` in `f32`
 //!   (`clip.cubic_f32_error`).
@@ -81,9 +79,11 @@
 //! The harmonics that Vicanek's eqs. (9), (21) and (32) give for the other three curves are a
 //! standard result, not proved in Lean; the tests compare them with the harmonics measured.
 //!
-//! The computed curves can decrease by a rounding step between neighboring floats: [`cubic_f64`]
-//! does from the largest `f64` below 1 to 1 (`clip.cubic_f64_exceeds`, `clip.cubic_f64_of_one_le`).
-//! On a grid of spacing 1/4096 from -4 to 4 none of them decreases (measured, not proved).
+//! **Small decreases.** From one number to the next larger one, rounding can make the computed
+//! `tanh` and algebraic curves decrease, and in `f32` the `arctan` curve too: the tests list
+//! examples. No decrease of the computed cubic was found between neighbors, over every `f32` from
+//! 1/4 to 1 and 200,000 pseudo-random `f64` between 0 and 1. On a grid of spacing 1/4096 from -4 to
+//! 4 none of the four curves decreases (all measured, not proved).
 //!
 //! Intended arguments: finite `x`, `pre` and `post`, with `pre·x` of any size. Outside that, a NaN
 //! sample gives NaN, and an infinite `pre * x` gives the curve's limit (`±2/3` or `±1`) for the
@@ -112,16 +112,25 @@ const TWO_OVER_PI_F32: f32 = 2.0 / core::f32::consts::PI;
 const PI_OVER_2_F32: f32 = core::f32::consts::PI / 2.0;
 
 /// The cubic soft clipper of one sample, in `f64`: returns `-(2.0 / 3.0)` if `v <= -1.0`,
-/// `2.0 / 3.0` if `v >= 1.0`, and `v - ((v * v) * v) / 3.0` otherwise, a NaN included
-/// (`clip.cubic_f64_eq`).
+/// `2.0 / 3.0` if `v >= 1.0`, and otherwise `y = v - ((v * v) * v) / 3.0`, or the nearer of
+/// `±(2.0 / 3.0)` if `y` is beyond them; NaN gives NaN (`clip.cubic_f64_eq`).
 #[inline]
+#[allow(clippy::manual_clamp)] // written out so that the translation shows each comparison
 pub fn cubic_f64(v: f64) -> f64 {
     if v <= -1.0 {
         -TWO_THIRDS_F64
     } else if v >= 1.0 {
         TWO_THIRDS_F64
     } else {
-        v - ((v * v) * v) / 3.0
+        // Near 1 rounding can take the difference one step past the limit.
+        let y = v - ((v * v) * v) / 3.0;
+        if y > TWO_THIRDS_F64 {
+            TWO_THIRDS_F64
+        } else if y < -TWO_THIRDS_F64 {
+            -TWO_THIRDS_F64
+        } else {
+            y
+        }
     }
 }
 
@@ -393,22 +402,53 @@ mod tests {
     }
 
     #[test]
-    fn cubic_passes_its_limit_by_one_step_in_f64_only() {
-        let below_one = f64::from_bits(1.0f64.to_bits() - 1);
-        let next = f64::from_bits(TWO_THIRDS_F64.to_bits() + 1);
-        assert_eq!(cubic_f64(below_one), next);
-        assert_eq!(cubic_f64(-below_one), -next);
-        assert_eq!(next - TWO_THIRDS_F64, 1.0 / (1u64 << 53) as f64);
+    fn cubic_never_passes_its_limit() {
         let mut rng = Rng(0x2545_F491_4F6C_DD1D);
         for i in 0..200_000u64 {
             // Near 1, where the cubic is near its limit, and anywhere in [0, 1).
             let near = f64::from_bits(1.0f64.to_bits() - 1 - i);
             let any = (rng.next() >> 11) as f64 / (1u64 << 53) as f64;
-            assert!(cubic_f64(near) <= next && cubic_f64(any) <= next);
+            for v in [near, any] {
+                assert!(cubic_f64(v) <= TWO_THIRDS_F64, "{v}");
+                assert!(cubic_f64(-v) >= -TWO_THIRDS_F64, "{v}");
+            }
             let near = f32::from_bits(1.0f32.to_bits() - 1 - i as u32);
             let any = (rng.next() >> 40) as f32 / (1u32 << 24) as f32;
             assert!(cubic_f32(near) <= TWO_THIRDS_F32 && cubic_f32(any) <= TWO_THIRDS_F32);
         }
+    }
+
+    #[test]
+    fn cubic_never_decreases_between_neighbors() {
+        let mut last = cubic_f32(0.25);
+        for bits in 0.25f32.to_bits() + 1..=1.0f32.to_bits() {
+            let y = cubic_f32(f32::from_bits(bits));
+            assert!(y >= last, "{}", f32::from_bits(bits));
+            last = y;
+        }
+        let mut rng = Rng(0xD1B5_4A32_D192_ED03);
+        for _ in 0..200_000 {
+            let v = (rng.next() >> 11) as f64 / (1u64 << 53) as f64;
+            assert!(cubic_f64(v.next_up()) >= cubic_f64(v), "{v}");
+        }
+    }
+
+    /// Rounding makes these curves decrease from each of these numbers to the next larger one.
+    #[test]
+    fn examples_of_small_decreases() {
+        for v in [0.3132107737397878, 0.2809653391268392] {
+            assert!(tanh_f64(f64::next_up(v)) < tanh_f64(v), "tanh {v}");
+        }
+        for v in [1.8163136813028984, 3.287580590594295] {
+            assert!(algebraic_f64(f64::next_up(v)) < algebraic_f64(v), "{v}");
+        }
+        for v in [0.25607017, 0.2561434] {
+            assert!(tanh_f32(f32::next_up(v)) < tanh_f32(v), "tanh {v}");
+        }
+        for v in [0.00042286393, 1.0002441] {
+            assert!(algebraic_f32(f32::next_up(v)) < algebraic_f32(v), "{v}");
+        }
+        assert!(arctan_f32(42722824.0f32.next_up()) < arctan_f32(42722824.0));
     }
 
     #[test]

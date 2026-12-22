@@ -189,8 +189,8 @@ theorem degree_f64_eq (n : Std.Usize) (ripple_db stop_db : Float) :
 
 /-- The variables of the Landen loop. -/
 structure Landen_f64 where
-  /-- The angle. -/
-  phi : Float
+  /-- The tangent of the angle. -/
+  t : Float
   /-- The factor so far. -/
   f : Float
   /-- The modulus. -/
@@ -199,51 +199,52 @@ structure Landen_f64 where
   mp : Float
 
 /-- One ascending Landen step, in binary64. -/
-def landenStep_f64 (t : Landen_f64) : Landen_f64 where
-  phi := half_f64 * (t.phi + libm.asinModel_f64 (t.m * libm.sinModel_f64 t.phi))
-  f := t.f * (two_f64 / (one_f64 + t.m))
-  m := two_f64 * libm.sqrtModel_f64 t.m / (one_f64 + t.m)
-  mp := t.mp / (one_f64 + t.m) * (t.mp / (one_f64 + t.m))
+def landenStep_f64 (v : Landen_f64) : Landen_f64 where
+  t := (one_f64 + v.m) * v.t / (one_f64 + libm.sqrtModel_f64 (one_f64 + v.mp * v.t * (v.mp * v.t)))
+  f := v.f * (two_f64 / (one_f64 + v.m))
+  m := two_f64 * libm.sqrtModel_f64 v.m / (one_f64 + v.m)
+  mp := v.mp / (one_f64 + v.m) * (v.mp / (one_f64 + v.m))
 
-/-- The variables after `j` steps from the angle `phi`, the modulus `k1p` and its complementary
+/-- The variables after `j` steps from the tangent `t`, the modulus `k1p` and its complementary
 modulus `k1`. -/
-def landen_f64 (phi k1 k1p : Float) : ℕ → Landen_f64
-  | 0 => ⟨phi, one_f64, k1p, k1⟩
-  | j + 1 => landenStep_f64 (landen_f64 phi k1 k1p j)
+def landen_f64 (t k1 k1p : Float) : ℕ → Landen_f64
+  | 0 => ⟨t, one_f64, k1p, k1⟩
+  | j + 1 => landenStep_f64 (landen_f64 t k1 k1p j)
 
-/-- The Landen loop ends after step `j`: `j ≥ 16`, or `mp * mp <= 0.5 * EPSILON`. -/
-def LandenEnds_f64 (phi k1 k1p : Float) (j : ℕ) : Prop :=
-  16 ≤ j ∨ (landen_f64 phi k1 k1p j).mp * (landen_f64 phi k1 k1p j).mp ≤
-    half_f64 * core.f64.F64.EPSILON
+/-- The Landen loop ends after step `j`: `j ≥ 16`, or
+`(mp * t) * (mp * t) <= 0.5 * EPSILON`. -/
+def LandenEnds_f64 (t k1 k1p : Float) (j : ℕ) : Prop :=
+  16 ≤ j ∨ (landen_f64 t k1 k1p j).mp * (landen_f64 t k1 k1p j).t *
+    ((landen_f64 t k1 k1p j).mp * (landen_f64 t k1 k1p j).t) ≤ half_f64 * core.f64.F64.EPSILON
 
-instance (phi k1 k1p : Float) : DecidablePred (LandenEnds_f64 phi k1 k1p) := fun j => by
+instance (t k1 k1p : Float) : DecidablePred (LandenEnds_f64 t k1 k1p) := fun j => by
   unfold LandenEnds_f64; infer_instance
 
 /-- The number of Landen steps: the first at which the loop ends. -/
-def landenSteps_f64 (phi k1 k1p : Float) : ℕ :=
-  Nat.find (⟨16, Or.inl le_rfl⟩ : ∃ j, LandenEnds_f64 phi k1 k1p j)
+def landenSteps_f64 (t k1 k1p : Float) : ℕ :=
+  Nat.find (⟨16, Or.inl le_rfl⟩ : ∃ j, LandenEnds_f64 t k1 k1p j)
 
 /-- **At most 16 Landen steps.** -/
-theorem landenSteps_f64_le (phi k1 k1p : Float) : landenSteps_f64 phi k1 k1p ≤ 16 :=
+theorem landenSteps_f64_le (t k1 k1p : Float) : landenSteps_f64 t k1 k1p ≤ 16 :=
   Nat.find_min' _ (Or.inl le_rfl)
 
-/-- The Landen loop never fails, and leaves the angle and the factor after
-`landenSteps_f64 phi k1 k1p` steps. -/
-theorem landen_f64_loop_spec (phi k1 k1p : Float) :
-    elliptic.landen_f64_loop phi one_f64 k1p k1 0#usize ⦃ fun r =>
-      r = ((landen_f64 phi k1 k1p (landenSteps_f64 phi k1 k1p)).phi,
-        (landen_f64 phi k1 k1p (landenSteps_f64 phi k1 k1p)).f) ⦄ := by
-  have hdone : ∀ j, LandenEnds_f64 phi k1 k1p j → (∀ i < j, ¬ LandenEnds_f64 phi k1 k1p i) →
-      landenSteps_f64 phi k1 k1p = j :=
+/-- The Landen loop never fails, and leaves the tangent and the factor after
+`landenSteps_f64 t k1 k1p` steps. -/
+theorem landen_f64_loop_spec (t k1 k1p : Float) :
+    elliptic.landen_f64_loop t one_f64 k1p k1 0#usize ⦃ fun r =>
+      r = ((landen_f64 t k1 k1p (landenSteps_f64 t k1 k1p)).t,
+        (landen_f64 t k1 k1p (landenSteps_f64 t k1 k1p)).f) ⦄ := by
+  have hdone : ∀ j, LandenEnds_f64 t k1 k1p j → (∀ i < j, ¬ LandenEnds_f64 t k1 k1p i) →
+      landenSteps_f64 t k1 k1p = j :=
     fun j h1 h2 => (Nat.find_eq_iff _).mpr ⟨h1, fun i hi => h2 i hi⟩
   unfold elliptic.landen_f64_loop
   apply loop.spec_decr_nat (fun x => 16 - x.2.2.2.2.val)
-    (fun x => x.2.2.2.2.val ≤ 16 ∧ (∀ i < x.2.2.2.2.val, ¬ LandenEnds_f64 phi k1 k1p i) ∧
-      (⟨x.1, x.2.1, x.2.2.1, x.2.2.2.1⟩ : Landen_f64) = landen_f64 phi k1 k1p x.2.2.2.2.val)
-  · rintro ⟨φ, f, m, mp, j⟩ ⟨hj, hlt, ht⟩
+    (fun x => x.2.2.2.2.val ≤ 16 ∧ (∀ i < x.2.2.2.2.val, ¬ LandenEnds_f64 t k1 k1p i) ∧
+      (⟨x.1, x.2.1, x.2.2.1, x.2.2.2.1⟩ : Landen_f64) = landen_f64 t k1 k1p x.2.2.2.2.val)
+  · rintro ⟨x, f, m, mp, j⟩ ⟨hj, hlt, ht⟩
     simp only at hj hlt ht
-    simp only [elliptic.landen_f64_loop.body, libm.math.sin.sin, libm.math.asin.asin,
-      libm.math.sqrt.sqrt, bind_ok]
+    simp only [elliptic.landen_f64_loop.body, libm.math.sqrt.sqrt,
+      bind_ok]
     split
     · rename_i h16
       have h16' : j.val < 16 := by scalar_tac
@@ -254,7 +255,7 @@ theorem landen_f64_loop_spec (phi k1 k1p : Float) :
         rw [hdone j.val (Or.inr (by rw [← ht]; exact hstop)) hlt, ← ht]
       · -- One more step.
         rename_i hstop
-        have hs : ¬ LandenEnds_f64 phi k1 k1p j.val := by
+        have hs : ¬ LandenEnds_f64 t k1 k1p j.val := by
           unfold LandenEnds_f64
           rw [← ht]
           exact fun h => h.elim (by omega) hstop
@@ -271,20 +272,18 @@ theorem landen_f64_loop_spec (phi k1 k1p : Float) :
       rw [hdone j.val (Or.inl (by scalar_tac)) hlt, ← ht]
   · exact ⟨by simp, by simp, rfl⟩
 
-/-- The integral of step 3, in binary64: `f * asinh(tan(phi))` after the Landen steps from
-`phi = atan(1 / ep)`. -/
+/-- The integral of step 3, in binary64: `f * asinh(t)` after the Landen steps from `t = 1 / ep`. -/
 def landenVal_f64 (ep k1 k1p : Float) : Float :=
-  let phi := libm.atanModel_f64 (one_f64 / ep)
-  let t := landen_f64 phi k1 k1p (landenSteps_f64 phi k1 k1p)
-  t.f * libm.asinhModel_f64 (libm.tanModel_f64 t.phi)
+  let v := landen_f64 (one_f64 / ep) k1 k1p (landenSteps_f64 (one_f64 / ep) k1 k1p)
+  v.f * libm.asinhModel_f64 v.t
 
 /-- `landen_f64` never fails, and returns exactly `landenVal_f64 ep k1 k1p`. -/
 theorem landen_f64_eq (ep k1 k1p : Float) :
     elliptic.landen_f64 ep k1 k1p = ok (landenVal_f64 ep k1 k1p) := by
-  have h (phi : Float) := eq_ok_of_spec (landen_f64_loop_spec phi k1 k1p)
+  have h (t : Float) := eq_ok_of_spec (landen_f64_loop_spec t k1 k1p)
   unfold elliptic.landen_f64
   unfold one_f64 at h
-  simp only [libm.math.atan.atan, libm.math.tan.tan, libm.math.asinh.asinh, bind_ok, h]
+  simp only [libm.math.asinh.asinh, bind_ok, h]
   rfl
 
 /-! ## The formulas -/

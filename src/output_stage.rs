@@ -7,13 +7,15 @@
 //! ```text
 //! Balance:        g_left  = 1 - p  if p > 0, else 1
 //!                 g_right = 1 + p  if p < 0, else 1
-//! ConstantPower:  g_left  = cos θ,  g_right = sin θ,  θ = (p + 1)·π/4
+//! ConstantPower:  g_left  = sin((1 - p)·π/4)
+//!                 g_right = sin((1 + p)·π/4)
 //!                 (1, 0) at p = -1 and (0, 1) at p = 1
 //! ```
 //!
 //! `Balance` turns the far channel of a stereo signal down in a straight line to silence and
 //! leaves the near one at full level. `ConstantPower` places a signal between two loudspeakers
-//! with gains whose squares add to 1: it is the constant-power law of "Loudness Concepts & Panning
+//! with gains whose squares add to 1, the left one being also `cos((1 + p)·π/4)`: it is the
+//! constant-power law of "Loudness Concepts & Panning
 //! Laws", course notes for *Introduction to Computer Music*, Carnegie Mellon University,
 //! <https://www.cs.cmu.edu/~music/icm-online/readings/panlaws/>. V. Pulkki, "Virtual Sound Source
 //! Positioning Using Vector Base Amplitude Panning", J. Audio Eng. Soc. 45(6), 456–466, 1997,
@@ -23,8 +25,8 @@
 //! **What each function computes.** [`pan_gains_f64`] first clamps `p` by comparisons: `1.0` if
 //! `p > 1.0`, `-1.0` if `p < -1.0`, else `p` itself. Then, for `Balance`, it computes `1.0 - p`
 //! and `1.0 + p` under the conditions above; for `ConstantPower` it returns `(1.0, 0.0)` if
-//! `p <= -1.0`, `(0.0, 1.0)` if `p >= 1.0`, and otherwise `(cos(theta), sin(theta))` with
-//! `theta = (p + 1.0) * FRAC_PI_4`, the sum first, and libm's `cos` and `sin`
+//! `p <= -1.0`, `(0.0, 1.0)` if `p >= 1.0`, and otherwise
+//! `(sin((1.0 - p) * FRAC_PI_4), sin((1.0 + p) * FRAC_PI_4))`, with libm's `sin`
 //! (`output_stage.pan_gains_f64_eq`).
 //!
 //! [`process_f64`] runs over the first `min(left.len(), right.len())` samples. For each it moves
@@ -38,8 +40,8 @@
 //!
 //! multiplying in that order, the last time with [`crate::gain::apply_f64`]
 //! (`output_stage.process_f64_spec`). The rest of the longer slice is left unchanged, and the
-//! smoothers do not advance for it. The `f32` functions are the same in `f32`, with libm's `cosf`
-//! and `sinf` (the `_f32` theorems).
+//! smoothers do not advance for it. The `f32` functions are the same in `f32`, with libm's `sinf`
+//! (the `_f32` theorems).
 //!
 //! **Polarity.** `sign_left` and `sign_right` are `1.0` for normal and `-1.0` for inverted. A
 //! change started with `set_target` over 2 or more steps passes through 0 (up to rounding; between
@@ -73,9 +75,9 @@
 //! ```
 //!
 //! Proved in Lean (`proofs/ConjureDSPLib/OutputStage/`), under the assumptions in
-//! `proofs/README.md` (libm's `cos` and `sin` are unknown functions there):
+//! `proofs/README.md` (libm's `sin` is an unknown function there):
 //!
-//! - **Never panics**, given that libm's `cos` and `sin` never panic, for any arguments, any
+//! - **Never panics**, given that libm's `sin` never panics, for any arguments, any
 //!   state and any slice lengths, empty slices included
 //!   (`output_stage.pan_gains_f64_eq`, `output_stage.process_f64_ok`).
 //! - **Balance.** The gains are exactly `(1, 1)` at `p = ±0`, `(0, 1)` for `p >= 1` and `(1, 0)`
@@ -87,10 +89,14 @@
 //!   (`output_stage.balance_f64_exact_right`, `output_stage.balance_f64_exact_left`).
 //! - **Constant power.** The gains are exactly `(1, 0)` for `p <= -1` and `(0, 1)` for `p >= 1`
 //!   (`output_stage.constantPower_f64_left`, `output_stage.constantPower_f64_right`). In exact
-//!   arithmetic, with the real `cos` and `sin`, the squares of the two gains add to 1 for every
+//!   arithmetic, with the real `sin`, the squares of the two gains add to 1 for every
 //!   `p` (`output_stage.constantPower_real_sq_add_sq`), and at the ends the formula itself gives
 //!   `(1, 0)` and `(0, 1)` (`output_stage.constantPower_real_left`,
-//!   `output_stage.constantPower_real_right`).
+//!   `output_stage.constantPower_real_right`). For every `p` that is not NaN both computed gains
+//!   are finite and in `[0, 1]`, if libm's `sin` gives a finite value in `[0, 1]` for every finite
+//!   number from 0 to 2 (`output_stage.constantPower_f64_range`). For every `p` that is
+//!   not NaN the gains at `-p` are those at `p` exchanged, bit for bit
+//!   (`output_stage.constantPower_f64_neg`).
 //! - **Transparent at rest.** With no glide in progress, the gain at `1.0`, both polarities at
 //!   `1.0` and a `Balance` position of `±0.0`, `process_f64` leaves the state and every sample as
 //!   they were, bit for bit (a NaN sample is only known to stay NaN)
@@ -105,15 +111,16 @@
 //!   (`output_stage.process_f64_append`).
 //!
 //! Not proved: how close the squares of the computed constant-power gains come to adding to 1,
-//! which depends on libm's accuracy (at the 20,001 positions `k/10000` with `|k| <= 10000` they
-//! add to 1 within `4e-16` in `f64` and `3e-7` in `f32`; measured, not proved). In `f32`, for `p`
-//! the largest number below 1, `p + 1.0` rounds to 2 and the computed `g_left` is a tiny negative
-//! number, above `-4.5e-8` (measured, not proved). Nothing is claimed about perceived position or
-//! loudness, or about which glide length is inaudible.
+//! which depends on libm's accuracy (at the 20,001 positions `k/10000` with `|k| <= 10000` they add
+//! to 1 within `4e-16` in `f64` and `3e-7` in `f32`; measured, not proved). That libm's
+//! `sin` and `sinf` stay in `[0, 1]` from 0 to 2 is not proved either; they do at the points
+//! `k/500000` for `k` from 0 to 1,000,000, and at the 100,000 `f64` (`f32`) on each side of the one
+//! nearest `π/2` (measured, not proved). Nothing is claimed about perceived position or loudness,
+//! or about which glide length is inaudible.
 //!
 //! **NaN.** With `Balance`, a NaN position gives the gains `(1, 1)`
 //! (`output_stage.balance_f64_nan`). With `ConstantPower` it gives NaN gains, because
-//! libm's `cos` and `sin` of NaN are NaN (a property of the code, not proved). A NaN
+//! libm's `sin` of NaN is NaN (a property of the code, not proved). A NaN
 //! gain or polarity gives NaN output (follows from IEEE 754 rounding, not proved).
 //!
 //! Call these through the module, as `output_stage::process_f32`.
@@ -125,8 +132,8 @@ use crate::{gain, linear_smoother};
 pub enum PanLaw {
     /// For a stereo signal: the far channel falls in a straight line to 0, the near one stays at 1.
     Balance,
-    /// For a signal placed between two loudspeakers: `cos` and `sin` gains, whose squares add to
-    /// 1 in exact arithmetic.
+    /// For a signal placed between two loudspeakers: gains whose squares add to 1 in exact
+    /// arithmetic.
     ConstantPower,
 }
 
@@ -167,8 +174,8 @@ pub struct OutputStateF32 {
 /// The position gains `(g_left, g_right)` at position `p`, in `f64`. `p` is clamped to `[-1, 1]`
 /// by comparisons first. `Balance`: `g_left = 1.0 - p` if `p > 0.0`, else `1.0`, and
 /// `g_right = 1.0 + p` if `p < 0.0`, else `1.0`. `ConstantPower`: `(1.0, 0.0)` if `p <= -1.0`,
-/// `(0.0, 1.0)` if `p >= 1.0`, else `(cos(theta), sin(theta))` with
-/// `theta = (p + 1.0) * FRAC_PI_4` (`output_stage.pan_gains_f64_eq`).
+/// `(0.0, 1.0)` if `p >= 1.0`, else `(sin((1.0 - p) * FRAC_PI_4), sin((1.0 + p) * FRAC_PI_4))`
+/// (`output_stage.pan_gains_f64_eq`).
 #[inline]
 #[allow(clippy::manual_clamp)] // written out so that the translation shows each comparison
 pub fn pan_gains_f64(law: PanLaw, p: f64) -> (f64, f64) {
@@ -191,8 +198,10 @@ pub fn pan_gains_f64(law: PanLaw, p: f64) -> (f64, f64) {
             } else if p >= 1.0 {
                 (0.0, 1.0)
             } else {
-                let theta = (p + 1.0) * core::f64::consts::FRAC_PI_4;
-                (libm::cos(theta), libm::sin(theta))
+                (
+                    libm::sin((1.0 - p) * core::f64::consts::FRAC_PI_4),
+                    libm::sin((1.0 + p) * core::f64::consts::FRAC_PI_4),
+                )
             }
         }
     }
@@ -227,9 +236,7 @@ pub fn process_f64(state: &mut OutputStateF64, left: &mut [f64], right: &mut [f6
 }
 
 /// The position gains `(g_left, g_right)` at position `p`, in `f32`: the same as
-/// [`pan_gains_f64`], with libm's `cosf` and `sinf` (`output_stage.pan_gains_f32_eq`). For
-/// `ConstantPower` at the largest `p` below 1, `g_left` is a tiny negative number, above
-/// `-4.5e-8`, so the left channel's polarity is inverted (measured, not proved).
+/// [`pan_gains_f64`], with libm's `sinf` (`output_stage.pan_gains_f32_eq`).
 #[inline]
 #[allow(clippy::manual_clamp)] // written out so that the translation shows each comparison
 pub fn pan_gains_f32(law: PanLaw, p: f32) -> (f32, f32) {
@@ -252,8 +259,10 @@ pub fn pan_gains_f32(law: PanLaw, p: f32) -> (f32, f32) {
             } else if p >= 1.0 {
                 (0.0, 1.0)
             } else {
-                let theta = (p + 1.0) * core::f32::consts::FRAC_PI_4;
-                (libm::cosf(theta), libm::sinf(theta))
+                (
+                    libm::sinf((1.0 - p) * core::f32::consts::FRAC_PI_4),
+                    libm::sinf((1.0 + p) * core::f32::consts::FRAC_PI_4),
+                )
             }
         }
     }
@@ -291,7 +300,7 @@ mod tests {
     /// constant-power gains and `$power_tol` that of the sum of their squares.
     macro_rules! output_stage_tests {
         ($name:ident, $t:ident, $smoother:ident, $state:ident, $set:ident, $gains:ident,
-         $process:ident, $tol:expr, $power_tol:expr) => {
+         $process:ident, $sin:path, $tol:expr, $power_tol:expr) => {
             mod $name {
                 use super::*;
                 use linear_smoother::{$set, $smoother};
@@ -365,6 +374,22 @@ mod tests {
                     }
                 }
 
+                /// What the proof that the gains are in `[0, 1]` assumes of libm.
+                #[test]
+                fn sine_is_in_range_from_0_to_2() {
+                    let check = |x: $t| {
+                        let y = $sin(x);
+                        assert!((0.0..=1.0).contains(&y), "{x}: {y}");
+                    };
+                    for k in 0..=1_000_000 {
+                        check(k as $t / 500_000.0);
+                    }
+                    let top = (core::f64::consts::FRAC_PI_2 as $t).to_bits();
+                    for bits in top - 100_000..=top + 100_000 {
+                        check(<$t>::from_bits(bits));
+                    }
+                }
+
                 #[test]
                 fn constant_power_squares_add_to_one() {
                     // Measured, not proved.
@@ -377,6 +402,26 @@ mod tests {
                         let half_pi = core::f64::consts::FRAC_PI_2;
                         let square = (1.0 + libm::sin(p as f64 * half_pi)) / 2.0;
                         assert!((r * r - square).abs() <= $power_tol, "{p}");
+                    }
+                }
+
+                #[test]
+                fn constant_power_gains_near_the_ends_are_not_negative() {
+                    let one: $t = 1.0;
+                    for k in 1..=100_000 {
+                        // The `k`-th number below 1, and a point of a coarse grid.
+                        let near = <$t>::from_bits(one.to_bits() - k);
+                        for p in [near, -near, k as $t / 100_001.0, -(k as $t) / 100_001.0] {
+                            let (l, r) = $gains(PanLaw::ConstantPower, p);
+                            assert!(l > 0.0 && l <= 1.0 && r > 0.0 && r <= 1.0, "{p}: {l}, {r}");
+                            // The far channel's gain is accurate near its zero too.
+                            let far = libm::sin((1.0 - p as f64) * core::f64::consts::FRAC_PI_4);
+                            assert!(
+                                (l as f64 - far).abs() <= 2.0 * $tol * far,
+                                "{p}: {l}, {far}"
+                            );
+                            assert_eq!((r, l), $gains(PanLaw::ConstantPower, -p), "{p}");
+                        }
                     }
                 }
 
@@ -523,6 +568,7 @@ mod tests {
         set_target_f64,
         pan_gains_f64,
         process_f64,
+        libm::sin,
         2.5e-16,
         4e-16
     );
@@ -534,16 +580,8 @@ mod tests {
         set_target_f32,
         pan_gains_f32,
         process_f32,
+        libm::sinf,
         1.2e-7,
         3e-7
     );
-
-    #[test]
-    fn f32_gain_just_below_full_right_is_a_tiny_negative_number() {
-        // Measured, not proved: `p + 1.0` rounds to 2, and the `f32` nearest `π/2` is above it.
-        let p = f32::from_bits(1.0_f32.to_bits() - 1);
-        let (l, r) = pan_gains_f32(PanLaw::ConstantPower, p);
-        assert!(l < 0.0 && l > -4.5e-8, "{l}");
-        assert_eq!(r, 1.0);
-    }
 }

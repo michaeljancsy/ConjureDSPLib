@@ -1,5 +1,5 @@
-//! The Jacobi elliptic functions `sn`, `cn` and `dn` by the descending arithmetic-geometric mean.
-//! See [`jacobi_f64`].
+//! The Jacobi elliptic functions `sn`, `cn` and `dn` by the descending Landen transformation. See
+//! [`jacobi_f64`].
 
 /// The Jacobi elliptic functions of one argument and modulus, in `f64`, from [`jacobi_f64`].
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -23,79 +23,100 @@ pub struct SnCnDnF32 {
     pub dn: f32,
 }
 
-/// The first loop of [`jacobi_f64`]: writes `a_0`, …, `a_N` and `c_0`, …, `c_N` to the start of
-/// `a` and `c`, and returns `(2^N, N)`, `N <= 16`.
+/// The first loop of [`jacobi_f64`]: writes `a_0`, …, `a_N` to the start of `a` and `b_0`, …,
+/// `b_(N-1)` to the start of `b`, and returns `N <= 16`.
 #[allow(clippy::neg_cmp_op_on_partial_ord)]
-fn scale_f64(k: f64, kp: f64, a: &mut [f64; 17], c: &mut [f64; 17]) -> (f64, usize) {
+fn scale_f64(k: f64, kp: f64, a: &mut [f64; 17], b: &mut [f64; 17]) -> usize {
     a[0] = 1.0;
-    c[0] = k;
-    // `a_n`, `c_n` and `b_n` of the current step.
+    // `a_n`, `b_n` and `c`: first `k`, then `(a_(n-1) - b_(n-1))/2`.
     let mut an = 1.0;
-    let mut cn = k;
-    let mut b = kp;
-    let mut two_n = 1.0;
+    let mut bn = kp;
+    let mut c = k;
     let mut n: usize = 0;
-    // The test is written as `!(cn <= …)`, not `cn > …`, so that a NaN keeps the loop going to the
+    // The test is written as `!(c <= …)`, not `c > …`, so that a NaN keeps the loop going to the
     // cap.
-    while n < 16 && !(cn <= 0.5 * f64::EPSILON * an) {
-        let next = 0.5 * (an + b);
-        cn = 0.5 * (an - b);
-        b = libm::sqrt(an * b);
+    while n < 16 && !(c <= 0.5 * f64::EPSILON * an) {
+        b[n] = bn;
+        let next = 0.5 * (an + bn);
+        c = 0.5 * (an - bn);
+        bn = libm::sqrt(an * bn);
         an = next;
-        two_n *= 2.0;
         n += 1;
         a[n] = an;
-        c[n] = cn;
     }
-    (two_n, n)
+    n
 }
 
-/// The first loop of [`jacobi_f32`]: the same as [`scale_f64`] in `f32`.
+/// One step of the second loop of [`jacobi_f64`]: the values at step `n` from those at step
+/// `n + 1`, with `a = a_n`, `b = b_n` and `next = a_(n+1)`.
+fn landen_f64(v: SnCnDnF64, a: f64, b: f64, next: f64) -> SnCnDnF64 {
+    let s2 = v.sn * v.sn;
+    let c2 = next * (v.cn * v.cn);
+    let den = next + 0.5 * (a - b) * s2;
+    SnCnDnF64 {
+        sn: a * v.sn / den,
+        cn: next * (v.cn * v.dn) / den,
+        dn: (c2 + b * s2) / (c2 + a * s2),
+    }
+}
+
+/// The second loop of [`jacobi_f64`]: the values at step 0 from `v`, those at step `n <= 16`.
+fn descend_f64(v: SnCnDnF64, n: usize, a: &[f64; 17], b: &[f64; 17]) -> SnCnDnF64 {
+    let mut v = v;
+    let mut n = n;
+    while n > 0 {
+        v = landen_f64(v, a[n - 1], b[n - 1], a[n]);
+        n -= 1;
+    }
+    v
+}
+
+/// The first loop of [`jacobi_f32`]: writes `a_0`, …, `a_N` to the start of `a` and `b_0`, …,
+/// `b_(N-1)` to the start of `b`, and returns `N <= 16`.
 #[allow(clippy::neg_cmp_op_on_partial_ord)]
-fn scale_f32(k: f32, kp: f32, a: &mut [f32; 17], c: &mut [f32; 17]) -> (f32, usize) {
+fn scale_f32(k: f32, kp: f32, a: &mut [f32; 17], b: &mut [f32; 17]) -> usize {
     a[0] = 1.0;
-    c[0] = k;
-    // `a_n`, `c_n` and `b_n` of the current step.
+    // `a_n`, `b_n` and `c`: first `k`, then `(a_(n-1) - b_(n-1))/2`.
     let mut an = 1.0;
-    let mut cn = k;
-    let mut b = kp;
-    let mut two_n = 1.0;
+    let mut bn = kp;
+    let mut c = k;
     let mut n: usize = 0;
-    // The test is written as `!(cn <= …)`, not `cn > …`, so that a NaN keeps the loop going to the
+    // The test is written as `!(c <= …)`, not `c > …`, so that a NaN keeps the loop going to the
     // cap.
-    while n < 16 && !(cn <= 0.5 * f32::EPSILON * an) {
-        let next = 0.5 * (an + b);
-        cn = 0.5 * (an - b);
-        b = libm::sqrtf(an * b);
+    while n < 16 && !(c <= 0.5 * f32::EPSILON * an) {
+        b[n] = bn;
+        let next = 0.5 * (an + bn);
+        c = 0.5 * (an - bn);
+        bn = libm::sqrtf(an * bn);
         an = next;
-        two_n *= 2.0;
         n += 1;
         a[n] = an;
-        c[n] = cn;
     }
-    (two_n, n)
+    n
 }
 
-/// The second loop of [`jacobi_f64`]: `φ_0` from `phi = φ_n`, for `n <= 16`.
-fn amplitude_f64(phi: f64, n: usize, a: &[f64; 17], c: &[f64; 17]) -> f64 {
-    let mut phi = phi;
-    let mut n = n;
-    while n > 0 {
-        phi = 0.5 * (phi + libm::asin((c[n] / a[n]) * libm::sin(phi)));
-        n -= 1;
+/// One step of the second loop of [`jacobi_f32`]: the values at step `n` from those at step
+/// `n + 1`, with `a = a_n`, `b = b_n` and `next = a_(n+1)`.
+fn landen_f32(v: SnCnDnF32, a: f32, b: f32, next: f32) -> SnCnDnF32 {
+    let s2 = v.sn * v.sn;
+    let c2 = next * (v.cn * v.cn);
+    let den = next + 0.5 * (a - b) * s2;
+    SnCnDnF32 {
+        sn: a * v.sn / den,
+        cn: next * (v.cn * v.dn) / den,
+        dn: (c2 + b * s2) / (c2 + a * s2),
     }
-    phi
 }
 
-/// The second loop of [`jacobi_f32`]: the same as [`amplitude_f64`] in `f32`.
-fn amplitude_f32(phi: f32, n: usize, a: &[f32; 17], c: &[f32; 17]) -> f32 {
-    let mut phi = phi;
+/// The second loop of [`jacobi_f32`]: the values at step 0 from `v`, those at step `n <= 16`.
+fn descend_f32(v: SnCnDnF32, n: usize, a: &[f32; 17], b: &[f32; 17]) -> SnCnDnF32 {
+    let mut v = v;
     let mut n = n;
     while n > 0 {
-        phi = 0.5 * (phi + libm::asinf((c[n] / a[n]) * libm::sinf(phi)));
+        v = landen_f32(v, a[n - 1], b[n - 1], a[n]);
         n -= 1;
     }
-    phi
+    v
 }
 
 /// The Jacobi elliptic functions `sn(u, k)`, `cn(u, k)` and `dn(u, k)` in `f64`, for real `u` and
@@ -105,40 +126,47 @@ fn amplitude_f32(phi: f32, n: usize, a: &[f32; 17], c: &[f32; 17]) -> f32 {
 /// `k < 1`, as functions of `u`, `sn` and `cn` have the period `4K(k)`, with `K` from
 /// [`ellipk_kp_f64`](super::ellipk_kp_f64) (each a standard result, not proved in Lean).
 ///
-/// **The method**, for `k' > 0`, is the descending arithmetic-geometric mean: *NIST Digital Library
-/// of Mathematical Functions* (DLMF), §22.20(ii), <https://dlmf.nist.gov/22.20>, eqs. 22.20.1 and
-/// 22.20.3 to 22.20.5; M. Abramowitz and I. A. Stegun (eds.), *Handbook of Mathematical Functions*,
-/// 1964, §16.4. That it computes the Jacobi functions is a standard result, not proved in Lean.
+/// **The method**, for `k' > 0`, takes steps of the arithmetic-geometric mean, starts from the sine
+/// and the cosine, and undoes the steps by the descending Landen transformation:
 ///
 /// ```text
-/// a_0 = 1,  b_0 = k',  c_0 = k
-/// a_{n+1} = (a_n + b_n)/2,  b_{n+1} = √(a_n·b_n),  c_{n+1} = (a_n - b_n)/2
-/// φ_N = 2^N·a_N·u
-/// φ_{n-1} = (φ_n + asin((c_n/a_n)·sin φ_n))/2,   n = N, …, 1
-/// sn = sin φ_0,  cn = cos φ_0,  dn = √(k'² + (k·cn)²)
+/// a_0 = 1,  b_0 = k',  a_{n+1} = (a_n + b_n)/2,  b_{n+1} = √(a_n·b_n)
+/// s_N = sin(a_N·u),  c_N = cos(a_N·u),  d_N = 1
+/// for n = N - 1, …, 0, with A = a_{n+1}:
+///   s_n = a_n·s_{n+1} / (A + ((a_n - b_n)/2)·s_{n+1}²)
+///   c_n = A·c_{n+1}·d_{n+1} / (A + ((a_n - b_n)/2)·s_{n+1}²)
+///   d_n = (A·c_{n+1}² + b_n·s_{n+1}²) / (A·c_{n+1}² + a_n·s_{n+1}²)
+/// sn = s_0,  cn = c_0,  dn = d_0
 /// ```
+///
+/// With `k_1 = (a_n - b_n)/(a_n + b_n)`, `s² + c² = 1` and `d² = 1 - k_1²·s²` the step is *NIST
+/// Digital Library of Mathematical Functions* (DLMF), §22.7(i), <https://dlmf.nist.gov/22.7>, eqs.
+/// 22.7.1 to 22.7.4. It is also the recursion of R. Bulirsch, "Numerical calculation of elliptic
+/// integrals and elliptic functions", *Numerische Mathematik* 7 (1965), 78-90,
+/// <https://doi.org/10.1007/BF01397975>, which carries `c_n/s_n` in place of `s_n` and `c_n`. That
+/// the values tend to the Jacobi functions as `N` grows is a standard result, not proved in Lean.
+/// No step subtracts except in `a_n - b_n`, so `cn` and `dn` keep their accuracy for `k` near 1
+/// (see the figures below).
 ///
 /// When `kp == 0.0`, the code returns `sn = tanh(u)` and `cn = dn = 1.0 / cosh(u)`, whatever `k`
 /// is. Otherwise it computes, each operation rounded in `f64`, in this order
 /// (`special.jacobi_f64_eq`, both cases):
 ///
-/// 1. `a[0] = 1.0`, `c[0] = k`, `b = kp`, `two_n = 1.0`, `n = 0`; while `n < 16` and not
-///    `c[n] <= 0.5 * f64::EPSILON * a[n]`: `a[n + 1] = 0.5 * (a[n] + b)`,
-///    `c[n + 1] = 0.5 * (a[n] - b)`, `b = sqrt(a[n] * b)`, `two_n = two_n * 2.0`, `n = n + 1`;
-/// 2. `phi = (two_n * a[n]) * u`; while `n > 0`:
-///    `phi = 0.5 * (phi + asin((c[n] / a[n]) * sin(phi)))`, `n = n - 1`;
-/// 3. `sn = sin(phi)`, `cn = cos(phi)`, `kc = k * cn`, `dn = sqrt(kp * kp + kc * kc)`.
+/// 1. `a[0] = 1.0`, `b[0] = kp`, `c = k`, `n = 0`; while `n < 16` and not
+///    `c <= 0.5 * f64::EPSILON * a[n]`: `a[n + 1] = 0.5 * (a[n] + b[n])`,
+///    `c = 0.5 * (a[n] - b[n])`, `b[n + 1] = sqrt(a[n] * b[n])`, `n = n + 1`;
+/// 2. `phi = a[n] * u`, `sn = sin(phi)`, `cn = cos(phi)`, `dn = 1.0`;
+/// 3. while `n > 0`: `s2 = sn * sn`, `c2 = a[n] * (cn * cn)`,
+///    `den = a[n] + 0.5 * (a[n - 1] - b[n - 1]) * s2`, and from the old `sn`, `cn` and `dn` the new
+///    `sn = a[n - 1] * sn / den`, `cn = a[n] * (cn * dn) / den` and
+///    `dn = (c2 + b[n - 1] * s2) / (c2 + a[n - 1] * s2)`; `n = n - 1`.
 ///
-/// `sqrt`, `sin`, `cos`, `asin`, `tanh` and `cosh` are `libm`'s. The number of steps `N` and the
-/// numbers `a_n`, `c_n` depend only on `k` and `kp` (`special.jacobi_f64_eq`, with
-/// `special.jacobiSteps_f64`). Over `kp = 10^(-0.01·i)`, `i` from 0 to 30000, the largest `N` is
-/// 14, and in `f32`, `i` from 0 to 3700, it is 10 (measured, not proved).
-///
-/// **Why `dn` comes from `cn`.** In exact arithmetic, `1 - k²·s² = k'² + (k·c)²` when
-/// `s² + c² = 1` and `k² + k'² = 1` (`special.jacobi_dn_sq_real`), so the formula follows from
-/// `k²·sn² + dn² = 1` (DLMF eq. 22.6.1; a standard result, not proved in Lean). It adds two
-/// numbers that are at least 0, where `1 - k²·sn²` cancels: at `u = K(k)` with `kp = 1e-8` and
-/// `k = 1.0` (`√(1 - k'²)` rounded), where `dn = k'`, that form gives 0 (measured, not proved).
+/// `sqrt`, `sin`, `cos`, `tanh` and `cosh` are `libm`'s. `k` is used only to decide whether the
+/// first step is needed; a NaN `k` takes it, like any `k > 2^-53`, so it does not make the results
+/// NaN (a property of the code, not proved). The number of steps `N` and the numbers `a_n`, `b_n`
+/// depend only on `k` and `kp` (`special.jacobi_f64_eq`, with `special.jacobiSteps_f64`). Over
+/// `kp = 10^(-0.01·i)`, `i` from 0 to 30000, the largest `N` is 14, and in `f32`, `i` from 0 to
+/// 3700, it is 10 (measured, not proved).
 ///
 /// **Intended arguments:** `0 <= k <= 1`, `0 <= kp <= 1` with `kp = √(1 - k²)`, and `|u| <= 4K(k)`
 /// (any `u` for `k = 1`). Nothing is checked at run time: when `k² + k'² = 1` does not hold, the
@@ -149,26 +177,27 @@ fn amplitude_f32(phi: f32, n: usize, a: &[f32; 17], c: &[f32; 17]) -> f32 {
 /// - **Never panics**, for any arguments, NaN and infinities included, if `libm`'s functions never
 ///   do, and takes at most 16 steps (`special.jacobi_f64_eq`, `special.jacobiSteps_f64_le`).
 /// - **Small `k`.** For `k <= 2^-53` (`2^-24` in `f32`), a negative `k` included, and `kp` not 0,
-///   no step is taken and `sn` and `cn` are exactly `libm`'s `sin(u)` and `cos(u)`
-///   (`special.jacobi_f64_of_le`; `special.jacobi_f64_zero` for `k = 0`). For `k = 0`, `kp = 1`,
-///   `dn` is exactly 1, if `libm`'s `sqrt(1.0)` is `1.0` (a property of libm's code, not proved)
-///   and its `cos(u)` is finite (`special.jacobi_f64_zero_one`).
-/// - **Negating `u`.** If `libm`'s `sin` and `asin` are odd and give `+0.0` at `+0.0`, its `tanh`
-///   is odd, and its `cos` and `cosh` are even (properties of libm's code, not proved), then
-///   `jacobi_f64(-u, k, kp)` has the same `cn` and `dn` as `jacobi_f64(u, k, kp)`, bit for bit, and
-///   `sn` negated, unless both values of `sn` are zeros (`special.jacobi_f64_neg`,
-///   `special.jacobi_f64_neg_of_sn_ne_zero`; a NaN is only known to stay NaN). Two zeros can have
-///   the same sign: for some `kp`, `sn` is `+0.0` at `u = 0.0` and at `u = -0.0` (measured, not
-///   proved).
+///   no step is taken, `sn` and `cn` are exactly `libm`'s `sin(u)` and `cos(u)`, and `dn` is
+///   exactly 1 (`special.jacobi_f64_of_le`; `special.jacobi_f64_zero` for `k = 0`).
+/// - **Negating `u`.** If `libm`'s `sin` and `tanh` are odd and its `cos` and `cosh` are even
+///   (properties of libm's code, not proved), then `jacobi_f64(-u, k, kp)` has the same `cn` and
+///   `dn` as `jacobi_f64(u, k, kp)` and `sn` negated, bit for bit (`special.jacobi_f64_neg`; a NaN
+///   is only known to stay NaN).
+/// - **One step in exact arithmetic**, for real `0 < b_n <= a_n`. If `s² + c² = 1` and
+///   `(A·d)² = a_n·b_n·s² + A²·c²` at step `n + 1`, then at step `n` `s² + c² = 1` and
+///   `(a_n·d)² = b_n²·s² + a_n²·c²` (`special.landen_real_sq`); at step 0 that is
+///   `dn² = 1 - k²·sn²`. If at step `n + 1` the two relations above hold there for every `u` and
+///   the derivatives of `s`, `c` and `d` by `u` are `A·c·d`, `-A·s·d` and
+///   `-(((a_n - b_n)/2)²/A)·s·c`, then at step `n` they are `a_n·c·d`, `-a_n·s·d` and
+///   `-((a_n² - b_n²)/a_n)·s·c` (`special.landen_real_hasDerivAt`); at step 0 these are the
+///   differential equations of `sn`, `cn` and `dn`, DLMF Table 22.13.1.
 ///
-/// **Accuracy** (measured, not proved), against 260-bit arithmetic, for `kp = 10^(-0.2·j)`, `j`
+/// **Accuracy** (measured, not proved), against 700-bit arithmetic, for `kp = 10^(-0.2·j)`, `j`
 /// from 0 to 100, `k = √(1 - kp²)` rounded, and `u = 4K·i/600`, `i` from 0 to 600: the absolute
-/// error of `sn` is at most `6e-14` (`4e-16` for `|u| <= K`), and those of `cn` and `dn` are at
-/// most `8e-9` (`3e-13` for `kp >= 1e-8`). In `f32`, with `kp` rounded: at most `3e-5` for `sn`
-/// (`2e-7` for `|u| <= K`), and `3e-4` for `cn` and `dn` (`5e-6` for `kp >= 1e-4`). For `k` close
-/// to 1, wherever `cn` and `dn` are small, they lose relative accuracy, down to no correct digits
-/// (measured, not proved). For larger `|u|` the errors grow, since `φ_N` does (expected, not
-/// measured).
+/// error of `sn`, `cn` and `dn` is at most `1e-15` for `|u| <= K` and `6e-14` in all, and the
+/// relative error of `dn` is at most `7e-14`. In `f32`, with `kp` rounded: at most `7e-7` for
+/// `|u| <= K` and `3e-5` in all, and `4e-5` for the relative error of `dn`. For larger `|u|` the
+/// errors grow, since the rounding error of `a_N·u` does (expected, not measured).
 pub fn jacobi_f64(u: f64, k: f64, kp: f64) -> SnCnDnF64 {
     if kp == 0.0 {
         let sech = 1.0 / libm::cosh(u);
@@ -179,14 +208,15 @@ pub fn jacobi_f64(u: f64, k: f64, kp: f64) -> SnCnDnF64 {
         };
     }
     let mut a = [0.0; 17];
-    let mut c = [0.0; 17];
-    let (two_n, n) = scale_f64(k, kp, &mut a, &mut c);
-    let phi = amplitude_f64((two_n * a[n]) * u, n, &a, &c);
-    let sn = libm::sin(phi);
-    let cn = libm::cos(phi);
-    let kc = k * cn;
-    let dn = libm::sqrt(kp * kp + kc * kc);
-    SnCnDnF64 { sn, cn, dn }
+    let mut b = [0.0; 17];
+    let n = scale_f64(k, kp, &mut a, &mut b);
+    let phi = a[n] * u;
+    let v = SnCnDnF64 {
+        sn: libm::sin(phi),
+        cn: libm::cos(phi),
+        dn: 1.0,
+    };
+    descend_f64(v, n, &a, &b)
 }
 
 /// The Jacobi elliptic functions `sn(u, k)`, `cn(u, k)` and `dn(u, k)` in `f32`: the same as
@@ -202,14 +232,15 @@ pub fn jacobi_f32(u: f32, k: f32, kp: f32) -> SnCnDnF32 {
         };
     }
     let mut a = [0.0; 17];
-    let mut c = [0.0; 17];
-    let (two_n, n) = scale_f32(k, kp, &mut a, &mut c);
-    let phi = amplitude_f32((two_n * a[n]) * u, n, &a, &c);
-    let sn = libm::sinf(phi);
-    let cn = libm::cosf(phi);
-    let kc = k * cn;
-    let dn = libm::sqrtf(kp * kp + kc * kc);
-    SnCnDnF32 { sn, cn, dn }
+    let mut b = [0.0; 17];
+    let n = scale_f32(k, kp, &mut a, &mut b);
+    let phi = a[n] * u;
+    let v = SnCnDnF32 {
+        sn: libm::sinf(phi),
+        cn: libm::cosf(phi),
+        dn: 1.0,
+    };
+    descend_f32(v, n, &a, &b)
 }
 
 #[cfg(test)]
@@ -269,14 +300,19 @@ mod tests {
         }
     }
 
-    /// `sqrt(1 - k²·sn²)` cancels where the code's formula for `dn` does not.
+    /// `u` so small that its square underflows.
     #[test]
-    fn the_other_formula_for_dn_cancels() {
-        let kp = 1e-8;
-        let k = 1.0; // the `f64` nearest to `√(1 - 1e-16)`
-        let r = jacobi_f64(ellipk_kp_f64(kp), k, kp);
-        assert_eq!(1.0 - (k * k) * (r.sn * r.sn), 0.0);
-        near(r.dn / kp, 1.0, 1e-13, "dn / k'");
+    fn tiny_arguments() {
+        for kp in [1e-300, 1e-8, 0.3, 1.0] {
+            for u in [1e-200, 1e-300] {
+                let r = at(u, kp);
+                near(r.sn / u, 1.0, 1e-15, "sn / u");
+                assert_eq!((r.cn, r.dn), (1.0, 1.0));
+            }
+        }
+        let r = jacobi_f32(1e-30, 1.0, 1e-20);
+        near(r.sn as f64 / 1e-30, 1.0, 1e-6, "sn / u");
+        assert_eq!((r.cn, r.dn), (1.0, 1.0));
     }
 
     /// DLMF Table 22.5.2: `sn(K/2) = 1/√(1 + k')`, `cn(K/2) = √(k'/(1 + k'))`, `dn(K/2) = √k'`.
@@ -319,16 +355,16 @@ mod tests {
                 let u = 0.01 * i as f64;
                 let r = at(u, kp);
                 near(r.sn, libm::tanh(u), 1e-15, "sn");
-                near(r.cn, 1.0 / libm::cosh(u), 1e-13, "cn");
-                near(r.dn, 1.0 / libm::cosh(u), 1e-13, "dn");
+                near(r.cn, 1.0 / libm::cosh(u), 2e-15, "cn");
+                near(r.dn, 1.0 / libm::cosh(u), 2e-15, "dn");
             }
         }
         for i in -500..=500 {
             let u = 0.01 * i as f32;
             let r = jacobi_f32(u, 1.0, 1e-30);
             near(r.sn as f64, libm::tanhf(u) as f64, 5e-7, "sn");
-            near(r.cn as f64, 1.0 / libm::coshf(u) as f64, 1e-5, "cn");
-            near(r.dn as f64, 1.0 / libm::coshf(u) as f64, 1e-5, "dn");
+            near(r.cn as f64, 1.0 / libm::coshf(u) as f64, 1e-6, "cn");
+            near(r.dn as f64, 1.0 / libm::coshf(u) as f64, 1e-6, "dn");
         }
     }
 
@@ -413,41 +449,38 @@ mod tests {
             assert_eq!(p.cn.to_bits(), q.cn.to_bits());
             assert_eq!(p.dn.to_bits(), q.dn.to_bits());
         }
-        // At `u = ±0`, `sn` is a zero, for some `k'` of the same sign for both.
-        let mut same = 0;
-        for i in 1..1_000 {
+        for i in 0..1_000 {
             let kp = i as f64 * 1e-3;
-            let (p, q) = (at(0.0, kp), at(-0.0, kp));
-            assert!(p.sn == 0.0 && q.sn == 0.0 && p.cn == 1.0 && q.cn == 1.0);
-            same += (p.sn.to_bits() == q.sn.to_bits()) as u32;
+            for u in [0.0, -0.0] {
+                let r = at(u, kp);
+                assert_eq!((r.sn.to_bits(), r.cn, r.dn), (u.to_bits(), 1.0, 1.0));
+            }
         }
-        assert!(same > 0);
     }
 
     #[test]
     fn step_counts() {
-        let (mut a, mut c) = ([0.0; 17], [0.0; 17]);
+        let (mut a, mut b) = ([0.0; 17], [0.0; 17]);
         let mut most = 0;
         for i in 0..=30_000 {
             let kp = libm::pow(10.0, -0.01 * i as f64);
-            let (two_n, n) = scale_f64(modulus(kp), kp, &mut a, &mut c);
-            assert_eq!(two_n, (1u32 << n) as f64);
+            let n = scale_f64(modulus(kp), kp, &mut a, &mut b);
             most = most.max(n);
         }
         assert_eq!(most, 14);
-        let (mut a, mut c) = ([0.0; 17], [0.0; 17]);
+        let (mut a, mut b) = ([0.0; 17], [0.0; 17]);
         let mut most = 0;
         for i in 0..=3_700 {
             let kp = libm::powf(10.0, -0.01 * i as f32);
             let k = libm::sqrtf((1.0 - kp) * (1.0 + kp));
-            most = most.max(scale_f32(k, kp, &mut a, &mut c).1);
+            most = most.max(scale_f32(k, kp, &mut a, &mut b));
         }
         assert_eq!(most, 10);
     }
 
-    /// `k'`, `u` and `sn`, `cn`, `dn` for `k = √(1 - k'²)` on each line, computed with mpmath in
-    /// 260-bit arithmetic for these exact `k'` and `u`: part of the grid of the accuracy figures in
-    /// the documentation of `jacobi_f64`, with the points of the largest errors.
+    /// `k'`, `u` and `sn`, `cn`, `dn` for `k = √(1 - k'²)` on each line, computed with mpmath in at
+    /// least 260-bit arithmetic for these exact `k'` and `u`: part of the grid of the accuracy
+    /// figures in the documentation of `jacobi_f64`, with the points of the largest errors.
     const REFERENCE_F64: &str = "
 1.0 0.6283185307179586 5.87785252292473137e-01 8.09016994374947451e-01 1.00000000000000000e+00
 1.0 1.5707963267948966 1.00000000000000000e+00 6.12323399573676604e-17 1.00000000000000000e+00
@@ -516,6 +549,19 @@ mod tests {
 1e-20 88.5509262792015 9.99993585749178737e-01 -3.58168403129158729e-03 3.58168403129158729e-03
 1e-20 129.6638563374022 -1.00000000000000000e+00 -1.55902352546274186e-15 1.55902352549481320e-15
 1e-20 189.7519848840032 -1.05723918829367519e-14 1.00000000000000000e+00 1.00000000000000000e+00
+0.3981071705534972 0.8509070208666332 7.01318064204053157e-01 7.12848492192471130e-01 7.65575256478349279e-01
+0.01 1.158373939164686 8.20520300408645367e-01 5.71617386559669266e-01 5.71676273754337851e-01
+0.0003981071705534969 1.5972812271520747 9.21258305346103101e-01 3.88951327071686776e-01 3.88951499988603278e-01
+6.309573444801929e-05 0.3685717253901481 3.52741784067092517e-01 9.35720702866600401e-01 9.35720703131290429e-01
+2.511886431509572e-12 0.5619256287970165 5.09404772421773314e-01 8.60527034923320313e-01 8.60527034923320313e-01
+6.309573444801917e-15 33.17412261012507 1.00000000000000000e+00 6.55743416077086020e-15 9.10003625422416456e-15
+6.309573444801917e-15 33.40134262800264 1.00000000000000000e+00 4.64189172102093638e-15 7.83312682171252981e-15
+6.309573444801917e-15 118.15440929633586 -9.99999999999999675e-01 2.55033951719827990e-08 2.55033951719835795e-08
+6.309573444801917e-15 121.10826952874424 -9.99999999999880366e-01 4.89151285882016095e-07 4.89151285882016136e-07
+6.309573444801917e-15 135.19591063715353 -8.13096700548832180e-01 5.82128641759364672e-01 5.82128641759364672e-01
+6.309573444801917e-15 135.4231306550311 -7.20594289690546502e-01 6.93356956888280416e-01 6.93356956888280416e-01
+6.309573444801917e-15 136.10479070866378 -2.23388744341112833e-01 9.74729433690037355e-01 9.74729433690037355e-01
+1.5848931924611109e-16 151.06855532170326 1.38526624518289593e-15 1.00000000000000000e+00 1.00000000000000000e+00
 ";
 
     /// The same for `jacobi_f32`, with `k'` and `u` numbers of `f32`.
@@ -586,6 +632,18 @@ mod tests {
 9.99999968e-21 88.5509262 9.9999358575e-01 -3.5816835507e-03 3.5816835507e-03
 9.99999968e-21 129.663849 -1.0000000000e+00 -1.5590352555e-15 1.5590352555e-15
 9.99999968e-21 189.751984 -1.3683630041e-06 1.0000000000e+00 1.0000000000e+00
+0.00999999978 1.11843002 8.0703255836e-01 5.9050694302e-01 5.9056208810e-01
+6.30957366e-05 0.221143037 2.1760724289e-01 9.7603641727e-01 9.7603641737e-01
+1.58489314e-07 0.227251634 2.2341878253e-01 9.7472254904e-01 9.7472254904e-01
+1.58489314e-07 1.13625824 8.1315028828e-01 5.8205378503e-01 5.8205378503e-01
+1.58489317e-14 32.4987297 1.0000000000e+00 1.1299410331e-14 1.9464462769e-14
+6.30957341e-15 0.681660056 5.9259754620e-01 8.0549869537e-01 8.0549869537e-01
+6.30957357e-17 154.752686 -5.8440025825e-06 9.9999999998e-01 9.9999999998e-01
+2.51188644e-20 45.5866241 1.0000000000e+00 2.6889062546e-20 3.6796454097e-20
+2.51188644e-20 162.499252 -1.0000000000e+00 1.1623010574e-10 1.1623010574e-10
+2.51188644e-20 163.7397 -1.0000000000e+00 4.0182629549e-10 4.0182629549e-10
+2.51188644e-20 184.827393 -8.4558563926e-01 5.3383979495e-01 5.3383979495e-01
+2.51188644e-20 185.137512 -7.3075075055e-01 6.8264437343e-01 6.8264437343e-01
 ";
 
     /// Calls `check` with the numbers of each line of `table` (NaN for text that is not a number).
@@ -608,19 +666,21 @@ mod tests {
         for_each_row(REFERENCE_F64, |[kp, u, sn, cn, dn], line| {
             let r = at(u, kp);
             let first = u <= 1.000_001 * ellipk_kp_f64(kp);
-            let tol = if kp >= 0.99e-8 { 3e-13 } else { 8e-9 };
-            near(r.sn, sn, if first { 4e-16 } else { 6e-14 }, line);
+            let tol = if first { 1e-15 } else { 6e-14 };
+            near(r.sn, sn, tol, line);
             near(r.cn, cn, tol, line);
             near(r.dn, dn, tol, line);
+            near(r.dn / dn, 1.0, 7e-14, line);
         });
         for_each_row(REFERENCE_F32, |[kp, u, sn, cn, dn], line| {
             let (kp, u) = (kp as f32, u as f32);
             let r = jacobi_f32(u, libm::sqrtf((1.0 - kp) * (1.0 + kp)), kp);
             let first = u <= 1.000_01 * ellipk_kp_f32(kp);
-            let tol = if kp >= 0.99e-4 { 5e-6 } else { 3e-4 };
-            near(r.sn as f64, sn, if first { 2e-7 } else { 3e-5 }, line);
+            let tol = if first { 7e-7 } else { 3e-5 };
+            near(r.sn as f64, sn, tol, line);
             near(r.cn as f64, cn, tol, line);
             near(r.dn as f64, dn, tol, line);
+            near(r.dn as f64 / dn, 1.0, 4e-5, line);
         });
     }
 
@@ -665,7 +725,6 @@ mod tests {
             }
         }
         assert!(jacobi_f64(f64::NAN, 0.6, 0.8).sn.is_nan());
-        assert!(jacobi_f64(1.0, f64::NAN, 0.8).dn.is_nan());
         assert!(jacobi_f64(1.0, 0.6, f64::NAN).sn.is_nan());
         assert!(jacobi_f64(f64::INFINITY, 0.6, 0.8).cn.is_nan());
     }

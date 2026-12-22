@@ -210,11 +210,12 @@
 //!        s2 = s2 + p2,  s3 = s3 + p3,  s4 = s4 - p3 for odd m, s4 + p3 for even m
 //!    th3 = 1.0 + 2.0 * s3,  th4 = 1.0 + 2.0 * s4,  r = s2 / th3,  t = th4 / th3
 //!    k = (4.0 * libm::sqrt(q)) * (r * r),  kp = t * t,  kk = FRAC_PI_2 * (th3 * th3)
-//! 3. phi = libm::atan(1.0 / ep),  f = 1.0,  m = k1p,  mp = k1
-//!    at most 16 times, while not mp * mp <= 0.5 * EPSILON:
-//!        phi = 0.5 * (phi + libm::asin(m * libm::sin(phi))),  f = f * (2.0 / (1.0 + m))
+//! 3. t = 1.0 / ep,  f = 1.0,  m = k1p,  mp = k1
+//!    at most 16 times, while not (mp * t) * (mp * t) <= 0.5 * EPSILON:
+//!        r = mp * t,  t = ((1.0 + m) * t) / (1.0 + libm::sqrt(1.0 + r * r))
+//!        f = f * (2.0 / (1.0 + m))
 //!        r = mp / (1.0 + m),  mp = r * r,  m = (2.0 * libm::sqrt(m)) / (1.0 + m)
-//!    y = (f * libm::asinh(libm::tan(phi))) * (kk / (nf * kk1))
+//!    y = (f * libm::asinh(t)) * (kk / (nf * kk1))
 //! 4. (s1, c1, d1) = jacobi(y, kp, k)
 //!    gain = 1.0 for odd n,  1.0 / libm::sqrt(1.0 + ep * ep) for even n
 //! 5. for each i < n / 2, in order:
@@ -232,11 +233,11 @@
 //! series (DLMF eqs. 22.2.1, 22.2.2 and 20.2.2 to 20.2.4). It takes `k'` from its own series, since
 //! `√(1 - k²)` loses accuracy near `k = 1`. Step 3 is the incomplete elliptic integral
 //! `F(arctan(1/ε_p), k₁')` by the ascending Landen transformation (DLMF eqs. 19.8.16, 19.8.17 and
-//! 19.6.8; A&S eqs. 17.5.11 to 17.5.16), scaled by `K/(n·K₁)`. The zeros are at `±j/(k·cd(u_i·K,
-//! k))` with `u_i = (2i + 1)/n`, and the poles at `j·cd(u_i·K - j·y, k)`. The code takes both from
-//! `cd(u) = sn(K - u)` (DLMF Table 22.4.3, and `cd` is even), with the addition theorem for `sn`
-//! (DLMF eq. 22.8.1) and Jacobi's imaginary transformation (DLMF Table 22.6.1), which avoids
-//! dividing by a `cn` near 0.
+//! 19.6.8; A&S eqs. 17.5.11 to 17.5.16), scaled by `K/(n·K₁)`; `t` is the tangent of the angle. The
+//! zeros are at `±j/(k·cd(u_i·K, k))` with `u_i = (2i + 1)/n`, and the poles at
+//! `j·cd(u_i·K - j·y, k)`. The code takes both from `cd(u) = sn(K - u)` (DLMF Table 22.4.3, and
+//! `cd` is even), with the addition theorem for `sn` (DLMF eq. 22.8.1) and Jacobi's imaginary
+//! transformation (DLMF Table 22.6.1), which avoids dividing by a `cn` near 0.
 //!
 //! **Intended arguments:** `1 <= n <= 32`, `0 < ripple_db < stop_db`, `ripple_db` from about 0.001
 //! and `stop_db` up to about 200, and a nome `q` of at most 0.5 (0.2 in `f32`). To check a design,
@@ -250,7 +251,7 @@
 //! As `q` grows the transition band narrows, and the rounding of the stored values changes the
 //! response at its edges more. For `n` from 1 to 32, ripples of 0.001, 0.01, 0.1, 0.5, 1 and 3 dB
 //! and attenuations of 20, 40, 60, 80, 100, 120, 150 and 200 dB, `|H(j)|²` and `|H(j/k)|²`,
-//! evaluated in `f64` from the stored values, are within a relative `3e-12` of `1/(1 + ε_p²)` and
+//! evaluated in `f64` from the stored values, are within a relative `5e-12` of `1/(1 + ε_p²)` and
 //! `1/(1 + ε_s²)` when `q <= 0.2`, and within `2e-9` when `q <= 0.5`; from the stored `f32` values,
 //! within `1e-3` when `q <= 0.2` (measured, not proved). For `q` above about 0.7 (0.5 in `f32`)
 //! the response at the edges can be wrong altogether (measured, not proved). The limit comes from
@@ -271,6 +272,9 @@
 //!   and `0.0` when `n` is 0 (`prototype.elliptic_selectivity_f64_spec`).
 //! - The loop of step 2 runs at most 32 times and that of step 3 at most 16
 //!   (`prototype.thetaSteps_f64_le`, `prototype.landenSteps_f64_le`).
+//! - **Exact arithmetic**, for step 3 on real numbers: for an angle `φ` between `-π/2` and `π/2`
+//!   and `0 <= m <= 1`, with `m² + m'² = 1` and `t = tan(φ)`, the new `t` is the tangent of the
+//!   Landen step's new angle, `(φ + arcsin(m·sin(φ)))/2` (`prototype.landenTan_real_eq`).
 //! - **Exact arithmetic**, for step 5 on real numbers: when `c1` is not 0, the formula for the pole
 //!   is `j` times what the addition theorem and the imaginary transformation give for `sn(x + j·y)`
 //!   (`prototype.ellipticPole_real_eq_sn`), and at `s = 0`, `c = d = 1`, the values at `x = 0`, it

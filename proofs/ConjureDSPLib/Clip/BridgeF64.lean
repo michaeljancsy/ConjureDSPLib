@@ -15,9 +15,8 @@ exactly. This file proves:
    and exactly `-(2.0 / 3.0)` for `v ≤ -1`, infinities included.
 2. `cubic_f64_error`: for every finite `v`, the cubic is finite and within `(13/12)·2^-53` of the
    exact cubic (`cubic_real`) of `v`'s value.
-3. `abs_cubic_f64_le`: for every `v` that is not NaN, the cubic is finite and at most
-   `2.0 / 3.0 + 2^-53` in size, `2.0 / 3.0` the computed quotient. `cubic_f64_exceeds`: at the
-   largest binary64 number below 1 it is exactly that.
+3. `abs_cubic_f64_le`: for every `v` that is not NaN, the cubic is finite and at most the computed
+   quotient `2.0 / 3.0` in size.
 4. `cubic_f64_neg`: the cubic of `-v` is minus the cubic of `v`, bit for bit, for every `v` except
    the two zeros; `cubic_f64_zero`, `cubic_f64_negZero`: both zeros give `+0`.
    `algebraic_f64_neg`: the algebraic curve of `-v` is minus that of `v`, bit for bit, for every
@@ -80,6 +79,25 @@ theorem real_f64_two_thirds : real_f64 two_thirds_f64 = 6004799503160661 * 2 ^ (
 /-- `2.0 / 3.0` is `2/3 - 2^-53/3`. -/
 theorem real_f64_two_thirds_eq : real_f64 two_thirds_f64 = 2 / 3 - 2 ^ (-53 : ℤ) / 3 := by
   rw [real_f64_two_thirds]; norm_num
+
+/-- `2.0 / 3.0` is not negative. -/
+theorem two_thirds_nonneg_f64 : 0 ≤ real_f64 two_thirds_f64 := by
+  rw [real_f64_two_thirds]; positivity
+
+/-- For a finite `y`, the limited number is finite with exactly the limited value. -/
+theorem cubicLimit_f64_real (y : Float) (hy : y.isFinite = true) :
+    (cubicLimit_f64 y).isFinite = true ∧ real_f64 (cubicLimit_f64 y) =
+      max (-real_f64 two_thirds_f64) (min (real_f64 two_thirds_f64) (real_f64 y)) := by
+  have hT := two_thirds_isFinite_f64
+  have hT' := isFinite_neg_f64 _ hT
+  have h0 := two_thirds_nonneg_f64
+  unfold cubicLimit_f64
+  simp only [special.lt_iff_real_f64 _ _ hT hy, special.lt_iff_real_f64 _ _ hy hT',
+    real_neg_f64 _ hT]
+  split_ifs with h1 h2
+  · exact ⟨hT, by rw [min_eq_left h1.le, max_eq_right (by linarith)]⟩
+  · exact ⟨hT', by rw [real_neg_f64 _ hT, min_eq_right (by linarith), max_eq_left h2.le]⟩
+  · exact ⟨hy, by rw [min_eq_right (not_lt.mp h1), max_eq_right (not_lt.mp h2)]⟩
 
 /-- The constant -1 is minus the constant 1. -/
 theorem neg_one_f64_eq : neg_one_f64 = -one_f64 := by
@@ -174,11 +192,12 @@ theorem cubic_f64_of_le_neg_one (v : Float) (h : v ≤ neg_one_f64) :
   rw [ite_eq_left h]
 
 /-- Between -1 and 1 the cubic is finite, and its value is the exact cubic with each operation
-rounded. -/
+rounded, limited to `2.0 / 3.0` in size. -/
 theorem cubic_f64_mid (v : Float) (hv : v.isFinite = true) (h1 : -1 < real_f64 v)
     (h2 : real_f64 v < 1) :
     (cubicOut_f64 v).isFinite = true ∧
-      real_f64 (cubicOut_f64 v) = cubicRound FloatFormat.binary64 (real_f64 v) := by
+      real_f64 (cubicOut_f64 v) = max (-real_f64 two_thirds_f64) (min (real_f64 two_thirds_f64)
+        (cubicRound FloatFormat.binary64 (real_f64 v))) := by
   have ha : |real_f64 v| ≤ 1 := abs_le.mpr ⟨h1.le, h2.le⟩
   have h2M := two_le_maxFinite_f64
   have hM : (1 : ℝ) ≤ maxFinite_f64 := one_le_two.trans h2M
@@ -201,12 +220,35 @@ theorem cubic_f64_mid (v : Float) (hv : v.isFinite = true) (h1 : -1 < real_f64 v
     rw [rd]; exact abs_roundAt_le_one _ _ a3
   have fy := isFinite_sub_f64 v _ hv fd (((abs_sub _ _).trans (by linarith)).trans h2M)
   have ry := real_sub_f64 v _ hv fd fy
-  have e : cubicOut_f64 v = v - v * v * v / Float.ofBits 0x4008000000000000 := by
+  have e : cubicOut_f64 v = cubicLimit_f64 (v - v * v * v / Float.ofBits 0x4008000000000000) := by
     unfold cubicOut_f64
     rw [ite_eq_right (by rw [le_neg_one_iff_real_f64 v hv]; linarith),
       ite_eq_right (by rw [one_le_iff_real_f64 v hv]; linarith)]
+  obtain ⟨fl, rl⟩ := cubicLimit_f64_real _ fy
   rw [e]
-  exact ⟨fy, by rw [ry, rd, rt, rs]; rfl⟩
+  exact ⟨fl, by rw [rl, ry, rd, rt, rs]; rfl⟩
+
+/-- Limiting `y` to `[-T, T]` keeps it within `B` of an `f` of size at most `T + B`. -/
+private theorem abs_limit_sub_le {y f T B : ℝ} (hT : 0 ≤ T) (h : |y - f| ≤ B) (hf : |f| ≤ T + B) :
+    |max (-T) (min T y) - f| ≤ B := by
+  rw [abs_le] at *
+  rcases le_total y T with a | a
+  · rw [min_eq_right a]
+    rcases le_total (-T) y with b | b
+    · rw [max_eq_right b]; exact h
+    · rw [max_eq_left b]; constructor <;> linarith
+  · rw [min_eq_left a, max_eq_right (by linarith)]; constructor <;> linarith
+
+/-- Limiting `-y` to `[-T, T]` gives minus the limited `y`. -/
+private theorem limit_neg {y T : ℝ} (hT : 0 ≤ T) :
+    max (-T) (min T (-y)) = -max (-T) (min T y) := by
+  rcases le_total y T with a | a
+  · rw [min_eq_right a]
+    rcases le_total (-T) y with b | b
+    · rw [max_eq_right b, min_eq_right (by linarith), max_eq_right (by linarith)]
+    · rw [max_eq_left b, min_eq_left (by linarith), max_eq_right (by linarith), neg_neg]
+  · rw [min_eq_left a, max_eq_right (by linarith : -T ≤ T), min_eq_right (by linarith),
+      max_eq_left (by linarith)]
 
 /-- **The computed cubic's accuracy, f64.** For every finite `v` the result is finite and within
 `(13/12)·2^-53` of the exact cubic of `v`'s value. -/
@@ -228,16 +270,18 @@ theorem cubic_f64_error (v : Float) (hv : v.isFinite = true) :
         (by rw [fracWidth_f64, minSubnormalExponent_f64]; norm_num) (genericFormat_real_f64 v hv) ha
       rw [fracWidth_f64] at this
       rw [hr, cubic_real_of_abs_le _ ha]
-      norm_num at this ⊢
-      exact this
+      have hf2 := cubic_real_of_abs_le _ ha ▸ abs_cubic_real_le (real_f64 v)
+      -- Limiting moves the result towards the exact cubic, which is at most 2/3 in size.
+      refine abs_limit_sub_le two_thirds_nonneg_f64 (by norm_num at this ⊢; exact this) ?_
+      refine hf2.trans ?_
+      rw [real_f64_two_thirds_eq]; norm_num
 
 /-- **The computed cubic's limit, f64.** For every `v` that is not NaN the result is finite and at
-most `2.0 / 3.0 + 2^-53` in size, `2.0 / 3.0` the computed quotient. -/
+most the computed quotient `2.0 / 3.0` in size. -/
 theorem abs_cubic_f64_le (v : Float) (hn : v.isNaN = false) :
-    (cubicOut_f64 v).isFinite = true ∧
-      |real_f64 (cubicOut_f64 v)| ≤ real_f64 two_thirds_f64 + 2 ^ (-53 : ℤ) := by
-  have hT : |real_f64 two_thirds_f64| ≤ real_f64 two_thirds_f64 + 2 ^ (-53 : ℤ) := by
-    rw [real_f64_two_thirds_eq, abs_le]; norm_num
+    (cubicOut_f64 v).isFinite = true ∧ |real_f64 (cubicOut_f64 v)| ≤ real_f64 two_thirds_f64 := by
+  have hT : |real_f64 two_thirds_f64| ≤ real_f64 two_thirds_f64 := by
+    rw [abs_of_nonneg two_thirds_nonneg_f64]
   by_cases h1 : v ≤ neg_one_f64
   · rw [cubic_f64_of_le_neg_one v h1, real_neg_f64 _ two_thirds_isFinite_f64, abs_neg]
     exact ⟨isFinite_neg_f64 _ two_thirds_isFinite_f64, hT⟩
@@ -249,51 +293,12 @@ theorem abs_cubic_f64_le (v : Float) (hn : v.isNaN = false) :
     rcases le_or_le_of_not_finite_f64 v (by simpa using hf) hn with h | h
     · exact h1 h
     · exact h2 h
-  obtain ⟨hf, he⟩ := cubic_f64_error v hv
-  refine ⟨hf, ?_⟩
-  have hb : |real_f64 (cubicOut_f64 v)| ≤ 2 / 3 + 13 / 12 * 2 ^ (-53 : ℤ) := by
-    have := abs_cubic_real_le (real_f64 v)
-    have := abs_sub_abs_le_abs_sub (real_f64 (cubicOut_f64 v)) (cubic_real (real_f64 v))
-    linarith
-  -- Below 1/2 there is nothing to show; from there on the values are whole multiples of `2^-53`.
-  by_cases hh : |real_f64 (cubicOut_f64 v)| < 1 / 2
-  · rw [real_f64_two_thirds_eq]
-    norm_num at hh ⊢
-    linarith
-  · obtain ⟨k, hk⟩ := exists_int_mul_of_genericFormat FloatFormat.binary64 _ (-1)
-      (genericFormat_real_f64 _ hf) (by norm_num at hh ⊢; exact hh)
-    rw [fracWidth_f64, show (-1 : ℤ) - ((52 : ℕ) : ℤ) = -53 by norm_num] at hk
-    have hU : (0 : ℝ) < 2 ^ (-53 : ℤ) := by positivity
-    have hk' : |real_f64 (cubicOut_f64 v)| = (|k| : ℤ) * 2 ^ (-53 : ℤ) := by
-      rw [hk, abs_mul, abs_of_pos hU, Int.cast_abs]
-    have h3 := real_f64_two_thirds_eq
-    rw [real_f64_two_thirds] at h3 ⊢
-    rw [hk'] at hb ⊢
-    have hlt : ((|k| : ℤ) : ℝ) < (6004799503160663 : ℤ) := by
-      push_cast
-      by_contra hc
-      have := mul_le_mul_of_nonneg_right (not_lt.mp hc) hU.le
-      push_cast at this hb
-      linarith
-    have hle : |k| ≤ 6004799503160662 := by have := Int.cast_lt.mp hlt; omega
-    have : ((|k| : ℤ) : ℝ) ≤ 6004799503160662 := by exact_mod_cast hle
-    nlinarith
-
-/-- **The limit is reached, f64.** At `1 - 2^-53`, the largest binary64 number below 1, the cubic
-is exactly `2.0 / 3.0 + 2^-53`. -/
-theorem cubic_f64_exceeds :
-    real_f64 (cubicOut_f64 (Float.ofBits 0x3FEFFFFFFFFFFFFF)) =
-      real_f64 two_thirds_f64 + 2 ^ (-53 : ℤ) := by
-  have h0 : cubicOut_f64 (Float.ofBits 0x3FEFFFFFFFFFFFFF) = Float.ofBits 0x3FE5555555555556 := by
-    apply eq_of_toBits_eq_f64
-    decide +kernel
-  have h : Model.toDyadic? (toModel (ofFloat (Float.ofBits 0x3FE5555555555556) : Binary64)) =
-      some ⟨false, 6004799503160662, -53⟩ := by decide
-  rw [h0, real_f64_two_thirds]
-  unfold real_f64 toReal
-  rw [Model.toReal_eq, h]
-  simp [Numerics.Dyadic.toReal, Numerics.Dyadic.signedSignificand]
-  norm_num
+  obtain ⟨hf, hr⟩ := cubic_f64_mid v hv
+    (not_le.mp (fun h => h1 ((le_neg_one_iff_real_f64 v hv).mpr h)))
+    (not_le.mp (fun h => h2 ((one_le_iff_real_f64 v hv).mpr h)))
+  have := two_thirds_nonneg_f64
+  rw [hr]
+  exact ⟨hf, abs_le.mpr ⟨le_max_left _ _, max_le (by linarith) (min_le_left _ _)⟩⟩
 
 /-- For a NaN `v` the cubic is NaN. -/
 private theorem cubic_f64_unpack_of_nan (v : Float) (h : v.toModel.unpack = .notANumber) :
@@ -303,9 +308,19 @@ private theorem cubic_f64_unpack_of_nan (v : Float) (h : v.toModel.unpack = .not
   have h2 : ¬ one_f64 ≤ v := by rw [le_iff_unpack_f64, h, unpack_one_f64]; decide
   unfold cubicOut_f64
   rw [ite_eq_right h1, ite_eq_right h2]
-  change (Float.Model.pack (UnpackedFloat.sub _ v.toModel.unpack _)).unpack = _
-  rw [h, unpack_pack_f64]
-  simp [UnpackedFloat.sub]
+  have hy : (v - v * v * v / Float.ofBits 0x4008000000000000).toModel.unpack = .notANumber := by
+    change (Float.Model.pack (UnpackedFloat.sub _ v.toModel.unpack _)).unpack = _
+    rw [h, unpack_pack_f64]
+    simp [UnpackedFloat.sub]
+  change (cubicLimit_f64 (v - v * v * v / Float.ofBits 0x4008000000000000)).toModel.unpack = _
+  have hlt : ∀ x y : Float, x < y → x.toModel.unpack.lt y.toModel.unpack = true := fun x y h =>
+    of_decide_eq_true h
+  unfold cubicLimit_f64
+  rw [ite_eq_right (fun h => by
+      have := hlt _ _ h; rw [hy, two_thirds_f64_eq] at this; revert this; decide),
+    ite_eq_right (fun h => by
+      have := hlt _ _ h; rw [hy] at this; simp [UnpackedFloat.lt, UnpackedFloat.compare] at this)]
+  exact hy
 
 /-- **The computed cubic is odd, f64**: the cubic of `-v` is minus the cubic of `v`, bit for bit,
 for every `v` except the two zeros. (The hypothesis says: if `v` is finite, its value is not 0.
@@ -325,10 +340,19 @@ theorem cubic_f64_neg (v : Float) (h0 : v.isFinite = true → real_f64 v ≠ 0) 
     obtain ⟨-, he'⟩ := cubic_f64_mid (-v) (isFinite_neg_f64 v hv) (by linarith) (by linarith)
     have hne := cubicRound_ne_zero FloatFormat.binary64 (real_f64 v) (genericFormat_real_f64 v hv)
       (by rw [fracWidth_f64]; norm_num) (abs_le.mpr ⟨a1.le, a2.le⟩) (h0 hv)
-    rw [hr, cubicRound_neg] at he'
+    have hT : 0 < real_f64 two_thirds_f64 := by rw [real_f64_two_thirds]; positivity
+    have hlim : max (-real_f64 two_thirds_f64) (min (real_f64 two_thirds_f64)
+        (-cubicRound FloatFormat.binary64 (real_f64 v))) = -real_f64 (cubicOut_f64 v) := by
+      rw [he, limit_neg hT.le]
+    have hne' : real_f64 (cubicOut_f64 v) ≠ 0 := by
+      rw [he]
+      rcases lt_or_gt_of_ne hne with h | h
+      · exact (max_lt (by linarith) ((min_le_right _ _).trans_lt h)).ne
+      · exact (lt_max_of_lt_right (lt_min hT h)).ne'
+    rw [hr, cubicRound_neg, hlim] at he'
     apply eq_of_real_f64_eq
-    · rw [he', real_neg_f64 _ hf, he]
-    · rw [he']; exact neg_ne_zero.mpr hne
+    · rw [he', real_neg_f64 _ hf]
+    · rw [he']; exact neg_ne_zero.mpr hne'
   · have hn : v.toModel.unpack = .notANumber := by
       cases hu : v.toModel.unpack with
       | notANumber => rfl

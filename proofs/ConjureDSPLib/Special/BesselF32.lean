@@ -23,7 +23,7 @@ About `bessel_i0_f32` from `src/special.rs`, as Aeneas translated it (into
 2. Exact facts in binary32, for every `x`: `bessel_i0_f32_zero` and `bessel_i0_f32_negZero`
    (the result for `±0.0` is exactly `1.0`), `bessel_i0_f32_neg` (the results for `-x` and `x`
    are the same float), and `one_le_real_i0_f32` (a finite result is at least 1).
-3. `i0_f32_error`: for a finite `x` of value `X` with `|X| ≤ 85`, the result is finite, the loop
+3. `i0_f32_error`: for a finite `x` of value `X` with `|X| ≤ 91`, the result is finite, the loop
    stops at term `m = i0Last_f32 x ≤ 79`, and the result is within `i0Bound u tol m · I₀(X)` of
    `I₀(X)` (`besselI0_real`, the series as a `tsum`), with `u = 2⁻²⁴ + 2⁻⁴⁰` and
    `tol = 2⁻²⁴`. `i0_f32_error_le`: that bound is at most `2.7·10⁻⁵` for every `m ≤ 79`.
@@ -49,8 +49,9 @@ def i0Tol_f32 : Float32 := Float32.ofBits 1056964608 * core.f32.F32.EPSILON
 /-- `q = 0.25 * (x * x)` in binary32. -/
 def i0Q_f32 (x : Float32) : Float32 := Float32.ofBits 1048576000 * (x * x)
 
-/-- One step of the loop: `(t * q) / (kf * kf)` with `kf = k as f32`. -/
-def i0Step_f32 (q t : Float32) (k : ℕ) : Float32 := (t * q) / (castNat_f32 k * castNat_f32 k)
+/-- One step of the loop: `t * (q / (kf * kf))` with `kf = k as f32`. -/
+def i0Step_f32 (q t : Float32) (k : ℕ) : Float32 :=
+  t * (q / (castNat_f32 k * castNat_f32 k))
 
 /-- **The loop as the code runs it**, in binary32: with term `t`, sum `s` and index `k`, stop and
 return `s` when `k > 500` or `t ≤ tol·s`; otherwise compute the next term and add it. -/
@@ -102,7 +103,7 @@ theorem bessel_i0_f32_loop_eq (q t s : Float32) (k : Std.Usize) (hk : k.val ≤ 
 theorem bessel_i0_f32_eq (x : Float32) : special.bessel_i0_f32 x = ok (i0_f32 x) :=
   bessel_i0_f32_loop_eq _ _ _ 1#usize (by simp)
 
-/-- Term `k` as the code computes it: `t₀ = 1`, `t_(k+1) = (t_k·q)/((k+1)·(k+1))`. -/
+/-- Term `k` as the code computes it: `t₀ = 1`, `t_(k+1) = t_k·(q/((k+1)·(k+1)))`. -/
 def i0Term_f32 (q : Float32) : ℕ → Float32
   | 0 => i0One_f32
   | k + 1 => i0Step_f32 q (i0Term_f32 q k) (k + 1)
@@ -278,11 +279,11 @@ theorem one_le_real_i0_f32 (x : Float32) (h : (i0_f32 x).isFinite = true) :
       refine ⟨h2.1, fun hj1 => ?_⟩
       obtain ⟨j', rfl⟩ : ∃ j', j = j' + 1 := ⟨j - 1, by omega⟩
       have h3 : (i0Step_f32 q (i0Term_f32 q (j' + 1)) (j' + 2)).isFinite = true := h2.2
-      exact (analog.isFinite_of_mul_f32 _ _ (complex.isFinite_of_div_f32 _ _ h3)).1
+      exact (analog.isFinite_of_mul_f32 _ _ h3).1
   -- So `q` is finite, and so is `x * x`; the value of `q` is at least 0.
   have hs1 : (i0Step_f32 q i0One_f32 1).isFinite = true := (hfin 1 hm1).2 le_rfl
   have hqf : q.isFinite = true :=
-    (analog.isFinite_of_mul_f32 _ _ (complex.isFinite_of_div_f32 _ _ hs1)).2
+    complex.isFinite_of_div_f32 _ _ (analog.isFinite_of_mul_f32 _ _ hs1).2
   have hpf := (analog.isFinite_of_mul_f32 _ _ hqf).2
   have hxf := (analog.isFinite_of_mul_f32 _ _ hpf).1
   have hq0 : 0 ≤ real_f32 q := by
@@ -297,14 +298,13 @@ theorem one_le_real_i0_f32 (x : Float32) (h : (i0_f32 x).isFinite = true) :
     | zero => rw [show i0Term_f32 q 0 = i0One_f32 from rfl, real_i0One_f32]; norm_num
     | succ j ih =>
       have htf : (i0Step_f32 q (i0Term_f32 q j) (j + 1)).isFinite = true := (hfin _ hj).2 (by omega)
-      have hmf := complex.isFinite_of_div_f32 _ _ htf
+      obtain ⟨htj, hwf⟩ := analog.isFinite_of_mul_f32 _ _ htf
       have hkk := kk_f32 (j + 1) (by omega)
-      have htj := (analog.isFinite_of_mul_f32 _ _ hmf).1
       show 0 ≤ real_f32 (i0Step_f32 q (i0Term_f32 q j) (j + 1))
       unfold i0Step_f32
-      rw [real_div_f32 _ _ hmf hkk.1 htf, real_mul_f32 _ _ htj hqf hmf, hkk.2]
-      exact roundAt_nonneg_f32 (div_nonneg (roundAt_nonneg_f32 (mul_nonneg (ih (by omega)) hq0))
-        (by positivity))
+      rw [real_mul_f32 _ _ htj hwf htf, real_div_f32 _ _ hqf hkk.1 hwf, hkk.2]
+      exact roundAt_nonneg_f32 (mul_nonneg (ih (by omega)) (roundAt_nonneg_f32
+        (div_nonneg hq0 (by positivity))))
   -- The sums never go down.
   have hsum : ∀ j ≤ m, 1 ≤ real_f32 (i0Sum_f32 q j) := by
     intro j hj
@@ -372,46 +372,57 @@ theorem approx_f32_bounds {a A : ℝ} {n : ℕ} (hn : n ≤ 2600) (hA : 0 ≤ A)
   · calc a ≤ (1 + i0U_f32) ^ n * A := h.2
       _ ≤ 2 * A := mul_le_mul_of_nonneg_right h1 hA
 
-/-- `e^85 ≤ 8.3·10³⁶`, from `e < 2.7182818286`. -/
-theorem exp_85_le : Real.exp 85 ≤ 83 / 10 * 10 ^ 36 := by
+/-- **`I₀(X) ≤ 1.2·2^127` for `|X| ≤ 91`**, under two thirds of the largest finite value: from
+`besselI0_real_le_mul_exp` at `Y = 45.5`, squared, with `e < 2.7182818286`. -/
+theorem besselI0_real_le_f32 {X : ℝ} (hX : |X| ≤ 91) :
+    besselI0_real X ≤ 12 / 10 * 2 ^ 127 := by
+  have h := besselI0_real_le_mul_exp (x := X) (Y := 91 / 2) (K := 45) (by linarith)
+    (by norm_num) (by norm_num)
+  refine h.trans ?_
   have he : Real.exp 1 ≤ 27182818286 / 10 ^ 10 := by
     have := Real.exp_one_lt_d9; norm_num at this ⊢; linarith
-  have hn : ((27182818286 : ℕ) : ℝ) ^ 85 ≤ 83 / 10 * 10 ^ 36 * ((10 ^ 10 : ℕ) : ℝ) ^ 85 := by
-    have h : (27182818286 : ℕ) ^ 85 * 10 ≤ 83 * 10 ^ 36 * (10 ^ 10) ^ 85 := by decide +kernel
-    have h' : ((27182818286 : ℕ) : ℝ) ^ 85 * 10 ≤ 83 * 10 ^ 36 * ((10 ^ 10 : ℕ) : ℝ) ^ 85 := by
-      exact_mod_cast h
-    linarith
-  calc Real.exp 85 = Real.exp 1 ^ 85 := by rw [← Real.exp_nat_mul]; norm_num
-    _ ≤ (27182818286 / 10 ^ 10) ^ 85 := pow_le_pow_left₀ (Real.exp_pos 1).le he 85
-    _ = ((27182818286 : ℕ) : ℝ) ^ 85 / ((10 ^ 10 : ℕ) : ℝ) ^ 85 := by rw [div_pow]; norm_num
-    _ ≤ 83 / 10 * 10 ^ 36 := by rw [div_le_iff₀ (by positivity)]; exact hn
+  have hsq : Real.exp (91 / 2) ^ 2 ≤ (27182818286 / 10 ^ 10) ^ 91 := by
+    rw [← Real.exp_nat_mul]
+    calc Real.exp (((2 : ℕ) : ℝ) * (91 / 2)) = Real.exp 1 ^ 91 := by
+          rw [← Real.exp_nat_mul]; norm_num
+      _ ≤ _ := pow_le_pow_left₀ (Real.exp_pos 1).le he 91
+  have hn : (91 ^ 45) ^ 2 * 27182818286 ^ 91 * 100 ≤
+      144 * (2 ^ 127) ^ 2 * (2 ^ 45 * ((45 ! : ℕ) : ℝ)) ^ 2 * (10 ^ 10) ^ 91 := by
+    have h : (91 ^ 45) ^ 2 * 27182818286 ^ 91 * 100 ≤
+        144 * (2 ^ 127) ^ 2 * (2 ^ 45 * 45 !) ^ 2 * (10 ^ 10) ^ 91 := by decide +kernel
+    exact_mod_cast h
+  have hF : (0 : ℝ) < ((45 ! : ℕ) : ℝ) := by positivity
+  refine le_of_sq_le_sq ?_ (by positivity)
+  generalize ((45 ! : ℕ) : ℝ) = F at *
+  rw [mul_pow]
+  calc ((91 / 2) ^ 45 / F) ^ 2 * Real.exp (91 / 2) ^ 2
+      ≤ ((91 / 2) ^ 45 / F) ^ 2 * (27182818286 / 10 ^ 10) ^ 91 := by gcongr
+    _ = (91 ^ 45) ^ 2 * 27182818286 ^ 91 / ((2 ^ 45 * F) ^ 2 * (10 ^ 10) ^ 91) := by
+        simp only [div_pow, mul_pow]; field_simp
+    _ ≤ 144 * (2 ^ 127) ^ 2 / 100 := by
+        rw [div_le_div_iff₀ (by positivity) (by norm_num)]
+        calc _ ≤ _ := hn
+          _ = _ := by ring
+    _ = (12 / 10 * 2 ^ 127) ^ 2 := by ring
 
-/-- `e^|X| ≤ 8.3·10³⁶` for `|X| ≤ 85`. -/
-theorem exp_abs_le_f32 {X : ℝ} (hX : |X| ≤ 85) : Real.exp |X| ≤ 83 / 10 * 10 ^ 36 :=
-  (Real.exp_le_exp.mpr hX).trans exp_85_le
-
-/-- The largest product the loop forms, `q·t_(k-1) = k²·t_k`, and the largest sum are far below
-the largest finite binary32 value: `(|X|/2 + 1)·e^|X|/(2π) ≤ 61·10³⁶` and
-`I₀(X) ≤ 8.3·10³⁶` for `|X| ≤ 85`; the largest finite value is at least `340·10³⁶`. -/
-theorem peak_le_f32 {X : ℝ} (hX : |X| ≤ 85) :
-    (|X| / 2 + 1) * Real.exp |X| / (2 * Real.pi) ≤ 61 * 10 ^ 36 := by
-  have hpi := Real.pi_gt_three
-  have he := exp_abs_le_f32 hX
-  have he0 := Real.exp_pos |X|
-  have h1 : |X| / 2 + 1 ≤ 43.5 := by linarith
-  rw [div_le_iff₀ (by positivity)]
-  calc (|X| / 2 + 1) * Real.exp |X| ≤ 43.5 * (83 / 10 * 10 ^ 36) :=
-        mul_le_mul h1 he he0.le (by norm_num)
-    _ ≤ 61 * 10 ^ 36 * (2 * Real.pi) := by nlinarith
-
-theorem maxFinite_f32_ge_340e36 : (340 : ℝ) * 10 ^ 36 ≤ maxFinite_f32 := by
+/-- `1.9·2^127` is below the largest finite value. -/
+theorem maxFinite_f32_ge_mul : 19 / 10 * (2 : ℝ) ^ 127 ≤ maxFinite_f32 := by
   rw [maxFinite_f32_eq]; norm_num
 
-/-- **One step of the loop, before it stops**, for `|X| ≤ 85` and `Q = X²/4 ≥ 2⁻⁶²`: if term
+/-- `(1 + u)^n ≤ 1.001` for `n ≤ 2600`. -/
+theorem i0U_f32_pow_le (n : ℕ) (hn : n ≤ 2600) : (1 + i0U_f32) ^ n ≤ 1001 / 1000 := by
+  have hnr : (n : ℝ) ≤ 2600 := by exact_mod_cast hn
+  have hu := i0U_f32_nonneg
+  have hnu : (n : ℝ) * i0U_f32 ≤ 2600 * i0U_f32 := by gcongr
+  have h26 : 2600 * i0U_f32 ≤ 1 / 5000 := by unfold i0U_f32; norm_num
+  refine (one_add_pow_le hu n (by linarith)).trans ?_
+  rw [div_le_iff₀ (by linarith)]; linarith
+
+/-- **One step of the loop, before it stops**, for `|X| ≤ 91` and `Q = X²/4 ≥ 2⁻⁶²`: if term
 `j < 79` and sum `j` are finite and within `(1 ± u)^(4j)` and `(1 ± u)^(5j)` of the exact ones,
 and the test fails at `j`, then term and sum `j + 1` are finite and within `(1 ± u)^(4(j+1))`
 and `(1 ± u)^(5(j+1))`. -/
-theorem i0_f32_step (q : Float32) (X : ℝ) (j : ℕ) (hj : j < 79) (hX : |X| ≤ 85)
+theorem i0_f32_step (q : Float32) (X : ℝ) (j : ℕ) (hj : j < 79) (hX : |X| ≤ 91)
     (hQ0 : (2 : ℝ) ^ (-62 : ℤ) ≤ X ^ 2 / 4) (hqf : q.isFinite = true)
     (hqa : Approx i0U_f32 (real_f32 q) (X ^ 2 / 4) 2)
     (htf : (i0Term_f32 q j).isFinite = true) (hsf : (i0Sum_f32 q j).isFinite = true)
@@ -440,9 +451,8 @@ theorem i0_f32_step (q : Float32) (X : ℝ) (j : ℕ) (hj : j < 79) (hX : |X| �
     rwa [i0Term_real_zero] at this
   have hSI : ∑ k ∈ Finset.range (j + 1 + 1), i0Term_real Q k ≤ besselI0_real X := by
     rw [hQdef]; exact sum_le_besselI0_real X (j + 1 + 1)
-  have hIe : besselI0_real X ≤ 83 / 10 * 10 ^ 36 :=
-    (besselI0_real_le_exp X).trans (exp_abs_le_f32 hX)
-  have hmax := maxFinite_f32_ge_340e36
+  have hIe := besselI0_real_le_f32 hX
+  have hmax := maxFinite_f32_ge_mul
   obtain ⟨hq1, hq2⟩ := approx_f32_bounds (by norm_num) hQ hqa
   obtain ⟨ht1, ht2⟩ := approx_f32_bounds (by omega) hT0 hta
   obtain ⟨hs1, hs2⟩ := approx_f32_bounds (by omega) hS0 hsa
@@ -458,8 +468,8 @@ theorem i0_f32_step (q : Float32) (X : ℝ) (j : ℕ) (hj : j < 79) (hX : |X| �
   have hcf : (i0Tol_f32 * s).isFinite = true := by
     apply isFinite_mul_f32 _ _ htol hsf
     rw [real_i0Tol_f32, abs_mul, abs_of_pos h53, abs_of_nonneg hs0]
-    have : 2 ^ (-24 : ℤ) * real_f32 s ≤ real_f32 s := mul_le_of_le_one_left hs0 h53'
-    linarith
+    exact (mul_le_of_le_one_left hs0 h53').trans
+      (abs_le.mp (abs_real_le_maxFinite_f32 _ hsf)).2
   have hc := abs_real_mul_sub_le_f32 _ _ htol hsf hcf
   rw [real_i0Tol_f32, abs_mul, abs_of_pos h53, abs_of_nonneg hs0, hu0, hη] at hc
   have hc0 : 0 ≤ real_f32 (i0Tol_f32 * s) := by
@@ -477,35 +487,8 @@ theorem i0_f32_step (q : Float32) (X : ℝ) (j : ℕ) (hj : j < 79) (hX : |X| �
     have e4 : (0 : ℝ) < 2 ^ (-24 : ℤ) := by positivity
     simp only [zpow_neg, zpow_ofNat] at *
     linarith
-  -- The product `t·q`.
-  have hz1 : (2 : ℝ) ^ (-90 : ℤ) ≤ real_f32 t * real_f32 q := by
-    have e1 : (2 : ℝ) ^ (-90 : ℤ) = 2 ^ (-27 : ℤ) * (2 ^ (-62 : ℤ) / 2) := by
-      rw [show (-90 : ℤ) = -27 + (-62 + -1) by norm_num, zpow_add₀ (by norm_num),
-        zpow_add₀ (by norm_num)]; norm_num
-    rw [e1]
-    have hq3 : 2 ^ (-62 : ℤ) / 2 ≤ real_f32 q := by
-      simp only [zpow_neg, zpow_ofNat] at *; linarith
-    exact mul_le_mul (hcl.trans hgt.le) hq3 (by positivity) ht0
+  -- The quotient `w = q/(j + 1)²`, by an exact number.
   have hkk := kk_f32 (j + 1) (by omega)
-  have hTQ : i0Term_real Q j * Q = ((j + 1 : ℕ) : ℝ) ^ 2 * i0Term_real Q (j + 1) := by
-    rw [i0Term_real_succ]; field_simp
-  have hpeak := sq_mul_i0Term_real_le X (j + 1) (by omega)
-  rw [← hQdef, ← hTQ] at hpeak
-  have hpk := peak_le_f32 hX
-  have hz1u : real_f32 t * real_f32 q ≤ 4 * (61 * 10 ^ 36) := by
-    calc real_f32 t * real_f32 q ≤ (2 * i0Term_real Q j) * (2 * Q) :=
-          mul_le_mul ht2 hq2 (by linarith) (by linarith)
-      _ = 4 * (i0Term_real Q j * Q) := by ring
-      _ ≤ 4 * (61 * 10 ^ 36) := by linarith
-  have hmf : (t * q).isFinite = true := by
-    apply isFinite_mul_f32 _ _ htf hqf
-    rw [abs_of_nonneg (by positivity)]; linarith
-  have h949 : (2 : ℝ) ^ (-110 : ℤ) ≤ 2 ^ (-90 : ℤ) :=
-    zpow_le_zpow_right₀ (by norm_num) (by norm_num)
-  have hme := rel_err_f32 (by rw [abs_of_nonneg (by positivity)]; linarith [hz1])
-    (abs_real_mul_sub_le_f32 _ _ htf hqf hmf)
-  have hma := approx_mul hu hu1.le hT0 hQ hta hqa hme
-  -- The quotient by `(j + 1)²`, exact.
   have hk2 : (1 : ℝ) ≤ ((j + 1 : ℕ) : ℝ) ^ 2 := by
     have : (1 : ℝ) ≤ ((j + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos j
     nlinarith
@@ -513,44 +496,79 @@ theorem i0_f32_step (q : Float32) (X : ℝ) (j : ℕ) (hj : j < 79) (hX : |X| �
     have : ((j + 1 : ℕ) : ℝ) ≤ 90 := by exact_mod_cast (by omega : j + 1 ≤ 90)
     have h0 : (0 : ℝ) ≤ ((j + 1 : ℕ) : ℝ) := Nat.cast_nonneg _
     nlinarith
-  have hm0 : 0 ≤ real_f32 (t * q) := by
-    rw [real_mul_f32 _ _ htf hqf hmf]; exact roundAt_nonneg_f32 (by positivity)
-  have hdf : (i0Term_f32 q (j + 1)).isFinite = true := by
-    show ((t * q) / (castNat_f32 (j + 1) * castNat_f32 (j + 1))).isFinite = true
-    apply isFinite_div_f32 _ _ hmf hkk.1 (by rw [hkk.2]; positivity)
+  have hq0 : 0 ≤ real_f32 q := by linarith
+  have hq3 : (2 : ℝ) ^ (-63 : ℤ) ≤ real_f32 q := by
+    have e1 : (2 : ℝ) ^ (-63 : ℤ) = 2 ^ (-62 : ℤ) / 2 := by
+      rw [show (-63 : ℤ) = -62 + -1 by norm_num, zpow_add₀ (by norm_num)]; norm_num
+    rw [e1]
+    simp only [zpow_neg, zpow_ofNat] at *; linarith
+  set w := q / (castNat_f32 (j + 1) * castNat_f32 (j + 1)) with hw
+  have hwf : w.isFinite = true := by
+    apply isFinite_div_f32 _ _ hqf hkk.1 (by rw [hkk.2]; positivity)
     rw [hkk.2, abs_div, abs_of_pos (show (0 : ℝ) < ((j + 1 : ℕ) : ℝ) ^ 2 by positivity)]
-    exact (div_le_self (abs_nonneg _) hk2).trans (abs_real_le_maxFinite_f32 _ hmf)
-  have hml : (2 : ℝ) ^ (-91 : ℤ) ≤ real_f32 (t * q) := by
-    have := (abs_le.mp hme).1
+    exact (div_le_self (abs_nonneg _) hk2).trans (abs_real_le_maxFinite_f32 _ hqf)
+  have hz1 : (2 : ℝ) ^ (-76 : ℤ) ≤ real_f32 q / ((j + 1 : ℕ) : ℝ) ^ 2 := by
+    rw [le_div_iff₀ (by positivity)]
+    calc (2 : ℝ) ^ (-76 : ℤ) * ((j + 1 : ℕ) : ℝ) ^ 2 ≤ 2 ^ (-76 : ℤ) * 2 ^ 13 :=
+          mul_le_mul_of_nonneg_left hk2u (by positivity)
+      _ = 2 ^ (-63 : ℤ) := by
+          rw [← zpow_natCast, ← zpow_add₀ (by norm_num)]; norm_num
+      _ ≤ _ := hq3
+  have hwe := abs_real_div_sub_le_f32 _ _ hqf hkk.1 hwf
+  rw [hkk.2] at hwe
+  have hwe' := rel_err_f32 (by
+      rw [abs_of_nonneg (by positivity)]
+      exact le_trans (zpow_le_zpow_right₀ (by norm_num) (by norm_num)) hz1) hwe
+  have hwa := approx_div hu hu1.le hQ (by positivity) hqa hwe'
+  have hw0 : 0 ≤ real_f32 w := approx_nonneg hu1.le (by positivity) hwa
+  have hwl : (2 : ℝ) ^ (-77 : ℤ) ≤ real_f32 w := by
+    have := (abs_le.mp hwe').1
     rw [abs_of_nonneg (by positivity)] at this
-    have e1 : (2 : ℝ) ^ (-91 : ℤ) = 2 ^ (-90 : ℤ) / 2 := by
-      rw [show (-91 : ℤ) = -90 + -1 by norm_num, zpow_add₀ (by norm_num)]; norm_num
+    have e1 : (2 : ℝ) ^ (-77 : ℤ) = 2 ^ (-76 : ℤ) / 2 := by
+      rw [show (-77 : ℤ) = -76 + -1 by norm_num, zpow_add₀ (by norm_num)]; norm_num
     have hu2 : i0U_f32 ≤ 1 / 2 := by unfold i0U_f32; norm_num
-    have h2 : i0U_f32 * (real_f32 t * real_f32 q) ≤ 1 / 2 * (real_f32 t * real_f32 q) :=
+    have h2 : i0U_f32 * (real_f32 q / ((j + 1 : ℕ) : ℝ) ^ 2) ≤
+        1 / 2 * (real_f32 q / ((j + 1 : ℕ) : ℝ) ^ 2) :=
       mul_le_mul_of_nonneg_right hu2 (by positivity)
-    simp only [zpow_neg, zpow_ofNat] at *
+    rw [e1]
     linarith
-  have hde := abs_real_div_sub_le_f32 _ _ hmf hkk.1 hdf
-  rw [hkk.2] at hde
-  have hde' := rel_err_f32 (by
-      rw [abs_div, abs_of_nonneg hm0, abs_of_pos (by positivity), le_div_iff₀ (by positivity)]
-      have e1 : (2 : ℝ) ^ (-110 : ℤ) * 2 ^ 13 ≤ 2 ^ (-91 : ℤ) := by
-        rw [← zpow_natCast, ← zpow_add₀ (by norm_num)]
-        exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
-      calc (2 : ℝ) ^ (-110 : ℤ) * ((j + 1 : ℕ) : ℝ) ^ 2 ≤ 2 ^ (-110 : ℤ) * 2 ^ 13 :=
-            mul_le_mul_of_nonneg_left hk2u (by positivity)
-        _ ≤ _ := e1.trans hml) hde
-  have hta' := approx_div hu hu1.le (mul_nonneg hT0 hQ) (by positivity) hma hde'
-  rw [hTQ, mul_div_cancel_left₀ _ (by positivity)] at hta'
-  have hta'' : Approx i0U_f32 (real_f32 (i0Term_f32 q (j + 1))) (i0Term_real Q (j + 1))
-      (4 * (j + 1)) := by
-    rw [show 4 * (j + 1) = 4 * j + 2 + 1 + 1 by ring]; exact hta'
-  -- The sum.
+  -- The product `t·w`.
+  have hT1 : i0Term_real Q j * (Q / ((j + 1 : ℕ) : ℝ) ^ 2) = i0Term_real Q (j + 1) := by
+    rw [i0Term_real_succ]; ring
   have hT10 := i0Term_real_nonneg hQ (j + 1)
-  obtain ⟨ht'1, ht'2⟩ := approx_f32_bounds (by omega) hT10 hta''
   have hsum_eq : ∑ k ∈ Finset.range (j + 1 + 1), i0Term_real Q k =
       ∑ k ∈ Finset.range (j + 1), i0Term_real Q k + i0Term_real Q (j + 1) :=
     Finset.sum_range_succ _ _
+  have hz2 : (2 : ℝ) ^ (-104 : ℤ) ≤ real_f32 t * real_f32 w := by
+    rw [show (-104 : ℤ) = -27 + -77 by norm_num, zpow_add₀ (by norm_num)]
+    exact mul_le_mul (hcl.trans hgt.le) hwl (by positivity) ht0
+  have hz2u : real_f32 t * real_f32 w ≤ 1001 / 1000 * i0Term_real Q (j + 1) := by
+    calc real_f32 t * real_f32 w
+        ≤ ((1 + i0U_f32) ^ (4 * j) * i0Term_real Q j) *
+            ((1 + i0U_f32) ^ (2 + 1) * (Q / ((j + 1 : ℕ) : ℝ) ^ 2)) :=
+          mul_le_mul hta.2 hwa.2 hw0 (by positivity)
+      _ = (1 + i0U_f32) ^ (4 * j + 3) * i0Term_real Q (j + 1) := by rw [← hT1]; ring
+      _ ≤ _ := mul_le_mul_of_nonneg_right (i0U_f32_pow_le _ (by omega)) hT10
+  have hdf : (i0Term_f32 q (j + 1)).isFinite = true := by
+    show (t * w).isFinite = true
+    apply isFinite_mul_f32 _ _ htf hwf
+    rw [abs_of_nonneg (by positivity)]
+    linarith
+  have hme := rel_err_f32 (by
+      rw [abs_of_nonneg (by positivity)]
+      exact le_trans (zpow_le_zpow_right₀ (by norm_num) (by norm_num)) hz2)
+    (abs_real_mul_sub_le_f32 _ _ htf hwf hdf)
+  have hta'' : Approx i0U_f32 (real_f32 (i0Term_f32 q (j + 1))) (i0Term_real Q (j + 1))
+      (4 * (j + 1)) := by
+    have := approx_mul hu hu1.le hT0 (by positivity) hta hwa hme
+    rw [hT1] at this
+    rw [show 4 * (j + 1) = 4 * j + (2 + 1) + 1 by ring]; exact this
+  -- The sum.
+  have ht'1 : 0 ≤ real_f32 (i0Term_f32 q (j + 1)) := approx_nonneg hu1.le hT10 hta''
+  have hts : real_f32 s + real_f32 (i0Term_f32 q (j + 1)) ≤ 1001 / 1000 * besselI0_real X := by
+    have h1 := hsa.2.trans (mul_le_mul_of_nonneg_right (i0U_f32_pow_le _ (by omega)) hS0)
+    have h2 := hta''.2.trans (mul_le_mul_of_nonneg_right (i0U_f32_pow_le _ (by omega)) hT10)
+    linarith
   have haf : (i0Sum_f32 q (j + 1)).isFinite = true := by
     show (s + i0Term_f32 q (j + 1)).isFinite = true
     apply isFinite_add_f32 _ _ hsf hdf
@@ -565,17 +583,17 @@ theorem i0_f32_step (q : Float32) (X : ℝ) (j : ℕ) (hj : j < 79) (hX : |X| �
   rw [← hsum_eq] at hsa'
   exact ⟨hdf, haf, hta'', hsa'⟩
 
-/-- `q = 0.25·(x·x)` for a finite `x` of value `X` with `2⁻⁶⁰ ≤ X² ≤ 85²`: finite, and within
+/-- `q = 0.25·(x·x)` for a finite `x` of value `X` with `2⁻⁶⁰ ≤ X² ≤ 91²`: finite, and within
 `(1 ± u)²` of `X²/4`. -/
-theorem i0Q_f32_approx (x : Float32) (hx : x.isFinite = true) (hX : |real_f32 x| ≤ 85)
+theorem i0Q_f32_approx (x : Float32) (hx : x.isFinite = true) (hX : |real_f32 x| ≤ 91)
     (hX0 : (2 : ℝ) ^ (-60 : ℤ) ≤ real_f32 x ^ 2) :
     (i0Q_f32 x).isFinite = true ∧ Approx i0U_f32 (real_f32 (i0Q_f32 x)) (real_f32 x ^ 2 / 4) 2 := by
   set X := real_f32 x
   have hu := i0U_f32_nonneg
   have hu1 := i0U_f32_lt_one
-  have hmax := maxFinite_f32_ge_340e36
+  have hmax := maxFinite_f32_ge_mul
   have hXX : X * X = X ^ 2 := by ring
-  have hX2 : X ^ 2 ≤ 7225 := by
+  have hX2 : X ^ 2 ≤ 8281 := by
     have := sq_abs X; nlinarith [abs_nonneg X]
   have hpf : (x * x).isFinite = true := by
     apply isFinite_mul_f32 _ _ hx hx
@@ -604,25 +622,25 @@ theorem i0Q_f32_approx (x : Float32) (hx : x.isFinite = true) (hX : |real_f32 x|
   rw [show X ^ 2 / 4 = 1 / 4 * X ^ 2 by ring]
   exact hqa
 
-/-- **Far past the peak, the terms are negligible**: for `0 ≤ Q ≤ 1807`, term 79 is at most
-`10⁻⁹` times the sum of terms 0 to 79. -/
-theorem i0Term_real_79_le {Q : ℝ} (hQ : 0 ≤ Q) (hQu : Q ≤ 1807) :
-    i0Term_real Q 79 ≤ (∑ k ∈ Finset.range 80, i0Term_real Q k) / 10 ^ 9 := by
-  have h := i0Term_real_le_of_ratio hQ hQu 42 37
-  have hn : (1807 : ℝ) ^ 37 * ((42 ! : ℕ) : ℝ) ^ 2 * 10 ^ 9 ≤ ((79 ! : ℕ) : ℝ) ^ 2 := by
-    have h' : (1807 : ℕ) ^ 37 * (42 !) ^ 2 * 10 ^ 9 ≤ (79 !) ^ 2 := by decide +kernel
+/-- **Far past the peak, the terms are negligible**: for `0 ≤ Q ≤ 2071`, term 79 is at most
+`1/(9·10⁸)` times the sum of terms 0 to 79. -/
+theorem i0Term_real_79_le {Q : ℝ} (hQ : 0 ≤ Q) (hQu : Q ≤ 2071) :
+    i0Term_real Q 79 ≤ (∑ k ∈ Finset.range 80, i0Term_real Q k) / (9 * 10 ^ 8) := by
+  have h := i0Term_real_le_of_ratio hQ hQu 45 34
+  have hn : (2071 : ℝ) ^ 34 * ((45 ! : ℕ) : ℝ) ^ 2 * (9 * 10 ^ 8) ≤ ((79 ! : ℕ) : ℝ) ^ 2 := by
+    have h' : (2071 : ℕ) ^ 34 * (45 !) ^ 2 * (9 * 10 ^ 8) ≤ (79 !) ^ 2 := by decide +kernel
     exact_mod_cast h'
-  have hf : (1807 : ℝ) ^ 37 * ((42 ! : ℕ) : ℝ) ^ 2 / (((42 + 37) ! : ℕ) : ℝ) ^ 2 ≤
-      1 / 10 ^ 9 := by
+  have hf : (2071 : ℝ) ^ 34 * ((45 ! : ℕ) : ℝ) ^ 2 / (((45 + 34) ! : ℕ) : ℝ) ^ 2 ≤
+      1 / (9 * 10 ^ 8) := by
     rw [div_le_div_iff₀ (by positivity) (by positivity), one_mul]
     exact hn
-  have hT := i0Term_real_nonneg hQ 42
-  have hle : i0Term_real Q 42 ≤ ∑ k ∈ Finset.range 80, i0Term_real Q k :=
+  have hT := i0Term_real_nonneg hQ 45
+  have hle : i0Term_real Q 45 ≤ ∑ k ∈ Finset.range 80, i0Term_real Q k :=
     Finset.single_le_sum (f := i0Term_real Q) (fun k _ => i0Term_real_nonneg hQ k)
       (Finset.mem_range.mpr (by norm_num))
-  calc i0Term_real Q 79 = i0Term_real Q (42 + 37) := rfl
-    _ ≤ i0Term_real Q 42 * (1 / 10 ^ 9) := h.trans (mul_le_mul_of_nonneg_left hf hT)
-    _ ≤ (∑ k ∈ Finset.range 80, i0Term_real Q k) / 10 ^ 9 := by
+  calc i0Term_real Q 79 = i0Term_real Q (45 + 34) := rfl
+    _ ≤ i0Term_real Q 45 * (1 / (9 * 10 ^ 8)) := h.trans (mul_le_mul_of_nonneg_left hf hT)
+    _ ≤ (∑ k ∈ Finset.range 80, i0Term_real Q k) / (9 * 10 ^ 8) := by
         rw [mul_one_div]; exact div_le_div_of_nonneg_right hle (by positivity)
 
 /-- **When `X² < 2⁻⁶⁰`**: the loop stops after one term, the result is finite, and it is within
@@ -634,7 +652,7 @@ theorem i0_f32_small (x : Float32) (hx : x.isFinite = true)
         i0Bound i0U_f32 (2 ^ (-24 : ℤ)) 1 * besselI0_real (real_f32 x) := by
   set X := real_f32 x
   set q := i0Q_f32 x
-  have hmax := maxFinite_f32_ge_340e36
+  have hmax := maxFinite_f32_ge_mul
   have hη := underflowErr_f32_eq
   have hu0 := unitRoundoff_f32_eq
   have hXX : X * X = X ^ 2 := by ring
@@ -667,31 +685,31 @@ theorem i0_f32_small (x : Float32) (hx : x.isFinite = true)
   have hq1 : real_f32 q ≤ 2 ^ (-58 : ℤ) := by
     have := (abs_le.mp hqe).2
     simp only [zpow_neg, zpow_ofNat] at *; nlinarith
-  -- Term 1: `(1·q)/(1·1)`.
+  -- Term 1: `1·(q/(1·1))`.
   have hof := isFinite_i0One_f32
-  have h1q : (i0One_f32 * q).isFinite = true := by
-    apply isFinite_mul_f32 _ _ hof hqf
-    rw [real_i0One_f32, one_mul, abs_of_nonneg hq0]
-    simp only [zpow_neg, zpow_ofNat] at *; linarith
-  have h1qe := abs_real_mul_sub_le_f32 _ _ hof hqf h1q
-  rw [real_i0One_f32, one_mul, abs_of_nonneg hq0] at h1qe
-  have h1q0 : 0 ≤ real_f32 (i0One_f32 * q) := by
-    rw [real_mul_f32 _ _ hof hqf h1q, real_i0One_f32, one_mul]; exact roundAt_nonneg_f32 hq0
-  have h1q1 : real_f32 (i0One_f32 * q) ≤ 2 ^ (-57 : ℤ) := by
-    have := (abs_le.mp h1qe).2
-    simp only [zpow_neg, zpow_ofNat] at *; nlinarith
   have hkk := kk_f32 1 (by norm_num)
   simp only [Nat.cast_one, one_pow] at hkk
+  set w := q / (castNat_f32 1 * castNat_f32 1) with hw
+  have hwf : w.isFinite = true := by
+    apply isFinite_div_f32 _ _ hqf hkk.1 (by rw [hkk.2]; norm_num)
+    rw [hkk.2, div_one]; exact abs_real_le_maxFinite_f32 _ hqf
+  have hwe := abs_real_div_sub_le_f32 _ _ hqf hkk.1 hwf
+  rw [hkk.2, div_one, abs_of_nonneg hq0] at hwe
+  have hw0 : 0 ≤ real_f32 w := by
+    rw [real_div_f32 _ _ hqf hkk.1 hwf, hkk.2, div_one]; exact roundAt_nonneg_f32 hq0
+  have hw1 : real_f32 w ≤ 2 ^ (-57 : ℤ) := by
+    have := (abs_le.mp hwe).2
+    simp only [zpow_neg, zpow_ofNat] at *; nlinarith
   have htf : (i0Term_f32 q 1).isFinite = true := by
-    show ((i0One_f32 * q) / (castNat_f32 1 * castNat_f32 1)).isFinite = true
-    apply isFinite_div_f32 _ _ h1q hkk.1 (by rw [hkk.2]; norm_num)
-    rw [hkk.2, div_one]; exact abs_real_le_maxFinite_f32 _ h1q
-  have hte := abs_real_div_sub_le_f32 _ _ h1q hkk.1 htf
-  rw [hkk.2, div_one, abs_of_nonneg h1q0] at hte
+    show (i0One_f32 * w).isFinite = true
+    apply isFinite_mul_f32 _ _ hof hwf
+    rw [real_i0One_f32, one_mul]; exact abs_real_le_maxFinite_f32 _ hwf
+  have hte := abs_real_mul_sub_le_f32 _ _ hof hwf htf
+  rw [real_i0One_f32, one_mul, abs_of_nonneg hw0] at hte
   change |real_f32 (i0Term_f32 q 1) - _| ≤ _ at hte
   have ht0 : 0 ≤ real_f32 (i0Term_f32 q 1) := by
-    show 0 ≤ real_f32 ((i0One_f32 * q) / (castNat_f32 1 * castNat_f32 1))
-    rw [real_div_f32 _ _ h1q hkk.1 htf, hkk.2, div_one]; exact roundAt_nonneg_f32 h1q0
+    show 0 ≤ real_f32 (i0One_f32 * w)
+    rw [real_mul_f32 _ _ hof hwf htf, real_i0One_f32, one_mul]; exact roundAt_nonneg_f32 hw0
   have ht1 : real_f32 (i0Term_f32 q 1) ≤ 2 ^ (-56 : ℤ) := by
     have := (abs_le.mp hte).2
     simp only [zpow_neg, zpow_ofNat] at *; nlinarith
@@ -754,20 +772,20 @@ theorem i0_f32_small (x : Float32) (hx : x.isFinite = true)
       _ ≤ i0Bound i0U_f32 (2 ^ (-24 : ℤ)) 1 := h5.trans hB
       _ ≤ i0Bound i0U_f32 (2 ^ (-24 : ℤ)) 1 * besselI0_real X := le_mul_of_one_le_right hB0 hI1
 
-/-- The threshold `tol·s` for a finite sum `s` with `1/2 ≤ s ≤ 17·10³⁶`: finite, at least
+/-- The threshold `tol·s` for a finite sum `s` with `s ≥ 1/2`: finite, at least
 `2⁻²⁵·s` and at most `(1 + u)·2⁻²⁴·s`. -/
-theorem i0Tol_mul_f32 (s : Float32) (hsf : s.isFinite = true) (hs1 : 1 / 2 ≤ real_f32 s)
-    (hs2 : real_f32 s ≤ 17 * 10 ^ 36) :
+theorem i0Tol_mul_f32 (s : Float32) (hsf : s.isFinite = true) (hs1 : 1 / 2 ≤ real_f32 s) :
     (i0Tol_f32 * s).isFinite = true ∧ 2 ^ (-25 : ℤ) * real_f32 s ≤ real_f32 (i0Tol_f32 * s) ∧
       real_f32 (i0Tol_f32 * s) ≤ (1 + i0U_f32) * 2 ^ (-24 : ℤ) * real_f32 s := by
   have htol := isFinite_i0Tol_f32
-  have hmax := maxFinite_f32_ge_340e36
+  have hmax := maxFinite_f32_ge_mul
   have hs0 : 0 ≤ real_f32 s := by linarith
   have h53 : (0 : ℝ) < 2 ^ (-24 : ℤ) := by positivity
+  have hs2 := (abs_le.mp (abs_real_le_maxFinite_f32 _ hsf)).2
   have hcf : (i0Tol_f32 * s).isFinite = true := by
     apply isFinite_mul_f32 _ _ htol hsf
     rw [real_i0Tol_f32, abs_mul, abs_of_pos h53, abs_of_nonneg hs0]
-    simp only [zpow_neg, zpow_ofNat] at *; nlinarith
+    exact (mul_le_of_le_one_left hs0 (by norm_num)).trans hs2
   have hc := abs_real_mul_sub_le_f32 _ _ htol hsf hcf
   rw [real_i0Tol_f32, abs_mul, abs_of_pos h53, abs_of_nonneg hs0, unitRoundoff_f32_eq,
     underflowErr_f32_eq] at hc
@@ -776,11 +794,11 @@ theorem i0Tol_mul_f32 (s : Float32) (hsf : s.isFinite = true) (hs1 : 1 / 2 ≤ r
   · simp only [zpow_neg, zpow_ofNat] at *; nlinarith
   · unfold i0U_f32; simp only [zpow_neg, zpow_ofNat] at *; nlinarith
 
-/-- **The error bound in binary32.** For a finite `x` of value `X` with `|X| ≤ 85`:
+/-- **The error bound in binary32.** For a finite `x` of value `X` with `|X| ≤ 91`:
 `bessel_i0_f32` returns a finite number, the loop stops at a term `m = i0Last_f32 x ≤ 79`, and
 the result is within `i0Bound u tol m · I₀(X)` of `I₀(X)` (`besselI0_real`), with
 `u = 2⁻²⁴ + 2⁻⁴⁰` (`i0U_f32`) and `tol = 2⁻²⁴`. -/
-theorem i0_f32_error (x : Float32) (hx : x.isFinite = true) (h85 : |real_f32 x| ≤ 85) :
+theorem i0_f32_error (x : Float32) (hx : x.isFinite = true) (h91 : |real_f32 x| ≤ 91) :
     (i0_f32 x).isFinite = true ∧ i0Last_f32 x ≤ 79 ∧
       |real_f32 (i0_f32 x) - besselI0_real (real_f32 x)| ≤
         i0Bound i0U_f32 (2 ^ (-24 : ℤ)) (i0Last_f32 x) * besselI0_real (real_f32 x) := by
@@ -788,7 +806,7 @@ theorem i0_f32_error (x : Float32) (hx : x.isFinite = true) (h85 : |real_f32 x| 
   · obtain ⟨hm, hf, he⟩ := i0_f32_small x hx hsmall
     exact ⟨hf, by omega, by rw [hm]; exact he⟩
   push Not at hsmall
-  obtain ⟨hqf, hqa⟩ := i0Q_f32_approx x hx h85 hsmall
+  obtain ⟨hqf, hqa⟩ := i0Q_f32_approx x hx h91 hsmall
   set X := real_f32 x
   set q := i0Q_f32 x
   set m := i0Last_f32 x
@@ -797,10 +815,8 @@ theorem i0_f32_error (x : Float32) (hx : x.isFinite = true) (h85 : |real_f32 x| 
   have hQ0 : (2 : ℝ) ^ (-62 : ℤ) ≤ X ^ 2 / 4 := by
     simp only [zpow_neg, zpow_ofNat] at *; linarith
   have hQ : 0 ≤ X ^ 2 / 4 := by positivity
-  have hX2 : X ^ 2 / 4 ≤ 1807 := by
+  have hX2 : X ^ 2 / 4 ≤ 2071 := by
     have := sq_abs X; nlinarith [abs_nonneg X]
-  have hIe : besselI0_real X ≤ 83 / 10 * 10 ^ 36 :=
-    (besselI0_real_le_exp X).trans (exp_abs_le_f32 h85)
   -- The invariant, up to term `min m 79`.
   have hP : ∀ j, j ≤ 79 → j ≤ m → (i0Term_f32 q j).isFinite = true ∧
       (i0Sum_f32 q j).isFinite = true ∧
@@ -821,10 +837,9 @@ theorem i0_f32_error (x : Float32) (hx : x.isFinite = true) (h85 : |real_f32 x| 
       obtain ⟨h1, h2, h3, h4⟩ := ih (by omega) (by omega)
       have hns := not_i0Stops_f32_of_lt x (show j < m by omega)
       simp only [i0Stops_f32, not_or] at hns
-      exact i0_f32_step q X j (by omega) h85 hQ0 hqf hqa h1 h2 h3 h4 hns.2
+      exact i0_f32_step q X j (by omega) h91 hQ0 hqf hqa h1 h2 h3 h4 hns.2
   -- Bounds on a sum `j ≤ 79`.
   have hsb : ∀ j, j ≤ 79 → j ≤ m → 1 / 2 ≤ real_f32 (i0Sum_f32 q j) ∧
-      real_f32 (i0Sum_f32 q j) ≤ 17 * 10 ^ 36 ∧
       (∑ k ∈ Finset.range (j + 1), i0Term_real (X ^ 2 / 4) k) / 2 ≤ real_f32 (i0Sum_f32 q j) := by
     intro j hj hjm
     have hS0 : 0 ≤ ∑ k ∈ Finset.range (j + 1), i0Term_real (X ^ 2 / 4) k :=
@@ -833,18 +848,16 @@ theorem i0_f32_error (x : Float32) (hx : x.isFinite = true) (h85 : |real_f32 x| 
       have := Finset.single_le_sum (f := i0Term_real (X ^ 2 / 4))
         (fun k _ => i0Term_real_nonneg hQ k) (Finset.mem_range.mpr (Nat.succ_pos j))
       rwa [i0Term_real_zero] at this
-    have hSI := sum_le_besselI0_real X (j + 1)
     obtain ⟨b1, b2⟩ := approx_f32_bounds (by omega) hS0 (hP j hj hjm).2.2.2
-    refine ⟨by linarith, ?_, b1⟩
-    linarith
+    exact ⟨by linarith, b1⟩
   -- The loop stops by term 79.
   have hm79 : m ≤ 79 := by
     by_contra hcon
     obtain ⟨h1, h2, h3, h4⟩ := hP 79 le_rfl (by omega)
-    obtain ⟨b1, b2, b3⟩ := hsb 79 le_rfl (by omega)
+    obtain ⟨b1, b3⟩ := hsb 79 le_rfl (by omega)
     have hns := not_i0Stops_f32_of_lt x (show 79 < m by omega)
     simp only [i0Stops_f32, not_or] at hns
-    obtain ⟨hcf, hcl, -⟩ := i0Tol_mul_f32 _ h2 b1 b2
+    obtain ⟨hcf, hcl, -⟩ := i0Tol_mul_f32 _ h2 b1
     have hT0 := i0Term_real_nonneg hQ 79
     obtain ⟨-, ht2⟩ := approx_f32_bounds (by norm_num) hT0 h3
     have hgt : real_f32 (i0Tol_f32 * i0Sum_f32 q 79) < real_f32 (i0Term_f32 q 79) := by
@@ -864,8 +877,8 @@ theorem i0_f32_error (x : Float32) (hx : x.isFinite = true) (h85 : |real_f32 x| 
     nlinarith
   -- At term `m` the test holds.
   obtain ⟨htf, hsf, hta, hsa⟩ := hP m hm79 le_rfl
-  obtain ⟨b1, b2, -⟩ := hsb m hm79 le_rfl
-  obtain ⟨hcf, hcl, hcu⟩ := i0Tol_mul_f32 _ hsf b1 b2
+  obtain ⟨b1, -⟩ := hsb m hm79 le_rfl
+  obtain ⟨hcf, hcl, hcu⟩ := i0Tol_mul_f32 _ hsf b1
   have hstop : i0Term_f32 q m ≤ i0Tol_f32 * i0Sum_f32 q m := by
     rcases i0Stops_f32_last x with h | h
     · omega

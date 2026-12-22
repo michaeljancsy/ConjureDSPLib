@@ -15,11 +15,10 @@ mean (`NNReal.agm`) as a function of real numbers. This file proves:
    (`tendsto_agmSeq_real`).
 2. `agm_real` commutes, scales, never decreases when an argument grows, and is unchanged by one
    step of the iteration.
-3. The rounding-error argument: one computed step is within `(1 ± u)²` of the exact one
-   (`agm_step_approx`), so it changes `agm_real` by at most that factor (`approx_agm_real`), and
-   32 computed steps from numbers whose ratio is at most `2^2049` leave a ratio of at most
-   `1 + 6u` (`near_thirty_two`); every computed pair up to 32 stays in range (`AgmInv`,
-   `agmInv_zero`, `agmInv_succ`, `agmInv_range`).
+3. The rounding-error argument: a computed step within `(1 ± u)²` of the exact one changes
+   `agm_real` by at most that factor (`approx_agm_real`), and 32 such steps from numbers whose ratio
+   is at most `2^4097` leave a ratio of at most `1 + 6u` (`near_thirty_two`); every computed pair up
+   to 32 stays in range (`AgmInv`, `agmInv_zero`, `agmInv_succ`, `agmInv_range`).
 4. The error of a rounded quotient `C/G` whose divisor is within `(1 ± u)^m` of `G`
    (`abs_div_sub_le`), and the size of that bound (`div_bound_le`).
 -/
@@ -193,20 +192,6 @@ theorem approx_sqrt {u p P : ℝ} {n : ℕ} (hu : 0 ≤ u) (hu1 : u ≤ 1)
   · rw [e _ (by linarith)]; exact Real.sqrt_le_sqrt h.1
   · rw [e _ (by linarith)]; exact Real.sqrt_le_sqrt h.2
 
-/-- **One computed step.** With `s`, `x'`, `p`, `y'` the computed `x + y`, `0.5·s`, `x·y` and
-`√p`, each within a relative error `u`: `x'` and `y'` are within `(1 ± u)²` of the exact means. -/
-theorem agm_step_approx {u x y s x' p y' : ℝ} (hu : 0 ≤ u) (hu1 : u ≤ 1) (hx : 0 < x) (hy : 0 < y)
-    (hs : |s - (x + y)| ≤ u * |x + y|) (hx' : |x' - 1 / 2 * s| ≤ u * |1 / 2 * s|)
-    (hp : |p - x * y| ≤ u * |x * y|) (hy' : |y' - √p| ≤ u * |√p|) :
-    Approx u x' ((x + y) / 2) 2 ∧ Approx u y' √(x * y) 2 := by
-  constructor
-  · have h := approx_mul hu hu1 (by norm_num) (by positivity) (approx_refl u (1 / 2))
-      (approx_round (by positivity) hs) hx'
-    rwa [show 1 / 2 * (x + y) = (x + y) / 2 by ring] at h
-  · have h1 : Approx u p (x * y) (2 * 1) :=
-      approx_mono hu hu1 (by positivity) (by norm_num) (approx_round (by positivity) hp)
-    exact approx_trans hu hu1 (approx_round (Real.sqrt_nonneg p) hy') (approx_sqrt hu hu1 h1)
-
 /-- Two positive numbers within the factor `r` of each other. -/
 def Near (r x y : ℝ) : Prop := x ≤ r * y ∧ y ≤ r * x
 
@@ -294,27 +279,27 @@ theorem near_step_close {u d x y x' y' : ℝ} (hu : 0 ≤ u) (hu1 : u ≤ 1 / 16
   nlinarith [mul_nonneg (sq_nonneg (t - 1)) (show 0 ≤ t * (t + 1) ^ 2 - 4 by nlinarith),
     sq_nonneg (t - 1)]
 
-/-- **32 computed steps are enough.** If `x₀`, `y₀` are within the factor `2^2049` and each pair
+/-- **32 computed steps are enough.** If `x₀`, `y₀` are within the factor `2^4097` and each pair
 `(xₙ₊₁, yₙ₊₁)` is within `(1 ± u)²` of the exact means of `(xₙ, yₙ)`, then `x₃₂` and `y₃₂` are
 within the factor `1 + 6u`, for `2⁻⁶⁰ ≤ u ≤ 2⁻²⁴`. -/
 theorem near_thirty_two {u : ℝ} (hu0 : 2 ^ (-60 : ℤ) ≤ u) (hu1 : u ≤ 2 ^ (-24 : ℤ))
     (x y : ℕ → ℝ)
-    (hpos : ∀ n ≤ 32, 0 < x n ∧ 0 < y n) (h0 : Near (2 * 2 ^ 2 ^ 11) (x 0) (y 0))
+    (hpos : ∀ n ≤ 32, 0 < x n ∧ 0 < y n) (h0 : Near (2 * 2 ^ 2 ^ 12) (x 0) (y 0))
     (hstep : ∀ n < 32, Approx u (x (n + 1)) ((x n + y n) / 2) 2 ∧
       Approx u (y (n + 1)) √(x n * y n) 2) : Near (1 + 6 * u) (x 32) (y 32) := by
   have hu : 0 ≤ u := le_trans (by positivity) hu0
   have hu60 : 1 / 10 ^ 19 ≤ u := le_trans (by norm_num) hu0
   have hu' : u ≤ 1 / 16000000 := hu1.trans (by norm_num)
   have hu16 : u ≤ 1 / 16 := by linarith
-  -- Steps 1 to 11.
-  have hfar : ∀ n ≤ 11, Near (2 * 2 ^ 2 ^ (11 - n)) (x n) (y n) := by
+  -- Steps 1 to 12.
+  have hfar : ∀ n ≤ 12, Near (2 * 2 ^ 2 ^ (12 - n)) (x n) (y n) := by
     intro n
     induction n with
     | zero => exact fun _ => h0
     | succ n ih =>
       intro hn
       have h := ih (by omega)
-      rw [show 11 - n = (11 - (n + 1)) + 1 by omega] at h
+      rw [show 12 - n = (12 - (n + 1)) + 1 by omega] at h
       exact near_step_far hu hu16 _ (hpos n (by omega)).1 (hpos n (by omega)).2
         (hpos _ (by omega)).1.le (hpos _ (by omega)).2.le h (hstep n (by omega)).1
         (hstep n (by omega)).2
@@ -324,24 +309,24 @@ theorem near_thirty_two {u : ℝ} (hu0 : 2 ^ (-60 : ℤ) ≤ u) (hu1 : u ≤ 2 ^
     exact near_mono (hpos _ (by omega)).1.le (hpos _ (by omega)).2.le hdd
       (near_step_close hu hu16 hd (hpos n (by omega)).1 (hpos n (by omega)).2
         (hpos _ (by omega)).1.le (hpos _ (by omega)).2.le h (hstep n hn).1 (hstep n hn).2)
-  have h11 : Near (1 + 3) (x 11) (y 11) := by
-    have := hfar 11 le_rfl; norm_num at this ⊢; exact this
-  -- Steps 12 to 16.
-  have h12 := hclose 11 (by norm_num) 3 (13 / 10) (by norm_num) (by nlinarith) h11
-  have h13 := hclose 12 (by norm_num) _ (1 / 4) (by norm_num) (by nlinarith) h12
-  have h14 := hclose 13 (by norm_num) _ (1 / 100) (by norm_num) (by nlinarith) h13
-  have h15 := hclose 14 (by norm_num) _ (1 / 50000) (by norm_num) (by nlinarith) h14
-  have h16 := hclose 15 (by norm_num) _ (1 / 10 ^ 10 + 21 / 4 * u) (by norm_num) (by nlinarith) h15
-  -- From step 17 on, the rounding errors dominate, and `1 + 6u` holds at every step.
+  have h12 : Near (1 + 3) (x 12) (y 12) := by
+    have := hfar 12 le_rfl; norm_num at this ⊢; exact this
+  -- Steps 13 to 17.
+  have h13 := hclose 12 (by norm_num) 3 (13 / 10) (by norm_num) (by nlinarith) h12
+  have h14 := hclose 13 (by norm_num) _ (1 / 4) (by norm_num) (by nlinarith) h13
+  have h15 := hclose 14 (by norm_num) _ (1 / 100) (by norm_num) (by nlinarith) h14
+  have h16 := hclose 15 (by norm_num) _ (1 / 50000) (by norm_num) (by nlinarith) h15
+  have h17 := hclose 16 (by norm_num) _ (1 / 10 ^ 10 + 21 / 4 * u) (by norm_num) (by nlinarith) h16
+  -- From step 18 on, the rounding errors dominate, and `1 + 6u` holds at every step.
   have hu2 : u ^ 2 ≤ u / 16000000 := by nlinarith
-  have h17 : ∀ n, 17 ≤ n → n ≤ 32 → Near (1 + 6 * u) (x n) (y n) := by
+  have h18 : ∀ n, 18 ≤ n → n ≤ 32 → Near (1 + 6 * u) (x n) (y n) := by
     intro n hn
     induction n, hn using Nat.le_induction with
-    | base => exact fun _ => hclose 16 (by norm_num) _ _ (by positivity) (by nlinarith) h16
+    | base => exact fun _ => hclose 17 (by norm_num) _ _ (by positivity) (by nlinarith) h17
     | succ n hn ih =>
       intro hn32
       exact hclose n (by omega) _ _ (by positivity) (by nlinarith) (ih (by omega))
-  exact h17 32 (by norm_num) le_rfl
+  exact h18 32 (by norm_num) le_rfl
 
 /-- The invariant of the computed iteration, for a mean `M`, starting numbers at most `X` with a
 product at least `P`: the pair after `n` steps is positive, its mean is within `(1 ± u)^(2n)` of

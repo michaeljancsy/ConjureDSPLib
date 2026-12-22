@@ -3,7 +3,6 @@ module
 public import Aeneas
 public import ConjureDSPLib.FloatFacts
 public import ConjureDSPLib.Cast
-public import Mathlib.Analysis.SpecialFunctions.Stirling
 public import Mathlib.Analysis.Complex.ExponentialBounds
 public import Mathlib.Analysis.Real.Pi.Bounds
 
@@ -21,9 +20,10 @@ public import Mathlib.Analysis.Real.Pi.Bounds
 2. The series on real numbers: `besselI0_real` (DLMF 10.25.2 with `ν = 0`, Mathlib's `tsum`), the
    terms `i0Term_real`, summability (`summable_i0Term_real`, `summable_besselI0_real`),
    every partial sum at most `I₀(x)` (`sum_le_besselI0_real`), `one_le_besselI0_real`,
-   `besselI0_real_le_exp` (`I₀(x) ≤ e^|x|`), the size of single terms from Stirling's bound
-   (`sq_mul_i0Term_real_le`), the terms left out after term `m` (`besselI0_real_sub_sum_le`) and
-   the ratio of two far-apart terms (`i0Term_real_le_of_ratio`).
+   `besselI0_real_le_exp` (`I₀(x) ≤ e^|x|`), a sharper bound for large `|x|`
+   (`besselI0_real_le_mul_exp`), the terms left out after term `m`
+   (`besselI0_real_sub_sum_le`) and the ratio of two far-apart terms
+   (`i0Term_real_le_of_ratio`).
 3. The rounding-error argument on real numbers: `Approx u a A n` (`a` is within a factor
    `(1 ± u)^n` of `A`), how it passes through a rounded product, quotient and sum, that the
    stopping test passes only once `x²/4 < m²` (`lt_sq_of_stop`), and
@@ -458,94 +458,62 @@ theorem besselI0_real_le_exp (x : ℝ) : besselI0_real x ≤ Real.exp |x| := by
         exact Real.sum_le_exp_of_nonneg (by positivity) n
     _ = Real.exp |x| := by rw [← Real.exp_nat_mul]; ring_nf
 
-/-- Stirling's lower bound, from Mathlib: `k! ≥ √(2πk)·(k/e)^k` for `k ≥ 1`, squared. -/
-theorem factorial_sq_ge (k : ℕ) (hk : k ≠ 0) :
-    2 * Real.pi * k * ((k : ℝ) / Real.exp 1) ^ (2 * k) ≤ ((k ! : ℕ) : ℝ) ^ 2 := by
-  have h := Stirling.sqrt_pi_le_stirlingSeq hk
-  unfold Stirling.stirlingSeq at h
-  have hk0 : (0 : ℝ) < k := by exact_mod_cast Nat.pos_of_ne_zero hk
-  have hden : 0 < √(2 * (k : ℝ)) * ((k : ℝ) / Real.exp 1) ^ k := by positivity
-  rw [le_div_iff₀ hden] at h
-  have h0 : 0 ≤ √Real.pi * (√(2 * (k : ℝ)) * ((k : ℝ) / Real.exp 1) ^ k) := by positivity
-  have h2 := pow_le_pow_left₀ h0 h 2
-  calc 2 * Real.pi * k * ((k : ℝ) / Real.exp 1) ^ (2 * k)
-      = (√Real.pi * (√(2 * (k : ℝ)) * ((k : ℝ) / Real.exp 1) ^ k)) ^ 2 := by
-        rw [mul_pow, mul_pow, Real.sq_sqrt Real.pi_pos.le, Real.sq_sqrt (by positivity), ← pow_mul,
-          mul_comm k 2]
-        ring
-    _ ≤ ((k ! : ℕ) : ℝ) ^ 2 := h2
+/-- **The largest of the numbers `y^k/k!`** is the one at `K` when `K ≤ y ≤ K + 1`: up to `K` they
+rise, and from there on they fall. -/
+theorem pow_div_factorial_le {y : ℝ} {K : ℕ} (h1 : (K : ℝ) ≤ y) (h2 : y ≤ K + 1) (k : ℕ) :
+    y ^ k / ((k ! : ℕ) : ℝ) ≤ y ^ K / ((K ! : ℕ) : ℝ) := by
+  have hy : 0 ≤ y := le_trans (Nat.cast_nonneg K) h1
+  have hsucc : ∀ j : ℕ, y ^ (j + 1) / (((j + 1) ! : ℕ) : ℝ) =
+      y ^ j / ((j ! : ℕ) : ℝ) * (y / ((j + 1 : ℕ) : ℝ)) := by
+    intro j
+    rw [Nat.factorial_succ, Nat.cast_mul, pow_succ]
+    have : ((j ! : ℕ) : ℝ) ≠ 0 := by positivity
+    have : ((j + 1 : ℕ) : ℝ) ≠ 0 := by positivity
+    field_simp
+  rcases le_total k K with hk | hk
+  · induction hk using Nat.decreasingInduction with
+    | self => exact le_rfl
+    | of_succ j hj ih =>
+      refine le_trans ?_ ih
+      rw [hsucc]
+      apply le_mul_of_one_le_right (by positivity)
+      rw [one_le_div (by positivity)]
+      exact le_trans (by exact_mod_cast hj) h1
+  · induction k, hk using Nat.le_induction with
+    | base => exact le_rfl
+    | succ j hj ih =>
+      refine le_trans ?_ ih
+      rw [hsucc]
+      apply mul_le_of_le_one_right (by positivity)
+      rw [div_le_one (by positivity)]
+      have : (K : ℝ) ≤ j := by exact_mod_cast hj
+      push_cast; linarith
 
-/-- **A single term**, from Stirling's bound: `t_k ≤ e^|x|/(2πk)` for `k ≥ 1`. -/
-theorem i0Term_real_le_exp_div (x : ℝ) (k : ℕ) (hk : k ≠ 0) :
-    i0Term_real (x ^ 2 / 4) k ≤ Real.exp |x| / (2 * Real.pi * k) := by
-  have hk0 : (0 : ℝ) < k := by exact_mod_cast Nat.pos_of_ne_zero hk
-  set t : ℝ := |x| / (2 * k) with ht
-  have ht0 : 0 ≤ t := by positivity
-  -- `e·t ≤ e^t`, from `t ≤ e^(t - 1)`.
-  have het : Real.exp 1 * t ≤ Real.exp t := by
-    have := Real.add_one_le_exp (t - 1)
-    have h2 : Real.exp t = Real.exp 1 * Real.exp (t - 1) := by
-      rw [← Real.exp_add]; ring_nf
-    rw [h2]
-    exact mul_le_mul_of_nonneg_left (by linarith) (Real.exp_pos 1).le
-  have hpow : (Real.exp 1 * t) ^ (2 * k) ≤ Real.exp |x| := by
-    calc (Real.exp 1 * t) ^ (2 * k) ≤ Real.exp t ^ (2 * k) :=
-          pow_le_pow_left₀ (by positivity) het _
-      _ = Real.exp |x| := by
-          rw [← Real.exp_nat_mul, ht]; congr 1; push_cast; field_simp
-  have hfac := factorial_sq_ge k hk
-  have hq : (x ^ 2 / 4) ^ k = ((k : ℝ) / Real.exp 1) ^ (2 * k) * (Real.exp 1 * t) ^ (2 * k) := by
-    rw [← mul_pow, ht]
-    have he : Real.exp 1 ≠ 0 := (Real.exp_pos 1).ne'
-    rw [show (k : ℝ) / Real.exp 1 * (Real.exp 1 * (|x| / (2 * k))) = |x| / 2 by
-      field_simp]
-    rw [pow_mul, div_pow (|x|) 2 2, sq_abs]; norm_num
-  unfold i0Term_real
-  have hA : 0 < 2 * Real.pi * k * ((k : ℝ) / Real.exp 1) ^ (2 * k) := by
-    have := Real.pi_pos; positivity
-  calc (x ^ 2 / 4) ^ k / ((k ! : ℕ) : ℝ) ^ 2
-      ≤ (x ^ 2 / 4) ^ k / (2 * Real.pi * k * ((k : ℝ) / Real.exp 1) ^ (2 * k)) :=
-        div_le_div_of_nonneg_left (by positivity) hA hfac
-    _ = (Real.exp 1 * t) ^ (2 * k) / (2 * Real.pi * k) := by
-        rw [hq]
-        have : ((k : ℝ) / Real.exp 1) ^ (2 * k) ≠ 0 := by positivity
-        field_simp
-    _ ≤ Real.exp |x| / (2 * Real.pi * k) := by
+/-- **`I₀(x) ≤ (Y^K/K!)·e^Y`** for `|x|/2 ≤ Y` and `K ≤ Y ≤ K + 1`: each term is the square of
+`(|x|/2)^k/k!`, which is at most `Y^K/K!`, and those numbers sum to `e^(|x|/2)`. For large `|x|`
+this is near `√2·I₀(x)`, where `e^|x|` is far larger. -/
+theorem besselI0_real_le_mul_exp {x Y : ℝ} {K : ℕ} (hx : |x| / 2 ≤ Y) (h1 : (K : ℝ) ≤ Y)
+    (h2 : Y ≤ K + 1) : besselI0_real x ≤ Y ^ K / ((K ! : ℕ) : ℝ) * Real.exp Y := by
+  have hY : 0 ≤ Y := le_trans (Nat.cast_nonneg K) h1
+  rw [besselI0_real_eq]
+  refine Real.tsum_le_of_sum_range_le (fun k => i0Term_real_nonneg (by positivity) k) (fun n => ?_)
+  have hsq : ∀ k, i0Term_real (x ^ 2 / 4) k =
+      (|x| / 2) ^ k / ((k ! : ℕ) : ℝ) * ((|x| / 2) ^ k / ((k ! : ℕ) : ℝ)) := by
+    intro k
+    unfold i0Term_real
+    have h4 : x ^ 2 / 4 = (|x| / 2) ^ 2 := by rw [div_pow, sq_abs]; norm_num
+    rw [h4, ← pow_mul, mul_comm 2 k, pow_mul]; ring
+  have hle : ∀ k, (|x| / 2) ^ k / ((k ! : ℕ) : ℝ) ≤ Y ^ K / ((K ! : ℕ) : ℝ) := fun k =>
+    le_trans (by gcongr) (pow_div_factorial_le h1 h2 k)
+  calc ∑ k ∈ Finset.range n, i0Term_real (x ^ 2 / 4) k
+      ≤ ∑ k ∈ Finset.range n, Y ^ K / ((K ! : ℕ) : ℝ) * ((|x| / 2) ^ k / ((k ! : ℕ) : ℝ)) :=
+        Finset.sum_le_sum fun k _ => by
+          rw [hsq]; exact mul_le_mul_of_nonneg_right (hle k) (by positivity)
+    _ = Y ^ K / ((K ! : ℕ) : ℝ) * ∑ k ∈ Finset.range n, (|x| / 2) ^ k / ((k ! : ℕ) : ℝ) := by
+        rw [Finset.mul_sum]
+    _ ≤ Y ^ K / ((K ! : ℕ) : ℝ) * Real.exp Y := by
         gcongr
-
-/-- **`k²·t_k`** (which is `q·t_{k-1}`, the product the code computes before dividing by `k²`) is
-at most `(|x|/2 + 1)·e^|x|/(2π)` for every `k ≥ 1`. -/
-theorem sq_mul_i0Term_real_le (x : ℝ) (k : ℕ) (hk : k ≠ 0) :
-    (k : ℝ) ^ 2 * i0Term_real (x ^ 2 / 4) k ≤ (|x| / 2 + 1) * Real.exp |x| / (2 * Real.pi) := by
-  have hk0 : (0 : ℝ) < k := by exact_mod_cast Nat.pos_of_ne_zero hk
-  have hpi := Real.pi_pos
-  have he := Real.exp_pos |x|
-  by_cases hsmall : (k : ℝ) ≤ |x| / 2 + 1
-  · calc (k : ℝ) ^ 2 * i0Term_real (x ^ 2 / 4) k
-          ≤ (k : ℝ) ^ 2 * (Real.exp |x| / (2 * Real.pi * k)) :=
-          mul_le_mul_of_nonneg_left (i0Term_real_le_exp_div x k hk) (by positivity)
-      _ = k * Real.exp |x| / (2 * Real.pi) := by field_simp
-      _ ≤ (|x| / 2 + 1) * Real.exp |x| / (2 * Real.pi) := by gcongr
-  · push Not at hsmall
-    obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
-    have hj : (j : ℝ) > |x| / 2 := by push_cast at hsmall; linarith
-    have hj0 : (0 : ℝ) < j := lt_of_le_of_lt (by positivity) hj
-    have hjne : j ≠ 0 := by intro h; rw [h] at hj0; simp at hj0
-    rw [i0Term_real_succ]
-    have hsq : (((j + 1 : ℕ) : ℝ)) ^ 2 ≠ 0 := by positivity
-    rw [mul_div_assoc', mul_comm, mul_div_assoc, div_self hsq, mul_one]
-    have hT := i0Term_real_le_exp_div x j hjne
-    -- `q/j ≤ |x|/2`, since `j > |x|/2`.
-    have hqj : x ^ 2 / 4 / j ≤ |x| / 2 + 1 := by
-      rw [div_le_iff₀ hj0]
-      have : x ^ 2 = |x| * |x| := by rw [← sq_abs, sq]
-      rw [this]
-      nlinarith [abs_nonneg x]
-    calc i0Term_real (x ^ 2 / 4) j * (x ^ 2 / 4)
-        ≤ Real.exp |x| / (2 * Real.pi * j) * (x ^ 2 / 4) :=
-          mul_le_mul_of_nonneg_right hT (by positivity)
-      _ = x ^ 2 / 4 / j * Real.exp |x| / (2 * Real.pi) := by field_simp
-      _ ≤ (|x| / 2 + 1) * Real.exp |x| / (2 * Real.pi) := by gcongr
+        exact (Real.sum_le_exp_of_nonneg (by positivity) n).trans (Real.exp_le_exp.mpr hx)
 
 /-- The terms after term `m` fall at least geometrically, with ratio `ρ = q/(m + 1)²`. -/
 theorem i0Term_real_add_le {q : ℝ} (hq : 0 ≤ q) (m i : ℕ) :

@@ -85,26 +85,12 @@ opaque coshModel_f64 : Float → Float
 /-- libm's `coshf` (binary32): an unknown function. -/
 opaque coshModel_f32 : Float32 → Float32
 
-/-- libm's `asin` (binary64): an unknown function. -/
-opaque asinModel_f64 : Float → Float
-/-- libm's `asinf` (binary32): an unknown function. -/
-opaque asinModel_f32 : Float32 → Float32
 /-- libm's `exp` (binary64): an unknown function. -/
 opaque expModel_f64 : Float → Float
 /-- libm's `expf` (binary32): an unknown function. -/
 opaque expModel_f32 : Float32 → Float32
-/-- libm's `log` (binary64): an unknown function. -/
-opaque logModel_f64 : Float → Float
 
 end libm
-
-/-- [libm::math::asin::asin]: never fails; returns `libm.asinModel_f64 x`. -/
-@[rust_fun "libm::math::asin::asin"]
-def libm.math.asin.asin (x : Float) : Result Float := ok (libm.asinModel_f64 x)
-
-/-- [libm::math::asinf::asinf]: never fails; returns `libm.asinModel_f32 x`. -/
-@[rust_fun "libm::math::asinf::asinf"]
-def libm.math.asinf.asinf (x : Float32) : Result Float32 := ok (libm.asinModel_f32 x)
 
 /-- [libm::math::asinh::asinh]: never fails; returns `libm.asinhModel_f64 x`. -/
 @[rust_fun "libm::math::asinh::asinh"]
@@ -181,10 +167,6 @@ def libm.math.ilogb.ilogb (x : Float) : Result Std.I32 := ok (libm.ilogbModel_f6
 /-- [libm::math::ilogbf::ilogbf]: never fails; returns `libm.ilogbModel_f32 x`. -/
 @[rust_fun "libm::math::ilogbf::ilogbf"]
 def libm.math.ilogbf.ilogbf (x : Float32) : Result Std.I32 := ok (libm.ilogbModel_f32 x)
-
-/-- [libm::math::log::log]: never fails; returns `libm.logModel_f64 x`. -/
-@[rust_fun "libm::math::log::log"]
-def libm.math.log.log (x : Float) : Result Float := ok (libm.logModel_f64 x)
 
 /-- [libm::math::log10::log10]: never fails; returns `libm.log10Model_f64 x`. -/
 @[rust_fun "libm::math::log10::log10"]

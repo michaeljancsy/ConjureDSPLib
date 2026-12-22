@@ -17,16 +17,15 @@
 //! The code computes, each operation rounded in `f64`, in this order:
 //! `q = 0.25 * (x * x)`, `t = 1.0`, `s = 1.0`, `k = 1`; then, while `k <= 500` and not
 //! `t <= (0.5 * f64::EPSILON) * s` (tested before each term), `kf = k as f64`,
-//! `t = (t * q) / (kf * kf)`, `s = s + t`, `k = k + 1`; and returns `s`
+//! `t = t * (q / (kf * kf))`, `s = s + t`, `k = k + 1`; and returns `s`
 //! (`special.bessel_i0_f64_eq`). So it stops after adding the first term `t_m` with
 //! `t_m <= 2^-53·s` (`2^-24` in `f32`), `s` the sum so far, or after `t_500`, and returns
 //! `t_0 + … + t_m`. It uses no library functions. The `f32` function is the same in `f32` (the
 //! `_f32` theorems).
 //!
-//! **Intended arguments:** `|x| <= 700` in `f64`, and `|x| <= 85` in `f32`. From about 705.8 in
-//! `f64`, and 86.8 in `f32`, a product `t * q` overflows and the result is `+∞` (measured, not
-//! proved), although `I₀(x)` itself is finite up to about 714 (`f64`) and 92 (`f32`) (worked out
-//! outside Lean, not proved).
+//! **Intended arguments:** `|x| <= 713` in `f64`, and `|x| <= 91` in `f32`. `I₀(x)` itself passes
+//! the largest finite number from about 713.987 (`f64`) and 91.901 (`f32`) (worked out outside
+//! Lean, not proved).
 //!
 //! Proved in Lean (`proofs/ConjureDSPLib/Special/`), under the assumptions in
 //! `proofs/README.md`, with `X` the value of `x`, `I₀` the sum of the series above as a real
@@ -41,7 +40,7 @@
 //!   (`special.bessel_i0_f64_neg`; NaN bit patterns are not modeled, so for a NaN `x` this says
 //!   only that both are NaN). For every `x`, a finite result is at least 1
 //!   (`special.one_le_real_i0_f64`).
-//! - **Accuracy.** For finite `x` with `|X| <= 700`, the result is finite, `m <= 499`, and it is
+//! - **Accuracy.** For finite `x` with `|X| <= 713`, the result is finite, `m <= 499`, and it is
 //!   within `B(m)·I₀(X)` of `I₀(X)`, with
 //!   `B(m) = ((1 + u)^(5m) - 1) + (m/2)·2^-53·(1 + u)^(5m+1)/(1 - u)^(4m)` and
 //!   `u = 2^-53 + 2^-75` (`special.i0_f64_error`). The first part bounds the rounding errors (each
@@ -49,20 +48,20 @@
 //!   `(1 ± u)^(5k)`, for `k <= m` (`special.i0_f64_step`), and all terms are at least 0, so the
 //!   errors do not cancel); the second bounds the terms left out after `t_m`. `B(m) <= 3.1e-13`
 //!   for every `m <= 499` (`special.i0_f64_error_le`). The largest relative error seen is
-//!   `3.0e-14`, at `x = 522.57`, over `x = (i as f64) * 0.01` for `i` from 0 to 70000, against
+//!   `3.2e-14`, at `x = 513.09`, over `x = (i as f64) * 0.01` for `i` from 0 to 71300, against
 //!   `I₀` computed by mpmath with 200-bit precision (measured, not proved).
-//! - In `f32`, for finite `x` with `|X| <= 85`: the result is finite, `m <= 79`, and it is within
+//! - In `f32`, for finite `x` with `|X| <= 91`: the result is finite, `m <= 79`, and it is within
 //!   `B(m)·I₀(X)` of `I₀(X)`, with `2^-24` in place of `2^-53` and `u = 2^-24 + 2^-40`
 //!   (`special.i0_f32_error`); `B(m) <= 2.7e-5` for every `m <= 79`
-//!   (`special.i0_f32_error_le`). The largest relative error seen is `2.6e-6`, at `x = 67.05`,
-//!   over `x = (i as f32) * 0.01` for `i` from 0 to 8500 (measured, not proved).
+//!   (`special.i0_f32_error_le`). The largest relative error seen is `3.0e-6`, at `x = 90.73`,
+//!   over `x = (i as f32) * 0.01` for `i` from 0 to 9100 (measured, not proved).
 //!
 //! That the series is the Bessel function of the DLMF's other definitions (the solution of
 //! Bessel's modified differential equation, or the integral of eq. 10.32.1,
 //! <https://dlmf.nist.gov/10.32>) is a standard result, not proved in Lean. Not proved: that the
 //! result never decreases as `|x|` grows.
 //!
-//! Outside the intended range: an infinite `x` gives `+∞`, a finite `x` that makes a product or
+//! Outside the intended range: an infinite `x` gives `+∞`, a finite `x` that makes a term or
 //! the sum overflow gives `+∞`, and a NaN gives NaN after 500 terms (follows from IEEE 754
 //! rounding, not proved; checked by the tests). Nothing is checked at run time (a property of
 //! the code, not proved).
@@ -85,18 +84,18 @@
 //!
 //! [`agm_f64`] returns `0.0` if an argument is a zero. Otherwise it swaps `a` and `b` if `b > a`
 //! and then, with `i = 0`, while `i < 32` and not `a - b <= f64::EPSILON * a`, computes
-//! `an = 0.5 * (a + b)`, `bn = sqrt(a * b)`, `a = an`, `b = bn`, `i = i + 1`; it returns `a`
-//! (`special.agm_f64_eq`). `sqrt` is `libm`'s. For `a = 1` and `b = 10^(-0.01·i)`, `i` from 0 to
-//! 30000, the loop takes at most 13 steps, and in `f32`, `i` from 0 to 3700, at most 9 (measured,
-//! not proved).
+//! `an = 0.5 * a + 0.5 * b`, `bn` the geometric mean of `a` and `b`, `a = an`, `b = bn`,
+//! `i = i + 1`; it returns `a` (`special.agm_f64_eq`). The geometric mean is `sqrt(p)` with
+//! `p = a * b`; when `p > 2^1000` it is `sqrt((a * 2^-600) * (b * 2^-600)) * 2^600`, and when
+//! `p < 2^-1000` it is `sqrt((a * 2^600) * (b * 2^600)) * 2^-600`, so that no product overflows or
+//! underflows (in `f32`, the limits are `2^120` and `2^-120` and the scales `2^90` and `2^-90`)
+//! (`special.geometric_mean_f64_eq`). `sqrt` is `libm`'s. For `a = 1` and `b = 10^(-0.01·i)`, `i`
+//! from 0 to 30000, the loop takes at most 13 steps, and in `f32`, `i` from 0 to 3700, at most 9
+//! (measured, not proved).
 //!
-//! **Intended arguments:** for `agm`, `a` and `b` above 0 and at most `2^511` (`2^63` in `f32`),
-//! with `a·b` at least `2^-1021` (`2^-125`); for `ellipk_kp`, `2^-1021 <= kp <= 1` (`2^-125`);
-//! for `ellipk`, `-1 < k < 1`. With a larger `a` or `b` a product in the loop can overflow and
-//! the result can be wrong: `agm_f64(1e300, 1.0)` returns `2.5e299`, and `M(1e300, 1)` is about
-//! `2.27e297` (measured, not proved). With `a·b` below that range the product can underflow to 0
-//! and the result can be far too small: `agm_f64(1e-200, 5e-201)` returns about `3.49e-210`, and
-//! `M` is about `7.28e-201` (measured, not proved).
+//! **Intended arguments:** for `agm`, `a` and `b` above 0 and at most `2^1023` (`2^127` in `f32`),
+//! with `a·b` at least `2^-2041` (`2^-249`); for `ellipk_kp`, `0 < kp <= 1`; for `ellipk`,
+//! `-1 < k < 1`.
 //!
 //! Proved in Lean (`proofs/ConjureDSPLib/Special/`), under the assumptions in `proofs/README.md`,
 //! with `u = 2^-53`, `n <= 32` the number of steps the loop takes (`special.agmSteps_f64`), and
@@ -117,14 +116,14 @@
 //!   - for finite `a` and `b` in the intended range, `agm_f64(a, b)` is within a relative error of
 //!     `(1 + u)^(2n+6) - 1` of `M(a, b)` (`special.agm_f64_error`), at most `7.8e-15`
 //!     (`special.agm_f64_error_le`);
-//!   - for finite `kp` with `2^-1021 <= kp <= 2^511`, `ellipk_kp_f64(kp)` is within a relative
+//!   - for finite `kp` with `0 < kp <= 2^1023`, `ellipk_kp_f64(kp)` is within a relative
 //!     error of `(1 + u)²/(1 - u)^(2n+6) - 1` of `π/(2·M(1, kp))` (`special.ellipk_kp_f64_error`),
 //!     at most `8.0e-15` (`special.ellipk_kp_f64_error_le`);
 //!   - for finite `k` with `|k| < 1`, `ellipk_f64(k)` is within a relative error of
 //!     `(1 + u)²/(1 - u)^(2n+9) - 1` of `π/(2·M(1, √(1 - k²)))` (`special.ellipk_f64_error`), at
 //!     most `8.4e-15` (`special.ellipk_f64_error_le`).
 //!
-//!   In `f32` the same holds with `u = 2^-24` and the ranges above (`2^-125 <= kp <= 2^63` for
+//!   In `f32` the same holds with `u = 2^-24` and the ranges above (`0 < kp <= 2^127` for
 //!   `ellipk_kp_f32`), and the bounds are at most `4.2e-6`, `4.3e-6` and `4.5e-6` (the `_f32`
 //!   theorems).
 //! - **Exact arithmetic**, for real `0 < b <= a`: `b <= g_n <= g_{n+1} <= a_{n+1} <= a_n <= a`
@@ -144,7 +143,7 @@
 //! # The Jacobi elliptic functions
 //!
 //! [`jacobi_f64`] computes `sn(u, k)`, `cn(u, k)` and `dn(u, k)`, which generalize `sin u`, `cos u`
-//! and 1 (their values at `k = 0`), by the descending arithmetic-geometric mean. Its documentation
+//! and 1 (their values at `k = 0`), by the descending Landen transformation. Its documentation
 //! gives the method, the exact operations, the intended arguments and what is proved.
 //!
 //! Call these through the module, as `special::bessel_i0_f64`.
@@ -153,9 +152,9 @@ mod jacobi;
 pub use jacobi::{jacobi_f32, jacobi_f64, SnCnDnF32, SnCnDnF64};
 
 /// The modified Bessel function `I₀(x)` in `f64`, by its power series: returns
-/// `t_0 + … + t_m` with `t_0 = 1` and `t_k = (t_{k-1} * q) / (kf * kf)`, `q = 0.25 * (x * x)`,
+/// `t_0 + … + t_m` with `t_0 = 1` and `t_k = t_{k-1} * (q / (kf * kf))`, `q = 0.25 * (x * x)`,
 /// `kf = k as f64`, stopping after the first term `t_m <= (0.5 * f64::EPSILON) * s` (`s` the sum
-/// so far) or after `t_500` (`special.bessel_i0_f64_eq`). Meant for `|x| <= 700`; see the module
+/// so far) or after `t_500` (`special.bessel_i0_f64_eq`). Meant for `|x| <= 713`; see the module
 /// documentation.
 #[allow(clippy::neg_cmp_op_on_partial_ord)]
 pub fn bessel_i0_f64(x: f64) -> f64 {
@@ -167,7 +166,7 @@ pub fn bessel_i0_f64(x: f64) -> f64 {
     // written as `!(t <= …)`, not `t > …`, so that a NaN keeps the loop going to the cap.
     while k <= 500 && !(t <= (0.5 * f64::EPSILON) * s) {
         let kf = k as f64;
-        t = (t * q) / (kf * kf);
+        t *= q / (kf * kf);
         s += t;
         k += 1;
     }
@@ -176,7 +175,7 @@ pub fn bessel_i0_f64(x: f64) -> f64 {
 
 /// The modified Bessel function `I₀(x)` in `f32`, by its power series: the same as
 /// [`bessel_i0_f64`] in `f32`, stopping after the first term `t_m <= (0.5 * f32::EPSILON) * s`
-/// or after `t_500` (`special.bessel_i0_f32_eq`). Meant for `|x| <= 85`; see the module
+/// or after `t_500` (`special.bessel_i0_f32_eq`). Meant for `|x| <= 91`; see the module
 /// documentation.
 #[allow(clippy::neg_cmp_op_on_partial_ord)]
 pub fn bessel_i0_f32(x: f32) -> f32 {
@@ -188,18 +187,57 @@ pub fn bessel_i0_f32(x: f32) -> f32 {
     // written as `!(t <= …)`, not `t > …`, so that a NaN keeps the loop going to the cap.
     while k <= 500 && !(t <= (0.5 * f32::EPSILON) * s) {
         let kf = k as f32;
-        t = (t * q) / (kf * kf);
+        t *= q / (kf * kf);
         s += t;
         k += 1;
     }
     s
 }
 
+/// `2^1000`, `2^-1000`, `2^600` and `2^-600`, exactly.
+const PRODUCT_MAX_F64: f64 = 1.0715086071862673e301;
+const PRODUCT_MIN_F64: f64 = 9.332636185032189e-302;
+const SCALE_UP_F64: f64 = 4.149515568880993e180;
+const SCALE_DOWN_F64: f64 = 2.409919865102884e-181;
+
+/// `2^120`, `2^-120`, `2^90` and `2^-90`, exactly.
+const PRODUCT_MAX_F32: f32 = 1.329228e36;
+const PRODUCT_MIN_F32: f32 = 7.523164e-37;
+const SCALE_UP_F32: f32 = 1.2379401e27;
+const SCALE_DOWN_F32: f32 = 8.077936e-28;
+
+/// The geometric mean `sqrt(a * b)` in `f64`. When the product is above `2^1000` or below
+/// `2^-1000`, `a` and `b` are first scaled by `2^-600` or `2^600`, so that their product neither
+/// overflows nor underflows, and the root is scaled back.
+fn geometric_mean_f64(a: f64, b: f64) -> f64 {
+    let p = a * b;
+    if p > PRODUCT_MAX_F64 {
+        libm::sqrt((a * SCALE_DOWN_F64) * (b * SCALE_DOWN_F64)) * SCALE_UP_F64
+    } else if p < PRODUCT_MIN_F64 {
+        libm::sqrt((a * SCALE_UP_F64) * (b * SCALE_UP_F64)) * SCALE_DOWN_F64
+    } else {
+        libm::sqrt(p)
+    }
+}
+
+/// The geometric mean `sqrt(a * b)` in `f32`: the same as [`geometric_mean_f64`], with the limits
+/// `2^120` and `2^-120` and the scales `2^-90` and `2^90`.
+fn geometric_mean_f32(a: f32, b: f32) -> f32 {
+    let p = a * b;
+    if p > PRODUCT_MAX_F32 {
+        libm::sqrtf((a * SCALE_DOWN_F32) * (b * SCALE_DOWN_F32)) * SCALE_UP_F32
+    } else if p < PRODUCT_MIN_F32 {
+        libm::sqrtf((a * SCALE_UP_F32) * (b * SCALE_UP_F32)) * SCALE_DOWN_F32
+    } else {
+        libm::sqrtf(p)
+    }
+}
+
 /// Gauss's arithmetic-geometric mean `M(a, b)` in `f64`: `0.0` if `a == 0.0` or `b == 0.0`;
-/// otherwise swaps `a` and `b` if `b > a`, then repeats `an = 0.5 * (a + b)`,
-/// `bn = sqrt(a * b)`, `a = an`, `b = bn` until `a - b <= f64::EPSILON * a` (tested before each
-/// step) or 32 steps are done, and returns `a` (`special.agm_f64_eq`). Meant for `a` and `b`
-/// above 0 and at most `2^511`, with `a·b` at least `2^-1021`; see the module documentation.
+/// otherwise swaps `a` and `b` if `b > a`, then replaces `a` by `0.5 * a + 0.5 * b` and `b` by the
+/// geometric mean of the two until `a - b <= f64::EPSILON * a` (tested before each step) or 32
+/// steps are done, and returns `a` (`special.agm_f64_eq`). Meant for `a` and `b` above 0 and at
+/// most `2^1023`, with `a·b` at least `2^-2041`; see the module documentation.
 #[allow(clippy::neg_cmp_op_on_partial_ord)]
 pub fn agm_f64(a: f64, b: f64) -> f64 {
     if a == 0.0 || b == 0.0 {
@@ -210,8 +248,8 @@ pub fn agm_f64(a: f64, b: f64) -> f64 {
     // The test is written as `!(a - b <= …)`, not `a - b > …`, so that a NaN keeps the loop
     // going to the cap.
     while i < 32 && !(a - b <= f64::EPSILON * a) {
-        let an = 0.5 * (a + b);
-        let bn = libm::sqrt(a * b);
+        let an = 0.5 * a + 0.5 * b;
+        let bn = geometric_mean_f64(a, b);
         a = an;
         b = bn;
         i += 1;
@@ -220,8 +258,8 @@ pub fn agm_f64(a: f64, b: f64) -> f64 {
 }
 
 /// The arithmetic-geometric mean `M(a, b)` in `f32`: the same as [`agm_f64`] in `f32`, with
-/// `f32::EPSILON` (`special.agm_f32_eq`). Meant for `a` and `b` above 0 and at most `2^63`, with
-/// `a·b` at least `2^-125`; see the module documentation.
+/// `f32::EPSILON` (`special.agm_f32_eq`). Meant for `a` and `b` above 0 and at most `2^127`,
+/// with `a·b` at least `2^-249`; see the module documentation.
 #[allow(clippy::neg_cmp_op_on_partial_ord)]
 pub fn agm_f32(a: f32, b: f32) -> f32 {
     if a == 0.0 || b == 0.0 {
@@ -232,8 +270,8 @@ pub fn agm_f32(a: f32, b: f32) -> f32 {
     // The test is written as `!(a - b <= …)`, not `a - b > …`, so that a NaN keeps the loop
     // going to the cap.
     while i < 32 && !(a - b <= f32::EPSILON * a) {
-        let an = 0.5 * (a + b);
-        let bn = libm::sqrtf(a * b);
+        let an = 0.5 * a + 0.5 * b;
+        let bn = geometric_mean_f32(a, b);
         a = an;
         b = bn;
         i += 1;
@@ -243,14 +281,14 @@ pub fn agm_f32(a: f32, b: f32) -> f32 {
 
 /// The complete elliptic integral of the first kind `K`, from the complementary modulus
 /// `k' = sqrt(1 - k²)`, in `f64`: `FRAC_PI_2 / agm_f64(1.0, kp)` (`special.ellipk_kp_f64_eq`).
-/// Given a modulus `k` instead, it returns `K'(k) = K(k')`. Meant for `2^-1021 <= kp <= 1`;
+/// Given a modulus `k` instead, it returns `K'(k) = K(k')`. Meant for `0 < kp <= 1`;
 /// `kp = 0.0` gives `+∞`. Use this rather than [`ellipk_f64`] when `k'` is known and small.
 pub fn ellipk_kp_f64(kp: f64) -> f64 {
     core::f64::consts::FRAC_PI_2 / agm_f64(1.0, kp)
 }
 
 /// `K` from the complementary modulus `k'` in `f32`: `FRAC_PI_2 / agm_f32(1.0, kp)`
-/// (`special.ellipk_kp_f32_eq`). Meant for `2^-125 <= kp <= 1`; `kp = 0.0` gives `+∞`.
+/// (`special.ellipk_kp_f32_eq`). Meant for `0 < kp <= 1`; `kp = 0.0` gives `+∞`.
 pub fn ellipk_kp_f32(kp: f32) -> f32 {
     core::f32::consts::FRAC_PI_2 / agm_f32(1.0, kp)
 }
@@ -365,7 +403,7 @@ mod tests {
     /// `a_k(0) = (-1)^k·(1²·3²·…·(2k-1)²)/(k!·8^k)` from DLMF eq. 10.17.1, so every term of the
     /// sum is positive. Five terms (`k = 0` to 4). Since the omitted terms are all positive, the
     /// difference is a little more than the first omitted term (`k = 5`); the test allows twice
-    /// it.
+    /// it, and `1e-14` for rounding.
     #[test]
     fn matches_the_large_argument_expansion() {
         for x in [200.0, 400.0, 700.0] {
@@ -382,7 +420,7 @@ mod tests {
             let got = bessel_i0_f64(x);
             let rel = ((got - reference) / reference).abs();
             assert!(
-                rel <= 2.0 * term,
+                rel <= 2.0 * term + 1e-14,
                 "x = {x}: relative {rel:e}, first omitted term {term:e}"
             );
         }
@@ -416,6 +454,32 @@ mod tests {
         );
     }
 
+    /// Up to where `I₀` itself overflows, against values computed by mpmath with 300-bit
+    /// precision.
+    #[test]
+    fn bessel_near_the_largest_float() {
+        for (x, want) in [
+            (701.0, 4.1548980160954134e302),
+            (706.0, 6.144533085261846e304),
+            (710.0, 3.345334558619656e306),
+            (713.0, 6.705128263670996e307),
+            (713.9, 1.6481551866951379e308),
+        ] {
+            let got = bessel_i0_f64(x);
+            assert!((got / want - 1.0).abs() <= 1e-13, "x = {x}: {got:e}");
+        }
+        for (x, want) in [
+            (86.0f32, 9.629888e35f32),
+            (87.0, 2.6025434e36),
+            (90.0, 5.1392386e37),
+            (91.0, 1.3892714e38),
+            (91.9, 3.400242e38),
+        ] {
+            let got = bessel_i0_f32(x);
+            assert!((got / want - 1.0).abs() <= 1e-5, "x = {x}: {got:e}");
+        }
+    }
+
     #[test]
     fn edge_cases() {
         assert_eq!(bessel_i0_f64(f64::INFINITY), f64::INFINITY);
@@ -423,15 +487,13 @@ mod tests {
         assert!(bessel_i0_f64(f64::NAN).is_nan());
         assert_eq!(bessel_i0_f64(1e10), f64::INFINITY);
         assert_eq!(bessel_i0_f64(-f64::MAX), f64::INFINITY);
-        assert_eq!(bessel_i0_f64(706.0), f64::INFINITY);
-        assert!(bessel_i0_f64(700.0).is_finite());
+        assert_eq!(bessel_i0_f64(714.0), f64::INFINITY);
         assert_eq!(bessel_i0_f64(f64::MIN_POSITIVE), 1.0);
         assert_eq!(bessel_i0_f64(5e-324), 1.0);
         assert_eq!(bessel_i0_f32(f32::INFINITY), f32::INFINITY);
         assert_eq!(bessel_i0_f32(f32::NEG_INFINITY), f32::INFINITY);
         assert!(bessel_i0_f32(f32::NAN).is_nan());
-        assert_eq!(bessel_i0_f32(87.0), f32::INFINITY);
-        assert!(bessel_i0_f32(85.0).is_finite());
+        assert_eq!(bessel_i0_f32(92.0), f32::INFINITY);
         assert_eq!(bessel_i0_f32(1e-45), 1.0);
     }
 
@@ -449,7 +511,7 @@ mod tests {
         let (mut a, mut b) = if b > a { (b, a) } else { (a, b) };
         let mut i = 0;
         while i < 32 && a - b > f64::EPSILON * a {
-            (a, b) = (0.5 * (a + b), libm::sqrt(a * b));
+            (a, b) = (0.5 * a + 0.5 * b, geometric_mean_f64(a, b));
             i += 1;
         }
         i
@@ -460,7 +522,7 @@ mod tests {
         let (mut a, mut b) = if b > a { (b, a) } else { (a, b) };
         let mut i = 0;
         while i < 32 && a - b > f32::EPSILON * a {
-            (a, b) = (0.5 * (a + b), libm::sqrtf(a * b));
+            (a, b) = (0.5 * a + 0.5 * b, geometric_mean_f32(a, b));
             i += 1;
         }
         i
@@ -492,6 +554,65 @@ mod tests {
         assert_eq!(agm_f64(f64::MAX, f64::MAX), f64::MAX);
     }
 
+    /// Products `a·b` that overflow or underflow, against values computed by mpmath with 300-bit
+    /// precision.
+    #[test]
+    fn agm_of_very_large_and_very_small_numbers() {
+        for (a, b, want) in [
+            (1e-200, 5e-201, 7.283955155234534e-201),
+            (1e300, 1.0, 2.2694061941578214e297),
+            (1e300, 1e299, 4.250407094932275e299),
+            (3e-308, 2.5e-308, 2.7443034406309633e-308),
+            (f64::MAX, f64::MAX / 3.0, 1.1167370324178477e308),
+            (f64::MAX, f64::MIN_POSITIVE, 1.9892072050015473e305),
+            (f64::MAX, 5e-324, 1.9399506456396042e305),
+            (1.0, 5e-324, 0.0021061153075405178),
+            (7e200, 3e150, 9.368871479089549e198),
+            (2e-160, 3e-155, 3.5419019718562206e-156),
+        ] {
+            let got = agm_f64(a, b);
+            assert!((got / want - 1.0).abs() <= 1e-15, "{a:e}, {b:e}: {got:e}");
+        }
+        for (a, b, want) in [
+            (1e-30f32, 5e-31f32, 7.283955e-31f32),
+            (1e30, 1.0, 2.229223e28),
+            (1e37, 2e36, 5.2080164e36),
+            (2e-38, 1.5e-38, 1.7410138e-38),
+            (f32::MAX, 1e38, 2.0191017e38),
+            (f32::MAX, f32::MIN_POSITIVE, 3.01227e36),
+            (f32::MAX, 1e-45, 2.7639464e36),
+            (1.0, 1e-45, 0.015007815),
+            (3e20, 4e17, 5.885_799e19),
+        ] {
+            let got = agm_f32(a, b);
+            assert!((got / want - 1.0).abs() <= 6e-7, "{a:e}, {b:e}: {got:e}");
+        }
+    }
+
+    /// `M(c·a, c·b) = c·M(a, b)`, bit for bit when `c` is a power of two and nothing underflows
+    /// or passes the largest number.
+    #[test]
+    fn agm_of_scaled_numbers() {
+        let mut rng = Rng(0x7531_fdb9_eca8_6420);
+        for _ in 0..4_000 {
+            let a = libm::pow(2.0, rng.uniform(20.0));
+            let b = libm::pow(2.0, rng.uniform(20.0));
+            let e = rng.uniform(1_000.0) as i32;
+            let (got, want) = (
+                agm_f64(libm::scalbn(a, e), libm::scalbn(b, e)),
+                libm::scalbn(agm_f64(a, b), e),
+            );
+            assert_eq!(got.to_bits(), want.to_bits(), "{a}, {b}, 2^{e}");
+            let (a, b) = (a as f32, b as f32);
+            let e = rng.uniform(104.0) as i32;
+            let (got, want) = (
+                agm_f32(libm::scalbnf(a, e), libm::scalbnf(b, e)),
+                libm::scalbnf(agm_f32(a, b), e),
+            );
+            assert_eq!(got.to_bits(), want.to_bits(), "{a}, {b}, 2^{e}");
+        }
+    }
+
     #[test]
     fn agm_step_counts() {
         for i in 0..=30_000 {
@@ -502,9 +623,9 @@ mod tests {
             let b = libm::powf(10.0, -0.01 * i as f32);
             assert!(agm_steps_f32(1.0, b) <= 9, "b = {b:e}");
         }
-        // The ends of the range the error bound covers.
-        let top = libm::scalbn(1.0, 511);
-        assert!(agm_steps_f64(top, libm::scalbn(1.0, -1074)) <= 14);
+        // The largest ratio there is.
+        assert!(agm_steps_f64(f64::MAX, 5e-324) <= 14);
+        assert!(agm_steps_f32(f32::MAX, 1e-45) <= 11);
         assert!(agm_steps_f64(1.0, libm::scalbn(1.0, -1021)) <= 13);
     }
 
@@ -614,12 +735,6 @@ mod tests {
         assert!(ellipk_kp_f64(-0.5).is_nan());
         assert!(ellipk_kp_f64(f64::NAN).is_nan());
         assert_eq!(agm_f64(f64::INFINITY, 1.0), f64::INFINITY);
-        // Above 2^511 the product of a later step can overflow: M(1e300, 1) is about 2.27e297.
-        assert_eq!(agm_f64(1e300, 1.0), 0.25 * 1e300);
-        // With `a·b` below 2^-1021 the product can underflow to 0, and then each step only halves
-        // `a`, up to the cap: M(1e-200, 5e-201) is about 7.28e-201.
-        let r = agm_f64(1e-200, 5e-201);
-        assert!((r / 3.49e-210 - 1.0).abs() < 1e-3, "{r:e}");
 
         for z in [0.0, -0.0] {
             assert_eq!(agm_f32(1.0, z).to_bits(), 0);

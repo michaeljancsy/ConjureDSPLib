@@ -371,19 +371,19 @@ pub fn read_interp_f32(buffer: &[f32], position: usize, delay: f32) -> f32 {
 /// - If `delay > 0.0` is false (a NaN, a zero of either sign, a negative delay or `-∞`), it
 ///   returns `x`.
 /// - Otherwise `whole = delay as usize` (Rust's conversion, which rounds toward zero and
-///   saturates at `usize::MAX`), and the sample index `n` and the fraction `t` are `n = L - 3`,
-///   `t = 1.0` if `whole > L - 3`, and otherwise `n = whole` and `t = delay - (whole as f64)`.
+///   saturates at `usize::MAX`), and the sample index `n` and the offset `t` are `n = L - 3`,
+///   `t = 1.0` if `whole > L - 3`, and otherwise `n` is the larger of `whole` and 1, and
+///   `t = delay - (n as f64)`.
 /// - The four samples `xm1`, `x0`, `x1` and `x2` are those at delays `n - 1`, `n`, `n + 1` and
 ///   `n + 2`, where the sample at delay 0 is `x` and the sample at a delay `k >= 1` is the one
-///   [`read_f64`] returns at delay `k`. When `n = 0` there is no sample at delay `-1`, and `x`
-///   takes its place: the four samples are `x`, `x`, and those at delays 1 and 2.
+///   [`read_f64`] returns at delay `k`. So below a delay of 2 they are always those at delays 0
+///   to 3, and below a delay of 1, `t` is negative.
 /// - The weights and the sum are those of [`read_interp_f64`], every operation rounded in `f64`
 ///   in the same order.
 ///
 /// So the delay is clamped to the range from 0 to `L - 2` samples: with `L <= 2^53`, a finite
 /// delay of `L - 2` or more reads at `L - 2` (`delay.read_interp_with_input_f64_frac`), and so does
-/// `+∞`
-/// (`delay.interpPointIn_f64_inf`). For delays of up to `D` samples, use a buffer of at least
+/// `+∞` (`delay.interpPointIn_f64_inf`). For delays of up to `D` samples, use a buffer of at least
 /// `D + 2` samples (and at least 5). Called before `write_f64` at the same `position`, the sample
 /// at delay `k >= 1` is the one written `k` writes ago (worked out outside Lean, not proved; see
 /// [`read_f64`]).
@@ -393,9 +393,9 @@ pub fn read_interp_f32(buffer: &[f32], position: usize, delay: f32) -> f32 {
 /// for a positive finite `delay` or `+∞` (`delay.zero_lt_f64_iff`). Otherwise, with `L >= 5`, it
 /// returns `x`, whatever `x` and the buffer hold (`delay.read_interp_with_input_f64_nonpos`); in
 /// particular at a delay of 0, of either sign (`delay.read_interp_with_input_f64_zero`). When
-/// `delay` is finite with a value `D >= 0` and `L <= 2^53`, `t` is between 0 and 1:
-/// `n = floor(D)` and `t` is exactly `D - n` below `L - 2`, and `t = 1` from `L - 2` up
-/// (`delay.read_interp_with_input_f64_frac`).
+/// `delay` is finite with a value `D >= 0` and `L <= 2^53`, `t` is between -1 and 1: for `D < 1`,
+/// `n = 1` and `t` is `D - 1`, rounded; from 1 up, `n = floor(D)` and `t` is exactly `D - n` below
+/// `L - 2`, and `t = 1` from `L - 2` up (`delay.read_interp_with_input_f64_frac`).
 ///
 /// When `delay as usize` is at least 2 (for example a finite `delay` of value at least 2, or
 /// `+∞`), it returns exactly what `read_interp_f64(buffer, position, delay)` returns, whatever `x`
@@ -409,10 +409,13 @@ pub fn read_interp_f32(buffer: &[f32], position: usize, delay: f32) -> f32 {
 ///
 /// In exact arithmetic, write `s(k)` for the sample at delay `k` (`s(0) = x`) and `f(D)` for the
 /// formula above at a delay `D >= 0`, without the clamp at `L - 2`: `f(k) = s(k)` at every
-/// whole-number `k` (`delay.interpIn_real_natCast`), and `f` is continuous at every
-/// whole-number delay from 1 up, so at 1 and at 2 (`delay.interpIn_real_continuousAt`). That
-/// `delay.interpIn_real` is this formula, in exact arithmetic, for `0 <= D < L - 2`, is worked out
-/// outside Lean, not proved. Continuity of the rounded result is not proved.
+/// whole-number `k` (`delay.interpIn_real_natCast`), `f` is continuous
+/// (`delay.interpIn_real_continuous`), and if the samples follow a polynomial `s` of degree at most
+/// 3, `f(D) = s(D)` at every `D >= 0` (`delay.interpIn_real_cubic`). Below a delay of 1, with the
+/// samples at most `M` in size, `f` is at most `1.64·M` in size
+/// (`delay.lagrange4_real_abs_le_of_nonpos`). That `delay.interpIn_real` is this formula, in exact
+/// arithmetic, for `0 <= D < L - 2`, is worked out outside Lean, not proved. Continuity of the
+/// rounded result is not proved.
 pub fn read_interp_with_input_f64(buffer: &[f64], position: usize, delay: f64, x: f64) -> f64 {
     let len = buffer.len();
     if len < 5 {
@@ -424,10 +427,13 @@ pub fn read_interp_with_input_f64(buffer: &[f64], position: usize, delay: f64, x
         let (n, t) = if whole > len - 3 {
             (len - 3, 1.0)
         } else {
-            (whole, delay - whole as f64)
+            // Below a delay of 1 there is no sample at delay `whole - 1`: use the cubic of
+            // `n = 1`, through the samples at delays 0 to 3, with `t` below 0.
+            let n = if whole == 0 { 1 } else { whole };
+            (n, delay - n as f64)
         };
         // The index of the sample at delay `n + 2`, then one newer sample at a time; the sample
-        // at delay 0 is `x`, which also stands in for delay -1.
+        // at delay 0 is `x`.
         let w = position % len;
         let k = n + 2;
         let mut r = if k <= w { w - k } else { w + (len - k) };
@@ -435,9 +441,9 @@ pub fn read_interp_with_input_f64(buffer: &[f64], position: usize, delay: f64, x
         r = if r + 1 == len { 0 } else { r + 1 };
         let x1 = buffer[r];
         r = if r + 1 == len { 0 } else { r + 1 };
-        let x0 = if n == 0 { x } else { buffer[r] };
+        let x0 = buffer[r];
         r = if r + 1 == len { 0 } else { r + 1 };
-        let xm1 = if n <= 1 { x } else { buffer[r] };
+        let xm1 = if n == 1 { x } else { buffer[r] };
         let tp1 = t + 1.0;
         let tm1 = t - 1.0;
         let tm2 = t - 2.0;
@@ -468,10 +474,13 @@ pub fn read_interp_with_input_f32(buffer: &[f32], position: usize, delay: f32, x
         let (n, t) = if whole > len - 3 {
             (len - 3, 1.0)
         } else {
-            (whole, delay - whole as f32)
+            // Below a delay of 1 there is no sample at delay `whole - 1`: use the cubic of
+            // `n = 1`, through the samples at delays 0 to 3, with `t` below 0.
+            let n = if whole == 0 { 1 } else { whole };
+            (n, delay - n as f32)
         };
         // The index of the sample at delay `n + 2`, then one newer sample at a time; the sample
-        // at delay 0 is `x`, which also stands in for delay -1.
+        // at delay 0 is `x`.
         let w = position % len;
         let k = n + 2;
         let mut r = if k <= w { w - k } else { w + (len - k) };
@@ -479,9 +488,9 @@ pub fn read_interp_with_input_f32(buffer: &[f32], position: usize, delay: f32, x
         r = if r + 1 == len { 0 } else { r + 1 };
         let x1 = buffer[r];
         r = if r + 1 == len { 0 } else { r + 1 };
-        let x0 = if n == 0 { x } else { buffer[r] };
+        let x0 = buffer[r];
         r = if r + 1 == len { 0 } else { r + 1 };
-        let xm1 = if n <= 1 { x } else { buffer[r] };
+        let xm1 = if n == 1 { x } else { buffer[r] };
         let tp1 = t + 1.0;
         let tm1 = t - 1.0;
         let tm2 = t - 2.0;
@@ -906,27 +915,64 @@ mod tests {
                 }
 
                 #[test]
-                fn read_with_input_below_one_uses_the_input_twice() {
-                    // The formula on the points (x, x, x1, x2), computed independently in f64.
+                fn read_with_input_below_two_is_one_cubic() {
+                    // The cubic through the samples at delays 0 to 3, computed independently in
+                    // f64.
                     let mut rng = Rng(0xdead_beef_cafe_f00d);
                     for _ in 0..100 {
                         let (buffer, position) = random_line::<8>(&mut rng);
                         let x = rng.sample() as $t;
-                        let x1 = $read(&buffer, position, 1) as f64;
-                        let x2 = $read(&buffer, position, 2) as f64;
-                        let xf = x as f64;
-                        for step in 0..=20 {
-                            let t = (step as f64) * 0.05;
-                            let d = t as $t;
-                            let t = d as f64;
-                            let want = -(t * (t - 1.0) * (t - 2.0)) / 6.0 * xf
-                                + (t + 1.0) * (t - 1.0) * (t - 2.0) / 2.0 * xf
-                                - (t + 1.0) * t * (t - 2.0) / 2.0 * x1
-                                + (t + 1.0) * t * (t - 1.0) / 6.0 * x2;
+                        let s = [
+                            x as f64,
+                            $read(&buffer, position, 1) as f64,
+                            $read(&buffer, position, 2) as f64,
+                            $read(&buffer, position, 3) as f64,
+                        ];
+                        for step in 0..=33 {
+                            let d = ((step as f64) * 0.06) as $t;
+                            let z = d as f64;
+                            let want = -(z - 1.0) * (z - 2.0) * (z - 3.0) / 6.0 * s[0]
+                                + z * (z - 2.0) * (z - 3.0) / 2.0 * s[1]
+                                - z * (z - 1.0) * (z - 3.0) / 2.0 * s[2]
+                                + z * (z - 1.0) * (z - 2.0) / 6.0 * s[3];
                             let got = $read_interp_in(&buffer, position, d, x) as f64;
-                            assert!((got - want).abs() <= 1.0e-4, "delay {d}: {got} vs {want}");
+                            let tol = 40.0 * <$t>::EPSILON as f64;
+                            assert!((got - want).abs() <= tol, "delay {d}: {got} vs {want}");
                         }
                     }
+                }
+
+                #[test]
+                fn read_with_input_follows_a_cubic_from_delay_zero() {
+                    let f = |k: f64| 0.001 * k * k * k - 0.02 * k * k + 0.3 * k - 1.0;
+                    let mut buffer: [$t; 16] = [0.0; 16];
+                    let mut position = 5;
+                    for k in 0..40 {
+                        $write(&mut buffer, &mut position, f(k as f64) as $t);
+                    }
+                    let x = f(40.0) as $t;
+                    for step in 0..=140 {
+                        let d = (step as f64) * 0.1;
+                        let got = $read_interp_in(&buffer, position, d as $t, x) as f64;
+                        let want = f(40.0 - d);
+                        // The largest sample is about 44.
+                        let tol = 400.0 * <$t>::EPSILON as f64;
+                        assert!((got - want).abs() < tol, "delay {d}: {got} vs {want}");
+                    }
+                }
+
+                #[test]
+                fn read_with_input_size_stays_within_its_bound() {
+                    // Below a delay of 1 the exact formula is at most 1.64 times the largest
+                    // sample; samples with the signs of the weights come within 0.01 of that.
+                    let ones: [$t; 8] = [1.0, -1.0, 1.0, -1.0, 1.0, -1.0, 1.0, -1.0];
+                    let mut largest: $t = 0.0;
+                    for step in 0..=100 {
+                        let y = $read_interp_in(&ones, 0, (step as $t) * 0.01, -1.0).abs();
+                        assert!(y <= 1.64, "{y}");
+                        largest = if y > largest { y } else { largest };
+                    }
+                    assert!(largest >= 1.63, "{largest}");
                 }
 
                 #[test]

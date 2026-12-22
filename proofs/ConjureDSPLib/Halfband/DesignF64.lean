@@ -287,10 +287,10 @@ theorem tableSteps_f64_le (kp : Float) : tableSteps_f64 kp ≤ 16 := Nat.find_mi
 theorem agm_table_f64_spec (tb : Float) (a b : Aeneas.Std.Array Float 17#usize) :
     agm_table_f64 tb a b ⦃ fun r =>
       let kp := libm.sinModel_f64 (PI * tb)
-      r.1.val = tableSteps_f64 kp ∧ Holds_f64 r.2.1 (jacobiA_f64 kp) (tableSteps_f64 kp) ∧
-        Holds_f64 r.2.2 (jacobiB_f64 kp) (tableSteps_f64 kp) ⦄ := by
+      r.1.val = tableSteps_f64 kp ∧ Holds_f64 r.2.1 (jacobiA_f64 kp) (tableSteps_f64 kp + 1) ∧
+        Holds_f64 r.2.2 (jacobiB_f64 kp) (tableSteps_f64 kp + 1) ⦄ := by
   have hz : ∀ (y : Aeneas.Std.Array Float 17#usize) (x : Float) (f : ℕ → Float), f 0 = x →
-      Holds_f64 (y.set 0#usize x) f 0 := by
+      Holds_f64 (y.set 0#usize x) f 1 := by
     intro y x f h j hj
     obtain rfl : j = 0 := by omega
     have hl : y.val.length = 17 := by scalar_tac
@@ -314,7 +314,8 @@ theorem agm_table_f64_spec (tb : Float) (a b : Aeneas.Std.Array Float 17#usize) 
   apply loop.spec_decr_nat (fun x => 16 - x.2.2.2.2.val)
     (fun x => x.2.2.2.2.val ≤ 16 ∧ (∀ j < x.2.2.2.2.val, ¬ TableEnds_f64 kp j) ∧
       x.2.2.1 = jacobiA_f64 kp x.2.2.2.2.val ∧ x.2.2.2.1 = jacobiB_f64 kp x.2.2.2.2.val ∧
-      Holds_f64 x.1 (jacobiA_f64 kp) x.2.2.2.2.val ∧ Holds_f64 x.2.1 (jacobiB_f64 kp) x.2.2.2.2.val)
+      Holds_f64 x.1 (jacobiA_f64 kp) (x.2.2.2.2.val + 1) ∧
+      Holds_f64 x.2.1 (jacobiB_f64 kp) (x.2.2.2.2.val + 1))
   · rintro ⟨a1, b1, an, bn, n⟩ ⟨hn, hlt, han, hbn, hA, hB⟩
     simp only at hn hlt han hbn hA hB
     simp only [agm_table_f64_loop.body, MAX_STEPS, libm.math.sqrt.sqrt, bind_ok]
@@ -362,8 +363,8 @@ def descendOf_f64 (kp : Float) : ℕ → Float → Float
 /-- The Rust `descend_f64`, given arrays that hold `a_0, …, a_n` and `b_0, …, b_n`, never fails and
 returns exactly `descendOf_f64`. -/
 theorem descend_f64_eq (kp t : Float) (n : Std.Usize) (a b : Aeneas.Std.Array Float 17#usize)
-    (hn : n.val ≤ 16) (ha : Holds_f64 a (jacobiA_f64 kp) n.val)
-    (hb : Holds_f64 b (jacobiB_f64 kp) n.val) :
+    (hn : n.val ≤ 16) (ha : Holds_f64 a (jacobiA_f64 kp) (n.val + 1))
+    (hb : Holds_f64 b (jacobiB_f64 kp) (n.val + 1)) :
     descend_f64 t n a b = ok (descendOf_f64 kp n.val t) := by
   apply special.eq_ok_of_spec
   unfold descend_f64 descend_f64_loop
@@ -381,7 +382,7 @@ theorem descend_f64_eq (kp t : Float) (n : Std.Usize) (a b : Aeneas.Std.Array Fl
       step as ⟨m1, hm1⟩
       rw [show m1.val = m.val - 1 by omega]
       refine ⟨by omega, ?_, by omega⟩
-      rw [← hinv, ← h1, hbm, ham, ha.getElem _ hm, hb.getElem _ hm]
+      rw [← hinv, ← h1, hbm, ham, ha.getElem _ (by omega), hb.getElem _ (by omega)]
       conv_rhs => rw [descendOf_f64, h1]
       rfl
     · rename_i h0
@@ -412,8 +413,8 @@ below the largest `usize`, and returns exactly `coeffOut_f64`. -/
 theorem coeff_f64_eq (i : Std.Usize) (tb n : Float) (steps : Std.Usize)
     (a b : Aeneas.Std.Array Float 17#usize) (hi : i.val + 1 ≤ Std.Usize.max)
     (hs : steps.val = tableSteps_f64 (libm.sinModel_f64 (PI * tb)))
-    (ha : Holds_f64 a (jacobiA_f64 (libm.sinModel_f64 (PI * tb))) steps.val)
-    (hb : Holds_f64 b (jacobiB_f64 (libm.sinModel_f64 (PI * tb))) steps.val) :
+    (ha : Holds_f64 a (jacobiA_f64 (libm.sinModel_f64 (PI * tb))) (steps.val + 1))
+    (hb : Holds_f64 b (jacobiB_f64 (libm.sinModel_f64 (PI * tb))) (steps.val + 1)) :
     coeff_f64 i n steps a b = ok (coeffOut_f64 tb n i.val) := by
   apply special.eq_ok_of_spec
   have hN : steps.val ≤ 16 := hs ▸ tableSteps_f64_le _
@@ -433,7 +434,7 @@ theorem coeff_f64_eq (i : Std.Usize) (tb n : Float) (steps : Std.Usize)
   rw [hcot]
   simp only [bind_ok]
   step as ⟨aN, haN⟩
-  rw [descend_f64_eq _ _ steps a b hN ha hb, haN, ha.getElem _ le_rfl]
+  rw [descend_f64_eq _ _ steps a b hN ha hb, haN, ha.getElem _ (Nat.lt_succ_self _)]
   simp only [bind_ok, WP.spec_ok]
   rw [hs]
   rfl
@@ -442,8 +443,8 @@ theorem coeff_f64_eq (i : Std.Usize) (tb n : Float) (steps : Std.Usize)
 theorem fill_f64_loop_spec (coeffs : Slice Float) (filled steps : Std.Usize) (tb n : Float)
     (a b : Aeneas.Std.Array Float 17#usize) (hf : filled.val ≤ coeffs.val.length)
     (hs : steps.val = tableSteps_f64 (libm.sinModel_f64 (PI * tb)))
-    (ha : Holds_f64 a (jacobiA_f64 (libm.sinModel_f64 (PI * tb))) steps.val)
-    (hb : Holds_f64 b (jacobiB_f64 (libm.sinModel_f64 (PI * tb))) steps.val) :
+    (ha : Holds_f64 a (jacobiA_f64 (libm.sinModel_f64 (PI * tb))) (steps.val + 1))
+    (hb : Holds_f64 b (jacobiB_f64 (libm.sinModel_f64 (PI * tb))) (steps.val + 1)) :
     fill_f64_loop coeffs filled a b steps n 0#usize ⦃ fun r =>
       r.val = (List.range filled.val).map (coeffOut_f64 tb n) ++
         coeffs.val.drop filled.val ⦄ := by

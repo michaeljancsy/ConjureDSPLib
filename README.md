@@ -40,7 +40,7 @@ shared by both precisions, and the design functions of `halfband`, which are `f6
 - `output_stage`: a stereo output's gain, position (-1 is left, 0 the center, 1 right) and polarity
   per channel, applied in place (`process`), each gliding to its new value with
   `linear_smoother`. The position gains (`pan_gains`) follow a balance law (the far channel falls
-  in a straight line to 0) or a constant-power one (`cos` and `sin` gains).
+  in a straight line to 0) or a constant-power one (`cos` and `sin` curves).
 - `clip`: soft clippers, `y = post·f(pre·x)` with a gain before and after the curve `f`: a cubic
   (`v - v³/3` between -1 and 1, `±2/3` outside), `tanh(v)`, `v/√(1 + v²)` and
   `(2/π)·arctan((π/2)·v)` (`process_cubic`, `process_tanh`, `process_algebraic`, `process_arctan`
@@ -316,8 +316,8 @@ substitute for them.
 | `bypass` | With `d` the smaller of the latency and the dry buffer's length less one (0 for an empty buffer), `n` the shorter of the two lengths and `f` the fade position (0 processed, 1 bypassed): where `f = 1` the output is the input `d` samples earlier, whatever the processed signal holds, infinity and NaN included, and where `f = 0` it is the processed signal (bit for bit, except that a NaN is only known to stay NaN); after `set_bypassed` with `fade_samples` samples, output sample `fade_samples - 1` (counting from 0) and every later one of the next block's first `n` are the delayed input (or the processed signal), and so on across blocks until the next `set_bypassed` (applying `bypass.process_f64_lands` to each block in turn; no single theorem states it across blocks); splitting a block changes nothing when the first part's two slices have the same length; when the processed signal is the input delayed by exactly the latency, the buffer is longer than the latency, the curve is linear, `f` starts at rest at a position from 0 to 1, each fade has at most 2^53 samples in `f64` (2^24 in `f32`) and the samples are finite and not too large, every output is within a stated bound of the delayed input, during a fade as well (libm modeled, see below) |
 | `allpass1` | Error bound for every output of a block of any length, against exact arithmetic; in exact arithmetic, the outputs stay bounded when `\|c\| < 1`; the design function computes exactly the stated operations (libm modeled, see below) |
 | `mid_side` | Decoding an encoded pair gives it back exactly (bit for bit, except that a zero may come back with the other sign) when the sum and difference are not rounded and are each 0 or at least `2^-1021` in size (`2^-125` in `f32`); encoding a decoded pair, when the sum and difference are not rounded and twice each input is at most the largest finite value. Both hold for whole multiples of `2^-52` (`2^-23` in `f32`) at most 1 in size. Not exact in general (an example is proved). For finite inputs not too large, each channel of either round trip is within a stated bound of the input. In exact arithmetic the two matrices are inverse to each other |
-| `output_stage` | Computes exactly the stated operations (libm modeled, see below); the balance gains are exactly `(1, 1)` at the center and `(0, 1)`, `(1, 0)` from the ends outward, and for every position that is not NaN they are in `[0, 1]` and never move the wrong way; the constant-power gains are exact from the ends outward, and in exact arithmetic their squares add to 1; at rest with gain 1, polarity 1 and a centered balance, every sample comes out unchanged, bit for bit (a NaN is only known to stay NaN), and with polarity -1 exactly negated, within the shorter of the two lengths; once every glide has ended, the factors applied are exactly those of the values the controls end on; splitting a block changes nothing when the first part's two slices have the same length |
-| `clip` | The computed cubic is exactly `±2.0 / 3.0` from `±1` outward; for every `v` that is not NaN its size is at most `2.0 / 3.0 + 2^-53` in `f64` (reached for some `v`) and at most `2.0 / 3.0` in `f32`; for every finite `v` it is within `(13/12)·2^-53` (`(13/12)·2^-24` in `f32`) of the exact curve. The computed cubic (except at the two zeros, which both give `+0`) and algebraic curve are odd, bit for bit (a NaN is only known to stay NaN). In exact arithmetic: all four curves are odd, continuous and never decrease, have slope 1 at 0, and are at most `2/3` (cubic) or below 1 (the others) in size; and for `\|A\| ≤ 1` the cubic turns `A·sin θ` into `(A - A³/4)·sin θ + (A³/12)·sin 3θ` |
+| `output_stage` | Computes exactly the stated operations (libm modeled, see below); the balance gains are exactly `(1, 1)` at the center and `(0, 1)`, `(1, 0)` from the ends outward, and for every position that is not NaN they are in `[0, 1]` and never move the wrong way; the constant-power gains are exact from the ends outward, for every position that is not NaN they are in `[0, 1]` (if libm's `sin` is, for every finite number from 0 to 2) and those at `-p` are those at `p` exchanged, bit for bit, and in exact arithmetic their squares add to 1; at rest with gain 1, polarity 1 and a centered balance, every sample comes out unchanged, bit for bit (a NaN is only known to stay NaN), and with polarity -1 exactly negated, within the shorter of the two lengths; once every glide has ended, the factors applied are exactly those of the values the controls end on; splitting a block changes nothing when the first part's two slices have the same length |
+| `clip` | The computed cubic is exactly `±2.0 / 3.0` from `±1` outward; for every `v` that is not NaN its size is at most `2.0 / 3.0`; for every finite `v` it is within `(13/12)·2^-53` (`(13/12)·2^-24` in `f32`) of the exact curve. The computed cubic (except at the two zeros, which both give `+0`) and algebraic curve are odd, bit for bit (a NaN is only known to stay NaN). In exact arithmetic: all four curves are odd, continuous and never decrease, have slope 1 at 0, and are at most `2/3` (cubic) or below 1 (the others) in size; and for `\|A\| ≤ 1` the cubic turns `A·sin θ` into `(A - A³/4)·sin θ + (A³/12)·sin 3θ` |
 | `biquad` | From a zero state (or one matching a given history), equals the textbook recurrence in exact arithmetic; whole-block error bound (*); the bilinear transform computes exactly the stated operations (libm modeled, see below), and in exact arithmetic (for `a0 ≠ 0` and `K ≠ 0`, `a0` the normalizing term and `K` the prewarping constant) its formula is the analog section's `H(s)` at `s = (1/K)·(1 - z⁻¹)/(1 + z⁻¹)` (`z` the digital frequency variable, where `H`'s denominator is nonzero), keeps the gains at DC, at Nyquist (the analog limit at infinity) and at the chosen frequency (each where the analog denominator there is nonzero), and gives `\|a2\| < 1` and `\|a1\| < 1 + a2` for `K > 0` and a stable analog second-order section; a first-order section (`n2` and `d2` zeros) gets `b2 = a2 = 0` and a stored `a1` with `\|a1\| ≤ 1` (for `d1`, `d0` and the computed `K` above 0 and no overflow), and a constant section (`n1` and `d1` zeros too) just the gain `n0/d0`; nothing about the stored coefficients' responses |
 | `biquad` (`band_pass`) | Computes exactly the stated operations (libm modeled, see below), with `b1 = 0` and `b2 = -b0` for any arguments; in exact arithmetic, for `0 < ω0 < π` (`ω0` the center frequency in radians per sample) and `Q > 0`: response 1 at the center, gain at most 1 at every frequency, response 0 at DC and Nyquist, `\|a2\| < 1` and `\|a1\| < 1 + a2`, and the same coefficients as the bilinear transform of `(s/Q)/(s² + s/Q + 1)`; nothing about the stored coefficients' responses |
 | `biquad` (`matched_*`) | Each function computes exactly the stated operations (libm modeled, see below), the `f32` ones in `f64` with each coefficient then rounded; for all arguments, stored `a1` and `a2` that are not NaN are finite, with `\|a2\| < 1` and `\|a1\| < 1 + a2`; in exact arithmetic, for `0 < ω0 < π` (`ω0` the cutoff or center frequency in radians per sample), `Q > 0` and a linear gain `G > 0` at the center: `\|a2\| < 1` and `\|a1\| < 1 + a2`; at DC, gain 1 (low-pass, peaking EQ), a double zero (high-pass) or response 0 (band-pass); at `ω0`, gain `Q` (low-pass, high-pass), 1 (band-pass) or `G` (peaking EQ), the last two with zero slope; for the simpler fits, the DC conditions and the analog prototype's magnitude at Nyquist; nothing about the stored coefficients' gains, or about how close the exact response is to the analog one elsewhere |
@@ -342,12 +342,12 @@ substitute for them.
 | `convolution` | Each function computes exactly the stated operations, and writes nothing when a size is not valid. In exact arithmetic, with exact FFTs: from silence, every output sample is `y[n] = Σ_{m=0}^{n} h[m]·x[n-m]` (`x` the input, `h` the filter, `n` the time of the sample's own input). After any number of blocks from `reset`, the stored spectra are exactly the computed transforms of the input buffers of the last blocks, and zeros before the first. Dividing the filter's spectra by the FFT size is exact when a value is finite and the exact quotient is 0 or at least `2^-1022` in size (`2^-126` in `f32`). For blocks of `B` samples (in `f32`, `B ≤ 2^24`), the crossfade's two weights are exact. Its last sample is the new filter's, whatever the old one's is (bit for bit, except that a NaN is only known to stay NaN). No error bound for the rounded output |
 | `convolution`, two stages (`*_two_stage_*`) | Each function computes exactly the stated operations, and writes nothing when a size is not valid. After any number of blocks from `reset_two_stage`, with one filter, every output sample is the sum of the two stages' outputs for its own time. In exact arithmetic, with exact FFTs, that sum is the `y[n]` of the row above. No error bound for the rounded output |
 | `fir_design` | Each function computes exactly the stated operations (libm's `cos` modeled, see below); when a size is not valid, `linear_phase` and `from_response` leave the kernel unchanged. In exact arithmetic, for every `n = 2^bits` with `bits ≥ 1` and a table of exact cosines, `linear_phase` with a target `a[k]`, `0 ≤ k ≤ n/2`: without a window (every weight 1), the DFT of the kernel's `n` taps at bin `k` is `(-1)^k·a[k]`; with the periodic Hann window it is `(-1)^k·(a[k]/2 + a[k-1]/4 + a[k+1]/4)`, with `a[1]` for `a[-1]` and `a[n/2-1]` for `a[n/2+1]`; for a window symmetric about `n/2` the taps are too, and if it is also 0 at index 0, the response at every `ω` (radians per sample) is `e^(-jωn/2)` times a real number, a delay of `n/2` samples. `from_response` with a target `re[k] + j·im[k]`, extended to every `k` as `H[k]` with `H[0] = re[0]`, `H[n/2] = re[n/2]`, `H[n-k]` the complex conjugate of `H[k]`, and period `n`: that DFT is `(-1)^k·H[k]` without a window, and `(-1)^k·(H[k]/2 + H[k-1]/4 + H[k+1]/4)` with the Hann window. For valid sizes, when `im[k]` is a zero for `1 ≤ k < n/2`, the computed taps of `from_response` are those of `linear_phase` with `a = re` and the same window (a zero may have either sign, and a NaN is only known to stay NaN). No error bound for the rounded designs |
-| `kaiser` | Each function computes exactly the stated operations (libm modeled, see below); the order is its computed formula rounded up exactly (at least 0, at most the largest `usize`) when that formula is finite; for lengths up to `2^53` (`2^24` in `f32`), the computed window and the computed filter are exactly symmetric, and the center tap of an odd length is the cutoff over `π` times the window's center, with no other operation. In exact arithmetic, a filter with symmetric taps `h[0]` to `h[M]` has at every `ω` (radians per sample) the response `e^(-jωM/2)` times a real number (`j` the imaginary unit), a delay of `M/2` samples. On real numbers, Kaiser's `β ≥ 0`, continuous at 21 dB and not at 50 dB. That the filters reach the attenuation is not proved: the formulas are estimates |
+| `kaiser` | Each function computes exactly the stated operations (libm modeled, see below); the order is its computed formula rounded up exactly (at least 0, at most the largest `usize`) when that formula is finite; for lengths up to `2^53`, the computed window and the computed filter are exactly symmetric, and the center tap of an odd length is the cutoff over `π` times the window's center, with no other operation but, in `f32`, one rounding from `f64`. In exact arithmetic, a filter with symmetric taps `h[0]` to `h[M]` has at every `ω` (radians per sample) the response `e^(-jωM/2)` times a real number (`j` the imaginary unit), a delay of `M/2` samples. On real numbers, Kaiser's `β ≥ 0`, continuous at 21 dB and not at 50 dB. That the filters reach the attenuation is not proved: the formulas are estimates |
 | `stft` | Each function computes exactly the stated operations (libm's `sqrt` modeled, see below); when the buffer is not full or a size is not valid, `analyze` changes nothing. After `reset`, for valid sizes and any calls of `push` and `analyze`, successful analysis `m` (from 0) reads the samples `m·n/2` to `m·n/2 + n - 1` of those `push` took, however they were split among calls. In exact arithmetic, for `n = 2^bits` with `bits ≥ 2`, a table of exact cosines and the periodic Hann window, a sine `A·cos(2πci/n + φ)`, `c` whole with `2 ≤ c ≤ n/2 - 2`, reads `\|A\|` at bin `c`, `\|A\|/2` at bins `c ± 1` and 0 at the others. No error bound for the rounded magnitudes |
 | `noise` | Each value is exactly `(r - 16384)/16384` for the generator's output `r`, the same `r` as the C standard's example; from a state below `2^31` (every state after `new` or one step), the state repeats after exactly `2^31` steps; exact mean and mean square over those steps; how often each low bit of the state repeats |
-| `special` | `bessel_i0(±0.0)` is exactly 1, and `bessel_i0(-x)` gives the same bits as `bessel_i0(x)` (a NaN is only known to stay NaN); a finite result is at least 1; for a finite `x` with `\|x\| ≤ 700` (`85` in `f32`) the result is finite and within a relative error of `3.1e-13` (`2.7e-5`) of `I₀(x)`, the sum of the series |
-| `special` (`agm`, `ellipk`) | Each function computes exactly the stated operations (libm modeled, see below). `agm(a, b)` and `agm(b, a)` give the same bits (a NaN is only known to stay NaN); `agm(a, a)` is `a` for a finite `a > 0`; `ellipk_kp(1)` is exactly `FRAC_PI_2`. If libm's `sqrt` is correctly rounded: `agm` is within a relative error of `7.8e-15` (`4.2e-6` in `f32`) of `M(a, b)`, for finite `a`, `b` above 0 and at most `2^511` (`2^63`) with `a·b ≥ 2^-1021` (`2^-125`); `ellipk_kp` is within `8.0e-15` (`4.3e-6`) of `π/(2·M(1, k'))` for a finite `k'` from `2^-1021` to `2^511` (`2^-125` to `2^63`); `ellipk` is within `8.4e-15` (`4.5e-6`) of `π/(2·M(1, √(1 - k²)))` for a finite `k` with `\|k\| < 1` |
-| `special` (`jacobi`) | Computes exactly the stated operations (libm modeled, see below): for `k' = 0`, `tanh(u)` and `1/cosh(u)`; otherwise at most 16 steps of the arithmetic-geometric mean. For `k ≤ 2^-53` (`2^-24` in `f32`) and `k' ≠ 0`, `sn` and `cn` are exactly libm's `sin(u)` and `cos(u)`. If libm's `sin` and `asin` are odd and give `+0` at `+0`, its `tanh` is odd, and its `cos` and `cosh` are even: negating `u` keeps `cn` and `dn`, bit for bit, and negates `sn`, unless both values of `sn` are zeros (a NaN is only known to stay NaN). No error bound |
+| `special` | `bessel_i0(±0.0)` is exactly 1, and `bessel_i0(-x)` gives the same bits as `bessel_i0(x)` (a NaN is only known to stay NaN); a finite result is at least 1; for a finite `x` with `\|x\| ≤ 713` (`91` in `f32`) the result is finite and within a relative error of `3.1e-13` (`2.7e-5`) of `I₀(x)`, the sum of the series |
+| `special` (`agm`, `ellipk`) | Each function computes exactly the stated operations (libm modeled, see below). `agm(a, b)` and `agm(b, a)` give the same bits (a NaN is only known to stay NaN); `agm(a, a)` is `a` for a finite `a > 0`; `ellipk_kp(1)` is exactly `FRAC_PI_2`. If libm's `sqrt` is correctly rounded: `agm` is within a relative error of `7.8e-15` (`4.2e-6` in `f32`) of `M(a, b)`, for finite `a`, `b` above 0 and at most `2^1023` (`2^127`) with `a·b ≥ 2^-2041` (`2^-249`); `ellipk_kp` is within `8.0e-15` (`4.3e-6`) of `π/(2·M(1, k'))` for a finite `k'` above 0 and at most `2^1023` (`2^127`); `ellipk` is within `8.4e-15` (`4.5e-6`) of `π/(2·M(1, √(1 - k²)))` for a finite `k` with `\|k\| < 1` |
+| `special` (`jacobi`) | Computes exactly the stated operations (libm modeled, see below): for `k' = 0`, `tanh(u)` and `1/cosh(u)`; otherwise at most 16 steps of the arithmetic-geometric mean, undone by the descending Landen transformation. For `k ≤ 2^-53` (`2^-24` in `f32`) and `k' ≠ 0`, `sn` and `cn` are exactly libm's `sin(u)` and `cos(u)`, and `dn` is 1. If libm's `sin` and `tanh` are odd and its `cos` and `cosh` are even: negating `u` keeps `cn` and `dn` and negates `sn`, bit for bit (a NaN is only known to stay NaN). In exact arithmetic, each step keeps `sn² + cn² = 1`, `dn² = 1 - k²·sn²` and the differential equations of the three functions. No error bound |
 | fused `one_pole`, `smoother`, `allpass1`, `biquad`, `svf` (`std` feature) | Never fail; compute exactly the stated fused operations; the same whole-block error bounds (and, for the smoother, settling bounds) as the unfused version, with the same constants ((*) for the biquad and the SVF) |
 | fused `svf_smoothed` (`std` feature) | The same as `svf_smoothed`, with the fused `svf` functions |
 | fused `halfband` (`std` feature) | Never fail; compute exactly the stated fused operations; no error bound proved |
@@ -437,14 +437,15 @@ noted.
   `output_stage.balance_f64_left`, `output_stage.balance_f64_range`,
   `output_stage.balance_f64_mono`, `output_stage.balance_f64_exact_right`,
   `output_stage.balance_f64_exact_left`, `output_stage.constantPower_f64_left`,
-  `output_stage.constantPower_f64_right`, `output_stage.process_f64_transparent`,
+  `output_stage.constantPower_f64_right`, `output_stage.constantPower_f64_range`,
+  `output_stage.constantPower_f64_neg`, `output_stage.process_f64_transparent`,
   `output_stage.process_f64_polarity`, `output_stage.process_f64_lands`,
   `output_stage.process_f64_append`; in exact arithmetic,
   `output_stage.constantPower_real_sq_add_sq`.
 - `clip`: `clip.cubic_f64_eq`, `clip.process_cubic_f64_spec` (and one of each for the other
   curves), `clip.cubic_f64_of_one_le`, `clip.cubic_f64_of_le_neg_one`, `clip.abs_cubic_f64_le`,
-  `clip.cubic_f64_error`, `clip.cubic_f64_neg`, `clip.algebraic_f64_neg`, and
-  `clip.cubic_f64_exceeds` (`f64` only); in exact arithmetic, `clip.cubic_real_sin`,
+  `clip.cubic_f64_error`, `clip.cubic_f64_neg`, `clip.algebraic_f64_neg`; in exact arithmetic,
+  `clip.cubic_real_sin`,
   `clip.hasDerivAt_cubic_real`, `clip.abs_cubic_real_le`.
 - `biquad`: `biquad.process_f64_spec`, `biquad.process_f64_block_error`; in exact arithmetic,
   `biquad.filt_real_eq_df1_real_zero` (the textbook recurrence) and
@@ -504,7 +505,7 @@ noted.
   `delay.read_interp_f64_whole_eq_read`; from delay 0, `delay.read_interp_with_input_f64_spec`,
   `delay.read_interp_with_input_f64_eq_read_interp`,
   `delay.read_interp_with_input_f64_whole_eq_read`; in exact arithmetic,
-  `delay.interpIn_real_continuousAt`.
+  `delay.interpIn_real_cubic`, `delay.interpIn_real_continuous`.
 - `compressor`: `compressor.process_f64_spec`, `compressor.process_sidechain_f64_spec`,
   `compressor.gainReduction_f64_below`, `compressor.gainReduction_f64_silence`,
   `compressor.gainReduction_f64_nonneg`, `compressor.gainReduction_f64_ratio_one`,
@@ -585,7 +586,8 @@ noted.
   `prototype.chebyshev1_real_power`, `prototype.chebyshev2Pole_real_re_neg`,
   `prototype.chebyshev2_real_power`; `prototype.elliptic_f64_spec`,
   `prototype.elliptic_selectivity_f64_spec`, `prototype.thetaSteps_f64_le`,
-  `prototype.landenSteps_f64_le`; in exact arithmetic, `prototype.ellipticPole_real_eq_sn`.
+  `prototype.landenSteps_f64_le`; in exact arithmetic, `prototype.landenTan_real_eq`,
+  `prototype.ellipticPole_real_eq_sn`.
 - `fft_real`: `fft_real.forward_f64_eq`, `fft_real.inverse_f64_eq`, `fft_real.init_trig_f64_eq`,
   `fft_real.rescale_f64_eq` (and the `_ok` ones, and `_invalid` for the first three),
   `fft_real.rescale_f64_exact`, `fft_real.forward_f64_neg`, `fft_real.inverse_f64_neg`; in exact
@@ -624,19 +626,18 @@ noted.
   `noise.add_f64_spec`, `noise.add_f64_zero_level`; on natural and real numbers,
   `noise.cRand_eq_lcg_32`, `noise.lcgStep_period`, `noise.bit_minimalPeriod`, `noise.noise_mean`,
   `noise.noise_meanSquare`.
-- `special`: `special.bessel_i0_f64_eq`, `special.bessel_i0_f64_zero`,
-  `special.bessel_i0_f64_neg`, `special.one_le_real_i0_f64`, `special.i0_f64_error`,
-  `special.i0_f64_error_le`; on real numbers, `special.summable_besselI0_real`,
-  `special.besselI0_real_sub_sum_le`, `special.abs_sub_besselI0_le`; the mean and `K`,
-  `special.agm_f64_eq`, `special.agm_f64_comm`, `special.agm_f64_self`, `special.agm_f64_error`,
-  `special.ellipk_kp_f64_eq`, `special.ellipk_kp_f64_one`, `special.ellipk_kp_f64_error`,
-  `special.ellipk_f64_eq`, `special.ellipk_f64_error` (and `special.agm_f64_error_le` and the
-  others ending `_error_le` for the bounds in numbers); on real numbers,
-  `special.agmSeq_real_bounds`, `special.agmSeq_real_sub_le`, `special.tendsto_agmSeq_real`; the
-  Jacobi functions, `special.jacobi_f64_eq`, `special.jacobiSteps_f64_le`,
-  `special.jacobi_f64_of_le`, `special.jacobi_f64_zero`, `special.jacobi_f64_zero_one`,
-  `special.jacobi_f64_neg`, `special.jacobi_f64_neg_of_sn_ne_zero`, and on real numbers
-  `special.jacobi_dn_sq_real`.
+- `special`: `special.bessel_i0_f64_eq`, `special.bessel_i0_f64_zero`, `special.bessel_i0_f64_neg`,
+  `special.one_le_real_i0_f64`, `special.i0_f64_error`, `special.i0_f64_error_le`; on real numbers,
+  `special.summable_besselI0_real`, `special.besselI0_real_sub_sum_le`,
+  `special.abs_sub_besselI0_le`; the mean and `K`, `special.agm_f64_eq`, `special.agm_f64_comm`,
+  `special.agm_f64_self`, `special.agm_f64_error`, `special.ellipk_kp_f64_eq`,
+  `special.ellipk_kp_f64_one`, `special.ellipk_kp_f64_error`, `special.ellipk_f64_eq`,
+  `special.ellipk_f64_error` (and `special.agm_f64_error_le` and the others ending `_error_le` for
+  the bounds in numbers); on real numbers, `special.agmSeq_real_bounds`,
+  `special.agmSeq_real_sub_le`, `special.tendsto_agmSeq_real`; the Jacobi functions,
+  `special.jacobi_f64_eq`, `special.jacobiSteps_f64_le`, `special.jacobi_f64_of_le`,
+  `special.jacobi_f64_zero`, `special.jacobi_f64_neg`, and on real numbers `special.landen_real_sq`,
+  `special.landen_real_hasDerivAt`.
 - Fused functions: `real_fma_f64` and `abs_real_fma_sub_le_f64` (one fused multiply-add rounds
   once), `one_pole.process_fma_f64_spec`, `one_pole.process_fma_f64_block_error_of_inputs`,
   `smoother.process_fma_f64_spec`, `smoother.process_coeff_fma_f64_spec`,
@@ -679,25 +680,25 @@ In brief; the full list is in
   like Lean's `Float.fma` / `Float32.fma`: done by the processor's instruction or by the
   platform's software routine.
 - **libm.** The one dependency, `libm` 0.2.16, is not translated. Its `tan`, `pow`, `sqrt`, `hypot`,
-  `ilogb`, `scalbn`, `cos`, `sin`, `ceil`, `expm1`, `asinh`, `sinh`, `cosh`, `tanh`, `atan`, `asin`,
-  `exp`, `log`, `log10` and `exp10` (and `tanf`, `powf`, `sqrtf`, `hypotf`, `ilogbf`, `scalbnf`,
-  `cosf`, `sinf`, `ceilf`, `asinhf`, `sinhf`, `coshf`, `tanhf`, `atanf`, `asinf`, `expf`,
-  `log10f`, `exp10f`) are modeled as unknown functions that always return, and return the same float
-  for the same arguments. The proofs hold whatever values these functions return, so they don't
-  depend on `libm`'s accuracy; that accuracy is not proved here either. The exceptions, each stated
-  as a hypothesis of the theorems that need it: the error bounds of complex division take that
-  `scalbn` scales exactly where the division calls it, and the theorem that real coefficients give
-  roots with imaginary part `±0` takes that `sqrt` is correctly rounded, that `hypot(x, ±0)` is
-  `|x|`, that `scalbn` keeps zeros, and that `scalbn` scales exactly where the division calls it
-  (`ScalesExactly`); the error bounds of the arithmetic-geometric mean and of `K` take that `sqrt`
-  is correctly rounded; for `special::jacobi_*`, the theorems about `-u` take that `sin` and `asin`
-  are odd and give `+0` at `+0`, that `tanh` is odd, and that `cos` and `cosh` are even, and
-  `dn = 1` at `k = 0`, `k' = 1` takes that `sqrt(1) = 1` and that `cos(u)` is finite; the values of
-  the Kaiser window at its center and ends take that `sqrt` gives 1 for 1 and 0 for 0; the theorems
-  on the order and the error of `analog::band_edges_*` take, for the order, that `sqrt` returns a
-  finite value of at least 1 for every finite argument of at least 1, and for the error, that it is
-  correctly rounded; and the theorem that the compressor does not reduce silence takes that `log10`
-  returns `-∞` for it. That libm gives the same results on every platform is not proved.
+  `ilogb`, `scalbn`, `cos`, `sin`, `ceil`, `expm1`, `asinh`, `sinh`, `cosh`, `tanh`, `atan`, `exp`,
+  `log10` and `exp10` (and `tanf`, `powf`, `sqrtf`, `hypotf`, `ilogbf`, `scalbnf`, `cosf`, `sinf`,
+  `ceilf`, `asinhf`, `sinhf`, `coshf`, `tanhf`, `atanf`, `expf`, `log10f`, `exp10f`) are modeled as
+  unknown functions that always return, and return the same float for the same arguments. The proofs
+  hold whatever values these functions return, so they don't depend on `libm`'s accuracy; that
+  accuracy is not proved here either. The exceptions, each stated as a hypothesis of the theorems
+  that need it: the error bounds of complex division take that `scalbn` scales exactly where the
+  division calls it, and the theorem that real coefficients give roots with imaginary part `±0`
+  takes that `sqrt` is correctly rounded, that `hypot(x, ±0)` is `|x|`, that `scalbn` keeps zeros,
+  and that `scalbn` scales exactly where the division calls it (`ScalesExactly`); the error bounds
+  of the arithmetic-geometric mean and of `K` take that `sqrt` is correctly rounded; for
+  `special::jacobi_*`, the theorems about `-u` take that `sin` and `tanh` are odd and that `cos` and
+  `cosh` are even; that the constant-power gains of `output_stage` are in `[0, 1]` takes that `sin`
+  is finite and in `[0, 1]` for every finite number from 0 to 2; the values of the Kaiser window at
+  its center and ends take that `sqrt` gives 1 for 1 and 0 for 0; the theorems on the order and the
+  error of `analog::band_edges_*` take, for the order, that `sqrt` returns a finite value of at
+  least 1 for every finite argument of at least 1, and for the error, that it is correctly rounded;
+  and the theorem that the compressor does not reduce silence takes that `log10` returns `-∞` for
+  it. That libm gives the same results on every platform is not proved.
 - **Filter design.** The frequency responses of the SVF design functions' coefficients are not
   proved, nor that `allpass1::coeff_*` gives a 90° phase shift at the corner frequency, nor that
   those coefficients are stable or meet the error bounds' conditions at every cutoff (the low-pass
@@ -766,16 +767,16 @@ In brief; the full list is in
   `left = -0.0`, `right = +0.0` comes back as `(+0.0, +0.0)`; follows from IEEE 754 rounding, not
   proved). Nothing about NaN or infinite inputs is proved.
 - **Output stage.** How close the squares of the computed constant-power gains come to adding to 1
-  is not proved (it depends on libm's `cos` and `sin`; at the 20,001 positions `k/10000`, within
+  is not proved (it depends on libm's `sin`; at the 20,001 positions `k/10000`, within
   `4e-16` in `f64` and `3e-7` in `f32`: measured, not proved), nor anything about the perceived
   position or loudness, or about clicks.
 - **Soft clippers.** Nothing about the values of the computed `tanh` and `arctan` curves is proved,
   and of the computed algebraic curve only that it is odd: they depend on libm's `tanh`, `atan` and
-  `sqrt`. The computed curves can decrease by a rounding step between neighboring floats
-  (`cubic_f64` does just below 1: `clip.cubic_f64_exceeds`, `clip.cubic_f64_of_one_le`). The
-  harmonics the `tanh`, algebraic and `arctan` curves give a sine (M. Vicanek, "Waveshaper
-  Harmonics", 2021) are a standard result, not proved in Lean. The clippers do not limit aliasing (a
-  property of the code, not proved).
+  `sqrt`. From one number to the next, rounding can make the computed `tanh` and
+  algebraic curves decrease, and in `f32` the `arctan` curve too (measured, not proved); that the
+  computed cubic never decreases is not proved. The harmonics the `tanh`, algebraic
+  and `arctan` curves give a sine (M. Vicanek, "Waveshaper Harmonics", 2021) are a standard result,
+  not proved in Lean. The clippers do not limit aliasing (a property of the code, not proved).
 - **Complex numbers.** The normwise error bounds of the product published by Brent, Percival
   and Zimmermann (2007), and of the fused product by Jeannerod, Kornerup, Louvet and Muller
   (2017), are not proved (each a standard result, not proved in Lean). With an infinite or NaN
@@ -850,15 +851,13 @@ In brief; the full list is in
   not proved.
 - **Noise.** Nothing about the statistical quality of `noise`'s output, such as the
   independence of successive values or a flat spectrum, is proved or measured.
-- **Bessel function.** That the series is the Bessel function of the other definitions in the
-  NIST Digital Library of Mathematical Functions (its differential equation, or its integral) is
-  a standard result, not proved in Lean. Not proved: that `bessel_i0_*` never decreases as `|x|`
-  grows. Outside `|x| ≤ 700` (`85` in `f32`), that the result is finite or not NaN is not proved;
-  an infinite `x` or an overflow gives `+∞` and a NaN gives NaN (follows from IEEE 754 rounding,
-  not proved; checked by the tests).
-- **Elliptic integral.** That `K = π/(2·M(1, k'))` is a standard result, not proved in Lean. For
-  `agm_*` with an argument above `2^511` (`2^63` in `f32`), a product in the loop can overflow and
-  the result can be wrong (measured, not proved).
+- **Bessel function.** That the series is the Bessel function of the other definitions in the NIST
+  Digital Library of Mathematical Functions (its differential equation, or its integral) is a
+  standard result, not proved in Lean. Not proved: that `bessel_i0_*` never decreases as `|x|`
+  grows. Outside `|x| ≤ 713` (`91` in `f32`), that the result is finite or not NaN is not proved; an
+  infinite `x` or an overflow gives `+∞` and a NaN gives NaN (follows from IEEE 754 rounding, not
+  proved; checked by the tests).
+- **Elliptic integral.** That `K = π/(2·M(1, k'))` is a standard result, not proved in Lean.
 - **Jacobi elliptic functions.** That `special::jacobi_*` computes `sn`, `cn` and `dn` is a
   standard result, not proved in Lean; its accuracy, and that the cap of 16 steps is not reached for
   `0 < k' ≤ 1`, are measured, not proved.

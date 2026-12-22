@@ -1,32 +1,31 @@
 module
 
 public import ConjureDSPLib.Code.Funs
-public import ConjureDSPLib.Special.BesselF32
 public import ConjureDSPLib.Complex.BridgeF32
-public import ConjureDSPLib.MidSide.BridgeF32
-public import ConjureDSPLib.Noise.Basic
-public import ConjureDSPLib.Kaiser.Basic
+public import ConjureDSPLib.Kaiser.SpecF64
 
 /-!
 # The Kaiser window design in f32: what the translated Rust does
 
-About the `_f32` functions of `src/kaiser.rs`, as Aeneas translated them, each operation in Lean's
-`Float32` (IEEE binary32), with libm's `powf`, `sqrtf` and `sinf` modeled as unknown functions. This
-file proves that each function never fails, for any arguments, and what it returns:
+About the `_f32` functions of `src/kaiser.rs`, as Aeneas translated them. `beta_f32` and `order_f32`
+compute in Lean's `Float32` (IEEE binary32), with libm's `powf` modeled as an unknown function;
+`window_f32` and `low_pass_f32` compute in binary64 and round the finished values.
+`Float32.castToFloat` and `Float.castToFloat32` are Aeneas's models of Rust's `as f64` and `as f32`.
+This file proves that each function never fails, for any arguments, and what it returns:
 
 1. `beta_f32_eq`: `shape_f32 A`.
 2. `order_f32_eq`: `roundUp_f32 q` with `q = orderArg_f32 A dw`.
 3. `window_f32_eq`: entry `i` of the slice becomes `windowEntry_f32 m β i`, `m + 1` being the
-   length.
-4. `low_pass_f32_eq`: entry `i` becomes `tap_f32 m wc β i`.
+   length: the entry of `window_f64`, rounded.
+4. `low_pass_f32_eq`: entry `i` becomes `tap_f32 m wc β i`: the tap of `low_pass_f64`, rounded.
 -/
 
 @[expose] public section
 
 open Aeneas Aeneas.Std Result
 open conjure_dsp_lib.gain (castNat_f32 usize_toFloat32_eq_castNat_f32)
-open conjure_dsp_lib.complex (zero_f32 one_f32)
-open conjure_dsp_lib.mid_side (half_f32)
+open conjure_dsp_lib.gain (usize_toFloat_eq_castNat_f64 castNat_f64)
+open conjure_dsp_lib.complex (zero_f32)
 
 namespace conjure_dsp_lib.kaiser
 
@@ -95,91 +94,22 @@ theorem order_f32_eq (A dw : Float32) :
 
 /-! ## The window and the filter -/
 
-/-- The center `α = m / 2` of a window of order `m`, in binary32: `(m as f32) * 0.5`. -/
-def center_f32 (m : ℕ) : Float32 := castNat_f32 m * half_f32
-
-/-- How far entry `i` is from the center, in binary32: `(i as f32) - α`. -/
-def offset_f32 (m i : ℕ) : Float32 := castNat_f32 i - center_f32 m
-
-/-- The argument of the square root at entry `i`: `1.0 - r * r` with `r = (i - α) / α`. -/
-def sqrtArg_f32 (m i : ℕ) : Float32 :=
-  let r := offset_f32 m i / center_f32 m
-  one_f32 - r * r
-
 /-- **Entry `i` of the Kaiser window** of order `m` (length `m + 1`) and shape `β`, in binary32:
-`I₀(β * sqrt(t)) / I₀(β)` with `t = sqrtArg_f32 m i`, `I₀` the crate's (`special.i0_f32`); for
-`m = 0`, `1.0`. -/
+`windowEntry_f64` for `β` converted to binary64, rounded to binary32. -/
 def windowEntry_f32 (m : ℕ) (β : Float32) (i : ℕ) : Float32 :=
-  if m = 0 then one_f32
-  else special.i0_f32 (β * libm.sqrtModel_f32 (sqrtArg_f32 m i)) / special.i0_f32 β
+  Float.castToFloat32 (windowEntry_f64 m (Float32.castToFloat β) i)
 
-/-- Entry `i` of the ideal low-pass response, in binary32: with `d = |i - α|`, `wc / PI` if
-`d == 0.0`, else `sin(wc * d) / (PI * d)`. -/
-def idealEntry_f32 (m : ℕ) (wc : Float32) (i : ℕ) : Float32 :=
-  let d := core.f32.abs (offset_f32 m i)
-  if d == zero_f32 then wc / core.f32.consts.PI
-  else libm.sinModel_f32 (wc * d) / (core.f32.consts.PI * d)
-
-/-- **Tap `i` of the filter** of order `m`, in binary32: the ideal response times the window. -/
+/-- **Tap `i` of the filter** of order `m`, in binary32: `tap_f64` for `wc` and `β` converted to
+binary64, rounded to binary32. -/
 def tap_f32 (m : ℕ) (wc β : Float32) (i : ℕ) : Float32 :=
-  idealEntry_f32 m wc i * windowEntry_f32 m β i
-
-/-- The center is 0 only for order 0 (for every `m` a `usize` can hold). -/
-theorem center_f32_beq_zero (m : ℕ) (hm : m ≤ 2 ^ 64) :
-    (center_f32 m == zero_f32) = decide (m = 0) := by
-  rcases Nat.eq_zero_or_pos m with rfl | h
-  · decide
-  · have hc := gain.isFinite_castNat_f32 m hm
-    have h1 := gain.one_le_real_castNat_f32 m h hm
-    have hhalf : (1 / 2 : ℝ) ≤ real_f32 (castNat_f32 m) * real_f32 half_f32 := by
-      rw [mid_side.real_f32_half]; linarith
-    have hf : (center_f32 m).isFinite = true := by
-      apply isFinite_mul_f32 _ _ hc mid_side.half_isFinite_f32
-      have := abs_real_le_maxFinite_f32 _ hc
-      rw [abs_of_pos (by linarith)] at this
-      rw [abs_of_pos (by linarith), mid_side.real_f32_half]
-      linarith
-    have h2 : 0 < real_f32 (center_f32 m) := by
-      have hg : FloatLib.Floats.Formats.BinaryInterchange.Model.roundAt
-          FloatLib.Floats.Formats.BinaryInterchange.FloatFormat.binary32 (1 / 2 : ℝ) = 1 / 2 := by
-        rw [← mid_side.real_f32_half]
-        exact complex.roundAt_real_f32 _ mid_side.half_isFinite_f32
-      have := FloatLib.Floats.Formats.BinaryInterchange.Model.roundAt_mono
-        FloatLib.Floats.Formats.BinaryInterchange.FloatFormat.binary32 hhalf
-      rw [hg] at this
-      unfold center_f32
-      rw [real_mul_f32 _ _ hc mid_side.half_isFinite_f32 hf]
-      linarith
-    have h3 := complex.bne_zero_f32 _ hf h2.ne'
-    simpa [bne, show m ≠ 0 by omega] using h3
-
-/-- `window_at_f32` at entry `i` of a window of order `m` returns `windowEntry_f32 m β i`. -/
-theorem window_at_f32_eq (m i : ℕ) (hm : m ≤ 2 ^ 64) (β : Float32) :
-    window_at_f32 (offset_f32 m i) (center_f32 m) β (special.i0_f32 β) =
-      ok (windowEntry_f32 m β i) := by
-  unfold window_at_f32 windowEntry_f32
-  change (if (center_f32 m == zero_f32) = true then _ else _) = _
-  rw [center_f32_beq_zero m hm]
-  by_cases h : m = 0
-  · simp only [h, decide_true, ↓reduceIte]
-    rfl
-  · simp only [h, decide_false, Bool.false_eq_true, ↓reduceIte, libm.math.sqrt.sqrtf, bind_ok]
-    rw [special.bessel_i0_f32_eq, bind_ok]
-    rfl
-
-/-- `ideal_at_f32` at entry `i` returns `idealEntry_f32 m wc i`. -/
-theorem ideal_at_f32_eq (m i : ℕ) (wc : Float32) :
-    ideal_at_f32 (offset_f32 m i) wc = ok (idealEntry_f32 m wc i) := by
-  unfold ideal_at_f32 idealEntry_f32
-  simp only [lift, bind_ok, libm.math.sinf.sinf]
-  change (if (core.f32.abs (offset_f32 m i) == zero_f32) = true then _ else _) = _
-  split <;> rfl
+  Float.castToFloat32 (tap_f64 m (Float32.castToFloat wc) (Float32.castToFloat β) i)
 
 /-- The window's loop, from 0: never fails and sets every entry. -/
-theorem window_f32_loop_spec (β : Float32) (window : Slice Float32) (m : ℕ)
+theorem window_f32_loop_spec (β : Float) (window : Slice Float32) (m : ℕ)
     (hm : window.length = m + 1) :
-    window_f32_loop β window window.len (center_f32 m) (special.i0_f32 β) 0#usize ⦃ r =>
-      r.val = (List.range (m + 1)).map (windowEntry_f32 m β) ⦄ := by
+    window_f32_loop window window.len β (center_f64 m) (special.i0_f64 β) 0#usize ⦃ r =>
+      r.val = (List.range (m + 1)).map
+        (fun i => Float.castToFloat32 (windowEntry_f64 m β i)) ⦄ := by
   have hU : window.length ≤ Usize.max := by scalar_tac
   have h64 : m ≤ 2 ^ 64 := by
     have := usize_max_lt
@@ -187,15 +117,16 @@ theorem window_f32_loop_spec (β : Float32) (window : Slice Float32) (m : ℕ)
   unfold window_f32_loop
   apply loop.spec_decr_nat (fun x => m + 1 - x.2.val)
     (fun x => x.1.length = m + 1 ∧ x.2.val ≤ m + 1 ∧
-      x.1.val = (List.range x.2.val).map (windowEntry_f32 m β) ++ window.val.drop x.2.val)
+      x.1.val = (List.range x.2.val).map
+        (fun i => Float.castToFloat32 (windowEntry_f64 m β i)) ++ window.val.drop x.2.val)
   · rintro ⟨o, j⟩ ⟨hl, hj, ho⟩
     simp only at hl hj ho
-    simp only [window_f32_loop.body, lift, bind_ok, usize_toFloat32_eq_castNat_f32]
+    simp only [window_f32_loop.body, lift, bind_ok, usize_toFloat_eq_castNat_f64]
     split
     · rename_i hlt
       have hjm : j.val < m + 1 := by scalar_tac
-      have hat : window_at_f32 (Float32.sub (castNat_f32 j.val) (center_f32 m)) (center_f32 m) β
-          (special.i0_f32 β) = ok (windowEntry_f32 m β j.val) := window_at_f32_eq m j.val h64 β
+      have hat : window_at_f64 (Float.sub (castNat_f64 j.val) (center_f64 m)) (center_f64 m) β
+          (special.i0_f64 β) = ok (windowEntry_f64 m β j.val) := window_at_f64_eq m j.val h64 β
       rw [hat, bind_ok]
       step as ⟨o1, ho1⟩
       step as ⟨k, hk⟩
@@ -211,7 +142,8 @@ theorem window_f32_loop_spec (β : Float32) (window : Slice Float32) (m : ℕ)
   · exact ⟨hm, Nat.zero_le _, by simp⟩
 
 /-- **`window_f32` never fails**, for any arguments, keeps the length `L` of the slice, and sets
-entry `i` to `windowEntry_f32 (L - 1) β i`. (An empty slice stays empty.) -/
+entry `i` to `windowEntry_f32 (L - 1) β i`: the entry `window_f64` gives for the same length and
+`β` converted to binary64, rounded once. (An empty slice stays empty.) -/
 theorem window_f32_eq (β : Float32) (window : Slice Float32) :
     window_f32 β window ⦃ r =>
       r.val = (List.range window.length).map (windowEntry_f32 (window.length - 1) β) ⦄ := by
@@ -224,20 +156,22 @@ theorem window_f32_eq (β : Float32) (window : Slice Float32) :
     exact List.eq_nil_of_length_eq_zero h0
   · rename_i h
     have h0 : window.length ≠ 0 := fun h' => h (UScalar.eq_of_val_eq (by simpa using h'))
+    simp only [lift, bind_ok]
     step as ⟨i, hi⟩
-    simp only [lift, bind_ok, usize_toFloat32_eq_castNat_f32]
-    rw [special.bessel_i0_f32_eq, bind_ok]
+    simp only [usize_toFloat_eq_castNat_f64]
+    rw [special.bessel_i0_f64_eq, bind_ok]
     have hiv : i.val = window.length - 1 := by scalar_tac
-    have := window_f32_loop_spec β window i.val (by omega)
+    have := window_f32_loop_spec (Float32.castToFloat β) window i.val (by omega)
     rw [hiv, show window.length - 1 + 1 = window.length by omega] at this
     rw [hiv]
     exact this
 
 /-- The filter's loop, from 0: never fails and sets every tap. -/
-theorem low_pass_f32_loop_spec (wc β : Float32) (kernel : Slice Float32) (m : ℕ)
+theorem low_pass_f32_loop_spec (wc β : Float) (kernel : Slice Float32) (m : ℕ)
     (hm : kernel.length = m + 1) :
-    low_pass_f32_loop wc β kernel kernel.len (center_f32 m) (special.i0_f32 β) 0#usize ⦃ r =>
-      r.val = (List.range (m + 1)).map (tap_f32 m wc β) ⦄ := by
+    low_pass_f32_loop kernel kernel.len wc β (center_f64 m) (special.i0_f64 β) 0#usize ⦃ r =>
+      r.val = (List.range (m + 1)).map
+        (fun i => Float.castToFloat32 (tap_f64 m wc β i)) ⦄ := by
   have hU : kernel.length ≤ Usize.max := by scalar_tac
   have h64 : m ≤ 2 ^ 64 := by
     have := usize_max_lt
@@ -245,17 +179,18 @@ theorem low_pass_f32_loop_spec (wc β : Float32) (kernel : Slice Float32) (m : �
   unfold low_pass_f32_loop
   apply loop.spec_decr_nat (fun x => m + 1 - x.2.val)
     (fun x => x.1.length = m + 1 ∧ x.2.val ≤ m + 1 ∧
-      x.1.val = (List.range x.2.val).map (tap_f32 m wc β) ++ kernel.val.drop x.2.val)
+      x.1.val = (List.range x.2.val).map
+        (fun i => Float.castToFloat32 (tap_f64 m wc β i)) ++ kernel.val.drop x.2.val)
   · rintro ⟨o, j⟩ ⟨hl, hj, ho⟩
     simp only at hl hj ho
-    simp only [low_pass_f32_loop.body, lift, bind_ok, usize_toFloat32_eq_castNat_f32]
+    simp only [low_pass_f32_loop.body, lift, bind_ok, usize_toFloat_eq_castNat_f64]
     split
     · rename_i hlt
       have hjm : j.val < m + 1 := by scalar_tac
-      have hid : ideal_at_f32 (Float32.sub (castNat_f32 j.val) (center_f32 m)) wc =
-          ok (idealEntry_f32 m wc j.val) := ideal_at_f32_eq m j.val wc
-      have hat : window_at_f32 (Float32.sub (castNat_f32 j.val) (center_f32 m)) (center_f32 m) β
-          (special.i0_f32 β) = ok (windowEntry_f32 m β j.val) := window_at_f32_eq m j.val h64 β
+      have hid : ideal_at_f64 (Float.sub (castNat_f64 j.val) (center_f64 m)) wc =
+          ok (idealEntry_f64 m wc j.val) := ideal_at_f64_eq m j.val wc
+      have hat : window_at_f64 (Float.sub (castNat_f64 j.val) (center_f64 m)) (center_f64 m) β
+          (special.i0_f64 β) = ok (windowEntry_f64 m β j.val) := window_at_f64_eq m j.val h64 β
       rw [hid, bind_ok, hat, bind_ok]
       step as ⟨o1, ho1⟩
       step as ⟨k, hk⟩
@@ -271,7 +206,8 @@ theorem low_pass_f32_loop_spec (wc β : Float32) (kernel : Slice Float32) (m : �
   · exact ⟨hm, Nat.zero_le _, by simp⟩
 
 /-- **`low_pass_f32` never fails**, for any arguments, keeps the length `L` of the slice, and sets
-entry `i` to `tap_f32 (L - 1) wc β i`. (An empty slice stays empty.) -/
+entry `i` to `tap_f32 (L - 1) wc β i`: the tap `low_pass_f64` gives for the same length and `wc`
+and `β` converted to binary64, rounded once. (An empty slice stays empty.) -/
 theorem low_pass_f32_eq (wc β : Float32) (kernel : Slice Float32) :
     low_pass_f32 wc β kernel ⦃ r =>
       r.val = (List.range kernel.length).map (tap_f32 (kernel.length - 1) wc β) ⦄ := by
@@ -284,11 +220,13 @@ theorem low_pass_f32_eq (wc β : Float32) (kernel : Slice Float32) :
     exact List.eq_nil_of_length_eq_zero h0
   · rename_i h
     have h0 : kernel.length ≠ 0 := fun h' => h (UScalar.eq_of_val_eq (by simpa using h'))
+    simp only [lift, bind_ok]
     step as ⟨i, hi⟩
-    simp only [lift, bind_ok, usize_toFloat32_eq_castNat_f32]
-    rw [special.bessel_i0_f32_eq, bind_ok]
+    simp only [usize_toFloat_eq_castNat_f64]
+    rw [special.bessel_i0_f64_eq, bind_ok]
     have hiv : i.val = kernel.length - 1 := by scalar_tac
-    have := low_pass_f32_loop_spec wc β kernel i.val (by omega)
+    have := low_pass_f32_loop_spec (Float32.castToFloat wc) (Float32.castToFloat β) kernel i.val
+      (by omega)
     rw [hiv, show kernel.length - 1 + 1 = kernel.length by omega] at this
     rw [hiv]
     exact this

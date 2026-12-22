@@ -108,7 +108,7 @@ pub fn next_f64(state: &mut LcgState) -> f64 {
 
 /// Fills `buf` with noise, in `f64`: for each `i` in order, `buf[i] = level * next_f64(state)`.
 /// An empty block leaves `state` unchanged (`noise.fill_f64_spec`).
-pub fn fill_f64(state: &mut LcgState, level: f64, buf: &mut [f64]) {
+pub fn fill_f64(level: f64, state: &mut LcgState, buf: &mut [f64]) {
     // An index loop rather than an iterator, so that Aeneas can translate it.
     let mut i = 0;
     while i < buf.len() {
@@ -121,7 +121,7 @@ pub fn fill_f64(state: &mut LcgState, level: f64, buf: &mut [f64]) {
 /// Adds noise to `buf`, in `f64`: for each `i` in order,
 /// `buf[i] = buf[i] + level * next_f64(state)`.
 /// An empty block leaves `state` unchanged (`noise.add_f64_spec`).
-pub fn add_f64(state: &mut LcgState, level: f64, buf: &mut [f64]) {
+pub fn add_f64(level: f64, state: &mut LcgState, buf: &mut [f64]) {
     // An index loop rather than an iterator, so that Aeneas can translate it.
     let mut i = 0;
     while i < buf.len() {
@@ -142,7 +142,7 @@ pub fn next_f32(state: &mut LcgState) -> f32 {
 
 /// Fills `buf` with noise, in `f32`: the same as [`fill_f64`] with [`next_f32`]
 /// (`noise.fill_f32_spec`).
-pub fn fill_f32(state: &mut LcgState, level: f32, buf: &mut [f32]) {
+pub fn fill_f32(level: f32, state: &mut LcgState, buf: &mut [f32]) {
     // An index loop rather than an iterator, so that Aeneas can translate it.
     let mut i = 0;
     while i < buf.len() {
@@ -154,7 +154,7 @@ pub fn fill_f32(state: &mut LcgState, level: f32, buf: &mut [f32]) {
 
 /// Adds noise to `buf`, in `f32`: the same as [`add_f64`] with [`next_f32`]
 /// (`noise.add_f32_spec`).
-pub fn add_f32(state: &mut LcgState, level: f32, buf: &mut [f32]) {
+pub fn add_f32(level: f32, state: &mut LcgState, buf: &mut [f32]) {
     // An index loop rather than an iterator, so that Aeneas can translate it.
     let mut i = 0;
     while i < buf.len() {
@@ -351,8 +351,8 @@ mod tests {
                 fn empty_blocks() {
                     let mut st = LcgState::new(7);
                     let mut empty: [$t; 0] = [];
-                    $fill(&mut st, 1.0, &mut empty);
-                    $add(&mut st, 1.0, &mut empty);
+                    $fill(1.0, &mut st, &mut empty);
+                    $add(1.0, &mut st, &mut empty);
                     assert_eq!(st, LcgState::new(7));
                 }
 
@@ -361,7 +361,7 @@ mod tests {
                     let level: $t = 0.25;
                     let mut st = LcgState::new(99);
                     let mut buf = [0.5 as $t; 37];
-                    $fill(&mut st, level, &mut buf);
+                    $fill(level, &mut st, &mut buf);
                     let mut st2 = LcgState::new(99);
                     for x in buf {
                         assert_eq!(x.to_bits(), (level * $next(&mut st2)).to_bits());
@@ -370,7 +370,7 @@ mod tests {
 
                     let orig: [$t; 37] = core::array::from_fn(|i| i as $t * 0.125 - 2.0);
                     let mut buf = orig;
-                    $add(&mut st, level, &mut buf);
+                    $add(level, &mut st, &mut buf);
                     for i in 0..37 {
                         let v = $next(&mut st2);
                         assert_eq!(buf[i].to_bits(), (orig[i] + level * v).to_bits());
@@ -393,14 +393,14 @@ mod tests {
                     let mut st = LcgState::new(5);
                     for level in [0.0 as $t, -0.0] {
                         let mut buf = orig;
-                        $add(&mut st, level, &mut buf);
+                        $add(level, &mut st, &mut buf);
                         for i in 0..7 {
                             assert_eq!(buf[i].to_bits(), orig[i].to_bits());
                         }
                         // -0 plus a zero is a zero of either sign.
                         assert_eq!(buf[7], 0.0);
                         let mut nan = [<$t>::NAN];
-                        $add(&mut st, level, &mut nan);
+                        $add(level, &mut st, &mut nan);
                         assert!(nan[0].is_nan());
                     }
                 }

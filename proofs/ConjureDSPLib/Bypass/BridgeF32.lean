@@ -72,10 +72,10 @@ theorem set_bypassed_f32_unitFade (state : BypassStateF32) (bypassed : Bool)
 
 /-- **Processing keeps the position between 0 and 1**: from a `UnitFade_f32`, `process_f32` leaves
 one. -/
-theorem process_f32_unitFade (state : BypassStateF32) (buffer : Slice Float32)
-    (latency : Std.Usize) (dry wet : Slice Float32) (h : UnitFade_f32 state.fade) :
-    process_f32 state buffer latency dry wet ⦃ fun r => UnitFade_f32 r.1.fade ⦄ := by
-  apply WP.spec_mono (process_f32_spec state buffer latency dry wet)
+theorem process_f32_unitFade (latency : Std.Usize) (state : BypassStateF32)
+    (buffer : Slice Float32) (dry wet : Slice Float32) (h : UnitFade_f32 state.fade) :
+    process_f32 latency state buffer dry wet ⦃ fun r => UnitFade_f32 r.1.fade ⦄ := by
+  apply WP.spec_mono (process_f32_spec latency state buffer dry wet)
   intro r hr
   have hv := hr.mixed.value_eq
   have hadd := fun k => linear_smoother.valueAfter_f32_add state.fade r.1.fade _ k hr.mixed.step_eq
@@ -97,18 +97,18 @@ fails, both signals crossfaded are that same delayed signal, and for each of its
 processed that is finite, with a value `A` of at most `2^124` in size, the output is finite and
 within `4u·|A| + 4η` of `A` (`u = 2^-24`, `η = 2^-150`). (Where the position is exactly 0 or 1 the
 output is `a` itself: `process_f32_ends`.) -/
-theorem process_f32_no_shift (state : BypassStateF32) (buffer : Slice Float32)
-    (latency : Std.Usize) (dry wet : Slice Float32) (hL : latency.val < buffer.length)
+theorem process_f32_no_shift (latency : Std.Usize) (state : BypassStateF32)
+    (buffer : Slice Float32) (dry wet : Slice Float32) (hL : latency.val < buffer.length)
     (hc : state.curve = .Linear) (hf : UnitFade_f32 state.fade)
     (hwet : ∀ j < min dry.length wet.length, wet.val[j]? =
       (buffer.val.rotate state.dry_position.val ++ dry.val)[buffer.length + j - latency.val]?) :
-    process_f32 state buffer latency dry wet ⦃ fun r =>
+    process_f32 latency state buffer dry wet ⦃ fun r =>
       ∀ j < min dry.length wet.length, r.2.2.1.val[j]? = wet.val[j]? ∧
         ∀ a, wet.val[j]? = some a → a.isFinite = true → |real_f32 a| ≤ 2 ^ 124 →
           ∃ y, r.2.2.2.val[j]? = some y ∧ y.isFinite = true ∧
             |real_f32 y - real_f32 a| ≤
               4 * unitRoundoff_f32 * |real_f32 a| + 4 * underflowErr_f32 ⦄ := by
-  apply WP.spec_mono (process_f32_spec state buffer latency dry wet)
+  apply WP.spec_mono (process_f32_spec latency state buffer dry wet)
   intro r h j hj
   have hdel : delayed buffer.val state.dry_position.val latency.val dry.val j = wet.val[j]? := by
     rw [hwet j hj]

@@ -32,9 +32,9 @@ open conjure_dsp_lib.fft_real
 
 /-- Exchanging the block with samples `start, …, start + B - 1` of `collect` never fails when they
 exist. -/
-theorem swap_block_f32_spec (audio collect : Slice Float32) (start : Std.Usize)
+theorem swap_block_f32_spec (collect : Slice Float32) (start : Std.Usize) (audio : Slice Float32)
     (h : start.val + audio.length ≤ collect.length) :
-    swap_block_f32 audio collect start ⦃ a c => a.length = audio.length ∧
+    swap_block_f32 collect start audio ⦃ c a => a.length = audio.length ∧
       c.length = collect.length ∧
       (∀ i < audio.length, vals a.val i = vals collect.val (start.val + i)) ∧
       ∀ k, vals c.val k = if start.val ≤ k ∧ k < start.val + audio.length
@@ -42,13 +42,13 @@ theorem swap_block_f32_spec (audio collect : Slice Float32) (start : Std.Usize)
   unfold swap_block_f32 swap_block_f32_loop
   have hmax : collect.length ≤ Usize.max := by scalar_tac
   apply loop.spec_decr_nat (fun y => audio.length - y.2.2.val)
-    (fun y => y.1.length = audio.length ∧ y.2.1.length = collect.length ∧
+    (fun y => y.2.1.length = audio.length ∧ y.1.length = collect.length ∧
       y.2.2.val ≤ audio.length ∧
-      (∀ k, vals y.1.val k = if k < y.2.2.val then vals collect.val (start.val + k)
+      (∀ k, vals y.2.1.val k = if k < y.2.2.val then vals collect.val (start.val + k)
         else vals audio.val k) ∧
-      ∀ k, vals y.2.1.val k = if start.val ≤ k ∧ k < start.val + y.2.2.val
+      ∀ k, vals y.1.val k = if start.val ≤ k ∧ k < start.val + y.2.2.val
         then vals audio.val (k - start.val) else vals collect.val k)
-  · rintro ⟨a, c, i⟩ ⟨hl1, hl2, hi, hva, hvc⟩
+  · rintro ⟨c, a, i⟩ ⟨hl1, hl2, hi, hva, hvc⟩
     simp only at hl1 hl2 hi hva hvc
     simp only [swap_block_f32_loop.body]
     split
@@ -83,8 +83,8 @@ theorem swap_block_f32_spec (audio collect : Slice Float32) (start : Std.Usize)
 
 /-- Adding the first stage's output: never fails when `time` has `2·B` samples, and adds its second
 half to the block. -/
-theorem add_output_f32_spec (audio time : Slice Float32) (ht : time.length = 2 * audio.length) :
-    add_output_f32 audio time ⦃ r => r.length = audio.length ∧ ∀ i < audio.length,
+theorem add_output_f32_spec (time audio : Slice Float32) (ht : time.length = 2 * audio.length) :
+    add_output_f32 time audio ⦃ r => r.length = audio.length ∧ ∀ i < audio.length,
       vals r.val i = vals time.val (audio.length + i) + vals audio.val i ⦄ := by
   unfold add_output_f32 add_output_f32_loop
   have hmax : time.length ≤ Usize.max := by scalar_tac
@@ -358,22 +358,22 @@ outputs are `y_tail`; otherwise `y_tail` is `collect`, and the second stage's st
 Then `y` is the output of `process_f32` for the first stage; output sample `i` is
 `y[i] + y_tail[r·B + i]`; `collect` becomes `y_tail` with the block in place of its samples
 `r·B, …, r·B + B - 1`; and `call` becomes `(r + 1) mod R`. -/
-theorem process_two_stage_f32_eq (audio spectra spectraT input fdl collect inputT fdlT acc time
-    accT timeT scratch trig : Slice Float32) (slot slotT call : Std.Usize) (R : ℕ)
+theorem process_two_stage_f32_eq (spectra spectraT input fdl collect inputT fdlT acc time
+    accT timeT scratch trig audio : Slice Float32) (slot slotT call : Std.Usize) (R : ℕ)
     (hv : ValidTwoStage audio.length spectra.length spectraT.length input.length fdl.length
       collect.length inputT.length fdlT.length acc.length time.length accT.length timeT.length
       scratch.length trig.length) (hR : fdl.length = R * (2 * audio.length)) :
-    process_two_stage_f32 audio spectra spectraT input fdl slot collect inputT fdlT slotT call acc
-      time accT timeT scratch trig
-      ⦃ done audio' input' fdl' slot' collect' inputT' fdlT' slotT' call' acc' time' accT' timeT'
-          scratch' => done = true ∧ call'.val = (call.val % R + 1) % R ∧
+    process_two_stage_f32 spectra spectraT input fdl slot collect inputT fdlT slotT call acc time
+      accT timeT scratch trig audio
+      ⦃ done input' fdl' slot' collect' inputT' fdlT' slotT' call' acc' time' accT' timeT'
+          scratch' audio' => done = true ∧ call'.val = (call.val % R + 1) % R ∧
         ∃ y y_tail scratch1 : Slice Float32,
-          (call.val % R = 0 → process_f32 collect spectraT inputT fdlT slotT accT timeT scratch
-            trig = ok (true, y_tail, inputT', fdlT', slotT', accT', timeT', scratch1)) ∧
+          (call.val % R = 0 → process_f32 spectraT inputT fdlT slotT accT timeT scratch trig
+            collect = ok (true, inputT', fdlT', slotT', accT', timeT', scratch1, y_tail)) ∧
           (call.val % R ≠ 0 → y_tail = collect ∧ inputT' = inputT ∧ fdlT' = fdlT ∧
             slotT' = slotT ∧ accT' = accT ∧ timeT' = timeT ∧ scratch1 = scratch) ∧
-          process_f32 audio spectra input fdl slot acc time scratch1 trig =
-            ok (true, y, input', fdl', slot', acc', time', scratch') ∧
+          process_f32 spectra input fdl slot acc time scratch1 trig audio =
+            ok (true, input', fdl', slot', acc', time', scratch', y) ∧
           audio'.val = (List.range audio.length).map (fun i =>
             vals y.val i + vals y_tail.val (call.val % R * audio.length + i)) ∧
           collect'.val = (List.range collect.length).map (fun k =>
@@ -410,38 +410,32 @@ theorem process_two_stage_f32_eq (audio spectra spectraT input fdl collect input
     (Std.Usize.rem_spec (x := call) (y := ratio) (by omega))
   replace hm : m.val = call.val % 2 ^ r := by rw [← hrv]; exact hm
   -- The second stage.
-  obtain ⟨⟨y_tail, inT, fT, sT, aT, tT, sc⟩, e3, hyl, hscl, hT0, hT1⟩ :
-      ∃ s : Slice Float32 × Slice Float32 × Slice Float32 × Std.Usize × Slice Float32 ×
-          Slice Float32 × Slice Float32,
-        (if m = 0#usize then (do
-          let (_, a) ← process_f32 collect spectraT inputT fdlT slotT accT timeT scratch trig
-          ok a) else ok (collect, inputT, fdlT, slotT, accT, timeT, scratch)) = ok s ∧
-        s.1.length = collect.length ∧ s.2.2.2.2.2.2.length = scratch.length ∧
-        (call.val % 2 ^ r = 0 → process_f32 collect spectraT inputT fdlT slotT accT timeT scratch
-            trig = ok (true, s)) ∧
-        (call.val % 2 ^ r ≠ 0 → s = (collect, inputT, fdlT, slotT, accT, timeT, scratch)) := by
-    by_cases h0 : m = 0#usize
-    · have h0' : call.val % 2 ^ r = 0 := by rw [← hm, h0]; rfl
-      obtain ⟨⟨d, s⟩, e, hd, -, -, -, ho, -, -, hs⟩ := delay.exists_ok_of_spec
-        (process_f32_eq collect spectraT inputT fdlT accT timeT scratch trig slotT (b + r) Q hbr hQ
-          hc hfT hspT hinT hacT htiT hscT htrT)
+  obtain ⟨y_tail, inT, fT, sT, aT, tT, sc, hyl, hscl, hT0, hT1⟩ :
+      ∃ (y_tail inT fT : Slice Float32) (sT : Std.Usize) (aT tT sc : Slice Float32),
+        y_tail.length = collect.length ∧ sc.length = scratch.length ∧
+        (call.val % 2 ^ r = 0 → process_f32 spectraT inputT fdlT slotT accT timeT scratch trig
+            collect = ok (true, inT, fT, sT, aT, tT, sc, y_tail)) ∧
+        (call.val % 2 ^ r ≠ 0 → y_tail = collect ∧ inT = inputT ∧ fT = fdlT ∧ sT = slotT ∧
+          aT = accT ∧ tT = timeT ∧ sc = scratch) := by
+    by_cases h0 : call.val % 2 ^ r = 0
+    · obtain ⟨⟨d, inT, fT, sT, aT, tT, sc, y_tail⟩, e, hd, -, -, -, ho, -, -, hs⟩ :=
+        delay.exists_ok_of_spec (process_f32_eq spectraT inputT fdlT accT timeT scratch trig
+          collect slotT (b + r) Q hbr hQ hc hfT hspT hinT hacT htiT hscT htrT)
       obtain rfl : d = true := hd
-      refine ⟨s, ?_, ?_, hs, fun _ => e, fun h => absurd h0' h⟩
-      · rw [ite_eq_left h0, e]; simp only [bind_ok, uncurry_apply_pair]
-      · have := congrArg List.length ho
-        simp only [List.length_map, List.length_range] at this
-        exact this.trans hc.symm
-    · refine ⟨_, ite_eq_right h0, rfl, rfl, fun h => absurd ?_ h0, fun _ => rfl⟩
-      scalar_tac
-  simp only at hyl hscl
+      refine ⟨y_tail, inT, fT, sT, aT, tT, sc, ?_, hs, fun _ => e, fun h => absurd h0 h⟩
+      have := congrArg List.length ho
+      simp only [List.length_map, List.length_range] at this
+      exact this.trans hc.symm
+    · exact ⟨collect, inputT, fdlT, slotT, accT, timeT, scratch, rfl, rfl,
+        fun h => absurd h h0, fun _ => ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩⟩
   -- The first stage, step by step.
   obtain ⟨input', e4, hil, hi⟩ := delay.exists_ok_of_spec (push_block_f32_spec input audio
     (by rw [hin, hB]))
   obtain ⟨st, e5, hst⟩ := delay.exists_ok_of_spec
     (Std.Usize.mul_spec (x := m) (y := Slice.len audio) (by simp [hm, hB]; omega))
   replace hst : st.val = call.val % 2 ^ r * audio.length := by rw [← hm]; simpa using hst
-  obtain ⟨⟨a1, c1⟩, e6, ha1l, hc1l, ha1, hc1⟩ := delay.exists_ok_of_spec
-    (swap_block_f32_spec audio y_tail st (by rw [hst, hyl, hc, hB]; exact room))
+  obtain ⟨⟨c1, a1⟩, e6, ha1l, hc1l, ha1, hc1⟩ := delay.exists_ok_of_spec
+    (swap_block_f32_spec y_tail st audio (by rw [hst, hyl, hc, hB]; exact room))
   obtain ⟨s, e7, hs⟩ := delay.exists_ok_of_spec (previous_slot_spec slot ratio (by omega))
   have hsP : s.val < 2 ^ r := by rw [hs, hrv]; exact prevSlot_lt _ (by omega)
   obtain ⟨⟨fdl', sc1⟩, e8, hfl, hsl1, -⟩ := delay.exists_ok_of_spec
@@ -450,8 +444,8 @@ theorem process_two_stage_f32_eq (audio spectra spectraT input fdl collect input
   obtain ⟨⟨acc', time', sc2⟩, e9, hal, htl, hsl, -⟩ := delay.exists_ok_of_spec
     (apply_filter_f32_spec acc time fdl' spectra sc1 trig s ratio b (by omega) (by omega)
       (by omega) (by rw [hfl, hf, hrv]) (by omega) hac hti (by omega) htr)
-  obtain ⟨a2, e10, ha2l, ha2⟩ := delay.exists_ok_of_spec (add_output_f32_spec a1 time' (by omega))
-  obtain ⟨y, e11, hyl', hy⟩ := delay.exists_ok_of_spec (copy_output_f32_spec audio time' (by omega))
+  obtain ⟨a2, e10, ha2l, ha2⟩ := delay.exists_ok_of_spec (add_output_f32_spec time' a1 (by omega))
+  obtain ⟨y, e11, hyl', hy⟩ := delay.exists_ok_of_spec (copy_output_f32_spec time' audio (by omega))
   obtain ⟨m1, e12, hm1⟩ := delay.exists_ok_of_spec
     (Std.Usize.add_spec (x := m) (y := 1#usize) (by scalar_tac))
   obtain ⟨m2, e13, hm2⟩ := delay.exists_ok_of_spec
@@ -469,44 +463,39 @@ theorem process_two_stage_f32_eq (audio spectra spectraT input fdl collect input
     rw [hf, hB] at h2
     exact UScalar.eq_of_val_eq (hrv.trans (Nat.eq_of_mul_eq_mul_right (by omega) h2)).symm
   have hne : ¬ parts = 0#usize := by intro h; rw [h] at hr2; simp at hr2
-  have uni : process_f32 audio spectra input fdl slot acc time sc trig =
-      ok (true, y, input', fdl', s, acc', time', sc2) := by
+  have uni : process_f32 spectra input fdl slot acc time sc trig audio =
+      ok (true, input', fdl', s, acc', time', sc2, y) := by
     unfold process_f32
     simp only [e14, bind_ok, uncurry_apply_pair, ite_eq_right hne, e4, e7, e8, e9, e11]
-  have run : process_two_stage_f32 audio spectra spectraT input fdl slot collect inputT fdlT slotT
-      call acc time accT timeT scratch trig =
-      ok (true, a2, input', fdl', s, c1, inT, fT, sT, m2, acc', time', aT, tT, sc2) := by
+  have run : process_two_stage_f32 spectra spectraT input fdl slot collect inputT fdlT slotT call
+      acc time accT timeT scratch trig audio =
+      ok (true, input', fdl', s, c1, inT, fT, sT, m2, acc', time', aT, tT, sc2, a2) := by
     unfold process_two_stage_f32
     by_cases h0 : m = 0#usize
     · have h0' : call.val % 2 ^ r = 0 := by rw [← hm, h0]; rfl
       simp only [e1, bind_ok, uncurry_apply_pair, ite_eq_right hne, e2, ite_eq_left h0, hT0 h0',
         e4, e5, e6, e7, e8, e9, e10, e12, e13]
     · have h0' : call.val % 2 ^ r ≠ 0 := by intro h; apply h0; scalar_tac
-      have h1 := hT1 h0'
-      simp only [Prod.mk.injEq] at h1
-      obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := h1
+      obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := hT1 h0'
       simp only [e1, bind_ok, uncurry_apply_pair, ite_eq_right hne, e2, ite_eq_right h0, e4, e5,
         e6, e7, e8, e9, e10, e12, e13]
   rw [run, WP.spec_ok]
   rw [hst] at ha1 hc1
-  refine ⟨rfl, ?_, y, y_tail, sc, hT0, fun h => ?_, uni, ?_, ?_⟩
+  refine ⟨rfl, ?_, y, y_tail, sc, hT0, hT1, uni, ?_, ?_⟩
   · rw [hm2, hrv, hm1, hm]; rfl
-  · have h1 := hT1 h
-    simp only [Prod.mk.injEq] at h1
-    exact h1
   · refine eq_map_range (by simp only [Slice.length] at *; omega) fun i hi => ?_
     rw [ha2 i (by omega), hy i hi, ha1l, ha1 i hi]
   · exact eq_map_range (by simp only [Slice.length] at *; omega) fun k _ => hc1 k
 
 /-- `process_two_stage_f32` returns `false` and writes nothing when a size is not valid. -/
-theorem process_two_stage_f32_invalid (audio spectra spectraT input fdl collect inputT fdlT acc
-    time accT timeT scratch trig : Slice Float32) (slot slotT call : Std.Usize)
+theorem process_two_stage_f32_invalid (spectra spectraT input fdl collect inputT fdlT acc
+    time accT timeT scratch trig audio : Slice Float32) (slot slotT call : Std.Usize)
     (h : ¬ ValidTwoStage audio.length spectra.length spectraT.length input.length fdl.length
       collect.length inputT.length fdlT.length acc.length time.length accT.length timeT.length
       scratch.length trig.length) :
-    process_two_stage_f32 audio spectra spectraT input fdl slot collect inputT fdlT slotT call acc
-      time accT timeT scratch trig = ok (false, audio, input, fdl, slot, collect, inputT, fdlT,
-        slotT, call, acc, time, accT, timeT, scratch) := by
+    process_two_stage_f32 spectra spectraT input fdl slot collect inputT fdlT slotT call acc time
+      accT timeT scratch trig audio = ok (false, input, fdl, slot, collect, inputT, fdlT,
+        slotT, call, acc, time, accT, timeT, scratch, audio) := by
   unfold process_two_stage_f32
   obtain ⟨R, hR, hRv⟩ := delay.exists_ok_of_spec (two_stage_ratio_spec (Slice.len audio)
     (Slice.len spectra) (Slice.len spectraT) (Slice.len input) (Slice.len fdl) (Slice.len collect)
@@ -519,16 +508,16 @@ theorem process_two_stage_f32_invalid (audio spectra spectraT input fdl collect 
   simp only [hR, bind_ok, h0, ↓reduceIte]
 
 /-- **`process_two_stage_f32` never fails**, for any arguments. -/
-theorem process_two_stage_f32_ok (audio spectra spectraT input fdl collect inputT fdlT acc time
-    accT timeT scratch trig : Slice Float32) (slot slotT call : Std.Usize) :
-    ∃ s, process_two_stage_f32 audio spectra spectraT input fdl slot collect inputT fdlT slotT call
-      acc time accT timeT scratch trig = ok s := by
+theorem process_two_stage_f32_ok (spectra spectraT input fdl collect inputT fdlT acc time
+    accT timeT scratch trig audio : Slice Float32) (slot slotT call : Std.Usize) :
+    ∃ s, process_two_stage_f32 spectra spectraT input fdl slot collect inputT fdlT slotT call acc
+      time accT timeT scratch trig audio = ok s := by
   by_cases h : ValidTwoStage audio.length spectra.length spectraT.length input.length fdl.length
       collect.length inputT.length fdlT.length acc.length time.length accT.length timeT.length
       scratch.length trig.length
   · obtain ⟨R, -, hR, -⟩ := h.2.1
-    obtain ⟨s, hs, _⟩ := delay.exists_ok_of_spec (process_two_stage_f32_eq audio spectra spectraT
-      input fdl collect inputT fdlT acc time accT timeT scratch trig slot slotT call R h hR)
+    obtain ⟨s, hs, _⟩ := delay.exists_ok_of_spec (process_two_stage_f32_eq spectra spectraT input
+      fdl collect inputT fdlT acc time accT timeT scratch trig audio slot slotT call R h hR)
     exact ⟨s, hs⟩
   · exact ⟨_, process_two_stage_f32_invalid _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ h⟩
 
@@ -551,19 +540,19 @@ calls; the second stage's is `StateAfter` for `⌈j/R⌉` runs on the input dela
 `filterOut` plus sample `(j mod R)·B + i` of the second stage's run `j / R`. -/
 theorem process_two_stage_f32_calls (b r Q n : ℕ) (hQ : 0 < Q)
     (trig spectra spectraT : Slice Float32)
-    (audio out input fdl collect inputT fdlT acc time accT timeT scratch acc' time' accT' timeT'
-      scratch' : ℕ → Slice Float32) (slot slotT call : ℕ → Std.Usize)
+    (input fdl collect inputT fdlT acc time accT timeT scratch audio acc' time' accT' timeT'
+      scratch' out : ℕ → Slice Float32) (slot slotT call : ℕ → Std.Usize)
     (input₀ fdl₀ collect₀ inputT₀ fdlT₀ : Slice Float32) (slot₀ slotT₀ call₀ : Std.Usize)
     (ha : ∀ j < n, (audio j).length = 2 ^ b) (hin : input₀.length = 2 * 2 ^ b)
     (hf : fdl₀.length = 2 ^ r * (2 * 2 ^ b)) (hc : collect₀.length = 2 ^ (b + r))
     (hinT : inputT₀.length = 2 * 2 ^ (b + r)) (hfT : fdlT₀.length = Q * (2 * 2 ^ (b + r)))
     (h0 : reset_two_stage_f32 input₀ fdl₀ slot₀ collect₀ inputT₀ fdlT₀ slotT₀ call₀ =
       ok (input 0, fdl 0, slot 0, collect 0, inputT 0, fdlT 0, slotT 0, call 0))
-    (hcall : ∀ j < n, process_two_stage_f32 (audio j) spectra spectraT (input j) (fdl j) (slot j)
-      (collect j) (inputT j) (fdlT j) (slotT j) (call j) (acc j) (time j) (accT j) (timeT j)
-      (scratch j) trig = ok (true, out j, input (j + 1), fdl (j + 1), slot (j + 1),
+    (hcall : ∀ j < n, process_two_stage_f32 spectra spectraT (input j) (fdl j) (slot j) (collect j)
+      (inputT j) (fdlT j) (slotT j) (call j) (acc j) (time j) (accT j) (timeT j) (scratch j)
+      trig (audio j) = ok (true, input (j + 1), fdl (j + 1), slot (j + 1),
         collect (j + 1), inputT (j + 1), fdlT (j + 1), slotT (j + 1), call (j + 1), acc' j, time' j,
-        accT' j, timeT' j, scratch' j)) :
+        accT' j, timeT' j, scratch' j, out j)) :
     let x : ℕ → Float32 := fun t => vals (audio (t / 2 ^ b)).val (t % 2 ^ b)
     (∀ j ≤ n, (call j).val = j % 2 ^ r ∧
       StateAfter (fwd_f32 trig b) complex.zero_f32 (2 ^ b) (2 ^ r) x j (vals (input j).val)
@@ -700,22 +689,22 @@ outputs are `y_tail`; otherwise `y_tail` is `collect`, and the second stage's st
 Then `y` is the output of `process_fma_f32` for the first stage; output sample `i` is
 `y[i] + y_tail[r·B + i]`; `collect` becomes `y_tail` with the block in place of its samples
 `r·B, …, r·B + B - 1`; and `call` becomes `(r + 1) mod R`. -/
-theorem process_two_stage_fma_f32_eq (audio spectra spectraT input fdl collect inputT fdlT acc time
-    accT timeT scratch trig : Slice Float32) (slot slotT call : Std.Usize) (R : ℕ)
+theorem process_two_stage_fma_f32_eq (spectra spectraT input fdl collect inputT fdlT acc time
+    accT timeT scratch trig audio : Slice Float32) (slot slotT call : Std.Usize) (R : ℕ)
     (hv : ValidTwoStage audio.length spectra.length spectraT.length input.length fdl.length
       collect.length inputT.length fdlT.length acc.length time.length accT.length timeT.length
       scratch.length trig.length) (hR : fdl.length = R * (2 * audio.length)) :
-    process_two_stage_fma_f32 audio spectra spectraT input fdl slot collect inputT fdlT slotT call
-      acc time accT timeT scratch trig
-      ⦃ done audio' input' fdl' slot' collect' inputT' fdlT' slotT' call' acc' time' accT' timeT'
-          scratch' => done = true ∧ call'.val = (call.val % R + 1) % R ∧
+    process_two_stage_fma_f32 spectra spectraT input fdl slot collect inputT fdlT slotT call acc
+      time accT timeT scratch trig audio
+      ⦃ done input' fdl' slot' collect' inputT' fdlT' slotT' call' acc' time' accT' timeT'
+          scratch' audio' => done = true ∧ call'.val = (call.val % R + 1) % R ∧
         ∃ y y_tail scratch1 : Slice Float32,
-          (call.val % R = 0 → process_fma_f32 collect spectraT inputT fdlT slotT accT timeT scratch
-            trig = ok (true, y_tail, inputT', fdlT', slotT', accT', timeT', scratch1)) ∧
+          (call.val % R = 0 → process_fma_f32 spectraT inputT fdlT slotT accT timeT scratch trig
+            collect = ok (true, inputT', fdlT', slotT', accT', timeT', scratch1, y_tail)) ∧
           (call.val % R ≠ 0 → y_tail = collect ∧ inputT' = inputT ∧ fdlT' = fdlT ∧
             slotT' = slotT ∧ accT' = accT ∧ timeT' = timeT ∧ scratch1 = scratch) ∧
-          process_fma_f32 audio spectra input fdl slot acc time scratch1 trig =
-            ok (true, y, input', fdl', slot', acc', time', scratch') ∧
+          process_fma_f32 spectra input fdl slot acc time scratch1 trig audio =
+            ok (true, input', fdl', slot', acc', time', scratch', y) ∧
           audio'.val = (List.range audio.length).map (fun i =>
             vals y.val i + vals y_tail.val (call.val % R * audio.length + i)) ∧
           collect'.val = (List.range collect.length).map (fun k =>
@@ -752,38 +741,32 @@ theorem process_two_stage_fma_f32_eq (audio spectra spectraT input fdl collect i
     (Std.Usize.rem_spec (x := call) (y := ratio) (by omega))
   replace hm : m.val = call.val % 2 ^ r := by rw [← hrv]; exact hm
   -- The second stage.
-  obtain ⟨⟨y_tail, inT, fT, sT, aT, tT, sc⟩, e3, hyl, hscl, hT0, hT1⟩ :
-      ∃ s : Slice Float32 × Slice Float32 × Slice Float32 × Std.Usize × Slice Float32 ×
-          Slice Float32 × Slice Float32,
-        (if m = 0#usize then (do
-          let (_, a) ← process_fma_f32 collect spectraT inputT fdlT slotT accT timeT scratch trig
-          ok a) else ok (collect, inputT, fdlT, slotT, accT, timeT, scratch)) = ok s ∧
-        s.1.length = collect.length ∧ s.2.2.2.2.2.2.length = scratch.length ∧
-        (call.val % 2 ^ r = 0 → process_fma_f32 collect spectraT inputT fdlT slotT accT timeT
-            scratch trig = ok (true, s)) ∧
-        (call.val % 2 ^ r ≠ 0 → s = (collect, inputT, fdlT, slotT, accT, timeT, scratch)) := by
-    by_cases h0 : m = 0#usize
-    · have h0' : call.val % 2 ^ r = 0 := by rw [← hm, h0]; rfl
-      obtain ⟨⟨d, s⟩, e, hd, -, -, -, ho, -, -, hs⟩ := delay.exists_ok_of_spec
-        (process_fma_f32_eq collect spectraT inputT fdlT accT timeT scratch trig slotT (b + r) Q hbr
-          hQ hc hfT hspT hinT hacT htiT hscT htrT)
+  obtain ⟨y_tail, inT, fT, sT, aT, tT, sc, hyl, hscl, hT0, hT1⟩ :
+      ∃ (y_tail inT fT : Slice Float32) (sT : Std.Usize) (aT tT sc : Slice Float32),
+        y_tail.length = collect.length ∧ sc.length = scratch.length ∧
+        (call.val % 2 ^ r = 0 → process_fma_f32 spectraT inputT fdlT slotT accT timeT scratch trig
+            collect = ok (true, inT, fT, sT, aT, tT, sc, y_tail)) ∧
+        (call.val % 2 ^ r ≠ 0 → y_tail = collect ∧ inT = inputT ∧ fT = fdlT ∧ sT = slotT ∧
+          aT = accT ∧ tT = timeT ∧ sc = scratch) := by
+    by_cases h0 : call.val % 2 ^ r = 0
+    · obtain ⟨⟨d, inT, fT, sT, aT, tT, sc, y_tail⟩, e, hd, -, -, -, ho, -, -, hs⟩ :=
+        delay.exists_ok_of_spec (process_fma_f32_eq spectraT inputT fdlT accT timeT scratch trig
+          collect slotT (b + r) Q hbr hQ hc hfT hspT hinT hacT htiT hscT htrT)
       obtain rfl : d = true := hd
-      refine ⟨s, ?_, ?_, hs, fun _ => e, fun h => absurd h0' h⟩
-      · rw [ite_eq_left h0, e]; simp only [bind_ok, uncurry_apply_pair]
-      · have := congrArg List.length ho
-        simp only [List.length_map, List.length_range] at this
-        exact this.trans hc.symm
-    · refine ⟨_, ite_eq_right h0, rfl, rfl, fun h => absurd ?_ h0, fun _ => rfl⟩
-      scalar_tac
-  simp only at hyl hscl
+      refine ⟨y_tail, inT, fT, sT, aT, tT, sc, ?_, hs, fun _ => e, fun h => absurd h0 h⟩
+      have := congrArg List.length ho
+      simp only [List.length_map, List.length_range] at this
+      exact this.trans hc.symm
+    · exact ⟨collect, inputT, fdlT, slotT, accT, timeT, scratch, rfl, rfl,
+        fun h => absurd h h0, fun _ => ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩⟩
   -- The first stage, step by step.
   obtain ⟨input', e4, hil, hi⟩ := delay.exists_ok_of_spec (push_block_f32_spec input audio
     (by rw [hin, hB]))
   obtain ⟨st, e5, hst⟩ := delay.exists_ok_of_spec
     (Std.Usize.mul_spec (x := m) (y := Slice.len audio) (by simp [hm, hB]; omega))
   replace hst : st.val = call.val % 2 ^ r * audio.length := by rw [← hm]; simpa using hst
-  obtain ⟨⟨a1, c1⟩, e6, ha1l, hc1l, ha1, hc1⟩ := delay.exists_ok_of_spec
-    (swap_block_f32_spec audio y_tail st (by rw [hst, hyl, hc, hB]; exact room))
+  obtain ⟨⟨c1, a1⟩, e6, ha1l, hc1l, ha1, hc1⟩ := delay.exists_ok_of_spec
+    (swap_block_f32_spec y_tail st audio (by rw [hst, hyl, hc, hB]; exact room))
   obtain ⟨s, e7, hs⟩ := delay.exists_ok_of_spec (previous_slot_spec slot ratio (by omega))
   have hsP : s.val < 2 ^ r := by rw [hs, hrv]; exact prevSlot_lt _ (by omega)
   obtain ⟨⟨fdl', sc1⟩, e8, hfl, hsl1, -⟩ := delay.exists_ok_of_spec
@@ -792,8 +775,8 @@ theorem process_two_stage_fma_f32_eq (audio spectra spectraT input fdl collect i
   obtain ⟨⟨acc', time', sc2⟩, e9, hal, htl, hsl, -⟩ := delay.exists_ok_of_spec
     (apply_filter_fma_f32_spec acc time fdl' spectra sc1 trig s ratio b (by omega) (by omega)
       (by omega) (by rw [hfl, hf, hrv]) (by omega) hac hti (by omega) htr)
-  obtain ⟨a2, e10, ha2l, ha2⟩ := delay.exists_ok_of_spec (add_output_f32_spec a1 time' (by omega))
-  obtain ⟨y, e11, hyl', hy⟩ := delay.exists_ok_of_spec (copy_output_f32_spec audio time' (by omega))
+  obtain ⟨a2, e10, ha2l, ha2⟩ := delay.exists_ok_of_spec (add_output_f32_spec time' a1 (by omega))
+  obtain ⟨y, e11, hyl', hy⟩ := delay.exists_ok_of_spec (copy_output_f32_spec time' audio (by omega))
   obtain ⟨m1, e12, hm1⟩ := delay.exists_ok_of_spec
     (Std.Usize.add_spec (x := m) (y := 1#usize) (by scalar_tac))
   obtain ⟨m2, e13, hm2⟩ := delay.exists_ok_of_spec
@@ -811,44 +794,39 @@ theorem process_two_stage_fma_f32_eq (audio spectra spectraT input fdl collect i
     rw [hf, hB] at h2
     exact UScalar.eq_of_val_eq (hrv.trans (Nat.eq_of_mul_eq_mul_right (by omega) h2)).symm
   have hne : ¬ parts = 0#usize := by intro h; rw [h] at hr2; simp at hr2
-  have uni : process_fma_f32 audio spectra input fdl slot acc time sc trig =
-      ok (true, y, input', fdl', s, acc', time', sc2) := by
+  have uni : process_fma_f32 spectra input fdl slot acc time sc trig audio =
+      ok (true, input', fdl', s, acc', time', sc2, y) := by
     unfold process_fma_f32
     simp only [e14, bind_ok, uncurry_apply_pair, ite_eq_right hne, e4, e7, e8, e9, e11]
-  have run : process_two_stage_fma_f32 audio spectra spectraT input fdl slot collect inputT fdlT
-      slotT call acc time accT timeT scratch trig =
-      ok (true, a2, input', fdl', s, c1, inT, fT, sT, m2, acc', time', aT, tT, sc2) := by
+  have run : process_two_stage_fma_f32 spectra spectraT input fdl slot collect inputT fdlT slotT
+      call acc time accT timeT scratch trig audio =
+      ok (true, input', fdl', s, c1, inT, fT, sT, m2, acc', time', aT, tT, sc2, a2) := by
     unfold process_two_stage_fma_f32
     by_cases h0 : m = 0#usize
     · have h0' : call.val % 2 ^ r = 0 := by rw [← hm, h0]; rfl
       simp only [e1, bind_ok, uncurry_apply_pair, ite_eq_right hne, e2, ite_eq_left h0, hT0 h0',
         e4, e5, e6, e7, e8, e9, e10, e12, e13]
     · have h0' : call.val % 2 ^ r ≠ 0 := by intro h; apply h0; scalar_tac
-      have h1 := hT1 h0'
-      simp only [Prod.mk.injEq] at h1
-      obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := h1
+      obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := hT1 h0'
       simp only [e1, bind_ok, uncurry_apply_pair, ite_eq_right hne, e2, ite_eq_right h0, e4, e5,
         e6, e7, e8, e9, e10, e12, e13]
   rw [run, WP.spec_ok]
   rw [hst] at ha1 hc1
-  refine ⟨rfl, ?_, y, y_tail, sc, hT0, fun h => ?_, uni, ?_, ?_⟩
+  refine ⟨rfl, ?_, y, y_tail, sc, hT0, hT1, uni, ?_, ?_⟩
   · rw [hm2, hrv, hm1, hm]; rfl
-  · have h1 := hT1 h
-    simp only [Prod.mk.injEq] at h1
-    exact h1
   · refine eq_map_range (by simp only [Slice.length] at *; omega) fun i hi => ?_
     rw [ha2 i (by omega), hy i hi, ha1l, ha1 i hi]
   · exact eq_map_range (by simp only [Slice.length] at *; omega) fun k _ => hc1 k
 
 /-- `process_two_stage_fma_f32` returns `false` and writes nothing when a size is not valid. -/
-theorem process_two_stage_fma_f32_invalid (audio spectra spectraT input fdl collect inputT fdlT acc
-    time accT timeT scratch trig : Slice Float32) (slot slotT call : Std.Usize)
+theorem process_two_stage_fma_f32_invalid (spectra spectraT input fdl collect inputT fdlT acc
+    time accT timeT scratch trig audio : Slice Float32) (slot slotT call : Std.Usize)
     (h : ¬ ValidTwoStage audio.length spectra.length spectraT.length input.length fdl.length
       collect.length inputT.length fdlT.length acc.length time.length accT.length timeT.length
       scratch.length trig.length) :
-    process_two_stage_fma_f32 audio spectra spectraT input fdl slot collect inputT fdlT slotT call
-      acc time accT timeT scratch trig = ok (false, audio, input, fdl, slot, collect, inputT, fdlT,
-        slotT, call, acc, time, accT, timeT, scratch) := by
+    process_two_stage_fma_f32 spectra spectraT input fdl slot collect inputT fdlT slotT call acc
+      time accT timeT scratch trig audio = ok (false, input, fdl, slot, collect, inputT,
+        fdlT, slotT, call, acc, time, accT, timeT, scratch, audio) := by
   unfold process_two_stage_fma_f32
   obtain ⟨R, hR, hRv⟩ := delay.exists_ok_of_spec (two_stage_ratio_spec (Slice.len audio)
     (Slice.len spectra) (Slice.len spectraT) (Slice.len input) (Slice.len fdl) (Slice.len collect)
@@ -861,16 +839,16 @@ theorem process_two_stage_fma_f32_invalid (audio spectra spectraT input fdl coll
   simp only [hR, bind_ok, h0, ↓reduceIte]
 
 /-- **`process_two_stage_fma_f32` never fails**, for any arguments. -/
-theorem process_two_stage_fma_f32_ok (audio spectra spectraT input fdl collect inputT fdlT acc time
-    accT timeT scratch trig : Slice Float32) (slot slotT call : Std.Usize) :
-    ∃ s, process_two_stage_fma_f32 audio spectra spectraT input fdl slot collect inputT fdlT slotT
-      call acc time accT timeT scratch trig = ok s := by
+theorem process_two_stage_fma_f32_ok (spectra spectraT input fdl collect inputT fdlT acc time
+    accT timeT scratch trig audio : Slice Float32) (slot slotT call : Std.Usize) :
+    ∃ s, process_two_stage_fma_f32 spectra spectraT input fdl slot collect inputT fdlT slotT call
+      acc time accT timeT scratch trig audio = ok s := by
   by_cases h : ValidTwoStage audio.length spectra.length spectraT.length input.length fdl.length
       collect.length inputT.length fdlT.length acc.length time.length accT.length timeT.length
       scratch.length trig.length
   · obtain ⟨R, -, hR, -⟩ := h.2.1
-    obtain ⟨s, hs, _⟩ := delay.exists_ok_of_spec (process_two_stage_fma_f32_eq audio spectra
-      spectraT input fdl collect inputT fdlT acc time accT timeT scratch trig slot slotT call R
+    obtain ⟨s, hs, _⟩ := delay.exists_ok_of_spec (process_two_stage_fma_f32_eq spectra spectraT
+      input fdl collect inputT fdlT acc time accT timeT scratch trig audio slot slotT call R
       h hR)
     exact ⟨s, hs⟩
   · exact ⟨_, process_two_stage_fma_f32_invalid _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ h⟩
@@ -895,19 +873,19 @@ and `collect` holds `collectAt`. And sample `i` of the output of call `j` is the
 `filterOut` plus sample `(j mod R)·B + i` of the second stage's run `j / R`. -/
 theorem process_two_stage_fma_f32_calls (b r Q n : ℕ) (hQ : 0 < Q)
     (trig spectra spectraT : Slice Float32)
-    (audio out input fdl collect inputT fdlT acc time accT timeT scratch acc' time' accT' timeT'
-      scratch' : ℕ → Slice Float32) (slot slotT call : ℕ → Std.Usize)
+    (input fdl collect inputT fdlT acc time accT timeT scratch audio acc' time' accT' timeT'
+      scratch' out : ℕ → Slice Float32) (slot slotT call : ℕ → Std.Usize)
     (input₀ fdl₀ collect₀ inputT₀ fdlT₀ : Slice Float32) (slot₀ slotT₀ call₀ : Std.Usize)
     (ha : ∀ j < n, (audio j).length = 2 ^ b) (hin : input₀.length = 2 * 2 ^ b)
     (hf : fdl₀.length = 2 ^ r * (2 * 2 ^ b)) (hc : collect₀.length = 2 ^ (b + r))
     (hinT : inputT₀.length = 2 * 2 ^ (b + r)) (hfT : fdlT₀.length = Q * (2 * 2 ^ (b + r)))
     (h0 : reset_two_stage_f32 input₀ fdl₀ slot₀ collect₀ inputT₀ fdlT₀ slotT₀ call₀ =
       ok (input 0, fdl 0, slot 0, collect 0, inputT 0, fdlT 0, slotT 0, call 0))
-    (hcall : ∀ j < n, process_two_stage_fma_f32 (audio j) spectra spectraT (input j) (fdl j)
-      (slot j) (collect j) (inputT j) (fdlT j) (slotT j) (call j) (acc j) (time j) (accT j)
-      (timeT j) (scratch j) trig = ok (true, out j, input (j + 1), fdl (j + 1), slot (j + 1),
+    (hcall : ∀ j < n, process_two_stage_fma_f32 spectra spectraT (input j) (fdl j) (slot j)
+      (collect j) (inputT j) (fdlT j) (slotT j) (call j) (acc j) (time j) (accT j) (timeT j)
+      (scratch j) trig (audio j) = ok (true, input (j + 1), fdl (j + 1), slot (j + 1),
         collect (j + 1), inputT (j + 1), fdlT (j + 1), slotT (j + 1), call (j + 1), acc' j, time' j,
-        accT' j, timeT' j, scratch' j)) :
+        accT' j, timeT' j, scratch' j, out j)) :
     let x : ℕ → Float32 := fun t => vals (audio (t / 2 ^ b)).val (t % 2 ^ b)
     (∀ j ≤ n, (call j).val = j % 2 ^ r ∧
       StateAfter (fwd_f32 trig b) complex.zero_f32 (2 ^ b) (2 ^ r) x j (vals (input j).val)

@@ -126,9 +126,9 @@ macro_rules! two_stage_tests {
                     let [input, fdl, collect, input_tail, fdl_tail] = &mut self.state;
                     let [acc, time, acc_tail, time_tail, scratch] = &mut self.work;
                     $process(
-                        audio, &self.filter[0], &self.filter[1], input, fdl, &mut self.slot,
-                        collect, input_tail, fdl_tail, &mut self.slot_tail, &mut self.call, acc,
-                        time, acc_tail, time_tail, scratch, &self.trig,
+                        &self.filter[0], &self.filter[1], input, fdl, &mut self.slot, collect,
+                        input_tail, fdl_tail, &mut self.slot_tail, &mut self.call, acc, time,
+                        acc_tail, time_tail, scratch, &self.trig, audio,
                     )
                 }
 
@@ -155,8 +155,8 @@ macro_rules! two_stage_tests {
                 let mut y = x.to_vec();
                 for audio in y.chunks_mut(block) {
                     assert!($process_uniform(
-                        audio, &spectra, &mut input, &mut fdl, &mut slot, &mut acc, &mut time,
-                        &mut scratch, &trig,
+                        &spectra, &mut input, &mut fdl, &mut slot, &mut acc, &mut time,
+                        &mut scratch, &trig, audio,
                     ));
                 }
                 y
@@ -267,9 +267,9 @@ macro_rules! two_stage_tests {
                     let [audio, input, fdl, collect, input_tail, fdl_tail, acc, time, acc_tail,
                         time_tail, scratch] = &mut out;
                     let ok = $process(
-                        audio, &fixed[0], &fixed[1], input, fdl, &mut slot, collect, input_tail,
-                        fdl_tail, &mut slot_tail, &mut call, acc, time, acc_tail, time_tail,
-                        scratch, &fixed[2],
+                        &fixed[0], &fixed[1], input, fdl, &mut slot, collect, input_tail, fdl_tail,
+                        &mut slot_tail, &mut call, acc, time, acc_tail, time_tail, scratch,
+                        &fixed[2], audio,
                     );
                     let same = (slot, slot_tail, call) == (1, 1, 4);
                     (ok, same && out.iter().flatten().all(|&v| v == 3.0))

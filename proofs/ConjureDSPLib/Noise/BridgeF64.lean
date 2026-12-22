@@ -139,11 +139,11 @@ theorem unpack_mul_zero_f64 (z v : Float) (σ : Float.Model.UnpackedFloat.Sign)
 /-- **A zero level adds nothing, f64.** With `level` finite and of value 0 (`+0` or `-0`),
 `add_f64` never fails and leaves every sample `x` that is not `-0` (bits `0x8000000000000000`)
 exactly as it was. -/
-theorem add_f64_zero_level (st : LcgState) (level : Float) (buf : Slice Float)
+theorem add_f64_zero_level (level : Float) (st : LcgState) (buf : Slice Float)
     (hl : level.isFinite = true) (h0 : real_f64 level = 0) :
-    add_f64 st level buf ⦃ fun r => ∀ (i : ℕ) (x : Float), buf.val[i]? = some x →
+    add_f64 level st buf ⦃ fun r => ∀ (i : ℕ) (x : Float), buf.val[i]? = some x →
       x.toBits ≠ 0x8000000000000000 → r.2.val[i]? = some x ⦄ := by
-  apply WP.spec_mono (add_f64_spec st level buf)
+  apply WP.spec_mono (add_f64_spec level st buf)
   rintro ⟨st', b'⟩ ⟨-, hb⟩ i x hx hneg
   obtain ⟨σ, hσ⟩ := unpack_eq_zero_of_real_f64 level hl h0
   have hi : i < buf.val.length := by

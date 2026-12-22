@@ -55,7 +55,7 @@
 //!
 //! The caller owns every buffer. With `n = buffer.len()`: `window`, `frame` and `spectrum` have
 //! exactly `n` elements; `scratch` at least `n`; `trig` at least
-//! [`trig_len`](crate::fft_real::trig_len)`(n)`, filled by
+//! [`trig_len`]`(n)`, filled by
 //! [`init_trig_f64`](crate::fft_real::init_trig_f64) for `n` or a larger size; `mag` exactly
 //! `n/2 + 1`. That is `5·n + n/2 + 1 + trig_len(n)` numbers in all, and `fill`, the number of
 //! samples in `buffer`. `frame`, `spectrum` and `scratch` are work space.

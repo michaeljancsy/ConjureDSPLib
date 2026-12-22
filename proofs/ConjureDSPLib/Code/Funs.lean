@@ -356,7 +356,7 @@ def allpass1.process_fma_f32
   allpass1.process_fma_f32_loop c state buf 0#usize
 
 /-- [conjure_dsp_lib::analog::band::band_edges_f64]:
-    Source: 'src/analog/band.rs', lines 105:0-109:1
+    Source: 'src/analog/band.rs', lines 108:0-112:1
     Visibility: public -/
 def analog.band.band_edges_f64
   (w0 : Float) (q : Float) : Result (Float × Float) := do
@@ -372,7 +372,7 @@ def analog.band.band_edges_f64
     (Float.ofBits 4611686018427387904) q))))
 
 /-- [conjure_dsp_lib::analog::band::q_from_edges_f64]:
-    Source: 'src/analog/band.rs', lines 114:0-117:1
+    Source: 'src/analog/band.rs', lines 117:0-120:1
     Visibility: public -/
 def analog.band.q_from_edges_f64
   (w1 : Float) (w2 : Float) : Result (Float × Float) := do
@@ -381,7 +381,7 @@ def analog.band.q_from_edges_f64
   ok (Float.mul fl fl1, Float.div (Float.mul fl fl1) (Float.sub w2 w1))
 
 /-- [conjure_dsp_lib::analog::band::octaves_from_q_f64]:
-    Source: 'src/analog/band.rs', lines 122:0-124:1
+    Source: 'src/analog/band.rs', lines 125:0-127:1
     Visibility: public -/
 def analog.band.octaves_from_q_f64 (q : Float) : Result Float := do
   let fl ←
@@ -391,7 +391,7 @@ def analog.band.octaves_from_q_f64 (q : Float) : Result Float := do
     core.f64.consts.LN_2) fl)
 
 /-- [conjure_dsp_lib::analog::band::q_from_octaves_f64]:
-    Source: 'src/analog/band.rs', lines 129:0-131:1
+    Source: 'src/analog/band.rs', lines 132:0-134:1
     Visibility: public -/
 def analog.band.q_from_octaves_f64 (bw : Float) : Result Float := do
   let fl ←
@@ -401,7 +401,7 @@ def analog.band.q_from_octaves_f64 (bw : Float) : Result Float := do
     (Float.ofBits 4611686018427387904) fl))
 
 /-- [conjure_dsp_lib::analog::band::band_edges_f32]:
-    Source: 'src/analog/band.rs', lines 135:0-139:1
+    Source: 'src/analog/band.rs', lines 138:0-142:1
     Visibility: public -/
 def analog.band.band_edges_f32
   (w0 : Float32) (q : Float32) : Result (Float32 × Float32) := do
@@ -416,7 +416,7 @@ def analog.band.band_edges_f32
     (Float32.ofBits 1073741824) q))))
 
 /-- [conjure_dsp_lib::analog::band::q_from_edges_f32]:
-    Source: 'src/analog/band.rs', lines 143:0-146:1
+    Source: 'src/analog/band.rs', lines 146:0-149:1
     Visibility: public -/
 def analog.band.q_from_edges_f32
   (w1 : Float32) (w2 : Float32) : Result (Float32 × Float32) := do
@@ -425,7 +425,7 @@ def analog.band.q_from_edges_f32
   ok (Float32.mul fl fl1, Float32.div (Float32.mul fl fl1) (Float32.sub w2 w1))
 
 /-- [conjure_dsp_lib::analog::band::octaves_from_q_f32]:
-    Source: 'src/analog/band.rs', lines 151:0-153:1
+    Source: 'src/analog/band.rs', lines 154:0-156:1
     Visibility: public -/
 def analog.band.octaves_from_q_f32 (q : Float32) : Result Float32 := do
   let fl ←
@@ -435,7 +435,7 @@ def analog.band.octaves_from_q_f32 (q : Float32) : Result Float32 := do
     core.f32.consts.LN_2) fl)
 
 /-- [conjure_dsp_lib::analog::band::q_from_octaves_f32]:
-    Source: 'src/analog/band.rs', lines 158:0-160:1
+    Source: 'src/analog/band.rs', lines 161:0-163:1
     Visibility: public -/
 def analog.band.q_from_octaves_f32 (bw : Float32) : Result Float32 := do
   let fl ←

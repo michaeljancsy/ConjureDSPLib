@@ -67,7 +67,9 @@ use core::f64::consts::LN_2 as LN_2_F64;
 /// relative; and `q_from_edges_f64` of the edges gives `w0` within `4·ε` and `q` within
 /// `4·ε·(1 + q)`, relative. The last grows with `q` because the edges of a narrow band nearly
 /// coincide, so rounding them changes their difference more (worked out outside Lean, not proved).
-/// Each `f32` function is within `4·2^-23`, relative, of the `f64` one for the same arguments.
+/// Each `f32` function is within `4·2^-23`, relative, of the `f64` one for the same arguments, with
+/// `bw` and the edges those computed from these `w0` and `q` (so `bw` from about 0.0014 to 20); for
+/// wider bands the error of `q_from_octaves_f32` grows with `bw`.
 ///
 /// Proved in Lean (`proofs/ConjureDSPLib/Analog/Band*.lean`), under the assumptions in
 /// `proofs/README.md`; each `_f64` theorem named here has an `_f32` version:
@@ -84,14 +86,15 @@ use core::f64::consts::LN_2 as LN_2_F64;
 ///   is correctly rounded: `k` is within `5u·K` of its exact value `K`, and each edge `w` within
 ///   `7u·W + η` of the exact edge `W` of the stored `w0` and `q`, with `u = 2^-53` and
 ///   `η = 2^-1075` (`u = 2^-24`, `η = 2^-150` in `f32`) (`analog.band_edges_f64_error`).
-/// - **Exact arithmetic**, on real numbers, for `ω₀ > 0` and `Q > 0`: `ω₁ < ω₀ < ω₂`,
+/// - **Exact arithmetic**, on real numbers. For `ω₀ > 0` and `Q > 0`: `ω₁ < ω₀ < ω₂`,
 ///   `ω₁·ω₂ = ω₀²` and `ω₂ - ω₁ = ω₀/Q` (`analog.bandEdges_real_lt`, `analog.bandEdges_real_mul`,
 ///   `analog.bandEdges_real_sub`); `k = e^(asinh(1/(2Q)))` (`analog.bandRatio_real_eq_exp`);
 ///   `log2(ω₂/ω₁) = (2/ln 2)·asinh(1/(2Q))` (`analog.bandEdges_real_octaves`); the Cookbook's
-///   relation (`analog.octavesFromQ_real_cookbook`); and each conversion undoes the other, both
-///   ways, for `BW ≠ 0` and `0 < ω₁ < ω₂` (`analog.qFromOctaves_octavesFromQ_real`,
-///   `analog.octavesFromQ_qFromOctaves_real`, `analog.qFromEdges_bandEdges_real`,
-///   `analog.bandEdges_qFromEdges_real`).
+///   relation (`analog.octavesFromQ_real_cookbook`); and `Q` is recovered from its bandwidth in
+///   octaves (`analog.qFromOctaves_octavesFromQ_real`), and `ω₀` and `Q` from their edges
+///   (`analog.qFromEdges_bandEdges_real`). For `BW ≠ 0`, `BW` is recovered from its `Q`
+///   (`analog.octavesFromQ_qFromOctaves_real`). For `0 < ω₁ < ω₂`, the edges are recovered from
+///   their center and `Q` (`analog.bandEdges_qFromEdges_real`).
 /// - **The edges of the analog sections**, in exact arithmetic, for `ω₀ > 0` and `Q > 0`: the
 ///   statements above about the band-pass transform, where the prototype's denominator at `±j` is
 ///   nonzero and, for a second-order section, with `d2 ≠ 0` and exact roots

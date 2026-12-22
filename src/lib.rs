@@ -37,6 +37,7 @@ pub mod allpass1;
 pub mod analog;
 pub mod biquad;
 pub mod complex;
+pub mod compressor;
 pub mod delay;
 pub mod gain;
 pub mod linear_smoother;

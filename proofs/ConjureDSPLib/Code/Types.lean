@@ -183,7 +183,7 @@ structure biquad.StateF32 where
   s2 : Float32
 
 /-- [conjure_dsp_lib::bypass::Curve]
-    Source: 'src/bypass.rs', lines 7:0-13:1
+    Source: 'src/bypass.rs', lines 92:0-100:1
     Visibility: public -/
 @[discriminant isize]
 inductive bypass.Curve where
@@ -200,7 +200,7 @@ structure linear_smoother.StateF64 where
   target : Float
 
 /-- [conjure_dsp_lib::bypass::BypassStateF64]
-    Source: 'src/bypass.rs', lines 17:0-24:1
+    Source: 'src/bypass.rs', lines 105:0-112:1
     Visibility: public -/
 structure bypass.BypassStateF64 where
   fade : linear_smoother.StateF64
@@ -217,7 +217,7 @@ structure linear_smoother.StateF32 where
   target : Float32
 
 /-- [conjure_dsp_lib::bypass::BypassStateF32]
-    Source: 'src/bypass.rs', lines 28:0-35:1
+    Source: 'src/bypass.rs', lines 117:0-124:1
     Visibility: public -/
 structure bypass.BypassStateF32 where
   fade : linear_smoother.StateF32

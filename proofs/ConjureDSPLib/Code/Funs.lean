@@ -4465,35 +4465,35 @@ def biquad.process_fma_f32
   biquad.process_fma_f32_loop c state buf 0#usize
 
 /-- [conjure_dsp_lib::bypass::{impl core::clone::Clone for conjure_dsp_lib::bypass::Curve}::clone]:
-    Source: 'src/bypass.rs', lines 6:9-6:14
+    Source: 'src/bypass.rs', lines 91:9-91:14
     Visibility: public -/
 def bypass.Curve.Insts.CoreCloneClone.clone
   (self : bypass.Curve) : Result bypass.Curve := do
   ok self
 
 /-- Trait implementation: [conjure_dsp_lib::bypass::{impl core::clone::Clone for conjure_dsp_lib::bypass::Curve}]
-    Source: 'src/bypass.rs', lines 6:9-6:14 -/
+    Source: 'src/bypass.rs', lines 91:9-91:14 -/
 @[reducible]
 def bypass.Curve.Insts.CoreCloneClone : core.clone.Clone bypass.Curve := {
   clone := bypass.Curve.Insts.CoreCloneClone.clone
 }
 
 /-- Trait implementation: [conjure_dsp_lib::bypass::{impl core::marker::Copy for conjure_dsp_lib::bypass::Curve}]
-    Source: 'src/bypass.rs', lines 6:16-6:20 -/
+    Source: 'src/bypass.rs', lines 91:16-91:20 -/
 @[reducible]
 def bypass.Curve.Insts.CoreMarkerCopy : core.marker.Copy bypass.Curve := {
   cloneInst := bypass.Curve.Insts.CoreCloneClone
 }
 
 /-- Trait implementation: [conjure_dsp_lib::bypass::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::bypass::Curve}]
-    Source: 'src/bypass.rs', lines 6:38-6:47 -/
+    Source: 'src/bypass.rs', lines 91:38-91:47 -/
 @[reducible]
 def bypass.Curve.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq bypass.Curve := {
 }
 
 /-- [conjure_dsp_lib::bypass::{impl core::cmp::PartialEq<conjure_dsp_lib::bypass::Curve> for conjure_dsp_lib::bypass::Curve}::eq]:
-    Source: 'src/bypass.rs', lines 6:38-6:47
+    Source: 'src/bypass.rs', lines 91:38-91:47
     Visibility: public -/
 def bypass.Curve.Insts.CoreCmpPartialEqCurve.eq
   (self : bypass.Curve) (other : bypass.Curve) : Result Bool := do
@@ -4502,7 +4502,7 @@ def bypass.Curve.Insts.CoreCmpPartialEqCurve.eq
   ok (self1 = other1)
 
 /-- Trait implementation: [conjure_dsp_lib::bypass::{impl core::cmp::PartialEq<conjure_dsp_lib::bypass::Curve> for conjure_dsp_lib::bypass::Curve}]
-    Source: 'src/bypass.rs', lines 6:38-6:47 -/
+    Source: 'src/bypass.rs', lines 91:38-91:47 -/
 @[reducible]
 def bypass.Curve.Insts.CoreCmpPartialEqCurve : core.cmp.PartialEq bypass.Curve
   bypass.Curve := {
@@ -4510,14 +4510,14 @@ def bypass.Curve.Insts.CoreCmpPartialEqCurve : core.cmp.PartialEq bypass.Curve
 }
 
 /-- [conjure_dsp_lib::bypass::{impl core::clone::Clone for conjure_dsp_lib::bypass::BypassStateF64}::clone]:
-    Source: 'src/bypass.rs', lines 16:9-16:14
+    Source: 'src/bypass.rs', lines 104:9-104:14
     Visibility: public -/
 def bypass.BypassStateF64.Insts.CoreCloneClone.clone
   (self : bypass.BypassStateF64) : Result bypass.BypassStateF64 := do
   ok self
 
 /-- Trait implementation: [conjure_dsp_lib::bypass::{impl core::clone::Clone for conjure_dsp_lib::bypass::BypassStateF64}]
-    Source: 'src/bypass.rs', lines 16:9-16:14 -/
+    Source: 'src/bypass.rs', lines 104:9-104:14 -/
 @[reducible]
 def bypass.BypassStateF64.Insts.CoreCloneClone : core.clone.Clone
   bypass.BypassStateF64 := {
@@ -4525,7 +4525,7 @@ def bypass.BypassStateF64.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [conjure_dsp_lib::bypass::{impl core::marker::Copy for conjure_dsp_lib::bypass::BypassStateF64}]
-    Source: 'src/bypass.rs', lines 16:16-16:20 -/
+    Source: 'src/bypass.rs', lines 104:16-104:20 -/
 @[reducible]
 def bypass.BypassStateF64.Insts.CoreMarkerCopy : core.marker.Copy
   bypass.BypassStateF64 := {
@@ -4533,7 +4533,7 @@ def bypass.BypassStateF64.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- Trait implementation: [conjure_dsp_lib::bypass::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::bypass::BypassStateF64}]
-    Source: 'src/bypass.rs', lines 16:38-16:47 -/
+    Source: 'src/bypass.rs', lines 104:38-104:47 -/
 @[reducible]
 def bypass.BypassStateF64.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq bypass.BypassStateF64 := {
@@ -4557,7 +4557,7 @@ def linear_smoother.StateF64.Insts.CoreCmpPartialEqStateF64.eq
   else ok false
 
 /-- [conjure_dsp_lib::bypass::{impl core::cmp::PartialEq<conjure_dsp_lib::bypass::BypassStateF64> for conjure_dsp_lib::bypass::BypassStateF64}::eq]:
-    Source: 'src/bypass.rs', lines 16:38-16:47
+    Source: 'src/bypass.rs', lines 104:38-104:47
     Visibility: public -/
 def bypass.BypassStateF64.Insts.CoreCmpPartialEqBypassStateF64.eq
   (self : bypass.BypassStateF64) (other : bypass.BypassStateF64) :
@@ -4576,7 +4576,7 @@ def bypass.BypassStateF64.Insts.CoreCmpPartialEqBypassStateF64.eq
   else ok false
 
 /-- Trait implementation: [conjure_dsp_lib::bypass::{impl core::cmp::PartialEq<conjure_dsp_lib::bypass::BypassStateF64> for conjure_dsp_lib::bypass::BypassStateF64}]
-    Source: 'src/bypass.rs', lines 16:38-16:47 -/
+    Source: 'src/bypass.rs', lines 104:38-104:47 -/
 @[reducible]
 def bypass.BypassStateF64.Insts.CoreCmpPartialEqBypassStateF64 :
   core.cmp.PartialEq bypass.BypassStateF64 bypass.BypassStateF64 := {
@@ -4584,14 +4584,14 @@ def bypass.BypassStateF64.Insts.CoreCmpPartialEqBypassStateF64 :
 }
 
 /-- [conjure_dsp_lib::bypass::{impl core::clone::Clone for conjure_dsp_lib::bypass::BypassStateF32}::clone]:
-    Source: 'src/bypass.rs', lines 27:9-27:14
+    Source: 'src/bypass.rs', lines 116:9-116:14
     Visibility: public -/
 def bypass.BypassStateF32.Insts.CoreCloneClone.clone
   (self : bypass.BypassStateF32) : Result bypass.BypassStateF32 := do
   ok self
 
 /-- Trait implementation: [conjure_dsp_lib::bypass::{impl core::clone::Clone for conjure_dsp_lib::bypass::BypassStateF32}]
-    Source: 'src/bypass.rs', lines 27:9-27:14 -/
+    Source: 'src/bypass.rs', lines 116:9-116:14 -/
 @[reducible]
 def bypass.BypassStateF32.Insts.CoreCloneClone : core.clone.Clone
   bypass.BypassStateF32 := {
@@ -4599,7 +4599,7 @@ def bypass.BypassStateF32.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [conjure_dsp_lib::bypass::{impl core::marker::Copy for conjure_dsp_lib::bypass::BypassStateF32}]
-    Source: 'src/bypass.rs', lines 27:16-27:20 -/
+    Source: 'src/bypass.rs', lines 116:16-116:20 -/
 @[reducible]
 def bypass.BypassStateF32.Insts.CoreMarkerCopy : core.marker.Copy
   bypass.BypassStateF32 := {
@@ -4607,7 +4607,7 @@ def bypass.BypassStateF32.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- Trait implementation: [conjure_dsp_lib::bypass::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::bypass::BypassStateF32}]
-    Source: 'src/bypass.rs', lines 27:38-27:47 -/
+    Source: 'src/bypass.rs', lines 116:38-116:47 -/
 @[reducible]
 def bypass.BypassStateF32.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq bypass.BypassStateF32 := {
@@ -4631,7 +4631,7 @@ def linear_smoother.StateF32.Insts.CoreCmpPartialEqStateF32.eq
   else ok false
 
 /-- [conjure_dsp_lib::bypass::{impl core::cmp::PartialEq<conjure_dsp_lib::bypass::BypassStateF32> for conjure_dsp_lib::bypass::BypassStateF32}::eq]:
-    Source: 'src/bypass.rs', lines 27:38-27:47
+    Source: 'src/bypass.rs', lines 116:38-116:47
     Visibility: public -/
 def bypass.BypassStateF32.Insts.CoreCmpPartialEqBypassStateF32.eq
   (self : bypass.BypassStateF32) (other : bypass.BypassStateF32) :
@@ -4650,7 +4650,7 @@ def bypass.BypassStateF32.Insts.CoreCmpPartialEqBypassStateF32.eq
   else ok false
 
 /-- Trait implementation: [conjure_dsp_lib::bypass::{impl core::cmp::PartialEq<conjure_dsp_lib::bypass::BypassStateF32> for conjure_dsp_lib::bypass::BypassStateF32}]
-    Source: 'src/bypass.rs', lines 27:38-27:47 -/
+    Source: 'src/bypass.rs', lines 116:38-116:47 -/
 @[reducible]
 def bypass.BypassStateF32.Insts.CoreCmpPartialEqBypassStateF32 :
   core.cmp.PartialEq bypass.BypassStateF32 bypass.BypassStateF32 := {
@@ -4681,7 +4681,7 @@ def linear_smoother.set_target_f64
       }
 
 /-- [conjure_dsp_lib::bypass::set_bypassed_f64]:
-    Source: 'src/bypass.rs', lines 38:0-41:1
+    Source: 'src/bypass.rs', lines 131:0-134:1
     Visibility: public -/
 def bypass.set_bypassed_f64
   (state : bypass.BypassStateF64) (bypassed : Bool) (fade_samples : Std.Usize)
@@ -4801,7 +4801,7 @@ def crossfade.equal_power_step_f64
       ok (Float.add (Float.mul w_from «from») (Float.mul w_to «to»))
 
 /-- [conjure_dsp_lib::bypass::mix_equal_power_f64]: loop body 0:
-    Source: 'src/bypass.rs', lines 89:4-94:5 -/
+    Source: 'src/bypass.rs', lines 187:4-192:5 -/
 @[rust_loop_body]
 def bypass.mix_equal_power_f64_loop.body
   (dry : Slice Float) (n : Std.Usize) (fade : linear_smoother.StateF64)
@@ -4821,7 +4821,7 @@ def bypass.mix_equal_power_f64_loop.body
   else ok (done (fade, wet))
 
 /-- [conjure_dsp_lib::bypass::mix_equal_power_f64]: loop 0:
-    Source: 'src/bypass.rs', lines 89:4-94:5 -/
+    Source: 'src/bypass.rs', lines 187:4-192:5 -/
 @[rust_loop]
 def bypass.mix_equal_power_f64_loop
   (fade : linear_smoother.StateF64) (dry : Slice Float) (wet : Slice Float)
@@ -4834,7 +4834,7 @@ def bypass.mix_equal_power_f64_loop
     (fade, wet, i)
 
 /-- [conjure_dsp_lib::bypass::mix_equal_power_f64]:
-    Source: 'src/bypass.rs', lines 81:0-95:1 -/
+    Source: 'src/bypass.rs', lines 179:0-193:1 -/
 def bypass.mix_equal_power_f64
   (fade : linear_smoother.StateF64) (dry : Slice Float) (wet : Slice Float) :
   Result (linear_smoother.StateF64 × (Slice Float))
@@ -4861,7 +4861,7 @@ def crossfade.linear_step_f64
         «from») (Float.mul f «to»))
 
 /-- [conjure_dsp_lib::bypass::mix_linear_f64]: loop body 0:
-    Source: 'src/bypass.rs', lines 72:4-77:5 -/
+    Source: 'src/bypass.rs', lines 170:4-175:5 -/
 @[rust_loop_body]
 def bypass.mix_linear_f64_loop.body
   (dry : Slice Float) (n : Std.Usize) (fade : linear_smoother.StateF64)
@@ -4881,7 +4881,7 @@ def bypass.mix_linear_f64_loop.body
   else ok (done (fade, wet))
 
 /-- [conjure_dsp_lib::bypass::mix_linear_f64]: loop 0:
-    Source: 'src/bypass.rs', lines 72:4-77:5 -/
+    Source: 'src/bypass.rs', lines 170:4-175:5 -/
 @[rust_loop]
 def bypass.mix_linear_f64_loop
   (fade : linear_smoother.StateF64) (dry : Slice Float) (wet : Slice Float)
@@ -4894,7 +4894,7 @@ def bypass.mix_linear_f64_loop
     (fade, wet, i)
 
 /-- [conjure_dsp_lib::bypass::mix_linear_f64]:
-    Source: 'src/bypass.rs', lines 64:0-78:1 -/
+    Source: 'src/bypass.rs', lines 162:0-176:1 -/
 def bypass.mix_linear_f64
   (fade : linear_smoother.StateF64) (dry : Slice Float) (wet : Slice Float) :
   Result (linear_smoother.StateF64 × (Slice Float))
@@ -4907,7 +4907,7 @@ def bypass.mix_linear_f64
   bypass.mix_linear_f64_loop fade dry wet n 0#usize
 
 /-- [conjure_dsp_lib::bypass::process_f64]:
-    Source: 'src/bypass.rs', lines 44:0-61:1
+    Source: 'src/bypass.rs', lines 142:0-159:1
     Visibility: public -/
 def bypass.process_f64
   (state : bypass.BypassStateF64) (dry_buffer : Slice Float)
@@ -4965,7 +4965,7 @@ def linear_smoother.set_target_f32
       }
 
 /-- [conjure_dsp_lib::bypass::set_bypassed_f32]:
-    Source: 'src/bypass.rs', lines 98:0-101:1
+    Source: 'src/bypass.rs', lines 196:0-199:1
     Visibility: public -/
 def bypass.set_bypassed_f32
   (state : bypass.BypassStateF32) (bypassed : Bool) (fade_samples : Std.Usize)
@@ -5087,7 +5087,7 @@ def crossfade.equal_power_step_f32
       ok (Float32.add (Float32.mul w_from «from») (Float32.mul w_to «to»))
 
 /-- [conjure_dsp_lib::bypass::mix_equal_power_f32]: loop body 0:
-    Source: 'src/bypass.rs', lines 149:4-154:5 -/
+    Source: 'src/bypass.rs', lines 247:4-252:5 -/
 @[rust_loop_body]
 def bypass.mix_equal_power_f32_loop.body
   (dry : Slice Float32) (n : Std.Usize) (fade : linear_smoother.StateF32)
@@ -5107,7 +5107,7 @@ def bypass.mix_equal_power_f32_loop.body
   else ok (done (fade, wet))
 
 /-- [conjure_dsp_lib::bypass::mix_equal_power_f32]: loop 0:
-    Source: 'src/bypass.rs', lines 149:4-154:5 -/
+    Source: 'src/bypass.rs', lines 247:4-252:5 -/
 @[rust_loop]
 def bypass.mix_equal_power_f32_loop
   (fade : linear_smoother.StateF32) (dry : Slice Float32) (wet : Slice Float32)
@@ -5120,7 +5120,7 @@ def bypass.mix_equal_power_f32_loop
     (fade, wet, i)
 
 /-- [conjure_dsp_lib::bypass::mix_equal_power_f32]:
-    Source: 'src/bypass.rs', lines 141:0-155:1 -/
+    Source: 'src/bypass.rs', lines 239:0-253:1 -/
 def bypass.mix_equal_power_f32
   (fade : linear_smoother.StateF32) (dry : Slice Float32) (wet : Slice Float32)
   :
@@ -5148,7 +5148,7 @@ def crossfade.linear_step_f32
         «from») (Float32.mul f «to»))
 
 /-- [conjure_dsp_lib::bypass::mix_linear_f32]: loop body 0:
-    Source: 'src/bypass.rs', lines 132:4-137:5 -/
+    Source: 'src/bypass.rs', lines 230:4-235:5 -/
 @[rust_loop_body]
 def bypass.mix_linear_f32_loop.body
   (dry : Slice Float32) (n : Std.Usize) (fade : linear_smoother.StateF32)
@@ -5168,7 +5168,7 @@ def bypass.mix_linear_f32_loop.body
   else ok (done (fade, wet))
 
 /-- [conjure_dsp_lib::bypass::mix_linear_f32]: loop 0:
-    Source: 'src/bypass.rs', lines 132:4-137:5 -/
+    Source: 'src/bypass.rs', lines 230:4-235:5 -/
 @[rust_loop]
 def bypass.mix_linear_f32_loop
   (fade : linear_smoother.StateF32) (dry : Slice Float32) (wet : Slice Float32)
@@ -5181,7 +5181,7 @@ def bypass.mix_linear_f32_loop
     (fade, wet, i)
 
 /-- [conjure_dsp_lib::bypass::mix_linear_f32]:
-    Source: 'src/bypass.rs', lines 124:0-138:1 -/
+    Source: 'src/bypass.rs', lines 222:0-236:1 -/
 def bypass.mix_linear_f32
   (fade : linear_smoother.StateF32) (dry : Slice Float32) (wet : Slice Float32)
   :
@@ -5195,7 +5195,7 @@ def bypass.mix_linear_f32
   bypass.mix_linear_f32_loop fade dry wet n 0#usize
 
 /-- [conjure_dsp_lib::bypass::process_f32]:
-    Source: 'src/bypass.rs', lines 104:0-121:1
+    Source: 'src/bypass.rs', lines 202:0-219:1
     Visibility: public -/
 def bypass.process_f32
   (state : bypass.BypassStateF32) (dry_buffer : Slice Float32)

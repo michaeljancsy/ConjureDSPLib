@@ -22,6 +22,7 @@ multiply-add `t.fma x s`, which is `t * x + s` rounded once.
 open Aeneas Aeneas.Std Result
 open FloatLib FloatLib.Floats FloatLib.Floats.ExecFloat.Binary
 open FloatLib.Floats.Formats FloatLib.Floats.Formats.BinaryInterchange
+open conjure_dsp_lib.fft_real (IsZero_f32)
 
 namespace conjure_dsp_lib.interp2
 
@@ -464,8 +465,8 @@ theorem fma_zero_f32 (a b s : Float32) (hs : IsZero_f32 s) : EqOrZeros_f32 (a * 
 /-! ## The filter at the doubled rate -/
 
 /-- The FIR filter `h` at the doubled rate, at output sample `k`, in binary32 with fused steps:
-with `u` the signal `S` with a zero after every sample, of which the first `2·L` are the history,
-`s = h[0] * u[2L + k]`, then `s = h[j].fma u[2L + k - j] s` for `j = 1, 2, …` below `h.length`. -/
+with `v` the signal `S` with a zero after every sample, of which the first `2·L` are the history,
+`s = h[0] * v[2L + k]`, then `s = h[j].fma v[2L + k - j] s` for `j = 1, 2, …` below `h.length`. -/
 def directFma_f32 (h S : List Float32) (L k : ℕ) : Float32 :=
   dot 0 (· * ·) Float32.fma (fun j => h.getD j 0)
     (fun j => zeroStuffed 0 (fun i => S.getD i 0) (2 * L + k - j)) h.length
@@ -561,7 +562,7 @@ theorem outSampleFma_f32_error (h S : List Float32) (L k : ℕ)
   have hu : 0 ≤ unitRoundoff_f32 := by rw [unitRoundoff_f32_eq]; positivity
   unfold outSampleFma_f32 outSample at hf ⊢
   exact dot_error_gamma 0 (· * ·) Float32.fma real_f32 (fun x => x.isFinite = true)
-    unitRoundoff_f32 underflowErr_f32 hu underflowErr_f32_nonneg real_zero_f32
+    unitRoundoff_f32 underflowErr_f32 hu underflowErr_f32_nonneg delay.real_f32_zero
     (fun a b h => mul_error_f32 a b h) (fun a b s h => fma_error_f32 a b s h)
     (fun n => h.getD (2 * n + k % 2) 0)
     (fun n => S.getD (L + k / 2 - n) 0) (tapCount h.length L (k % 2)) hK hf

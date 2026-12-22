@@ -22,6 +22,7 @@ multiply-add `t.fma x s`, which is `t * x + s` rounded once.
 open Aeneas Aeneas.Std Result
 open FloatLib FloatLib.Floats FloatLib.Floats.ExecFloat.Binary
 open FloatLib.Floats.Formats FloatLib.Floats.Formats.BinaryInterchange
+open conjure_dsp_lib.fft_real (IsZero_f64)
 
 namespace conjure_dsp_lib.interp2
 
@@ -464,8 +465,8 @@ theorem fma_zero_f64 (a b s : Float) (hs : IsZero_f64 s) : EqOrZeros_f64 (a * b)
 /-! ## The filter at the doubled rate -/
 
 /-- The FIR filter `h` at the doubled rate, at output sample `k`, in binary64 with fused steps:
-with `u` the signal `S` with a zero after every sample, of which the first `2·L` are the history,
-`s = h[0] * u[2L + k]`, then `s = h[j].fma u[2L + k - j] s` for `j = 1, 2, …` below `h.length`. -/
+with `v` the signal `S` with a zero after every sample, of which the first `2·L` are the history,
+`s = h[0] * v[2L + k]`, then `s = h[j].fma v[2L + k - j] s` for `j = 1, 2, …` below `h.length`. -/
 def directFma_f64 (h S : List Float) (L k : ℕ) : Float :=
   dot 0 (· * ·) Float.fma (fun j => h.getD j 0)
     (fun j => zeroStuffed 0 (fun i => S.getD i 0) (2 * L + k - j)) h.length
@@ -561,7 +562,7 @@ theorem outSampleFma_f64_error (h S : List Float) (L k : ℕ)
   have hu : 0 ≤ unitRoundoff_f64 := by rw [unitRoundoff_f64_eq]; positivity
   unfold outSampleFma_f64 outSample at hf ⊢
   exact dot_error_gamma 0 (· * ·) Float.fma real_f64 (fun x => x.isFinite = true)
-    unitRoundoff_f64 underflowErr_f64 hu underflowErr_f64_nonneg real_zero_f64
+    unitRoundoff_f64 underflowErr_f64 hu underflowErr_f64_nonneg delay.real_f64_zero
     (fun a b h => mul_error_f64 a b h) (fun a b s h => fma_error_f64 a b s h)
     (fun n => h.getD (2 * n + k % 2) 0)
     (fun n => S.getD (L + k / 2 - n) 0) (tapCount h.length L (k % 2)) hK hf

@@ -1,11 +1,11 @@
 module
 
 public import Aeneas
+public import ConjureDSPLib.Special.Basic
 public import Mathlib.Data.List.Rotate
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Basic.Real.Basic
-public import Mathlib.Algebra.Order.Ring.Pow
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.FieldSimp
@@ -248,23 +248,10 @@ noncomputable def gamma_real (u : ℝ) (K : ℕ) : ℝ := K * u / (1 - K * u)
 /-- `(1 + u)^K ≤ 1 + γ` with `γ = K·u/(1 - K·u)`, when `K·u < 1`. -/
 theorem one_add_pow_le_gamma (u : ℝ) (K : ℕ) (hu : 0 ≤ u) (hK : K * u < 1) :
     (1 + u) ^ K ≤ 1 + gamma_real u K := by
-  unfold gamma_real
-  have hd : 0 < 1 - K * u := by linarith
-  have h1 : 1 + K * u / (1 - K * u) = 1 / (1 - K * u) := by field_simp; ring
-  rw [h1, le_div_iff₀ hd]
-  rcases Nat.eq_zero_or_pos K with rfl | hK0
-  · simp
-  have hu1 : u < 1 := by
-    have : (1 : ℝ) ≤ K := by exact_mod_cast hK0
-    nlinarith
-  have h2 : 1 - K * u ≤ (1 - u) ^ K := by
-    have := one_add_mul_le_pow (by linarith : (-2 : ℝ) ≤ -u) K
-    rw [← sub_eq_add_neg] at this
-    linarith
-  calc (1 + u) ^ K * (1 - K * u) ≤ (1 + u) ^ K * (1 - u) ^ K :=
-        mul_le_mul_of_nonneg_left h2 (by positivity)
-    _ = (1 - u ^ 2) ^ K := by rw [← mul_pow]; ring_nf
-    _ ≤ 1 := pow_le_one₀ (by nlinarith) (by nlinarith)
+  have hd : 1 - K * u ≠ 0 := by linarith
+  have h1 : 1 + gamma_real u K = 1 / (1 - K * u) := by unfold gamma_real; field_simp; ring
+  rw [h1]
+  exact special.one_add_pow_le hu K hK
 
 open Finset in
 /-- `dot_error` with the usual constant: when `K·u < 1`, with `γ = K·u/(1 - K·u)`, a finite `dot` of

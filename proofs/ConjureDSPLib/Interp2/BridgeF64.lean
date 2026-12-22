@@ -3,6 +3,8 @@ module
 public import ConjureDSPLib.Interp2.SpecF64
 public import ConjureDSPLib.FloatFacts
 public import ConjureDSPLib.Cast
+public import ConjureDSPLib.Delay.InterpF64
+public import ConjureDSPLib.FftReal.NegF64
 
 /-!
 # Polyphase 2x interpolation in f64: zero-stuffing and rounding errors
@@ -21,13 +23,11 @@ With `L`, `S` and `n` as in `SpecF64.lean`:
 open Aeneas Aeneas.Std Result
 open FloatLib FloatLib.Floats FloatLib.Floats.ExecFloat.Binary
 open FloatLib.Floats.Formats FloatLib.Floats.Formats.BinaryInterchange
+open conjure_dsp_lib.fft_real (IsZero_f64)
 
 namespace conjure_dsp_lib.interp2
 
 /-! ## Zeros of either sign -/
-
-/-- `x` is a zero, `+0` or `-0`. -/
-def IsZero_f64 (x : Float) : Prop := ∃ s, x.toModel.unpack = .zero s
 
 /-- `x` and `y` are the same float, or both are zeros, whose signs may differ. -/
 def EqOrZeros_f64 (x y : Float) : Prop := x = y ∨ (IsZero_f64 x ∧ IsZero_f64 y)
@@ -99,9 +99,9 @@ theorem EqOrZeros_f64.isZero {x y : Float} (h : EqOrZeros_f64 x y) (hx : IsZero_
 
 /-! ## The filter at the doubled rate -/
 
-/-- The plain FIR filter `h` at the doubled rate, at output sample `k`, in binary64: with `u` the
+/-- The plain FIR filter `h` at the doubled rate, at output sample `k`, in binary64: with `v` the
 signal `S` with a zero after every sample, of which the first `2·L` are the history,
-`s = h[0] * u[2L + k]`, then `s = s + h[j] * u[2L + k - j]` for `j = 1, 2, …` below `h.length`. -/
+`s = h[0] * v[2L + k]`, then `s = s + h[j] * v[2L + k - j]` for `j = 1, 2, …` below `h.length`. -/
 def direct_f64 (h S : List Float) (L k : ℕ) : Float :=
   dot 0 (· * ·) (fun t x s => s + t * x) (fun j => h.getD j 0)
     (fun j => zeroStuffed 0 (fun i => S.getD i 0) (2 * L + k - j)) h.length
@@ -147,11 +147,6 @@ theorem process_f64_eq_zero_stuffed (h history : Slice Float) (position : Std.Us
 
 /-! ## The rounding error -/
 
-/-- The value of the constant `0` is 0. -/
-theorem real_zero_f64 : real_f64 (0 : Float) = 0 := by
-  rw [real_f64_eq_unpack, show (0 : Float).toModel.unpack = .zero .positive from rfl,
-    Model.unpackedToReal_zero]
-
 /-- A finite binary64 product has finite factors, and is within `u·|a·b| + η` of the exact one. -/
 theorem mul_error_f64 (a b : Float) (h : (a * b).isFinite = true) :
     |real_f64 (a * b) - real_f64 a * real_f64 b| ≤
@@ -196,7 +191,7 @@ theorem outSample_f64_error (h S : List Float) (L k : ℕ)
   have hu : 0 ≤ unitRoundoff_f64 := by rw [unitRoundoff_f64_eq]; positivity
   unfold outSample_f64 outSample at hf ⊢
   exact dot_error_gamma 0 (· * ·) (fun t x s => s + t * x) real_f64 (fun x => x.isFinite = true)
-    unitRoundoff_f64 underflowErr_f64 hu underflowErr_f64_nonneg real_zero_f64
+    unitRoundoff_f64 underflowErr_f64 hu underflowErr_f64_nonneg delay.real_f64_zero
     (fun a b h => mul_error_f64 a b h) (fun a b s h => step_error_f64 a b s h)
     (fun n => h.getD (2 * n + k % 2) 0)
     (fun n => S.getD (L + k / 2 - n) 0) (tapCount h.length L (k % 2)) hK hf

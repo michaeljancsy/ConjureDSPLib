@@ -32,8 +32,8 @@
 //! **The filter.** Any `h` works; design it at the higher rate. Inserting a zero after every sample
 //! halves the signal's level, so an interpolation filter needs a pass-band gain of 2 (a standard
 //! result, not proved in Lean): for example, a low-pass with its cutoff at a quarter of the higher
-//! rate and every tap doubled. How well `h` suppresses the images above the original band is a
-//! property of the caller's filter; nothing about it is proved.
+//! rate and every tap doubled. These functions apply no gain of their own. How well `h` suppresses
+//! images above the original band is a property of the caller's filter; nothing about it is proved.
 //!
 //! **State.** The caller owns the last inputs, in the circular buffer `history`, and its write
 //! index `position`; pass the same ones every time, one pair per channel. `history` needs at least
@@ -43,17 +43,18 @@
 //! (`interp2.process_f64_append`).
 //!
 //! **Exactly the filter at the higher rate.** Put a zero after every input sample (and after every
-//! sample of `history`) and run `h` over the result as a plain FIR filter: `acc = h[0] * u[k]`,
-//! then `acc = acc + h[j] * u[k - j]` for `j = 1, 2, …` in order, `u` being the signal with the
+//! sample of `history`) and run `h` over the result as a plain FIR filter: `acc = h[0] * v[k]`,
+//! then `acc = acc + h[j] * v[k - j]` for `j = 1, 2, …` in order, `v` being the signal with the
 //! zeros. When every tap is finite and `history` has at least half of `h.len()` samples, rounded
 //! up, that gives each output sample exactly, rounding included, except that where the output is
 //! zero the two zeros may have opposite signs (`interp2.process_f64_eq_zero_stuffed`; a NaN is only
 //! known to stay NaN). The inputs may be anything.
 //!
-//! **Rounding error.** With `K` the number of taps in the branch, `u = 2^-53` and `η = 2^-1075`
-//! (`2^-24` and `2^-150` in `f32`), and `γ = K·u/(1 - K·u)`, each finite output is within
-//! `γ·Σ_n |h[2n + p]|·|x[m - n]| + 2·K·(1 + γ)·η` of the exact sum (`p` is 0 for the even output
-//! and 1 for the odd one), when `K·u < 1` (`interp2.process_f64_error`).
+//! **Rounding error.** With `K` the number of taps used in the branch (all of them when `history`
+//! has at least half of `h.len()` samples, rounded up), `u = 2^-53` and `η = 2^-1075` (`2^-24` and
+//! `2^-150` in `f32`), and `γ = K·u/(1 - K·u)`, each finite output is within
+//! `γ·Σ_n |h[2n + p]|·|x[m - n]| + 2·K·(1 + γ)·η` of the exact sum over those `K` taps (`p` is 0
+//! for the even output and 1 for the odd one), when `K·u < 1` (`interp2.process_f64_error`).
 //!
 //! With the `std` feature, `process_fma_f64` and `process_fma_f32` do each step after the first
 //! product with one fused multiply-add. Everything above holds for them too, with the filter at the
@@ -462,7 +463,7 @@ mod tests {
                     use core::f64::consts::PI;
                     // 127 taps, cutoff a quarter of the higher rate, every tap doubled. With
                     // beta = 8, Kaiser's formula beta = 0.1102·(A - 8.7) gives A = 81.3 dB, a
-                    // ripple of 8.7e-5, which doubling the taps doubles too.
+                    // ripple of 8.6e-5, which doubling the taps doubles too.
                     const TAPS: usize = 127;
                     const BETA: f64 = 8.0;
                     const N: usize = 1000;
@@ -494,7 +495,7 @@ mod tests {
                         let y = *y as f64;
                         assert!(y.is_finite());
                         assert!(
-                            (y - sine(k as f64 - center)).abs() < 2.0 * 8.7e-5,
+                            (y - sine(k as f64 - center)).abs() < 2.0 * 8.6e-5,
                             "{k}: {y}"
                         );
                     }

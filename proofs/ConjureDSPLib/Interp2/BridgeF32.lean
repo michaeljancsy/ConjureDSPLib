@@ -3,6 +3,8 @@ module
 public import ConjureDSPLib.Interp2.SpecF32
 public import ConjureDSPLib.FloatFacts
 public import ConjureDSPLib.Cast
+public import ConjureDSPLib.Delay.InterpF32
+public import ConjureDSPLib.FftReal.NegF32
 
 /-!
 # Polyphase 2x interpolation in f32: zero-stuffing and rounding errors
@@ -21,13 +23,11 @@ With `L`, `S` and `n` as in `SpecF32.lean`:
 open Aeneas Aeneas.Std Result
 open FloatLib FloatLib.Floats FloatLib.Floats.ExecFloat.Binary
 open FloatLib.Floats.Formats FloatLib.Floats.Formats.BinaryInterchange
+open conjure_dsp_lib.fft_real (IsZero_f32)
 
 namespace conjure_dsp_lib.interp2
 
 /-! ## Zeros of either sign -/
-
-/-- `x` is a zero, `+0` or `-0`. -/
-def IsZero_f32 (x : Float32) : Prop := ∃ s, x.toModel.unpack = .zero s
 
 /-- `x` and `y` are the same float, or both are zeros, whose signs may differ. -/
 def EqOrZeros_f32 (x y : Float32) : Prop := x = y ∨ (IsZero_f32 x ∧ IsZero_f32 y)
@@ -99,9 +99,9 @@ theorem EqOrZeros_f32.isZero {x y : Float32} (h : EqOrZeros_f32 x y) (hx : IsZer
 
 /-! ## The filter at the doubled rate -/
 
-/-- The plain FIR filter `h` at the doubled rate, at output sample `k`, in binary32: with `u` the
+/-- The plain FIR filter `h` at the doubled rate, at output sample `k`, in binary32: with `v` the
 signal `S` with a zero after every sample, of which the first `2·L` are the history,
-`s = h[0] * u[2L + k]`, then `s = s + h[j] * u[2L + k - j]` for `j = 1, 2, …` below `h.length`. -/
+`s = h[0] * v[2L + k]`, then `s = s + h[j] * v[2L + k - j]` for `j = 1, 2, …` below `h.length`. -/
 def direct_f32 (h S : List Float32) (L k : ℕ) : Float32 :=
   dot 0 (· * ·) (fun t x s => s + t * x) (fun j => h.getD j 0)
     (fun j => zeroStuffed 0 (fun i => S.getD i 0) (2 * L + k - j)) h.length
@@ -147,11 +147,6 @@ theorem process_f32_eq_zero_stuffed (h history : Slice Float32) (position : Std.
 
 /-! ## The rounding error -/
 
-/-- The value of the constant `0` is 0. -/
-theorem real_zero_f32 : real_f32 (0 : Float32) = 0 := by
-  rw [real_f32_eq_unpack, show (0 : Float32).toModel.unpack = .zero .positive from rfl,
-    Model.unpackedToReal_zero]
-
 /-- A finite binary32 product has finite factors, and is within `u·|a·b| + η` of the exact one. -/
 theorem mul_error_f32 (a b : Float32) (h : (a * b).isFinite = true) :
     |real_f32 (a * b) - real_f32 a * real_f32 b| ≤
@@ -196,7 +191,7 @@ theorem outSample_f32_error (h S : List Float32) (L k : ℕ)
   have hu : 0 ≤ unitRoundoff_f32 := by rw [unitRoundoff_f32_eq]; positivity
   unfold outSample_f32 outSample at hf ⊢
   exact dot_error_gamma 0 (· * ·) (fun t x s => s + t * x) real_f32 (fun x => x.isFinite = true)
-    unitRoundoff_f32 underflowErr_f32 hu underflowErr_f32_nonneg real_zero_f32
+    unitRoundoff_f32 underflowErr_f32 hu underflowErr_f32_nonneg delay.real_f32_zero
     (fun a b h => mul_error_f32 a b h) (fun a b s h => step_error_f32 a b s h)
     (fun n => h.getD (2 * n + k % 2) 0)
     (fun n => S.getD (L + k / 2 - n) 0) (tapCount h.length L (k % 2)) hK hf

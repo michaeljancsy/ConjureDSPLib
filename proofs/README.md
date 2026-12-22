@@ -940,15 +940,14 @@ Also measured, not proved:
   that scaling the input by a power of two scales every output by it exactly when no input is
   subnormal and no operation overflows or underflows, before or after (follows from IEEE 754
   rounding, not proved; checked by the tests).
-- For FIR design (`fir_design::*`), not proved: any bound on the rounding error of
-  `linear_phase_*`, or that the computed kernel and Hann window are symmetric about `n/2`. For
-  `n` up to `2^20`, the window's entries `i` and `n - i` were equal in `f32` and within
-  `2·f64::EPSILON` in `f64`; for pseudo-random smooth targets between 0 and 1, without a window and
-  with the Hann window, the kernel's were within half the type's `EPSILON` (measured, not proved).
-  Worked out outside Lean, not proved: that sampling the target at `n` points makes the impulse
-  response wrap around (time aliasing), less so for a smooth target or a larger `n`, whatever the
-  window; and that a kernel whose tap 0 is not 0 need not have a delay of `n/2` samples between the
-  frequencies `2πk/n`.
+- For FIR design (`fir_design::*`), not proved: any bound on the rounding error of `linear_phase_*`,
+  or that the computed kernel and Hann window are symmetric about `n/2`. For `n` up to `2^20`, the
+  window's entries `i` and `n - i` were equal in `f32` and within `2·f64::EPSILON` in `f64`; for
+  pseudo-random smooth targets between 0 and 1, without a window and with the Hann window, the
+  kernel's were within half the type's `EPSILON` (measured, not proved). Worked out outside Lean,
+  not proved: that sampling the target at `n` points makes the impulse response wrap around (time
+  aliasing), less so for a smooth target or a larger `n`, whatever the window; and that a kernel
+  whose tap 0 is not 0 need not have a delay of `n/2` samples between the frequencies `2πk/n`.
 - For noise (`noise::*`), not proved: any statistical property of the output beyond the exact
   facts in the table above, such as the independence of successive values or a flat spectrum
   (none is measured here either); that `2^31` samples at 48 kHz last about 12.4 hours (worked
@@ -1047,25 +1046,26 @@ Also measured, not proved:
   `BlockF64.lean`/`BlockF32.lean` apply it to the Rust functions; `Exact.lean` (real numbers only,
   `OnePole/`, `Smoother/`, `MidSide/`, `Complex/`, `Analog/`, `Biquad/`, `FftReal/`, `FirDesign/`)
   proves what the filter (or the matrix, the FFT, the FIR design, or the complex, analog-section or
-  bilinear-transform formulas) does in exact arithmetic; `Textbook.lean` (real numbers only) shows the code's form of a filter
-  equals the textbook formula; `Contraction.lean` (real numbers only) builds a `Contraction` for
-  biquads with complex poles, distinct real poles or a repeated real pole inside the unit circle, or
-  with poles close together when its `ρ < 1` (`Biquad/`), or for the SVF with complex poles or from
-  a biquad one (`Svf/`); `Basic.lean` holds facts that both precisions' files use: in `Delay/`,
-  about lists, natural numbers and Aeneas's `Result`; in `MidSide/`, about lists, values on a
-  format's grid and the real-number rounding-error argument; in `Complex/`, about Lean's float model
-  (commuting, negating twice) and the real-number rounding-error arguments; in `Analog/`, the
-  real-number rounding-error arguments of one part, of the squared magnitude and of its quotient; in
-  `FftReal/`, the passes for any kind of number, bit reversal, and the list and index facts of the
-  loops; in `FirDesign/`, the design's steps for any kind of number; in `Noise/`, the generator on natural and real numbers (its period, low bits, sums over a
-  period, and the C example) and the list facts of the block loops; in `Special/`, about Aeneas's
-  `Result`, Lean's float model (multiplying two negated values, canonical unpacked values and their
-  order), the series `I₀` on real numbers and the real-number rounding-error argument; `Spec.lean`
-  (`FftReal/`, `Noise/`) says what translated code with no floats computes, shared by both
-  precisions; `BesselF64.lean`/`BesselF32.lean` (`Special/`) each hold, for one function, what the
-  translated code computes, the exact facts and the error bound; `Line.lean` (real numbers only,
-  `Gain/`) holds the gain ramp's straight line and the error of one ramp gain and of the step,
-  shared by both precisions' `Bridge` files.
+  bilinear-transform formulas) does in exact arithmetic; `Textbook.lean` (real numbers only) shows
+  the code's form of a filter equals the textbook formula; `Contraction.lean` (real numbers only)
+  builds a `Contraction` for biquads with complex poles, distinct real poles or a repeated real pole
+  inside the unit circle, or with poles close together when its `ρ < 1` (`Biquad/`), or for the SVF
+  with complex poles or from a biquad one (`Svf/`); `Basic.lean` holds facts that both precisions'
+  files use: in `Delay/`, about lists, natural numbers and Aeneas's `Result`; in `MidSide/`, about
+  lists, values on a format's grid and the real-number rounding-error argument; in `Complex/`, about
+  Lean's float model (commuting, negating twice) and the real-number rounding-error arguments; in
+  `Analog/`, the real-number rounding-error arguments of one part, of the squared magnitude and of
+  its quotient; in `FftReal/`, the passes for any kind of number, bit reversal, and the list and
+  index facts of the loops; in `FirDesign/`, the design's steps for any kind of number; in `Noise/`,
+  the generator on natural and real numbers (its period, low bits, sums over a period, and the C
+  example) and the list facts of the block loops; in `Special/`, about Aeneas's `Result`, Lean's
+  float model (multiplying two negated values, canonical unpacked values and their order), the
+  series `I₀` on real numbers and the real-number rounding-error argument; `Spec.lean` (`FftReal/`,
+  `Noise/`) says what translated code with no floats computes, shared by both precisions;
+  `BesselF64.lean`/`BesselF32.lean` (`Special/`) each hold, for one function, what the translated
+  code computes, the exact facts and the error bound; `Line.lean` (real numbers only, `Gain/`) holds
+  the gain ramp's straight line and the error of one ramp gain and of the step, shared by both
+  precisions' `Bridge` files.
 - Names: Lean names about one precision end in `_f64` or `_f32`, like the Rust names
   (`filt_f64`, `real_f32`, `NoOverflow_f64`), and the filter functions keep the `filt_` prefix
   (`filt_real`). Otherwise Lean names follow Mathlib: definitions that are statements start with

@@ -14,7 +14,9 @@ public import Mathlib.Analysis.Real.Pi.Bounds
 1. Lean's float model: `unpacked_mul_neg_neg` (multiplying two negated values is multiplying the
    values, for every value), `unpack_canonical` (the finite values Lean's model reads from
    bits are in canonical form) and `unpacked_le_iff` (for canonical values at least 0, Lean's
-   IEEE comparison `≤` is the order of their real values).
+   IEEE comparison `≤` is the order of their real values), and IEEE `<` between any two values:
+   `unpacked_not_lt_of_lt`, `unpacked_eq_of_not_lt` (neither below the other: the same value, two
+   zeros, or a NaN).
 2. The series on real numbers: `besselI0_real` (DLMF 10.25.2 with `ν = 0`, Mathlib's `tsum`), the
    terms `i0Term_real`, summability (`summable_i0Term_real`, `summable_besselI0_real`),
    every partial sum at most `I₀(x)` (`sum_le_besselI0_real`), `one_le_besselI0_real`,
@@ -192,6 +194,93 @@ theorem unpacked_le_iff (p : ℕ) (emin : ℤ) (x y : UnpackedFloat)
             simp only [compare_gt_iff_gt.mpr he, Ordering.gt_then, Ordering.isLE_gt,
               Bool.false_eq_true, false_iff, not_le]
             exact hlt
+
+/-- Lean's IEEE `<` never holds both ways. -/
+theorem unpacked_not_lt_of_lt (x y : UnpackedFloat) (h : UnpackedFloat.lt x y = true) :
+    UnpackedFloat.lt y x = false := by
+  have hz : ∀ a b : ℤ, compare b a = (compare a b).swap := fun a b => Std.OrientedCmp.eq_swap
+  have hn : ∀ a b : ℕ, compare b a = (compare a b).swap := fun a b => Std.OrientedCmp.eq_swap
+  cases x with
+  | notANumber => simp [UnpackedFloat.lt, UnpackedFloat.compare] at h
+  | infinity s₁ =>
+    cases y with
+    | infinity s₂ => revert h; cases s₁ <;> cases s₂ <;> decide
+    | notANumber => simp [UnpackedFloat.lt, UnpackedFloat.compare]
+    | _ => cases s₁ <;> simp_all [UnpackedFloat.lt, UnpackedFloat.compare]
+  | zero s₁ =>
+    cases y with
+    | infinity s₂ => cases s₂ <;> simp_all [UnpackedFloat.lt, UnpackedFloat.compare]
+    | finite s₂ m₂ e₂ hm₂ => cases s₂ <;> simp_all [UnpackedFloat.lt, UnpackedFloat.compare]
+    | _ => simp_all [UnpackedFloat.lt, UnpackedFloat.compare]
+  | finite s₁ m₁ e₁ hm₁ =>
+    cases y with
+    | infinity s₂ => cases s₁ <;> cases s₂ <;> simp_all [UnpackedFloat.lt, UnpackedFloat.compare]
+    | notANumber => simp [UnpackedFloat.lt, UnpackedFloat.compare]
+    | zero s₂ => cases s₁ <;> simp_all [UnpackedFloat.lt, UnpackedFloat.compare]
+    | finite s₂ m₂ e₂ hm₂ =>
+      cases s₁ <;> cases s₂ <;> simp only [UnpackedFloat.lt, UnpackedFloat.compare] at h ⊢ <;>
+        first
+        | rfl
+        | (exact absurd h (by decide))
+        | (rw [hz e₁ e₂, hn m₁ m₂]; revert h
+           cases compare e₁ e₂ <;> cases compare m₁ m₂ <;> decide)
+
+/-- Two values of Lean's model with neither below the other are the same value, unless one is a
+NaN or both are zeros. -/
+theorem unpacked_eq_of_not_lt (x y : UnpackedFloat) (h1 : UnpackedFloat.lt x y = false)
+    (h2 : UnpackedFloat.lt y x = false)
+    (hy : UnpackedFloat.beq y (.zero .positive) = false) :
+    x = y ∨ x.isNaN = true ∨ y.isNaN = true := by
+  have hz : ∀ a b : ℤ, compare b a = (compare a b).swap := fun a b => Std.OrientedCmp.eq_swap
+  have hn : ∀ a b : ℕ, compare b a = (compare a b).swap := fun a b => Std.OrientedCmp.eq_swap
+  cases x with
+  | notANumber => exact Or.inr (Or.inl rfl)
+  | infinity s₁ =>
+    cases y with
+    | notANumber => exact Or.inr (Or.inr rfl)
+    | infinity s₂ =>
+      cases s₁ <;> cases s₂ <;>
+        first
+        | exact Or.inl rfl
+        | exact absurd h1 (by decide)
+        | exact absurd h2 (by decide)
+    | _ => cases s₁ <;> simp_all [UnpackedFloat.lt, UnpackedFloat.compare]
+  | zero s₁ =>
+    cases y with
+    | notANumber => exact Or.inr (Or.inr rfl)
+    | infinity s₂ => cases s₂ <;> simp_all [UnpackedFloat.lt, UnpackedFloat.compare]
+    | finite s₂ m₂ e₂ hm₂ => cases s₂ <;> simp_all [UnpackedFloat.lt, UnpackedFloat.compare]
+    | zero s₂ => simp [UnpackedFloat.beq, UnpackedFloat.compare] at hy
+  | finite s₁ m₁ e₁ hm₁ =>
+    cases y with
+    | notANumber => exact Or.inr (Or.inr rfl)
+    | infinity s₂ => cases s₂ <;> cases s₁ <;> simp_all [UnpackedFloat.lt, UnpackedFloat.compare]
+    | zero s₂ => simp [UnpackedFloat.beq, UnpackedFloat.compare] at hy
+    | finite s₂ m₂ e₂ hm₂ =>
+      have hem : compare e₁ e₂ = .eq → compare m₁ m₂ = .eq → e₁ = e₂ ∧ m₁ = m₂ := fun h h' =>
+        ⟨compare_eq_iff_eq.mp h, compare_eq_iff_eq.mp h'⟩
+      cases s₁ <;> cases s₂ <;> simp only [UnpackedFloat.lt, UnpackedFloat.compare] at h1 h2 <;>
+        first
+        | (exact absurd h1 (by decide))
+        | (exact absurd h2 (by decide))
+        | (rw [hz e₁ e₂, hn m₁ m₂] at h2
+           have : e₁ = e₂ ∧ m₁ = m₂ := by
+             revert h1 h2 hem
+             cases compare e₁ e₂ <;> cases compare m₁ m₂ <;> simp
+           obtain ⟨rfl, rfl⟩ := this
+           exact Or.inl rfl)
+
+/-- A difference with a NaN is a NaN. -/
+theorem unpacked_sub_isNaN (spec : Float.Model.Format) (x y : UnpackedFloat)
+    (h : x.isNaN = true ∨ y.isNaN = true) : (UnpackedFloat.sub spec x y).isNaN = true := by
+  rcases h with h | h
+  · cases x <;> first | rfl | simp [UnpackedFloat.isNaN] at h
+  · cases y <;> first | (simp [UnpackedFloat.isNaN] at h; done) | (cases x <;> rfl)
+
+/-- `≤` with a NaN on the left is false. -/
+theorem unpacked_not_le_of_isNaN (x y : UnpackedFloat) (h : x.isNaN = true) :
+    UnpackedFloat.le x y = false := by
+  cases x <;> first | rfl | simp [UnpackedFloat.isNaN] at h
 
 /-! ## The series, on real numbers -/
 

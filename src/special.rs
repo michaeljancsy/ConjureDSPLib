@@ -108,6 +108,79 @@ pub fn bessel_i0_f32(x: f32) -> f32 {
     s
 }
 
+/// Gauss's arithmetic-geometric mean `M(a, b)` in `f64`: `0.0` if `a == 0.0` or `b == 0.0`;
+/// otherwise swaps `a` and `b` if `b > a`, then repeats `an = 0.5 * (a + b)`,
+/// `bn = sqrt(a * b)`, `a = an`, `b = bn` until `a - b <= f64::EPSILON * a` (tested before each
+/// step) or 32 steps are done, and returns `a` (`special.agm_f64_eq`). Meant for `a` and `b`
+/// above 0 and at most `2^511`, with `a·b` at least `2^-1021`; see the module documentation.
+#[allow(clippy::neg_cmp_op_on_partial_ord)]
+pub fn agm_f64(a: f64, b: f64) -> f64 {
+    if a == 0.0 || b == 0.0 {
+        return 0.0;
+    }
+    let (mut a, mut b) = if b > a { (b, a) } else { (a, b) };
+    let mut i: usize = 0;
+    // The test is written as `!(a - b <= …)`, not `a - b > …`, so that a NaN keeps the loop
+    // going to the cap.
+    while i < 32 && !(a - b <= f64::EPSILON * a) {
+        let an = 0.5 * (a + b);
+        let bn = libm::sqrt(a * b);
+        a = an;
+        b = bn;
+        i += 1;
+    }
+    a
+}
+
+/// The arithmetic-geometric mean `M(a, b)` in `f32`: the same as [`agm_f64`] in `f32`, with
+/// `f32::EPSILON` (`special.agm_f32_eq`). Meant for `a` and `b` above 0 and at most `2^63`, with
+/// `a·b` at least `2^-125`; see the module documentation.
+#[allow(clippy::neg_cmp_op_on_partial_ord)]
+pub fn agm_f32(a: f32, b: f32) -> f32 {
+    if a == 0.0 || b == 0.0 {
+        return 0.0;
+    }
+    let (mut a, mut b) = if b > a { (b, a) } else { (a, b) };
+    let mut i: usize = 0;
+    // The test is written as `!(a - b <= …)`, not `a - b > …`, so that a NaN keeps the loop
+    // going to the cap.
+    while i < 32 && !(a - b <= f32::EPSILON * a) {
+        let an = 0.5 * (a + b);
+        let bn = libm::sqrtf(a * b);
+        a = an;
+        b = bn;
+        i += 1;
+    }
+    a
+}
+
+/// The complete elliptic integral of the first kind `K`, from the complementary modulus
+/// `k' = sqrt(1 - k²)`, in `f64`: `FRAC_PI_2 / agm_f64(1.0, kp)` (`special.ellipk_kp_f64_eq`).
+/// Given a modulus `k` instead, it returns `K'(k) = K(k')`. Meant for `2^-1021 <= kp <= 1`;
+/// `kp = 0.0` gives `+∞`. Use this rather than [`ellipk_f64`] when `k'` is known and small.
+pub fn ellipk_kp_f64(kp: f64) -> f64 {
+    core::f64::consts::FRAC_PI_2 / agm_f64(1.0, kp)
+}
+
+/// `K` from the complementary modulus `k'` in `f32`: `FRAC_PI_2 / agm_f32(1.0, kp)`
+/// (`special.ellipk_kp_f32_eq`). Meant for `2^-125 <= kp <= 1`; `kp = 0.0` gives `+∞`.
+pub fn ellipk_kp_f32(kp: f32) -> f32 {
+    core::f32::consts::FRAC_PI_2 / agm_f32(1.0, kp)
+}
+
+/// The complete elliptic integral of the first kind `K(k)`, `k` the modulus, in `f64`:
+/// `ellipk_kp_f64(sqrt((1.0 - k) * (1.0 + k)))` (`special.ellipk_f64_eq`). Meant for
+/// `-1 < k < 1`; `k = ±1` gives `+∞`.
+pub fn ellipk_f64(k: f64) -> f64 {
+    ellipk_kp_f64(libm::sqrt((1.0 - k) * (1.0 + k)))
+}
+
+/// `K(k)`, `k` the modulus, in `f32`: `ellipk_kp_f32(sqrt((1.0 - k) * (1.0 + k)))`
+/// (`special.ellipk_f32_eq`). Meant for `-1 < k < 1`; `k = ±1` gives `+∞`.
+pub fn ellipk_f32(k: f32) -> f32 {
+    ellipk_kp_f32(libm::sqrtf((1.0 - k) * (1.0 + k)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

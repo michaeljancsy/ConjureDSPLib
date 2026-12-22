@@ -14,14 +14,15 @@
 //! features off), for math functions such as `tan` and `pow`.
 //!
 //! The optional `std` feature adds fused multiply-add versions of the one-pole, smoother,
-//! first-order all-pass, biquad and SVF (`step_fma_f64`, `process_fma_f64` and the `f32` ones, and
-//! for the smoother `step_coeff_fma_*` and `process_coeff_fma_*`, for the direct form I biquad
-//! `step_df1_fma_*`, `process_df1_fma_*`, `process_df1_cascade_fma_*` and
+//! first-order all-pass, biquad, SVF and smoothed SVF (`step_fma_f64`, `process_fma_f64` and the
+//! `f32` ones, and for the smoother `step_coeff_fma_*` and `process_coeff_fma_*`, for the direct
+//! form I biquad `step_df1_fma_*`, `process_df1_fma_*`, `process_df1_cascade_fma_*` and
 //! `process_df1_varying_fma_*`), of the crossfade (`crossfade::linear_fma_*` and the others) and of
 //! complex multiplication (`complex::mul_fma_*`), which call `f64::mul_add` and `f32::mul_add`;
 //! those are in `std`, not `core`, on stable Rust. With it on, the crate is not `no_std` and links
 //! the standard library, so the build no longer rules out allocation and system calls as above;
 //! every other function's source is the same (a property of the code, not proved).
+//!
 //!
 //! The code is written so that Aeneas can translate it to Lean (see `proofs/`): plain loops with
 //! an index rather than iterators, and no trait objects or closures in proved functions.
@@ -30,8 +31,8 @@
 //! which names the algorithm: `gain::apply_f32`, `one_pole::process_f64`. Function names inside a
 //! module are short (`step`, `process`, `apply`) and repeat across modules.
 //! Types carry the precision as a capitalized suffix: `biquad::CoeffsF32`. The exceptions are
-//! `noise::LcgState`, `noise::next_u15` and `analog::shelf_sections_needed`, integer code shared by
-//! both precisions.
+//! `noise::LcgState`, `noise::next_u15`, `analog::shelf_sections_needed` and `fft_real::trig_len`,
+//! integer code shared by both precisions.
 
 #![cfg_attr(not(feature = "std"), no_std)]
 
@@ -39,9 +40,11 @@ pub mod allpass1;
 pub mod analog;
 pub mod biquad;
 pub mod bypass;
+pub mod clip;
 pub mod complex;
 pub mod crossfade;
 pub mod delay;
+pub mod fft_real;
 pub mod gain;
 pub mod linear_smoother;
 pub mod mid_side;
@@ -51,3 +54,4 @@ pub mod prototype;
 pub mod smoother;
 pub mod special;
 pub mod svf;
+pub mod svf_smoothed;

@@ -2,7 +2,6 @@ module
 
 public import ConjureDSPLib.Crossfade.SpecF64
 public import ConjureDSPLib.Delay.SpecF64
-public import ConjureDSPLib.Bypass.Basic
 
 /-!
 # Bypass in f64: what the translated Rust does
@@ -16,8 +15,8 @@ About `set_bypassed_f64` and `process_f64` from `src/bypass.rs`, as Aeneas trans
 2. `process_f64_spec`: `process_f64` never fails and gives `ProcessedBlock_f64`:
    `delay.process_f64` on the first `n` samples of `dry`, then the crossfade of `state.curve` from
    `wet` to the delayed dry signal, written to `wet`. `process_f64_ok`: it never fails.
-3. `process_f64_delay`: the first `n` samples of `dry` become `delayed`, the rest are unchanged,
-   and the buffer has taken in those `n` samples.
+3. `process_f64_delay`: the first `n` samples of `dry` become `delay.delayed`, the rest are
+   unchanged, and the buffer has taken in those `n` samples.
 4. `process_f64_ends`, `process_f64_at_rest`: where the fade position is exactly 1 the output is
    the delayed dry signal, whatever `wet` holds; where it is 0 or `-0` the output is `wet`.
 5. `process_f64_lands`, `set_bypassed_process_f64_lands`: a toggle completes.
@@ -27,8 +26,9 @@ About `set_bypassed_f64` and `process_f64` from `src/bypass.rs`, as Aeneas trans
 @[expose] public section
 
 open Aeneas Aeneas.Std Result
-open conjure_dsp_lib.linear_smoother (StateF64 valueAfter_f64 set_target_f64)
-open conjure_dsp_lib.crossfade (linMix_f64 eqpMix_f64 MixedBlock_f64 HeadingTo_f64)
+open conjure_dsp_lib.delay (delayed delayed_nil delayed_take)
+open conjure_dsp_lib.linear_smoother (StateF64 valueAfter_f64 set_target_f64 HeadingTo_f64)
+open conjure_dsp_lib.crossfade (linMix_f64 eqpMix_f64 MixedBlock_f64)
 
 namespace conjure_dsp_lib.bypass
 
@@ -45,7 +45,7 @@ theorem set_bypassed_f64_spec (state : BypassStateF64) (bypassed : Bool)
       set_target_f64 state.fade (fadeTarget_f64 bypassed) fade_samples = ok s.fade ∧
       s.curve = state.curve ∧ s.dry_position = state.dry_position ⦄ := by
   obtain ⟨sf, hsf, -⟩ := delay.exists_ok_of_spec
-    (crossfade.set_target_f64_headingTo state.fade (fadeTarget_f64 bypassed) fade_samples)
+    (linear_smoother.set_target_f64_headingTo state.fade (fadeTarget_f64 bypassed) fade_samples)
   unfold set_bypassed_f64
   rw [crossfade.ofBits_one_f64, crossfade.ofBits_zero_f64, delay.ite_ok]
   simp only [bind_ok]
@@ -61,7 +61,7 @@ theorem set_bypassed_f64_headingTo (state : BypassStateF64) (bypassed : Bool)
       s.curve = state.curve ∧ s.dry_position = state.dry_position ⦄ := by
   apply WP.spec_mono (set_bypassed_f64_spec state bypassed fade_samples)
   rintro s ⟨h, hc, hp⟩
-  have := crossfade.set_target_f64_headingTo state.fade (fadeTarget_f64 bypassed) fade_samples
+  have := linear_smoother.set_target_f64_headingTo state.fade (fadeTarget_f64 bypassed) fade_samples
   rw [h] at this
   simp only [WP.spec_ok] at this
   exact ⟨this.1, this.2, hc, hp⟩
@@ -134,20 +134,6 @@ structure ProcessedBlock_f64 (state : BypassStateF64) (buffer : Slice Float)
     (r.1.fade, r.2.2.2)
   curve_eq : r.1.curve = state.curve
 
-/-- The delay keeps the number of samples, for any buffer. -/
-theorem delay_length_f64 {buffer buffer' x y : Slice Float}
-    {position latency position' : Std.Usize}
-    (h : delay.process_f64 buffer position latency x = ok (buffer', position', y)) :
-    y.val.length = x.val.length := by
-  rcases Nat.eq_zero_or_pos buffer.length with hL | hL
-  · rw [delay.process_f64_empty_buffer _ _ _ _ hL] at h
-    simp only [ok.injEq, Prod.mk.injEq] at h
-    rw [h.2.2]
-  · have := delay.process_f64_spec buffer position latency x hL
-    rw [h] at this
-    simp only [WP.spec_ok, WP.uncurry'_pair] at this
-    exact this.1
-
 /-- **A block** never fails (given the model of libm), for any state, buffer, latency and slices,
 and gives `ProcessedBlock_f64`. -/
 theorem process_f64_spec (state : BypassStateF64) (buffer : Slice Float) (latency : Std.Usize)
@@ -166,7 +152,7 @@ theorem process_f64_spec (state : BypassStateF64) (buffer : Slice Float) (latenc
   rintro ⟨x, back⟩ ⟨hx, hxl, hback⟩
   simp only [List.slice_zero_j] at hx
   obtain ⟨⟨b, p, y⟩, hd⟩ := delay.process_f64_ok buffer state.dry_position latency x
-  have hy := delay_length_f64 hd
+  have hy := delay.process_f64_length hd
   have hyl : y.val.length = n.val := by rw [hy]; exact hxl
   have hdry : (back y).val = y.val ++ dry.val.drop n.val := by
     rw [hback, List.setSlice!]
@@ -226,7 +212,7 @@ theorem ProcessedBlock_f64.delays {state : BypassStateF64} {buffer : Slice Float
   have hn : min dry.length wet.length ≤ dry.val.length := min_le_left _ _
   generalize min dry.length wet.length = n at hx hdry hn ⊢
   have hxl : x.val.length = n := by rw [hx, List.length_take]; omega
-  have hyl : y.val.length = n := (delay_length_f64 hd).trans hxl
+  have hyl : y.val.length = n := (delay.process_f64_length hd).trans hxl
   have hrest : ∀ j, n ≤ j → r.2.2.1.val[j]? = dry.val[j]? := by
     intro j hj
     rw [hdry, List.getElem?_append_right (by omega), List.getElem?_drop, hyl]
@@ -352,7 +338,7 @@ theorem process_f64_at_rest (state : BypassStateF64) (buffer : Slice Float) (lat
 /-! ## A toggle completes -/
 
 /-- **Landing.** `process_f64` never fails. If the fade is heading for 1
-(`crossfade.HeadingTo_f64`), every output sample `j` processed with `remaining ≤ j + 1` is the
+(`linear_smoother.HeadingTo_f64`), every output sample `j` processed with `remaining ≤ j + 1` is the
 delayed dry sample, whatever `wet` holds; if it is heading for 0, every such sample is `wet[j]`.
 Either way the fade left is heading for the same value, with `remaining` reduced by the number of
 samples processed, so the statement applies to the next block in turn. -/

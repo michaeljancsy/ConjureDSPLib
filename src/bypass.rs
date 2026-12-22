@@ -56,7 +56,7 @@
 //!   samples (`2^24` in `f32`). Then both signals crossfaded are the same, and wherever that signal
 //!   is finite, of value `A` with `|A|` at most `2^1020` (`2^124` in `f32`), the output is within
 //!   `4u·|A| + 4η` of `A`, during a toggle as well (`bypass.process_f64_no_shift`, with
-//!   `bypass.unitFade_f64_of_rest`, `bypass.set_bypassed_f64_unitFade` and
+//!   `linear_smoother.unitFade_f64_of_rest`, `bypass.set_bypassed_f64_unitFade` and
 //!   `bypass.process_f64_unitFade` for the condition on `f`).
 //! - **Blocks join.** Two blocks one after the other, with the same `latency`, give the same
 //!   outputs and end in the same state and buffer as one block of both, when the first block's two
@@ -372,6 +372,7 @@ mod tests {
                         $process(&mut s, &mut buffer, latency, d0, w0);
                         $set(&mut s, true, 0);
                         $process(&mut s, &mut buffer, latency, d1, w1);
+                        assert!(wet.iter().all(|y| y.is_finite()));
                         wet.windows(2)
                             .fold(0.0 as $t, |m, w| m.max((w[1] - w[0]).abs()))
                     };
@@ -437,6 +438,23 @@ mod tests {
                 }
 
                 #[test]
+                fn a_toggle_in_the_middle_of_a_fade_starts_from_the_current_position() {
+                    // With 1 as `dry` and 0 as `wet`, the output is the fade position.
+                    let mut s = state(Curve::Linear);
+                    $set(&mut s, true, 40);
+                    let (mut dry, mut wet) = ([1.0; 10], [0.0; 10]);
+                    $process(&mut s, &mut [0.0; 1], 0, &mut dry, &mut wet);
+                    assert!((wet[9] - 0.25).abs() <= $tol);
+                    $set(&mut s, false, 20);
+                    let (mut dry, mut wet) = ([1.0; 20], [0.0; 20]);
+                    $process(&mut s, &mut [0.0; 1], 0, &mut dry, &mut wet);
+                    for (i, y) in wet.iter().enumerate() {
+                        let expected = 0.25 * (19 - i) as $t / 20.0;
+                        assert!((y - expected).abs() <= $tol, "{i}");
+                    }
+                }
+
+                #[test]
                 fn a_fade_limits_the_jump_of_a_filtered_sine() {
                     // Measured, not proved: a 1 kHz sine at 48 kHz through a 500 Hz low-pass,
                     // bypassed at a peak of the dry sine. The sine alone moves by at most
@@ -458,6 +476,7 @@ mod tests {
                         $process(&mut s, &mut [0.0; 1], 0, d0, w0);
                         $set(&mut s, true, fade);
                         $process(&mut s, &mut [0.0; 1], 0, d1, w1);
+                        assert!(wet.iter().all(|y| y.is_finite()));
                         wet.windows(2)
                             .fold(0.0 as $t, |m, w| m.max((w[1] - w[0]).abs()))
                     };

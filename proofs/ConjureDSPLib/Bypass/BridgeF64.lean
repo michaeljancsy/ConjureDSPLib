@@ -9,12 +9,9 @@ public import ConjureDSPLib.LinearSmoother.BridgeF64
 
 With `u = 2^-53` and `η = 2^-1075`, this file proves:
 
-1. `rampValue_f64_unit`: the smoother's ramp from a position of value 0 to 1 to exactly 0 or 1,
-   over at most `2^53` steps, is finite and never leaves the range from 0 to 1.
-2. `UnitFade_f64`: a fade that is, and stays, between 0 and 1. `unitFade_f64_of_rest`,
-   `set_bypassed_f64_unitFade`, `process_f64_unitFade`: a resting position in that range is one,
-   and `set_bypassed_f64` (with at most `2^53` samples) and `process_f64` keep it one.
-3. `process_f64_no_shift`: when `wet` is the dry signal delayed by exactly `latency` samples and the
+1. `set_bypassed_f64_unitFade`, `process_f64_unitFade`: `set_bypassed_f64` (with at most `2^53`
+   samples) and `process_f64` keep the fade between 0 and 1 (`linear_smoother.UnitFade_f64`).
+2. `process_f64_no_shift`: when `wet` is the dry signal delayed by exactly `latency` samples and the
    buffer has room for that delay, every output on the linear curve is within `4u·|A| + 4η` of the
    delayed dry sample, of value `A`.
 -/
@@ -23,13 +20,13 @@ With `u = 2^-53` and `η = 2^-1075`, this file proves:
 
 open Aeneas Aeneas.Std Result
 open FloatLib.Floats FloatLib.Floats.ExecFloat.Binary FloatLib.Floats.Formats.BinaryInterchange
-open conjure_dsp_lib.gain (castNat_f64 rampStep_f64)
-open conjure_dsp_lib.linear_smoother (StateF64 valueAfter_f64 rampValue_f64)
+open conjure_dsp_lib.delay (delayed)
+open conjure_dsp_lib.linear_smoother (StateF64 valueAfter_f64 InUnit_f64 rampValue_f64_unit
+  UnitFade_f64 unitFade_f64_of_rest)
 
 namespace conjure_dsp_lib.bypass
 
-/-- `f` is finite, with a value from 0 to 1. -/
-def IsUnit_f64 (f : Float) : Prop := f.isFinite = true ∧ 0 ≤ real_f64 f ∧ real_f64 f ≤ 1
+/-! ## The fade position stays between 0 and 1 -/
 
 /-- The two fade targets, 0 and 1, are finite, with the values 0 and 1. -/
 theorem fadeTarget_f64_facts (b : Bool) : (fadeTarget_f64 b).isFinite = true ∧
@@ -40,94 +37,14 @@ theorem fadeTarget_f64_facts (b : Bool) : (fadeTarget_f64 b).isFinite = true ∧
   · exact ⟨smoother.one_isFinite_f64, Or.inr smoother.real_f64_one⟩
 
 /-- The two fade targets are between 0 and 1. -/
-theorem fadeTarget_f64_unit (b : Bool) : IsUnit_f64 (fadeTarget_f64 b) := by
+theorem fadeTarget_f64_unit (b : Bool) : InUnit_f64 (fadeTarget_f64 b) := by
   obtain ⟨h, h0 | h0⟩ := fadeTarget_f64_facts b <;> refine ⟨h, ?_, ?_⟩ <;> rw [h0] <;> norm_num
-
-/-- **The ramp stays between 0 and 1.** From a finite `start` of value 0 to 1 to the target 0 or 1
-over `1 ≤ n ≤ 2^53` steps, the value after `1 ≤ k < n` steps is finite and from 0 to 1. -/
-theorem rampValue_f64_unit (start : Float) (b : Bool) (n k : ℕ) (hn : n ≤ 2 ^ 53) (hk1 : 1 ≤ k)
-    (hk : k < n) (hS : IsUnit_f64 start) :
-    IsUnit_f64 (rampValue_f64 start (fadeTarget_f64 b) n k) := by
-  obtain ⟨hSf, hS0, hS1⟩ := hS
-  obtain ⟨hTf, hT⟩ := fadeTarget_f64_facts b
-  have hB1 : (1 : ℝ) ≤ 2 ^ 1020 := one_le_pow₀ (by norm_num)
-  have hTb : |real_f64 (fadeTarget_f64 b)| ≤ 1 := by
-    rcases hT with h | h <;> rw [h] <;> norm_num
-  have hSb : |real_f64 start| ≤ 1 := by rw [abs_of_nonneg hS0]; exact hS1
-  have hmax := maxFinite_f64_ge
-  have hn1 : 1 ≤ n := by omega
-  obtain ⟨hDf, hsf, -, e2⟩ := gain.rampStep_f64_facts start (fadeTarget_f64 b) n hn1 hn hSf hTf
-    (hSb.trans hB1) (hTb.trans hB1)
-  have hvf := (linear_smoother.rampValue_f64_error start (fadeTarget_f64 b) n k hn1 hn hk hSf hTf
-    (hSb.trans hB1) (hTb.trans hB1)).1
-  generalize (2 : ℝ) ^ 1020 = B at hB1 hmax
-  have hr : n - k ≤ 2 ^ 53 := by omega
-  have hcnf := gain.isFinite_castNat_f64 n (hn.trans (by norm_num))
-  have hcrf := gain.isFinite_castNat_f64 (n - k) (hr.trans (by norm_num))
-  have hNr : (n : ℝ) ≤ 2 ^ 53 := by exact_mod_cast hn
-  have hN0 : (0 : ℝ) < n := by exact_mod_cast hn1
-  have hMN : ((n - k : ℕ) : ℝ) + 1 ≤ n := by
-    have : n - k + 1 ≤ n := by omega
-    exact_mod_cast this
-  -- The computed distance is at most 1 in size.
-  have hD := real_sub_f64 _ _ hTf hSf hDf
-  have hDb : |real_f64 (fadeTarget_f64 b - start)| ≤ 1 := by
-    rw [hD]
-    have h1 := Model.roundAt_one FloatFormat.binary64
-    have hl := Model.roundAt_mono FloatFormat.binary64
-      (show -1 ≤ real_f64 (fadeTarget_f64 b) - real_f64 start by
-        rcases hT with h | h <;> rw [h] <;> linarith)
-    have hu := Model.roundAt_mono FloatFormat.binary64
-      (show real_f64 (fadeTarget_f64 b) - real_f64 start ≤ 1 by
-        rcases hT with h | h <;> rw [h] <;> linarith)
-    rw [show Model.roundAt FloatFormat.binary64 (-1) = -1 by simp] at hl
-    rw [h1] at hu
-    exact abs_le.mpr ⟨hl, hu⟩
-  have hprod := ramp_abs_mul_le_one _ _ ((n - k : ℕ) : ℝ) n unitRoundoff_f64 underflowErr_f64 hDb
-    (Nat.cast_nonneg _) hMN (by rw [unitRoundoff_f64_eq]; positivity) underflowErr_f64_nonneg
-    (by
-      rw [unitRoundoff_f64_eq]
-      calc (2 : ℝ) ^ (-53 : ℤ) * n ≤ 2 ^ (-53 : ℤ) * 2 ^ 53 := by gcongr
-        _ = 1 := by norm_num)
-    (by
-      rw [unitRoundoff_f64_eq, underflowErr_f64_eq]
-      calc (2 : ℝ) ^ (-1075 : ℤ) * n * n ≤ 2 ^ (-1075 : ℤ) * 2 ^ 53 * 2 ^ 53 := by gcongr
-        _ = 2 ^ (-969 : ℤ) := by
-          rw [← zpow_natCast, ← zpow_add₀ (by norm_num), ← zpow_add₀ (by norm_num)]; norm_num
-        _ ≤ 2 ^ (-53 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by norm_num))
-    e2
-  have hcr := gain.real_castNat_f64 (n - k) hr
-  have hpf : (rampStep_f64 start (fadeTarget_f64 b) n * castNat_f64 (n - k)).isFinite = true :=
-    isFinite_mul_f64 _ _ hsf hcrf (by rw [hcr]; linarith)
-  have hs : real_f64 (rampStep_f64 start (fadeTarget_f64 b) n) =
-      Model.roundAt FloatFormat.binary64 (Model.roundAt FloatFormat.binary64
-        (real_f64 (fadeTarget_f64 b) - real_f64 start) / n) := by
-    unfold rampStep_f64 at hsf ⊢
-    rw [real_div_f64 _ _ hDf hcnf hsf, hD, gain.real_castNat_f64 n hn]
-  have h := ramp_unit_real FloatFormat.binary64 _ _ _ ((n - k : ℕ) : ℝ) n hS0 hS1 hT hN0
-    (Nat.cast_nonneg _) hs hprod
-  refine ⟨hvf, ?_⟩
-  unfold rampValue_f64 at hvf ⊢
-  rw [real_sub_f64 _ _ hTf hpf hvf, real_mul_f64 _ _ hsf hcrf hpf, hcr]
-  exact h
-
-/-! ## Fades that stay between 0 and 1 -/
-
-/-- The fade position is between 0 and 1, and stays there: so are `s.value` and its value after any
-number of steps. -/
-def UnitFade_f64 (s : StateF64) : Prop :=
-  IsUnit_f64 s.value ∧ ∀ k, 1 ≤ k → IsUnit_f64 (valueAfter_f64 s k)
-
-/-- A resting fade (`remaining = 0`) whose position is between 0 and 1 is a `UnitFade_f64`. -/
-theorem unitFade_f64_of_rest (s : StateF64) (h0 : s.remaining.val = 0) (h : IsUnit_f64 s.value) :
-    UnitFade_f64 s :=
-  ⟨h, fun k _ => by simpa [valueAfter_f64, h0] using h⟩
 
 /-- **Toggling keeps the position between 0 and 1**: from a finite position of value 0 to 1,
 `set_bypassed_f64` with `fade_samples ≤ 2^53` leaves a `UnitFade_f64`. -/
 theorem set_bypassed_f64_unitFade (state : BypassStateF64) (bypassed : Bool)
     (fade_samples : Std.Usize) (hn : fade_samples.val ≤ 2 ^ 53)
-    (h : IsUnit_f64 state.fade.value) :
+    (h : InUnit_f64 state.fade.value) :
     set_bypassed_f64 state bypassed fade_samples ⦃ s => UnitFade_f64 s.fade ⦄ := by
   apply WP.spec_mono (set_bypassed_f64_spec state bypassed fade_samples)
   rintro s ⟨hs, -, -⟩
@@ -148,7 +65,8 @@ theorem set_bypassed_f64_unitFade (state : BypassStateF64) (bypassed : Bool)
       rw [hs] at hva
       simp only [WP.spec_ok] at hva
       rw [hva]
-      exact rampValue_f64_unit _ _ _ _ hn hk1 hk h
+      exact rampValue_f64_unit _ _ _ _ hn hk1 hk h (fadeTarget_f64_facts _).1
+        (fadeTarget_f64_facts _).2
     · rw [linear_smoother.process_f64_lands _ k (by omega), ite_eq_right (by omega), ht]
       exact hT
 

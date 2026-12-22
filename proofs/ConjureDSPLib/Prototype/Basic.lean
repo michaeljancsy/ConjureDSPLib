@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 
 /-!
@@ -12,13 +13,22 @@ conjugate pairs, and for odd `n` the middle one, `p (n / 2)`, is real. This file
 
 1. `pairAngle_real`, the angle `θ_i = (2i + 1)·π/(2n)`: `pairAngle_real_pos`,
    `pairAngle_real_lt_half_pi` (for `i < n / 2`, `0 < θ_i < π/2`), `pairAngle_real_lt` (`θ_i < θ_k`
-   for `i < k`), `pairAngle_real_reflect` (`θ_(n-1-i) = π - θ_i`) and `pairAngle_real_middle`
-   (`θ_(n/2) = π/2` for odd `n`).
+   for `i < k`), `pairAngle_real_reflect` (`θ_(n-1-i) = π - θ_i`), `pairAngle_real_middle`
+   (`θ_(n/2) = π/2` for odd `n`), `pairAngle_real_lt_pi` (`θ_i < π` for `i < n`),
+   `cos_pairAngle_real_pos` (`cos θ_i > 0` for `i < n / 2`) and `sin_pairAngle_real_lt`
+   (`sin θ_i < sin θ_k` for `i < k < n / 2`).
 2. `poleProd_real_eq_prod`: the denominator from the stored poles (`poleProd_real`, a factor
    `(s - p)(s - conj p)` for each pair and `s - r` for the real pole `r` of an odd order) is the
    product of `s - p i` over all `n` poles.
 3. `poleProd_real_axis_normSq`: at `s = jω`, its squared magnitude is the product over all `n`
    poles of `(s - p i)·(-s - p i)`.
+4. `poleGain_real_eq`, `poleGain_real_pos`: the product of `-p` over all poles from the stored
+   ones (`poleGain_real`) is the denominator at `s = 0`, when the middle pole of an odd order is
+   real, and positive, when every pole has a negative real part.
+5. `zeroProd_real_zero`: the numerator from the stored zeros (`zeroProd_real`, a factor
+   `s² + w_i²` for each pair) is the product of the `w_i²` at `s = 0`.
+6. `rippleFactor_real_pos`, `rippleFactor_real_power`: the ripple factor `ε` of `db` decibels is
+   positive for `db > 0`, and `1/(1 + ε²) = 10^(-db/10)` for `db ≥ 0`.
 -/
 
 @[expose] public section
@@ -65,6 +75,24 @@ theorem pairAngle_real_reflect {n i : ℕ} (hi : i < n) :
   rw [h]
   field_simp
   ring
+
+/-- `θ_i < π` for `i < n`. -/
+theorem pairAngle_real_lt_pi {n i : ℕ} (hi : i < n) : pairAngle_real n i < Real.pi := by
+  have := pairAngle_real_pos (by omega : 0 < n) (n - 1 - i)
+  rw [pairAngle_real_reflect hi] at this
+  linarith
+
+/-- `cos θ_i > 0` for `i < n / 2`. -/
+theorem cos_pairAngle_real_pos {n i : ℕ} (hi : i < n / 2) : 0 < Real.cos (pairAngle_real n i) :=
+  Real.cos_pos_of_mem_Ioo ⟨by linarith [pairAngle_real_pos (by omega : 0 < n) i, Real.pi_pos],
+    pairAngle_real_lt_half_pi hi⟩
+
+/-- `sin θ_i < sin θ_k` for `i < k < n / 2`. -/
+theorem sin_pairAngle_real_lt {n i k : ℕ} (hik : i < k) (hk : k < n / 2) :
+    Real.sin (pairAngle_real n i) < Real.sin (pairAngle_real n k) :=
+  Real.sin_lt_sin_of_lt_of_le_pi_div_two
+    (by linarith [pairAngle_real_pos (by omega : 0 < n) i, Real.pi_pos])
+    (pairAngle_real_lt_half_pi hk).le (pairAngle_real_lt (by omega) hik)
 
 /-- For odd `n`, the middle angle `θ_(n/2)` is `π/2`. -/
 theorem pairAngle_real_middle {n : ℕ} (hn : n % 2 = 1) :
@@ -115,6 +143,65 @@ theorem poleProd_real_axis_normSq {n : ℕ} {p : ℕ → ℂ}
   have hi' := Finset.mem_range.mp hi
   rw [hp i hi']
   simp
+
+/-- The product of `-p` over all poles of a prototype of order `n`, from the poles in the layout
+the code writes: `|p_i|²` for each pair, times `-p_(n/2)` for odd `n`. -/
+noncomputable def poleGain_real (n : ℕ) (p : ℕ → ℂ) : ℝ :=
+  (∏ i ∈ Finset.range (n / 2), Complex.normSq (p i)) * if n % 2 = 1 then -(p (n / 2)).re else 1
+
+/-- When the middle pole of an odd order is real, `poleGain_real` is the denominator at `s = 0`. -/
+theorem poleGain_real_eq {n : ℕ} {p : ℕ → ℂ} (hp : n % 2 = 1 → (p (n / 2)).im = 0) :
+    (poleGain_real n p : ℂ) = poleProd_real n p 0 := by
+  unfold poleGain_real poleProd_real
+  push_cast
+  congr 1
+  · refine Finset.prod_congr rfl fun i _ => ?_
+    rw [Complex.normSq_eq_conj_mul_self]
+    ring
+  · split
+    · rename_i h
+      apply Complex.ext <;> simp [hp h]
+    · simp
+
+/-- When every pole has a negative real part, `poleGain_real` is positive. -/
+theorem poleGain_real_pos {n : ℕ} {p : ℕ → ℂ} (hp : ∀ i < n, (p i).re < 0) :
+    0 < poleGain_real n p := by
+  refine mul_pos (Finset.prod_pos fun i hi => Complex.normSq_pos.mpr fun h => ?_) ?_
+  · have := hp i (by have := Finset.mem_range.mp hi; omega)
+    simp [h] at this
+  · split
+    · exact neg_pos.mpr (hp _ (by omega))
+    · exact one_pos
+
+/-- The numerator of a prototype of order `n` with zeros, at the complex number `s`: the product
+of `s² + w_i²`, as `(s - j·w_i)·(s + j·w_i)`, over the pairs `i < n / 2`. -/
+noncomputable def zeroProd_real (n : ℕ) (w : ℕ → ℝ) (s : ℂ) : ℂ :=
+  ∏ i ∈ Finset.range (n / 2), ((s - I * w i) * (s + I * w i))
+
+/-- At `s = 0`, the numerator is the product of the `w_i²`. -/
+theorem zeroProd_real_zero (n : ℕ) (w : ℕ → ℝ) :
+    zeroProd_real n w 0 = ((∏ i ∈ Finset.range (n / 2), w i ^ 2 : ℝ) : ℂ) := by
+  rw [zeroProd_real, Complex.ofReal_prod]
+  refine Finset.prod_congr rfl fun i _ => ?_
+  push_cast
+  linear_combination (-(w i : ℂ) ^ 2) * Complex.I_sq
+
+/-- The ripple factor `sqrt(10^(db/10) - 1)` as the code computes it,
+`sqrt(e^(db·ln 10/10) - 1)`. -/
+noncomputable def rippleFactor_real (db : ℝ) : ℝ := √(Real.exp (db * Real.log 10 / 10) - 1)
+
+/-- It is positive for `db > 0`. -/
+theorem rippleFactor_real_pos {db : ℝ} (h : 0 < db) : 0 < rippleFactor_real db :=
+  Real.sqrt_pos.mpr (sub_pos.mpr (Real.one_lt_exp_iff.mpr (by positivity)))
+
+/-- `1/(1 + ε²) = 10^(-db/10)` for `db ≥ 0`: a level of `-db` decibels. -/
+theorem rippleFactor_real_power {db : ℝ} (h : 0 ≤ db) :
+    1 / (1 + rippleFactor_real db ^ 2) = (10 : ℝ) ^ (-db / 10) := by
+  have h1 : 1 ≤ Real.exp (db * Real.log 10 / 10) := Real.one_le_exp_iff.mpr (by positivity)
+  rw [rippleFactor_real, Real.sq_sqrt (by linarith), Real.rpow_def_of_pos (by norm_num),
+    add_sub_cancel, one_div, ← Real.exp_neg]
+  congr 1
+  ring
 
 end conjure_dsp_lib.prototype
 

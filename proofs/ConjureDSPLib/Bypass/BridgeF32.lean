@@ -9,12 +9,9 @@ public import ConjureDSPLib.LinearSmoother.BridgeF32
 
 With `u = 2^-24` and `η = 2^-150`, this file proves:
 
-1. `rampValue_f32_unit`: the smoother's ramp from a position of value 0 to 1 to exactly 0 or 1,
-   over at most `2^24` steps, is finite and never leaves the range from 0 to 1.
-2. `UnitFade_f32`: a fade that is, and stays, between 0 and 1. `unitFade_f32_of_rest`,
-   `set_bypassed_f32_unitFade`, `process_f32_unitFade`: a resting position in that range is one,
-   and `set_bypassed_f32` (with at most `2^24` samples) and `process_f32` keep it one.
-3. `process_f32_no_shift`: when `wet` is the dry signal delayed by exactly `latency` samples and the
+1. `set_bypassed_f32_unitFade`, `process_f32_unitFade`: `set_bypassed_f32` (with at most `2^24`
+   samples) and `process_f32` keep the fade between 0 and 1 (`linear_smoother.UnitFade_f32`).
+2. `process_f32_no_shift`: when `wet` is the dry signal delayed by exactly `latency` samples and the
    buffer has room for that delay, every output on the linear curve is within `4u·|A| + 4η` of the
    delayed dry sample, of value `A`.
 -/
@@ -23,13 +20,13 @@ With `u = 2^-24` and `η = 2^-150`, this file proves:
 
 open Aeneas Aeneas.Std Result
 open FloatLib.Floats FloatLib.Floats.ExecFloat.Binary FloatLib.Floats.Formats.BinaryInterchange
-open conjure_dsp_lib.gain (castNat_f32 rampStep_f32)
-open conjure_dsp_lib.linear_smoother (StateF32 valueAfter_f32 rampValue_f32)
+open conjure_dsp_lib.delay (delayed)
+open conjure_dsp_lib.linear_smoother (StateF32 valueAfter_f32 InUnit_f32 rampValue_f32_unit
+  UnitFade_f32 unitFade_f32_of_rest)
 
 namespace conjure_dsp_lib.bypass
 
-/-- `f` is finite, with a value from 0 to 1. -/
-def IsUnit_f32 (f : Float32) : Prop := f.isFinite = true ∧ 0 ≤ real_f32 f ∧ real_f32 f ≤ 1
+/-! ## The fade position stays between 0 and 1 -/
 
 /-- The two fade targets, 0 and 1, are finite, with the values 0 and 1. -/
 theorem fadeTarget_f32_facts (b : Bool) : (fadeTarget_f32 b).isFinite = true ∧
@@ -40,94 +37,14 @@ theorem fadeTarget_f32_facts (b : Bool) : (fadeTarget_f32 b).isFinite = true ∧
   · exact ⟨smoother.one_isFinite_f32, Or.inr smoother.real_f32_one⟩
 
 /-- The two fade targets are between 0 and 1. -/
-theorem fadeTarget_f32_unit (b : Bool) : IsUnit_f32 (fadeTarget_f32 b) := by
+theorem fadeTarget_f32_unit (b : Bool) : InUnit_f32 (fadeTarget_f32 b) := by
   obtain ⟨h, h0 | h0⟩ := fadeTarget_f32_facts b <;> refine ⟨h, ?_, ?_⟩ <;> rw [h0] <;> norm_num
-
-/-- **The ramp stays between 0 and 1.** From a finite `start` of value 0 to 1 to the target 0 or 1
-over `1 ≤ n ≤ 2^24` steps, the value after `1 ≤ k < n` steps is finite and from 0 to 1. -/
-theorem rampValue_f32_unit (start : Float32) (b : Bool) (n k : ℕ) (hn : n ≤ 2 ^ 24) (hk1 : 1 ≤ k)
-    (hk : k < n) (hS : IsUnit_f32 start) :
-    IsUnit_f32 (rampValue_f32 start (fadeTarget_f32 b) n k) := by
-  obtain ⟨hSf, hS0, hS1⟩ := hS
-  obtain ⟨hTf, hT⟩ := fadeTarget_f32_facts b
-  have hB1 : (1 : ℝ) ≤ 2 ^ 124 := one_le_pow₀ (by norm_num)
-  have hTb : |real_f32 (fadeTarget_f32 b)| ≤ 1 := by
-    rcases hT with h | h <;> rw [h] <;> norm_num
-  have hSb : |real_f32 start| ≤ 1 := by rw [abs_of_nonneg hS0]; exact hS1
-  have hmax := maxFinite_f32_ge
-  have hn1 : 1 ≤ n := by omega
-  obtain ⟨hDf, hsf, -, e2⟩ := gain.rampStep_f32_facts start (fadeTarget_f32 b) n hn1 hn hSf hTf
-    (hSb.trans hB1) (hTb.trans hB1)
-  have hvf := (linear_smoother.rampValue_f32_error start (fadeTarget_f32 b) n k hn1 hn hk hSf hTf
-    (hSb.trans hB1) (hTb.trans hB1)).1
-  generalize (2 : ℝ) ^ 124 = B at hB1 hmax
-  have hr : n - k ≤ 2 ^ 24 := by omega
-  have hcnf := gain.isFinite_castNat_f32 n (hn.trans (by norm_num))
-  have hcrf := gain.isFinite_castNat_f32 (n - k) (hr.trans (by norm_num))
-  have hNr : (n : ℝ) ≤ 2 ^ 24 := by exact_mod_cast hn
-  have hN0 : (0 : ℝ) < n := by exact_mod_cast hn1
-  have hMN : ((n - k : ℕ) : ℝ) + 1 ≤ n := by
-    have : n - k + 1 ≤ n := by omega
-    exact_mod_cast this
-  -- The computed distance is at most 1 in size.
-  have hD := real_sub_f32 _ _ hTf hSf hDf
-  have hDb : |real_f32 (fadeTarget_f32 b - start)| ≤ 1 := by
-    rw [hD]
-    have h1 := Model.roundAt_one FloatFormat.binary32
-    have hl := Model.roundAt_mono FloatFormat.binary32
-      (show -1 ≤ real_f32 (fadeTarget_f32 b) - real_f32 start by
-        rcases hT with h | h <;> rw [h] <;> linarith)
-    have hu := Model.roundAt_mono FloatFormat.binary32
-      (show real_f32 (fadeTarget_f32 b) - real_f32 start ≤ 1 by
-        rcases hT with h | h <;> rw [h] <;> linarith)
-    rw [show Model.roundAt FloatFormat.binary32 (-1) = -1 by simp] at hl
-    rw [h1] at hu
-    exact abs_le.mpr ⟨hl, hu⟩
-  have hprod := ramp_abs_mul_le_one _ _ ((n - k : ℕ) : ℝ) n unitRoundoff_f32 underflowErr_f32 hDb
-    (Nat.cast_nonneg _) hMN (by rw [unitRoundoff_f32_eq]; positivity) underflowErr_f32_nonneg
-    (by
-      rw [unitRoundoff_f32_eq]
-      calc (2 : ℝ) ^ (-24 : ℤ) * n ≤ 2 ^ (-24 : ℤ) * 2 ^ 24 := by gcongr
-        _ = 1 := by norm_num)
-    (by
-      rw [unitRoundoff_f32_eq, underflowErr_f32_eq]
-      calc (2 : ℝ) ^ (-150 : ℤ) * n * n ≤ 2 ^ (-150 : ℤ) * 2 ^ 24 * 2 ^ 24 := by gcongr
-        _ = 2 ^ (-102 : ℤ) := by
-          rw [← zpow_natCast, ← zpow_add₀ (by norm_num), ← zpow_add₀ (by norm_num)]; norm_num
-        _ ≤ 2 ^ (-24 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by norm_num))
-    e2
-  have hcr := gain.real_castNat_f32 (n - k) hr
-  have hpf : (rampStep_f32 start (fadeTarget_f32 b) n * castNat_f32 (n - k)).isFinite = true :=
-    isFinite_mul_f32 _ _ hsf hcrf (by rw [hcr]; linarith)
-  have hs : real_f32 (rampStep_f32 start (fadeTarget_f32 b) n) =
-      Model.roundAt FloatFormat.binary32 (Model.roundAt FloatFormat.binary32
-        (real_f32 (fadeTarget_f32 b) - real_f32 start) / n) := by
-    unfold rampStep_f32 at hsf ⊢
-    rw [real_div_f32 _ _ hDf hcnf hsf, hD, gain.real_castNat_f32 n hn]
-  have h := ramp_unit_real FloatFormat.binary32 _ _ _ ((n - k : ℕ) : ℝ) n hS0 hS1 hT hN0
-    (Nat.cast_nonneg _) hs hprod
-  refine ⟨hvf, ?_⟩
-  unfold rampValue_f32 at hvf ⊢
-  rw [real_sub_f32 _ _ hTf hpf hvf, real_mul_f32 _ _ hsf hcrf hpf, hcr]
-  exact h
-
-/-! ## Fades that stay between 0 and 1 -/
-
-/-- The fade position is between 0 and 1, and stays there: so are `s.value` and its value after any
-number of steps. -/
-def UnitFade_f32 (s : StateF32) : Prop :=
-  IsUnit_f32 s.value ∧ ∀ k, 1 ≤ k → IsUnit_f32 (valueAfter_f32 s k)
-
-/-- A resting fade (`remaining = 0`) whose position is between 0 and 1 is a `UnitFade_f32`. -/
-theorem unitFade_f32_of_rest (s : StateF32) (h0 : s.remaining.val = 0) (h : IsUnit_f32 s.value) :
-    UnitFade_f32 s :=
-  ⟨h, fun k _ => by simpa [valueAfter_f32, h0] using h⟩
 
 /-- **Toggling keeps the position between 0 and 1**: from a finite position of value 0 to 1,
 `set_bypassed_f32` with `fade_samples ≤ 2^24` leaves a `UnitFade_f32`. -/
 theorem set_bypassed_f32_unitFade (state : BypassStateF32) (bypassed : Bool)
     (fade_samples : Std.Usize) (hn : fade_samples.val ≤ 2 ^ 24)
-    (h : IsUnit_f32 state.fade.value) :
+    (h : InUnit_f32 state.fade.value) :
     set_bypassed_f32 state bypassed fade_samples ⦃ s => UnitFade_f32 s.fade ⦄ := by
   apply WP.spec_mono (set_bypassed_f32_spec state bypassed fade_samples)
   rintro s ⟨hs, -, -⟩
@@ -148,7 +65,8 @@ theorem set_bypassed_f32_unitFade (state : BypassStateF32) (bypassed : Bool)
       rw [hs] at hva
       simp only [WP.spec_ok] at hva
       rw [hva]
-      exact rampValue_f32_unit _ _ _ _ hn hk1 hk h
+      exact rampValue_f32_unit _ _ _ _ hn hk1 hk h (fadeTarget_f32_facts _).1
+        (fadeTarget_f32_facts _).2
     · rw [linear_smoother.process_f32_lands _ k (by omega), ite_eq_right (by omega), ht]
       exact hT
 

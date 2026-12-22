@@ -135,11 +135,12 @@ pub fn elliptic_selectivity_f64(n: usize, ripple_db: f64, stop_db: f64) -> f64 {
 /// that, writes nothing and returns `0.0`. The [module documentation](super) gives the layout, the
 /// exact operations (`prototype.elliptic_f64_spec`) and the intended arguments.
 ///
-/// **Limit:** meant for designs with a nome `q` of at most 0.5; the module documentation says how
-/// to compute it. A higher order, more ripple or less attenuation raises `q`. As it grows past 0.5
-/// the response at the band edges gets less accurate, and above about 0.7 it can be wrong
-/// altogether (measured, not proved). Nothing is checked at run time (a property of the code, not
-/// proved).
+/// **Limit:** meant for designs with a nome `q` of at most 0.5 (see the module documentation).
+/// `elliptic_selectivity_f64(..) <= 0.999994` keeps `q` within this limit: the stop band must start
+/// at least about 6e-6 above the pass band (measured, not proved). A higher order, more ripple or
+/// less attenuation raises `q`. Past 0.5 the response at the band edges gets less accurate, and
+/// above about 0.7 it can be wrong altogether (measured, not proved). Nothing is checked at run
+/// time (a property of the code, not proved).
 pub fn elliptic_f64(
     n: usize,
     ripple_db: f64,
@@ -291,10 +292,11 @@ pub fn elliptic_selectivity_f32(n: usize, ripple_db: f32, stop_db: f32) -> f32 {
 /// `f32`, with the `f32` functions of `libm` and of [`special`](crate::special)
 /// (`prototype.elliptic_f32_spec`).
 ///
-/// **Limit:** meant for designs with a nome `q` of at most 0.2; the module documentation says how
-/// to compute it. As it grows past 0.2 the response at the band edges gets less accurate, and above
-/// about 0.45 it can be wrong altogether (measured, not proved). Nothing is checked at run time (a
-/// property of the code, not proved).
+/// **Limit:** meant for designs with a nome `q` of at most 0.2 (see the module documentation).
+/// `elliptic_selectivity_f32(..) <= 0.982` keeps `q` within this limit: the stop band must start at
+/// least about 1.8 % above the pass band (measured, not proved). Past 0.2 the response at the band
+/// edges gets less accurate, and above about 0.45 it can be wrong altogether (measured, not
+/// proved). Nothing is checked at run time (a property of the code, not proved).
 pub fn elliptic_f32(
     n: usize,
     ripple_db: f32,
@@ -493,11 +495,12 @@ mod tests {
         }
     }
 
-    /// In the left half-plane, the pairs in the upper half and pair 0 nearest the axis.
+    /// The poles are in the left half-plane, the pairs in the upper half and pair 0 nearest the
+    /// axis; the zeros are in increasing order; and the gain is positive. For the designs of
+    /// `accuracy_by_nome`.
     #[test]
     fn places_of_the_poles() {
-        for case in CASES {
-            let d = design(case);
+        let check = |d: Design, case: (usize, f64, f64)| {
             for i in 0..pole_count(d.n) {
                 let p = d.poles[i];
                 assert!(
@@ -506,7 +509,86 @@ mod tests {
                 );
                 assert!(if i < d.n / 2 { p.im > 0.0 } else { p.im == 0.0 });
             }
+            for i in 1..d.n / 2 {
+                assert!(d.zeros[i] > d.zeros[i - 1], "{case:?}");
+            }
+            assert!(d.gain > 0.0, "{case:?}");
+        };
+        for n in 1..=32 {
+            for r in RIPPLES {
+                for s in STOPS {
+                    let case = (n, r, s);
+                    let q = nome(case);
+                    if q <= 0.5 {
+                        check(design(case), case);
+                    }
+                    if q <= 0.2 {
+                        check(design_f32(case), case);
+                    }
+                }
+            }
         }
+    }
+
+    /// A selectivity within the documented limit means a nome within it, for orders 1 to 32, 36
+    /// ripples from 0.001 to 3 dB (ten per decade) and attenuations from 4 to 200 dB in steps of 2.
+    #[test]
+    fn selectivity_limits_the_nome() {
+        for n in 1..=32 {
+            for i in 0..=35 {
+                let r = libm::pow(10.0, f64::from(i) / 10.0 - 3.0).min(3.0);
+                for j in 2..=100 {
+                    let s = 2.0 * f64::from(j);
+                    let q = nome((n, r, s));
+                    let k = elliptic_selectivity_f64(n, r, s);
+                    assert!(k > 0.999994 || q <= 0.5, "{n} {r} {s}: {k} {q}");
+                    let k = elliptic_selectivity_f32(n, r as f32, s as f32);
+                    assert!(k > 0.982 || q <= 0.2, "f32 {n} {r} {s}: {k} {q}");
+                }
+            }
+        }
+    }
+
+    /// Far above the limit on the nome the response at the edges can be wrong altogether.
+    #[test]
+    fn wrong_far_above_the_limit() {
+        let case = (28, 3.0, 20.0);
+        assert!(nome(case) > 0.7 && nome(case) < 0.8);
+        assert!(design(case).edge_error(case.1, case.2) > 0.5);
+        let case = (29, 0.1, 60.0);
+        assert!(nome(case) > 0.45 && nome(case) < 0.55);
+        assert!(design_f32(case).edge_error(case.1, case.2) > 0.5);
+    }
+
+    /// The error at the edges comes from the storage format: an `f64` design rounded to `f32` is
+    /// about as far off as the `f32` design.
+    #[test]
+    fn rounding_a_design_costs_as_much() {
+        let (mut computed, mut rounded) = (0.0f64, 0.0f64);
+        for n in 1..=32 {
+            for r in RIPPLES {
+                for s in STOPS {
+                    let case = (n, r, s);
+                    if nome(case) <= 0.2 {
+                        let round = |x: f64| f64::from(x as f32);
+                        let d = design(case);
+                        let d = Design {
+                            n,
+                            gain: round(d.gain),
+                            poles: d.poles.map(|p| ComplexF64 {
+                                re: round(p.re),
+                                im: round(p.im),
+                            }),
+                            zeros: d.zeros.map(round),
+                            k: round(d.k),
+                        };
+                        rounded = rounded.max(d.edge_error(r, s));
+                        computed = computed.max(design_f32(case).edge_error(r, s));
+                    }
+                }
+            }
+        }
+        assert!(computed <= 2.0 * rounded, "{computed} {rounded}");
     }
 
     #[test]

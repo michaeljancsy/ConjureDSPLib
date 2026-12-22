@@ -12967,7 +12967,7 @@ def one_pole.process_fma_f32
   one_pole.process_fma_f32_loop a state buf 0#usize
 
 /-- [conjure_dsp_lib::prototype::pair_angle_f64]:
-    Source: 'src/prototype.rs', lines 309:0-311:1 -/
+    Source: 'src/prototype.rs', lines 319:0-321:1 -/
 def prototype.pair_angle_f64
   (n : Std.Usize) (i : Std.Usize) : Result Float := do
   let i1 ← 2#usize * i
@@ -12978,7 +12978,7 @@ def prototype.pair_angle_f64
     (Float.ofBits 4611686018427387904) fl1))
 
 /-- [conjure_dsp_lib::prototype::pole_count]:
-    Source: 'src/prototype.rs', lines 303:0-305:1 -/
+    Source: 'src/prototype.rs', lines 313:0-315:1 -/
 def prototype.pole_count (n : Std.Usize) : Result Std.Usize := do
   let i ← n / 2#usize
   let i1 ← n % 2#usize
@@ -13051,7 +13051,7 @@ def prototype.butterworth.butterworth_f64
       else ok ((Float.ofBits 4607182418800017408), poles1)
 
 /-- [conjure_dsp_lib::prototype::pair_angle_f32]:
-    Source: 'src/prototype.rs', lines 315:0-317:1 -/
+    Source: 'src/prototype.rs', lines 325:0-327:1 -/
 def prototype.pair_angle_f32
   (n : Std.Usize) (i : Std.Usize) : Result Float32 := do
   let i1 ← 2#usize * i
@@ -13126,7 +13126,7 @@ def prototype.butterworth.butterworth_f32
       else ok ((Float32.ofBits 1065353216), poles1)
 
 /-- [conjure_dsp_lib::prototype::ripple_factor_f64]:
-    Source: 'src/prototype.rs', lines 322:0-324:1 -/
+    Source: 'src/prototype.rs', lines 332:0-334:1 -/
 def prototype.ripple_factor_f64 (db : Float) : Result Float := do
   let fl ←
     libm.math.expm1.expm1 (Float.div (Float.mul db core.f64.consts.LN_10)
@@ -13361,7 +13361,7 @@ def prototype.chebyshev.chebyshev2_f64
         else ok (g, poles1, zeros1)
 
 /-- [conjure_dsp_lib::prototype::ripple_factor_f32]:
-    Source: 'src/prototype.rs', lines 328:0-330:1 -/
+    Source: 'src/prototype.rs', lines 338:0-340:1 -/
 def prototype.ripple_factor_f32 (db : Float32) : Result Float32 := do
   let fl ←
     libm.math.expm1f.expm1f (Float32.div (Float32.mul db core.f32.consts.LN_10)
@@ -14025,7 +14025,7 @@ def prototype.elliptic.elliptic_selectivity_f64
        ok df.k
 
 /-- [conjure_dsp_lib::prototype::elliptic::elliptic_f64]: loop body 0:
-    Source: 'src/prototype/elliptic.rs', lines 165:4-172:5
+    Source: 'src/prototype/elliptic.rs', lines 166:4-173:5
     Visibility: public -/
 @[rust_loop_body]
 def prototype.elliptic.elliptic_f64_loop.body
@@ -14053,7 +14053,7 @@ def prototype.elliptic.elliptic_f64_loop.body
   else ok (done (poles, zeros, g))
 
 /-- [conjure_dsp_lib::prototype::elliptic::elliptic_f64]: loop 0:
-    Source: 'src/prototype/elliptic.rs', lines 165:4-172:5
+    Source: 'src/prototype/elliptic.rs', lines 166:4-173:5
     Visibility: public -/
 @[rust_loop]
 def prototype.elliptic.elliptic_f64_loop
@@ -14068,7 +14068,7 @@ def prototype.elliptic.elliptic_f64_loop
     (poles, zeros, g, i)
 
 /-- [conjure_dsp_lib::prototype::elliptic::elliptic_f64]:
-    Source: 'src/prototype/elliptic.rs', lines 143:0-179:1
+    Source: 'src/prototype/elliptic.rs', lines 144:0-180:1
     Visibility: public -/
 def prototype.elliptic.elliptic_f64
   (n : Std.Usize) (ripple_db : Float) (stop_db : Float)
@@ -14120,7 +14120,7 @@ def prototype.elliptic.elliptic_f64
         else ok (g1, poles1, zeros1)
 
 /-- [conjure_dsp_lib::prototype::elliptic::theta_sums_f32]: loop body 0:
-    Source: 'src/prototype/elliptic.rs', lines 203:4-216:5 -/
+    Source: 'src/prototype/elliptic.rs', lines 204:4-217:5 -/
 @[rust_loop_body]
 def prototype.elliptic.theta_sums_f32_loop.body
   (q2 : Float32) (s2 : Float32) (s3 : Float32) (s4 : Float32) (p2 : Float32)
@@ -14145,7 +14145,7 @@ def prototype.elliptic.theta_sums_f32_loop.body
   else ok (done (s2, s3, s4))
 
 /-- [conjure_dsp_lib::prototype::elliptic::theta_sums_f32]: loop 0:
-    Source: 'src/prototype/elliptic.rs', lines 203:4-216:5 -/
+    Source: 'src/prototype/elliptic.rs', lines 204:4-217:5 -/
 @[rust_loop]
 def prototype.elliptic.theta_sums_f32_loop
   (q2 : Float32) (s2 : Float32) (s3 : Float32) (s4 : Float32) (p2 : Float32)
@@ -14159,7 +14159,7 @@ def prototype.elliptic.theta_sums_f32_loop
     (s2, s3, s4, p2, p3, r2, r3, m)
 
 /-- [conjure_dsp_lib::prototype::elliptic::theta_sums_f32]:
-    Source: 'src/prototype/elliptic.rs', lines 193:0-218:1 -/
+    Source: 'src/prototype/elliptic.rs', lines 194:0-219:1 -/
 @[reducible]
 def prototype.elliptic.theta_sums_f32
   (q : Float32) : Result (Float32 × Float32 × Float32) := do
@@ -14220,7 +14220,7 @@ def special.ellipk_kp_f32 (kp : Float32) : Result Float32 := do
   ok (Float32.div core.f32.consts.FRAC_PI_2 fl)
 
 /-- [conjure_dsp_lib::prototype::elliptic::degree_f32]:
-    Source: 'src/prototype/elliptic.rs', lines 221:0-246:1 -/
+    Source: 'src/prototype/elliptic.rs', lines 222:0-247:1 -/
 def prototype.elliptic.degree_f32
   (n : Std.Usize) (ripple_db : Float32) (stop_db : Float32) :
   Result prototype.elliptic.DegreeF32
@@ -14306,7 +14306,7 @@ def prototype.elliptic.degree_f32
     }
 
 /-- [conjure_dsp_lib::prototype::elliptic::landen_f32]: loop body 0:
-    Source: 'src/prototype/elliptic.rs', lines 258:4-265:5 -/
+    Source: 'src/prototype/elliptic.rs', lines 259:4-266:5 -/
 @[rust_loop_body]
 def prototype.elliptic.landen_f32_loop.body
   (phi : Float32) (f : Float32) (m : Float32) (mp : Float32) (j : Std.Usize) :
@@ -14333,7 +14333,7 @@ def prototype.elliptic.landen_f32_loop.body
   else ok (done (phi, f))
 
 /-- [conjure_dsp_lib::prototype::elliptic::landen_f32]: loop 0:
-    Source: 'src/prototype/elliptic.rs', lines 258:4-265:5 -/
+    Source: 'src/prototype/elliptic.rs', lines 259:4-266:5 -/
 @[rust_loop]
 def prototype.elliptic.landen_f32_loop
   (phi : Float32) (f : Float32) (m : Float32) (mp : Float32) (j : Std.Usize) :
@@ -14345,7 +14345,7 @@ def prototype.elliptic.landen_f32_loop
     (phi, f, m, mp, j)
 
 /-- [conjure_dsp_lib::prototype::elliptic::landen_f32]:
-    Source: 'src/prototype/elliptic.rs', lines 250:0-267:1 -/
+    Source: 'src/prototype/elliptic.rs', lines 251:0-268:1 -/
 def prototype.elliptic.landen_f32
   (ep : Float32) (k1 : Float32) (k1p : Float32) : Result Float32 := do
   let phi ←
@@ -14489,7 +14489,7 @@ def special.jacobi.jacobi_f32
     ok { sn, cn, dn }
 
 /-- [conjure_dsp_lib::prototype::elliptic::elliptic_pair_f32]:
-    Source: 'src/prototype/elliptic.rs', lines 270:0-278:1 -/
+    Source: 'src/prototype/elliptic.rs', lines 271:0-279:1 -/
 def prototype.elliptic.elliptic_pair_f32
   (x : Float32) (k : Float32) (kp : Float32) (o : special.jacobi.SnCnDnF32) :
   Result (complex.ComplexF32 × Float32)
@@ -14545,7 +14545,7 @@ def prototype.elliptic.elliptic_pair_f32
      }, Float32.div (Float32.ofBits 1065353216) (Float32.mul k v.sn))
 
 /-- [conjure_dsp_lib::prototype::elliptic::elliptic_selectivity_f32]:
-    Source: 'src/prototype/elliptic.rs', lines 283:0-288:1
+    Source: 'src/prototype/elliptic.rs', lines 284:0-289:1
     Visibility: public -/
 def prototype.elliptic.elliptic_selectivity_f32
   (n : Std.Usize) (ripple_db : Float32) (stop_db : Float32) :
@@ -14557,7 +14557,7 @@ def prototype.elliptic.elliptic_selectivity_f32
        ok df.k
 
 /-- [conjure_dsp_lib::prototype::elliptic::elliptic_f32]: loop body 0:
-    Source: 'src/prototype/elliptic.rs', lines 320:4-327:5
+    Source: 'src/prototype/elliptic.rs', lines 322:4-329:5
     Visibility: public -/
 @[rust_loop_body]
 def prototype.elliptic.elliptic_f32_loop.body
@@ -14585,7 +14585,7 @@ def prototype.elliptic.elliptic_f32_loop.body
   else ok (done (poles, zeros, g))
 
 /-- [conjure_dsp_lib::prototype::elliptic::elliptic_f32]: loop 0:
-    Source: 'src/prototype/elliptic.rs', lines 320:4-327:5
+    Source: 'src/prototype/elliptic.rs', lines 322:4-329:5
     Visibility: public -/
 @[rust_loop]
 def prototype.elliptic.elliptic_f32_loop
@@ -14600,7 +14600,7 @@ def prototype.elliptic.elliptic_f32_loop
     (poles, zeros, g, i)
 
 /-- [conjure_dsp_lib::prototype::elliptic::elliptic_f32]:
-    Source: 'src/prototype/elliptic.rs', lines 298:0-334:1
+    Source: 'src/prototype/elliptic.rs', lines 300:0-336:1
     Visibility: public -/
 def prototype.elliptic.elliptic_f32
   (n : Std.Usize) (ripple_db : Float32) (stop_db : Float32)

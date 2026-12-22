@@ -1130,17 +1130,20 @@ Also measured, not proved:
   positive imaginary part (measured, not proved).
 - For the Chebyshev prototypes (`prototype::chebyshev1_*`, `chebyshev2_*`), not proved: how close
   the stored poles, zeros and gain are to the exact ones, or that the stored poles are in the left
-  half-plane, which rest on libm's functions. For orders 1 to 64, with ripples of 0.01, 0.5 and 3 dB
-  and attenuations of 20, 60 and 120 dB, in both precisions, the real parts are negative, the
-  imaginary parts of the pairs positive, and the gain positive (measured, not proved). For orders 1
-  to 12 and the same levels, `|H(j)|²` evaluated in `f64` from the stored `f64` values is within a
-  relative `1e-12` of `1/(1 + ε²)` for type I and `1e-10` of `1/(1 + e²)` for type II (measured, not
-  proved).
+  half-plane, which rest on libm's functions. For orders 1 to 64, with ripples of 0.01, 0.5 and
+  3 dB and attenuations of 20, 60 and 120 dB, in both precisions, the real parts are negative, the
+  imaginary parts of the pairs positive, and the gain positive (measured, not proved). For
+  orders 1 to 12 and the same levels, `|H(j)|²` evaluated in `f64` from the stored `f64` values is
+  within a relative `1e-12` of `1/(1 + ε²)` for type I and `1e-10` of `1/(1 + e²)` for type II
+  (measured, not proved).
 - For the elliptic prototype (`prototype::elliptic_*`), not proved: the degree equation, its
   solution by the nome and the theta series, the Landen transformation, and that the poles, zeros
   and gain give the elliptic response (standard results, not proved in Lean; Mathlib has no Jacobi
   elliptic functions); any error bound; and that the complementary moduli it passes to `jacobi_*`
-  are above 0. The errors at the band edges and the range of the moduli in the module's
+  are above 0. For orders 1 to 32, ripples of 0.001, 0.01, 0.1, 0.5, 1 and 3 dB and attenuations of
+  20, 40, 60, 80, 100, 120, 150 and 200 dB, with a nome of at most 0.5 (0.2 in `f32`), the real
+  parts are negative, the imaginary parts of the pairs positive, and pair 0 is nearest the axis
+  (measured, not proved). The errors at the band edges and the range of the moduli in the module's
   documentation are measured, not proved.
 - For the FFT (`fft_real::*`), not proved: any bound on the rounding error of `forward_*` and
   `inverse_*`. That the error of a radix-2 FFT, relative to the output in root mean square, is at
@@ -1508,12 +1511,13 @@ Also measured, not proved:
   Chebyshev filters `ChebyshevF64.lean`/`ChebyshevF32.lean` and `ChebyshevExact.lean`, likewise; and
   for the elliptic filter `EllipticF64.lean`/`EllipticF32.lean` and `EllipticExact.lean` (the
   algebra of one pole). It reuses `complex.zero_f64` and `complex.cnormSqr_f64` from
-  `Complex/SpecF64.lean`, `complex.one_f64` from `Complex/BridgeF64.lean`, `complex.two_f64` from
-  `Complex/RootsF64.lean`, `gain.castNat_f64` and `gain.usize_toFloat_eq_castNat_f64` from
-  `Gain/SpecF64.lean` (and their `f32` versions), `noise.set_append_drop` from `Noise/Basic.lean`,
-  `delay.exists_ok_of_spec` from `Delay/Basic.lean`, and, for the elliptic filter,
-  `special.jacobi_f64_eq` and `special.ellipk_kp_f64_eq` from `Special/` and `mid_side.half_f64`
-  from `MidSide/SpecF64.lean`.
+  `Complex/SpecF64.lean`, `complex.one_f64` from `Complex/BridgeF64.lean`, `complex.two_f64` and
+  `complex.four_f64` from `Complex/RootsF64.lean`, `gain.castNat_f64` and
+  `gain.usize_toFloat_eq_castNat_f64` from `Gain/SpecF64.lean` (and their `f32` versions),
+  `noise.set_append_drop` from `Noise/Basic.lean`, `delay.exists_ok_of_spec` from
+  `Delay/Basic.lean`, and, for the elliptic filter, `special.jacobi_f64_eq` and
+  `special.ellipk_kp_f64_eq` from `Special/`, `special.eq_ok_of_spec` from `Special/Basic.lean` and
+  `mid_side.half_f64` from `MidSide/SpecF64.lean`.
 - `FftReal/` has `Basic.lean` (the passes, for any kind of number, and the facts the loops need),
   `Spec.lean` (the size check, the table's length and the bit-reversed indices),
   `SpecF64.lean`/`SpecF32.lean` (what the translated code computes), `Exact.lean` (real numbers

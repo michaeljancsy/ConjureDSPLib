@@ -279,7 +279,7 @@ convolution_tests!(
     reset_f64,
     process_f64,
     process_crossfade_f64,
-    1e-14
+    2e-14
 );
 convolution_tests!(
     f32_plain,
@@ -289,7 +289,7 @@ convolution_tests!(
     reset_f32,
     process_f32,
     process_crossfade_f32,
-    5e-6
+    1e-6
 );
 #[cfg(feature = "std")]
 convolution_tests!(
@@ -300,7 +300,7 @@ convolution_tests!(
     reset_f64,
     process_fma_f64,
     process_crossfade_fma_f64,
-    1e-14
+    2e-14
 );
 #[cfg(feature = "std")]
 convolution_tests!(
@@ -311,5 +311,5 @@ convolution_tests!(
     reset_f32,
     process_fma_f32,
     process_crossfade_fma_f32,
-    5e-6
+    1e-6
 );

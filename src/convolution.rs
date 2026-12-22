@@ -1,4 +1,145 @@
-//! DOCS
+//! Filtering a stream of samples with a long finite impulse response (FIR) filter, block by block,
+//! with the FFT: uniformly partitioned overlap-save convolution.
+//!
+//! ```text
+//! y[n] = Σ_{m=0}^{n} h[m]·x[n - m]
+//! ```
+//!
+//! `x` is the input since the start of the stream, `h` the filter (0 past its end) and `y` the
+//! output. The stream comes in blocks of `B` samples, `B = 2^b` with `0 ≤ b ≤ 29`, filtered in
+//! place. The filter has at most `P·B` samples, in `P ≥ 1` partitions of `B`. The FFTs are those of
+//! [`fft_real`], of size `K = 2·B`.
+//!
+//! ```
+//! use conjure_dsp_lib::{convolution::*, fft_real};
+//!
+//! const B: usize = 8; // samples in a block
+//! const K: usize = 2 * B;
+//! const P: usize = 3; // partitions, for a filter of at most P * B samples
+//!
+//! let mut trig = [0.0; fft_real::trig_len(K)];
+//! assert!(fft_real::init_trig_f64(&mut trig, K));
+//! let (mut acc, mut time, mut scratch) = ([0.0; K], [0.0; K], [0.0; K]);
+//!
+//! let h: [f64; 20] = core::array::from_fn(|m| 1.0 / (m + 1) as f64);
+//! let mut spectra = [0.0; P * K];
+//! assert!(set_filter_f64(&h, B, &mut spectra, &mut time, &mut scratch, &trig));
+//!
+//! let (mut input, mut fdl, mut slot) = ([0.0; K], [0.0; P * K], 0);
+//! reset_f64(&mut input, &mut fdl, &mut slot);
+//!
+//! let mut audio = [0.0; 4 * B];
+//! audio[2] = 1.0; // an impulse
+//! for block in audio.chunks_mut(B) {
+//!     assert!(process_f64(
+//!         block, &spectra, &mut input, &mut fdl, &mut slot, &mut acc, &mut time, &mut scratch,
+//!         &trig,
+//!     ));
+//! }
+//! assert!((audio[2] - h[0]).abs() < 1e-14); // the filter, from the impulse on
+//! assert!((audio[21] - h[19]).abs() < 1e-14);
+//! ```
+//!
+//! # Buffers
+//!
+//! The caller owns every buffer. In numbers of `f64` or `f32`:
+//!
+//! | Buffer | Length | |
+//! |---|---|---|
+//! | `spectra` | `P·K` | the prepared filter |
+//! | `fdl`, `input`, and `slot: usize` | `P·K`, `K` | the stream's state |
+//! | `acc`, `time`, `scratch` | `K` each | work space; `scratch` may be longer |
+//! | `trig` | [`fft_real::trig_len`]`(K)` | the FFT's table; may be longer |
+//!
+//! That is `2·P·K + 4·K + trig_len(K)` numbers: 67836 for `B = 256` and `P = 64`, a filter of
+//! 16384 samples. A crossfade takes `P·K + 2·K` more, for `spectra_new`, `acc_new` and `time_new`.
+//! The output does not depend on what `acc`, `time` and `scratch` held before
+//! (`convolution.process_f64_eq`), so streams filtered in turn can share them. When a size is wrong
+//! the functions return `false` and write nothing.
+//!
+//! # The steps
+//!
+//! **Preparing the filter** ([`set_filter_f64`]), for each partition `p`: the forward FFT of
+//! `h[p·B], …, h[p·B + B - 1]` followed by `B` zeros, each value times `1.0 / K`, is
+//! `H_p = spectra[p·K .. (p+1)·K]`.
+//!
+//! **Each block** ([`process_f64`]):
+//!
+//! 1. The second half of `input` moves to its first half, and the block becomes the second.
+//! 2. `slot` becomes `s = (slot mod P) - 1`, or `P - 1` when `slot mod P = 0`, and the forward FFT
+//!    of `input` goes to `fdl[s·K .. (s+1)·K]`. Then `X_p`, slot `(s + p) mod P` of `fdl`, is the
+//!    spectrum of the input buffer `p` blocks ago.
+//! 3. `A = X_0·H_0`, then `A = A + X_p·H_p` for `p = 1, …, P - 1`. The product of two spectra `X`
+//!    and `H`, each stored as in [`fft_real`], is `X[k]·H[k]` for `k = 0` and `k = B`; and for
+//!    `0 < k < B`, with `xr = X[k]`, `xs = X[B+k]`, `hr = H[k]` and `hs = H[B+k]`, it is
+//!    `xr·hr - xs·hs` at `k` and `xr·hs + xs·hr` at `B + k`.
+//! 4. The output block is the second half of the inverse FFT of `A`.
+//!
+//! The first output sample of a block uses the block's first input sample: with blocks of `B`
+//! samples there is no delay. A host whose blocks have other lengths has to collect samples into
+//! blocks of `B`, which adds up to `B` samples of latency (worked out outside Lean, not proved).
+//!
+//! **Changing the filter** ([`process_crossfade_f64`]): `fdl` holds spectra of the input only, so
+//! another filter with the same `P` can take over at any block. For one block, steps 3 and 4 run
+//! with both filters, and the output goes linearly from the old filter's to the new one's:
+//! `y_old[i]·(1 - g) + y_new[i]·g` with `g = (i + 1)/B`.
+//!
+//! The cost of a block is one forward and one inverse FFT of size `K`, and `P` products of spectra
+//! (a crossfade block: one forward and two inverse FFTs, and `2·P` products) (a property of the
+//! code, not proved).
+//!
+//! # What is proved
+//!
+//! Proved in Lean (`proofs/ConjureDSPLib/Convolution/`), under the assumptions in
+//! `proofs/README.md`; each `_f64` theorem has an `_f32` counterpart:
+//!
+//! - **What each function computes.** The functions never fail, for any arguments
+//!   (`convolution.set_filter_f64_ok`, `convolution.reset_f64_ok`, `convolution.process_f64_ok`,
+//!   `convolution.process_crossfade_f64_ok`). For valid sizes they compute exactly the steps above,
+//!   every operation rounded, in that grouping (`convolution.set_filter_f64_eq`,
+//!   `convolution.reset_f64_eq`, `convolution.process_f64_eq`,
+//!   `convolution.process_crossfade_f64_eq`); for others they return `false` and write nothing
+//!   (`convolution.set_filter_f64_invalid`, `convolution.process_f64_invalid`,
+//!   `convolution.process_crossfade_f64_invalid`).
+//! - **The delay line.** After any number of calls of [`process_f64`] from [`reset_f64`], all with
+//!   valid sizes and the same `B`, `P` and `trig`, slot `(slot + p) mod P` holds exactly the
+//!   forward FFT of the input buffer of the call `p` before the last, and zeros when there was none
+//!   (`convolution.process_f64_calls`).
+//! - **The output is the convolution**, in exact arithmetic: with exact FFTs (`√2/2` and the
+//!   table's cosines exact), from silence, every output sample is the sum `y[n]` above, at the time
+//!   `n` of its own input sample (`convolution.filterOut_real_eq_convolution`).
+//! - **Preparing the filter divides by `K` exactly** when the undivided value is finite and the
+//!   result is 0 or at least `2^-1022` in size (`2^-126` in `f32`)
+//!   (`convolution.set_filter_f64_exact`).
+//! - **The crossfade.** A crossfade block's output is the formula above on the outputs
+//!   [`process_f64`] gives with either filter from the same state, and it leaves the state either
+//!   leaves (`convolution.process_crossfade_f64_eq_process`). Both weights, `g` and `1 - g`, are
+//!   computed without rounding (`convolution.fadeGain_f64_exact`), and when the two filters' last
+//!   samples are finite, the value of the block's last sample is exactly the new filter's
+//!   (`convolution.fadeMix_f64_last`); in `f32`, both for `B ≤ 2^24`.
+//!
+//! Not proved in Lean: any bound on the rounding error of the output. Against direct convolution,
+//! with pseudo-random filters of `N ≤ 16384` samples and input, both in `[-1, 1)`, and `B ≤ 256`,
+//! the largest difference was below `2e-14·√N` in `f64` and `5e-7·√N` in `f32` (measured, not
+//! proved).
+//!
+//! # Sources
+//!
+//! F. Wefers and M. Vorländer, "Optimal filter partitions for real-time FIR filtering using
+//! uniformly-partitioned FFT-based convolution in the frequency-domain", *Proc. 14th Int. Conf. on
+//! Digital Audio Effects (DAFx-11)*, Paris, 2011, 155–161,
+//! <https://www.dafx.de/paper-archive/2011/Papers/74_e.pdf>, §3 and §4, with `K = 2·B`. They credit
+//! the frequency-domain delay line to B. D. Kulp, "Digital equalization using Fourier transform
+//! techniques", AES 85th Convention, paper 2694, 1988. Sectioned FFT convolution: T. G. Stockham
+//! Jr., "High-speed convolution and correlation", *AFIPS Conference Proceedings* 28, 229–233, 1966,
+//! doi:10.1145/1464182.1464209. Which samples are free of time aliasing: J. O. Smith III, *Spectral
+//! Audio Signal Processing*, W3K Publishing, 2011, "Overlap-Save Method",
+//! <https://ccrma.stanford.edu/~jos/sasp/Overlap_Save_Method.html>. Changing the filter: F. Wefers,
+//! *Partitioned Convolution Algorithms for Real-Time Auralization*, dissertation, RWTH Aachen
+//! University, 2014, doi:10.18154/RWTH-2015-02185; the one-block linear crossfade is this library's
+//! choice.
+//!
+//! Call these through the module, as `convolution::process_f32`.
 
 use crate::fft_real;
 
@@ -127,8 +268,8 @@ fn clear_f64(x: &mut [f64]) {
 }
 
 /// Filters one block of `B = audio.len()` samples in place, in `f64`, with the filter
-/// [`set_filter_f64`] put in `spectra` (`convolution.process_f64_eq`). The steps and every operation
-/// are in the [module documentation](self).
+/// [`set_filter_f64`] put in `spectra` (`convolution.process_f64_eq`). The steps and every
+/// operation are in the [module documentation](self).
 ///
 /// `input`, `fdl` and `slot` are the stream's state: start with [`reset_f64`], and pass the same
 /// ones for every block. `acc`, `time` and `scratch` are work space, overwritten.
@@ -328,9 +469,9 @@ fn crossfade_output_f64(audio: &mut [f64], time: &[f64], time_new: &[f64]) {
     }
 }
 
-/// [`process_f64`] with fused multiply-adds, in `f64` (`convolution.process_fma_f64_eq`): the same but
-/// for the products of the bins `0 < k < B` in step 3, which are `xr.mul_add(hr, -(xs * hs))` and
-/// `xr.mul_add(hs, xs * hr)`. Needs the `std` feature.
+/// [`process_f64`] with fused multiply-adds, in `f64` (`convolution.process_fma_f64_eq`): the same
+/// but for the products of the bins `0 < k < B` in step 3, which are
+/// `xr.mul_add(hr, -(xs * hs))` and `xr.mul_add(hs, xs * hr)`. Needs the `std` feature.
 #[cfg(feature = "std")]
 #[allow(clippy::too_many_arguments)]
 pub fn process_fma_f64(
@@ -426,9 +567,8 @@ fn add_product_fma_f64(acc: &mut [f64], x: &[f64], h: &[f64]) {
     }
 }
 
-/// [`process_crossfade_f64`] with fused multiply-adds, in `f64` (`convolution.process_crossfade_fma_f64_eq`): the same but
-/// for the products of the bins `0 < k < B` in step 3, which are `xr.mul_add(hr, -(xs * hs))` and
-/// `xr.mul_add(hs, xs * hr)`. Needs the `std` feature.
+/// [`process_crossfade_f64`] with the fused products of [`process_fma_f64`], in `f64`
+/// (`convolution.process_crossfade_fma_f64_eq`). Needs the `std` feature.
 #[cfg(feature = "std")]
 #[allow(clippy::too_many_arguments)]
 pub fn process_crossfade_fma_f64(
@@ -551,8 +691,8 @@ fn clear_f32(x: &mut [f32]) {
 }
 
 /// Filters one block of `B = audio.len()` samples in place, in `f32`, with the filter
-/// [`set_filter_f32`] put in `spectra` (`convolution.process_f32_eq`). The steps and every operation
-/// are in the [module documentation](self).
+/// [`set_filter_f32`] put in `spectra` (`convolution.process_f32_eq`). The steps and every
+/// operation are in the [module documentation](self).
 ///
 /// `input`, `fdl` and `slot` are the stream's state: start with [`reset_f32`], and pass the same
 /// ones for every block. `acc`, `time` and `scratch` are work space, overwritten.
@@ -752,9 +892,9 @@ fn crossfade_output_f32(audio: &mut [f32], time: &[f32], time_new: &[f32]) {
     }
 }
 
-/// [`process_f32`] with fused multiply-adds, in `f32` (`convolution.process_fma_f32_eq`): the same but
-/// for the products of the bins `0 < k < B` in step 3, which are `xr.mul_add(hr, -(xs * hs))` and
-/// `xr.mul_add(hs, xs * hr)`. Needs the `std` feature.
+/// [`process_f32`] with fused multiply-adds, in `f32` (`convolution.process_fma_f32_eq`): the same
+/// but for the products of the bins `0 < k < B` in step 3, which are
+/// `xr.mul_add(hr, -(xs * hs))` and `xr.mul_add(hs, xs * hr)`. Needs the `std` feature.
 #[cfg(feature = "std")]
 #[allow(clippy::too_many_arguments)]
 pub fn process_fma_f32(
@@ -850,9 +990,8 @@ fn add_product_fma_f32(acc: &mut [f32], x: &[f32], h: &[f32]) {
     }
 }
 
-/// [`process_crossfade_f32`] with fused multiply-adds, in `f32` (`convolution.process_crossfade_fma_f32_eq`): the same but
-/// for the products of the bins `0 < k < B` in step 3, which are `xr.mul_add(hr, -(xs * hs))` and
-/// `xr.mul_add(hs, xs * hr)`. Needs the `std` feature.
+/// [`process_crossfade_f32`] with the fused products of [`process_fma_f32`], in `f32`
+/// (`convolution.process_crossfade_fma_f32_eq`). Needs the `std` feature.
 #[cfg(feature = "std")]
 #[allow(clippy::too_many_arguments)]
 pub fn process_crossfade_fma_f32(

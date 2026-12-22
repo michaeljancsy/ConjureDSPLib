@@ -196,6 +196,10 @@ index, no arithmetic overflow on indices, and it terminates.
 | `analog::cookbook::low_pass_f32` … `q_from_shelf_slope_f32` | the `_f32` versions of the two rows above (`analog.cookbook.low_pass_f32_eq` … `analog.cookbook.q_from_shelf_slope_f32_eq`, `analog.cookbook.all_pass_f32_num_eq_den`, `analog.cookbook.notch_f32_num`, `analog.cookbook.peaking_f32_num_eq_den`) | `Analog/CookbookF32.lean` | The same in binary32, with `libm.powModel_f32` and `libm.sqrtModel_f32` standing for libm's `powf` and `sqrtf`. |
 | (Cookbook sections, exact arithmetic) | `analog.cookbook.normSq_transfer_real_axis`, `analog.cookbook.normSq_transfer_real_at_j`, `analog.transfer_real_zero` (in `Analog/Exact.lean`), `analog.cookbook.tendsto_transfer_real_atTop` | `Analog/CookbookExact.lean` | For any section with real coefficients and real `ω`: `\|H(jω)\|²` (`Complex.normSq`) is `((n0 - n2·ω²)² + (n1·ω)²)/((d0 - d2·ω²)² + (d1·ω)²)`, and `\|H(j)\|²` is `((n0 - n2)² + n1²)/((d0 - d2)² + d1²)`; `H(0) = n0/d0`; when `d2 ≠ 0`, `H(jω) → n2/d2` as `ω → ∞` (`Filter.atTop`). |
 | (Cookbook sections, exact arithmetic) | `analog.cookbook.peaking_real_normSq_at_j`, `peaking_real_at_zero`, `tendsto_peaking_real_atTop`, `lowShelf_real_at_zero`, `tendsto_lowShelf_real_atTop`, `lowShelf_real_normSq_at_j`, `highShelf_real_at_zero`, `tendsto_highShelf_real_atTop`, `highShelf_real_normSq_at_j`, `notch_real_at_j`, `allPass_real_norm`, `bandPassPeak_real_norm_at_j`, `bandPassSkirt_real_norm_at_j`, `lowPass_real_norm_at_j`, `highPass_real_norm_at_j` (and the helpers `analog.cookbook.norm_eq_of_normSq_eq`, `analog.cookbook.exists_sq_of_pos`) | `Analog/CookbookExact.lean` | The sections above with real coefficients, exact `a` (the Cookbook's `A`) and `√a` (`Real.sqrt`): `lowPass_real q` … `highShelf_real q a`. The peaking EQ has `\|H(j)\|² = a⁴` (for `a ≠ 0`, `q ≠ 0`), `H(0) = 1` and `H(jω) → 1`. The low shelf has `H(0) = a²`, `H(jω) → 1` (for `a ≠ 0`) and `\|H(j)\|² = a²` (for `a > 0`, `q ≠ 0`); the high shelf `H(0) = 1` (for `a ≠ 0`), `H(jω) → a²` and `\|H(j)\|² = a²` (for `a > 0`, `q ≠ 0`). The notch has `H(j) = 0`, for every `q`. For `q ≠ 0`, the all-pass has `\|H(jω)\| = 1` for every real `ω`, and the 0 dB band-pass `\|H(j)\| = 1`; for `q > 0`, the other band-pass, the low-pass and the high-pass have `\|H(j)\| = q`. |
+| `prototype::butterworth_f64` | `prototype.butterworth_f64_spec` (and `prototype.pole_count_eq`, `prototype.pair_angle_f64_eq`, `prototype.real_f64_negOne`, `Prototype/SpecF64.lean`; `prototype.length_butterworthPoles_f64`, the loop spec `prototype.butterworth_f64_loop_spec`) | `Prototype/ButterworthF64.lean` | Never fails, for any arguments. When `n = 0` or `poles` has fewer than `n / 2 + n % 2` entries, `poles` is unchanged and the result is `0`. Otherwise the result is `1` and the first `n / 2 + n % 2` entries become `butterworthPoles_f64 n`: for `i < n / 2`, `(-(libm.sinModel_f64 θ), libm.cosModel_f64 θ)` with `θ = PI * castNat_f64 (2 * i + 1) / (2 * castNat_f64 n)` (`pairAngle_f64`; `PI` is `core.f64.consts.PI`, multiplication first), each operation in binary64, then, for odd `n`, exactly `(-1, 0)`; the rest are unchanged. |
+| `prototype::butterworth_f32` | the `_f32` versions of the row above (`prototype.butterworth_f32_spec`, `prototype.pair_angle_f32_eq`, `prototype.real_f32_negOne`, `prototype.length_butterworthPoles_f32`, `prototype.butterworth_f32_loop_spec`) | `Prototype/ButterworthF32.lean`, `Prototype/SpecF32.lean` | The same in binary32, with `libm.sinModel_f32` and `libm.cosModel_f32` (libm's `sinf` and `cosf`) and `core.f32.consts.PI`. |
+| (Butterworth poles, exact arithmetic) | `prototype.norm_butterworthPole_real`, `prototype.butterworthPole_real_re_neg`, `prototype.butterworthPole_real_im_pos`, `prototype.butterworthPole_real_re_lt`, `prototype.butterworthPole_real_eq_exp`, `prototype.butterworthPole_real_reflect`, `prototype.butterworthPole_real_middle` (and `prototype.butterworthPole_real_eq_I_mul_exp`; `prototype.pairAngle_real_pos`, `prototype.pairAngle_real_lt_half_pi`, `prototype.pairAngle_real_lt`, `prototype.pairAngle_real_reflect`, `prototype.pairAngle_real_middle`, `Prototype/Basic.lean`) | `Prototype/ButterworthExact.lean` | The formula with real `sin` and `cos`, `p_i = -sin θ_i + j·cos θ_i` with `θ_i = π·(2i + 1)/(2n)` (`butterworthPole_real`): `\|p_i\| = 1`; for `i < n / 2`, `Re p_i < 0` and `Im p_i > 0`, and `Re p_k < Re p_i` for `i < k < n / 2`; for `n ≥ 1`, `p_i = e^(j·(2k + n - 1)·π/(2n))` with `k = i + 1`; for `i < n`, `p_(n-1-i)` is the conjugate of `p_i`; and for odd `n`, `p_(n/2) = -1`. |
+| (Butterworth response, exact arithmetic) | `prototype.butterworth_real_prod`, `prototype.butterworth_real_transfer_mul_neg`, `prototype.butterworth_real_power` (and `prototype.poleProd_real_eq_prod`, `prototype.poleProd_real_axis_normSq`, `Prototype/Basic.lean`) | `Prototype/ButterworthExact.lean` | For `n ≥ 1` and every complex `s`, the product of `(s - p_i)·(-s - p_i)` over all `n` poles is `1 + (-s²)^n`. With `H(s)` one over the product of `(s - p_i)·(s - conj p_i)` for `i < n / 2`, times `s - p_(n/2)` for odd `n` (`butterworthTransfer_real`, the layout the code writes), `H(s)·H(-s) = 1/(1 + (-s²)^n)`, and `\|H(jω)\|² = 1/(1 + ω^(2n))` for every real `ω`. Lean's division by zero gives zero, so the first also holds, trivially, where a denominator is zero. For any poles with `p_(n-1-i)` the conjugate of `p_i`, the product in that layout is the product of `s - p_i` over all `n` poles, and at `s = jω` its squared magnitude is the product of `(s - p_i)·(-s - p_i)`. |
 | `noise::LcgState::new`, `next_u15` | `noise.LcgState.new_eq`, `noise.next_u15_eq`, `noise.next_u15_lt` (and `noise.lcgStep_lt`, `noise.lcgStep_iterate_lt`, `noise.lcgStep_mod`, `Noise/Basic.lean`) | `Noise/Spec.lean` | Never fail. `new(seed)` stores a state of value `seed mod 2^31`. For any state `s`, `next_u15` sets the state to `lcgStep s = (1103515245·s + 12345) mod 2^31` (as natural numbers) and returns `out s' = ⌊s'/2^16⌋` of the new state `s'`, which is below `2^15`. The state after a step is below `2^31` (`lcgStep_lt`), and from a state below `2^31` it stays below (`lcgStep_iterate_lt`). Only `s mod 2^31` affects the step: `lcgStep (s mod 2^31) = lcgStep s` (`lcgStep_mod`). |
 | `noise::next_f64` | `noise.next_f64_eq`, `noise.next_f64_exact` (and `noise.u32_toFloat_eq_castNat_f64`) | `Noise/SpecF64.lean`, `Noise/BridgeF64.lean` | Never fails; advances the state as `next_u15` does and returns `noise_f64 r = (castNat_f64 r - 16384) / 16384` in binary64 (`16384` is `c16384_f64`, bits `0x40D0000000000000`; `castNat_f64` is Rust's `r as f64`), with `r` the new state's output. That value is finite and exactly `noise_real r = (r - 16384)/16384`. |
 | (noise values) | `noise.real_noise_f64`, `noise.noise_f64_range` (and `noise.noise_real_range`, `noise.noise_real_mul`, `Noise/Basic.lean`) | `Noise/BridgeF64.lean` | For every `r < 2^15`, `noise_f64 r` is finite with value exactly `(r - 16384)/16384` (the conversion, the subtraction and the division are each exact), so `-1 ≤ value < 1` and `16384·value` is the whole number `r - 16384`. |
@@ -213,9 +217,9 @@ index, no arithmetic overflow on indices, and it terminates.
 | (`I₀` on real numbers) | `special.one_le_besselI0_real`, `special.besselI0_real_le_exp`, `special.sum_le_besselI0_real`, `special.besselI0_real_sub_sum_le` | `Special/Basic.lean` | `1 ≤ I₀(x) ≤ e^\|x\|`; every partial sum of the series is at most `I₀(x)`; when `x²/4 < m²`, the terms after term `m` add up to at most `m/2` times term `m`. |
 
 For the SVF design functions (`low_pass` to `high_shelf`), `complex::sqrt_*`,
-`complex::quad_roots_*`, `analog::extrema_*`, `analog::fractional_slope_*`, `analog::lp_to_bp_*`
-and the functions of `analog::cookbook`, "never fails" holds given the libm model in
-`Code/FunsExternal.lean`, which assumes that libm's functions never panic
+`complex::quad_roots_*`, `analog::extrema_*`, `analog::fractional_slope_*`, `analog::lp_to_bp_*`,
+the functions of `analog::cookbook` and `prototype::butterworth_*`, "never fails" holds given the
+libm model in `Code/FunsExternal.lean`, which assumes that libm's functions never panic
 (see "What is assumed, not proved").
 
 For the biquad whole-block theorems (`Biquad/Block.lean`, `Biquad/BlockF64.lean`), every
@@ -778,8 +782,8 @@ Also measured, not proved:
   and the `NAN` constant. This crate uses none of them.
 - The crate's one dependency, `libm` 0.2.16 (a pure-Rust port of the musl and FreeBSD math
   libraries, pinned exactly, default features off), is not translated. Its `tan`, `pow`, `sqrt`,
-  `hypot`, `ilogb` and `scalbn` (and the binary32 `tanf`, `powf`, `sqrtf`, `hypotf`, `ilogbf` and
-  `scalbnf`) are modeled in the hand-written `Code/FunsExternal.lean` as unknown functions that
+  `hypot`, `ilogb`, `scalbn`, `cos` and `sin` (and the binary32 `tanf`, `powf`, `sqrtf`, `hypotf`,
+  `ilogbf`, `scalbnf`, `cosf` and `sinf`) are modeled in the hand-written `Code/FunsExternal.lean` as unknown functions that
   always return a float and return the same float for the same arguments: `libm.tanModel_f64` and
   the others are Lean `opaque` constants, which no proof can look inside (they are not axioms). So
   the proofs assume that these functions never panic, always return, and return the same float for
@@ -918,6 +922,11 @@ Also measured, not proved:
   from it NaN, `slope = +0.0` gives `0.0` and `-0.0` gives NaN, and for `slope > 1` the result is
   NaN when `(a + 1/a)·(1 - 1/slope) > 2` (follows from IEEE 754 rounding, not proved; checked by the
   tests).
+- For the prototypes (`prototype::butterworth_*`), not proved: how close the stored poles are to the
+  exact ones, or that they are in the left half-plane, which rest on libm's `sin` and `cos`
+  (unknown functions here). For orders 1 to 64, each stored pole's magnitude is within `4e-16` of
+  1 in `f64` and within `2e-7` in `f32`, and the poles of the pairs have a negative real part and a
+  positive imaginary part (measured, not proved).
 - For noise (`noise::*`), not proved: any statistical property of the output beyond the exact
   facts in the table above, such as the independence of successive values or a flat spectrum
   (none is measured here either); that `2^31` samples at 48 kHz last about 12.4 hours (worked
@@ -1007,7 +1016,9 @@ Also measured, not proved:
   (`src/analog/cookbook.rs`: `Analog/CookbookF64.lean`/`CookbookF32.lean` for what the translated
   code computes, `Analog/CookbookExact.lean` for exact arithmetic; `src/analog/slope.rs`:
   `Analog/SlopeF64.lean`/`SlopeF32.lean` and `Analog/SlopeExact.lean`; `src/analog/transform.rs`:
-  `Analog/TransformF64.lean`/`TransformF32.lean` and `Analog/TransformExact.lean`). A submodule
+  `Analog/TransformF64.lean`/`TransformF32.lean` and `Analog/TransformExact.lean`;
+  `src/prototype/butterworth.rs`: `Prototype/ButterworthF64.lean`/`ButterworthF32.lean` and
+  `Prototype/ButterworthExact.lean`). A submodule
   whose names are unique in its parent is private and re-exported by the parent (`slope`, used as
   `analog::fractional_slope_f64`); otherwise it is public (`analog::cookbook`). Inside a folder:
   `SpecF64.lean`/`SpecF32.lean` say what the translated code computes;
@@ -1024,7 +1035,8 @@ Also measured, not proved:
   natural numbers and Aeneas's `Result`; in `MidSide/`, about lists, values on a format's grid and
   the real-number rounding-error argument; in `Complex/`, about Lean's float model (commuting,
   negating twice) and the real-number rounding-error arguments; in `Analog/`, the real-number
-  rounding-error arguments of one part, of the squared magnitude and of its quotient; in `Noise/`,
+  rounding-error arguments of one part, of the squared magnitude and of its quotient; in
+  `Prototype/`, the angles and the layout of the poles in exact arithmetic; in `Noise/`,
   the generator on natural and real numbers (its period, low bits, sums over a period, and the C
   example) and the list facts of the block loops; in `Special/`, about Aeneas's `Result`, Lean's
   float model (multiplying two negated values, canonical unpacked values and their order), the
@@ -1117,6 +1129,15 @@ Also measured, not proved:
   and `analog.transfer_real` from `Exact.lean` (and their `f32` versions).
 - `Biquad/Exact.lean` reuses `biquad.CoeffsReal` from `Textbook.lean` and `analog.SectionReal`
   and `analog.transfer_real` from `Analog/Exact.lean`.
+- `Prototype/` has `Basic.lean` (real and complex numbers only: the pairs' angles, and the
+  denominator from the poles in the stored layout), `SpecF64.lean`/`SpecF32.lean` (the number of
+  stored poles and the angles as computed), and, for the Butterworth filter,
+  `ButterworthF64.lean`/`ButterworthF32.lean` (what the translated code computes) and
+  `ButterworthExact.lean` (the exact poles and the response). It reuses `complex.zero_f64` from
+  `Complex/SpecF64.lean`, `complex.one_f64` from `Complex/BridgeF64.lean`, `complex.two_f64` from
+  `Complex/RootsF64.lean`, `gain.castNat_f64` and `gain.usize_toFloat_eq_castNat_f64` from
+  `Gain/SpecF64.lean` (and their `f32` versions), `noise.set_append_drop` from `Noise/Basic.lean`
+  and `delay.exists_ok_of_spec` from `Delay/Basic.lean`.
 - `Noise/` has `Basic.lean` (natural and real numbers only, shared by both precisions: the
   generator's step and output, the C example, the low bits, the full period, the mean and mean
   square over a period, and the list facts of the block loops), `Spec.lean` (what the translated

@@ -48,11 +48,12 @@ proves:
    `matchedHighPassSimple_real_match`, `matchedBandPassSimple_real_match`. Helper:
    `matchedNyquistRoot_real_pos`.
 7. The code's rearranged expressions equal the formulas above: `matchedS0_real_eq` and
-   `matchedA1Code_real_eq` (the poles; `matchedA1Code_real_close` without its margin), `matchedLowPassCode_real_eq`,
-   `matchedHighPassCode_real_eq`, `matchedBandPassCode_real_eq`, `matchedPeakCode_real_eq`.
-   Helpers: `matchedD_real_eq`, `matchedA2Code_real_eq`, `phi0_real_eq_code`,
-   `matchedExcessCode_real_eq`, `matchedM_real_eq_code`, `matchedRCode_real_eq`,
-   `matchedP_real_eq`, `matchedDeltaCode_real_eq`, `matchedLowPassB1Code_real_eq`.
+   `matchedA1Code_real_eq` (the poles; `matchedA1Code_real_close` without its margin),
+   `matchedLowPassCode_real_eq`, `matchedHighPassCode_real_eq`, `matchedBandPassCode_real_eq`,
+   `matchedPeakCode_real_eq`. Helpers: `matchedD_real_eq`, `matchedA2Code_real_eq`,
+   `phi0_real_eq_code`, `matchedExcessCode_real_eq`, `matchedM_real_eq_code`,
+   `matchedRCode_real_eq`, `matchedP_real_eq`, `matchedDeltaCode_real_eq`,
+   `matchedLowPassB1Code_real_eq`.
 -/
 
 @[expose] public section

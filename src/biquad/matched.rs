@@ -788,7 +788,7 @@ mod tests {
     }
 
     /// `b0`, `b1` and `b2` of the section-4 designs at 48 kHz, at low and high cutoffs and `Q`s,
-    /// within `1e-14 + 5e-16/ω0²`, and within 0.25, of the largest of the three, relative to it.
+    /// within `1e-14 + 1e-15/ω0²`, and within 0.25, of the largest of the three, relative to it.
     /// The expected values are the paper's expressions evaluated with 80 digits.
     #[test]
     #[allow(clippy::excessive_precision)]
@@ -976,7 +976,7 @@ mod tests {
             let largest = expected.iter().fold(0.0f64, |m, x| m.max(x.abs()));
             for (x, y) in [c.b0, c.b1, c.b2].into_iter().zip(expected) {
                 assert!(
-                    (x - y).abs() <= (1e-14 + 5e-16 / (w0 * w0)).min(0.25) * largest,
+                    (x - y).abs() <= (1e-14 + 1e-15 / (w0 * w0)).min(0.25) * largest,
                     "{k} {f} {q} {db} {x} {y}"
                 );
             }

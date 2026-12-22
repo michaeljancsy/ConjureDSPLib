@@ -6,10 +6,10 @@ public import ConjureDSPLib.Code.Funs
 # The magnitude-matched biquads in f64: what the translated Rust does
 
 About the `CoeffsF64::matched_*` functions (`src/biquad/matched.rs`), as Aeneas translated them,
-with each operation in Lean's `Float` (IEEE binary64). libm's `exp`, `expm1`, `sin`, `cos`,
-`sqrt` and `pow` are the unknown functions `libm.expModel_f64` and so on (`Code/FunsExternal.lean`). The
-definitions below are the formulas, in the Rust code's order and grouping: Vicanek's, rearranged
-to limit cancellation. This file proves:
+with each operation in Lean's `Float` (IEEE binary64). libm's `exp`, `expm1`, `sin`, `cos`, `sqrt`
+and `pow` are the unknown functions `libm.expModel_f64` and so on (`Code/FunsExternal.lean`). The
+definitions below are the formulas, in the Rust code's order and grouping: Vicanek's, rearranged to
+limit cancellation. This file proves:
 
 1. `matched.keep_stable_eq`, `matched.poles_eq`, `matched.phis_eq`, `matched.excess_eq`,
    `matched.one_minus_e_squared_eq`, `matched.real_part_eq`, `matched.band_squares_eq`,

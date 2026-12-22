@@ -11,8 +11,9 @@ public import ConjureDSPLib.Special.AgmF32
 About the `CoeffsF32::matched_*` functions (`src/biquad/matched.rs`), with the values that rounding
 leaves in the coefficients, whatever libm's functions return. This file proves:
 
-1. `matched.keep_stable_f32_stable`: for every `a1` and `a2`, infinities included, if neither
-   result of the private helper `keep_stable_f32` is NaN, both are finite, `0 ≤ a2 < 1` and `|a1| < 1 + a2`.
+1. `matched.keep_stable_f32_stable`: for every `a1` and `a2`, infinities included, if neither result
+   of the private helper `keep_stable_f32` is NaN, both are finite, `0 ≤ a2 < 1` and
+   `|a1| < 1 + a2`.
    Helpers: `matchedKeepA2_f32_mem`, `matched_clamp_f32_mem`, `matchedKeep_f32_mem`.
 2. `CoeffsF32.matched_low_pass_stable`, `CoeffsF32.matched_high_pass_stable`,
    `CoeffsF32.matched_band_pass_stable`, `CoeffsF32.matched_peak_stable`,
@@ -35,8 +36,8 @@ open conjure_dsp_lib.output_stage (float_cases_f32 le_iff_real_f32)
 
 namespace conjure_dsp_lib.biquad
 
-/-- The largest `a2` that `keep_stable_f32` returns, `1.0 - 0.5 * f32::EPSILON`, is finite with value
-`1 - 2^-24`. -/
+/-- The largest `a2` that `keep_stable_f32` returns, `1.0 - 0.5 * f32::EPSILON`, is finite with
+value `1 - 2^-24`. -/
 theorem matched_top_f32 : (1 - 0.5 * core.f32.F32.EPSILON : Float32).isFinite = true ∧
     real_f32 (1 - 0.5 * core.f32.F32.EPSILON) = 1 - 2 ^ (-24 : ℤ) := by
   refine ⟨by decide, ?_⟩
@@ -196,9 +197,10 @@ theorem CoeffsF32.matched_peak_stable (freq_hz sample_rate_hz q gain_db : Float3
   subst h
   exact matchedRound_f32_stable _ h1 h2
 
-/-- **Stable simpler low-pass.** For all arguments, if the stored `a1` and `a2` are not NaN, they are
-finite, `|a2| < 1` and `|a1| < 1 + a2`. -/
-theorem CoeffsF32.matched_low_pass_simple_stable (freq_hz sample_rate_hz q : Float32) (c : CoeffsF32)
+/-- **Stable simpler low-pass.** For all arguments, if the stored `a1` and `a2` are not NaN, they
+are finite, `|a2| < 1` and `|a1| < 1 + a2`. -/
+theorem CoeffsF32.matched_low_pass_simple_stable (freq_hz sample_rate_hz q : Float32)
+    (c : CoeffsF32)
     (h : matched.CoeffsF32.matched_low_pass_simple freq_hz sample_rate_hz q = ok c)
     (h1 : c.a1.isNaN = false) (h2 : c.a2.isNaN = false) :
     c.a1.isFinite = true ∧ c.a2.isFinite = true ∧ |real_f32 c.a2| < 1 ∧
@@ -207,9 +209,10 @@ theorem CoeffsF32.matched_low_pass_simple_stable (freq_hz sample_rate_hz q : Flo
   subst h
   exact matchedRound_f32_stable _ h1 h2
 
-/-- **Stable simpler high-pass.** For all arguments, if the stored `a1` and `a2` are not NaN, they are
-finite, `|a2| < 1` and `|a1| < 1 + a2`. -/
-theorem CoeffsF32.matched_high_pass_simple_stable (freq_hz sample_rate_hz q : Float32) (c : CoeffsF32)
+/-- **Stable simpler high-pass.** For all arguments, if the stored `a1` and `a2` are not NaN, they
+are finite, `|a2| < 1` and `|a1| < 1 + a2`. -/
+theorem CoeffsF32.matched_high_pass_simple_stable (freq_hz sample_rate_hz q : Float32)
+    (c : CoeffsF32)
     (h : matched.CoeffsF32.matched_high_pass_simple freq_hz sample_rate_hz q = ok c)
     (h1 : c.a1.isNaN = false) (h2 : c.a2.isNaN = false) :
     c.a1.isFinite = true ∧ c.a2.isFinite = true ∧ |real_f32 c.a2| < 1 ∧
@@ -218,9 +221,10 @@ theorem CoeffsF32.matched_high_pass_simple_stable (freq_hz sample_rate_hz q : Fl
   subst h
   exact matchedRound_f32_stable _ h1 h2
 
-/-- **Stable simpler band-pass.** For all arguments, if the stored `a1` and `a2` are not NaN, they are
-finite, `|a2| < 1` and `|a1| < 1 + a2`. -/
-theorem CoeffsF32.matched_band_pass_simple_stable (freq_hz sample_rate_hz q : Float32) (c : CoeffsF32)
+/-- **Stable simpler band-pass.** For all arguments, if the stored `a1` and `a2` are not NaN, they
+are finite, `|a2| < 1` and `|a1| < 1 + a2`. -/
+theorem CoeffsF32.matched_band_pass_simple_stable (freq_hz sample_rate_hz q : Float32)
+    (c : CoeffsF32)
     (h : matched.CoeffsF32.matched_band_pass_simple freq_hz sample_rate_hz q = ok c)
     (h1 : c.a1.isNaN = false) (h2 : c.a2.isNaN = false) :
     c.a1.isFinite = true ∧ c.a2.isFinite = true ∧ |real_f32 c.a2| < 1 ∧

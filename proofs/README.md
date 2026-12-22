@@ -280,6 +280,11 @@ index, no arithmetic overflow on indices, and it terminates.
 | (Chebyshev poles, exact arithmetic) | `prototype.chebyshevPole_real_re_neg`, `prototype.chebyshevPole_real_im_pos`, `prototype.chebyshevPole_real_re_lt`, `prototype.chebyshevPole_real_ellipse`, `prototype.chebyshevPole_real_reflect`, `prototype.chebyshevPole_real_middle`, `prototype.chebyshevPole_real_T_sq`, `prototype.chebyshevPole_real_prod`, `prototype.chebyshevPole_real_normSq` (and `prototype.chebyshevPole_real_eq_cos`, `prototype.chebyshevPole_real_add`, `prototype.chebyshevPole_real_injOn`, `prototype.cos_nat_mul_pairAngle_real`; `prototype.pairAngle_real_lt_pi`, `prototype.cos_pairAngle_real_pos`, `prototype.sin_pairAngle_real_lt`, `Prototype/Basic.lean`) | `Prototype/ChebyshevExact.lean` | For the poles both types are built from, `p'_i = -sinh a·sin θ_i + j·cosh a·cos θ_i` (`chebyshevPole_real`), with `θ_i = π·(2i + 1)/(2n)` and `T_n` the Chebyshev polynomial of the first kind (Mathlib's): for `a > 0`, `Re p'_i < 0` for `i < n`, and `Re p'_k < Re p'_i` for `i < k < n / 2`; `Im p'_i > 0` for `i < n / 2`; for `a ≠ 0`, `(Re p'_i/sinh a)² + (Im p'_i/cosh a)² = 1`; for `i < n`, `p'_(n-1-i)` is the conjugate of `p'_i`; for odd `n`, `p'_(n/2) = -sinh a`; for `n ≥ 1`, `T_n(-j·p'_i)² = -sinh(n·a)²`; and for `n ≥ 1` and `a ≠ 0`, `4^(n-1)` times the product of `(s - p'_i)·(-s - p'_i)` over all `n` poles is `T_n(-j·s)² + sinh(n·a)²` for every complex `s`. |
 | (Chebyshev type I, exact arithmetic) | `prototype.chebyshev1Pole_real_root`, `prototype.chebyshev1Pole_real_re_neg`, `prototype.chebyshev1Gain_real_eq`, `prototype.chebyshev1_real_power`, `prototype.chebyshev1_real_pass_band`, `prototype.chebyshev1_real_edge` (and `prototype.chebyshevT_real_zero_sq`, `prototype.poleGain_real_chebyshev_sq`, `prototype.arsinh_div_pos`, `prototype.sinh_nat_mul_arsinh_div`; `prototype.rippleFactor_real_pos`, `prototype.rippleFactor_real_power`, `prototype.poleGain_real_eq`, `prototype.poleGain_real_pos`, `Prototype/Basic.lean`) | `Prototype/ChebyshevExact.lean` | For `n ≥ 1` and `ε > 0`, with the poles `p_i = p'_i` for `a = arsinh(1/ε)/n` (`chebyshev1Pole_real`): each is a root of `1 + ε²·T_n(-j·s)²`, with `Re p_i < 0` for `i < n`; the gain by the code's formula (`chebyshev1Gain_real`) is `1/(2^(n-1)·ε)`; and with `H` the gain over the denominator from the poles in the layout the code writes (`chebyshev1Transfer_real`), `\|H(jω)\|² = 1/(1 + ε²·T_n(ω)²)` for every real `ω`, which is between `1/(1 + ε²)` and 1 for `\|ω\| ≤ 1` and `1/(1 + ε²)` at `ω = 1`. The ripple factor `ε = sqrt(e^(db·ln 10/10) - 1)` (`rippleFactor_real`) is positive for `db > 0`, and `1/(1 + ε²) = 10^(-db/10)` for `db ≥ 0`. `T_n(0)²` is 0 for odd `n` and 1 for even `n`. |
 | (Chebyshev type II, exact arithmetic) | `prototype.chebyshev2Pole_real_eq`, `prototype.chebyshev2Pole_real_eq_inv`, `prototype.chebyshev2Pole_real_reflect`, `prototype.chebyshev2Pole_real_middle`, `prototype.chebyshev2Pole_real_re_neg`, `prototype.chebyshev2Pole_real_im_pos`, `prototype.chebyshev2Pole_real_re_lt`, `prototype.chebyshev2Pole_real_root`, `prototype.chebyshev2Zero_real_root`, `prototype.one_lt_chebyshev2Zero_real`, `prototype.chebyshev2_real_zero`, `prototype.chebyshev2_real_at_zero`, `prototype.chebyshev2_real_power`, `prototype.chebyshev2_real_stop_band`, `prototype.chebyshev2_real_edge` (and `prototype.chebyshev2Pole_real_middle_im`, `prototype.chebyshev2Gain_real_eq`, `prototype.chebyshevT_real_sq_eq_prod`; `prototype.zeroProd_real_zero`, `Prototype/Basic.lean`) | `Prototype/ChebyshevExact.lean` | For `e > 0`, with `p'_i` for `a = arsinh(e)/n`: the pole `p_i = p'_i/\|p'_i\|²` (`chebyshev2Pole_real`) is one over the conjugate of `p'_i`, so `p_i = 1/p'_(n-1-i)` for `i < n`, and `p_(n-1-i)` is the conjugate of `p_i`; for odd `n`, `p_(n/2) = -1/sinh a`; `Im p_i > 0` for `i < n / 2`; `Re p_i < 0` for `i < n`, `Re p_k < Re p_i` for `i < k < n / 2`, and each `p_i`, `i < n`, is a root of `1 + (1/e)²·T_n(-1/(j·s))²`. The zeros `±j·w_i`, `w_i = 1/cos θ_i` (`chebyshev2Zero_real`), have `T_n(1/w_i) = 0` for `n ≥ 1` and `w_i > 1` for `i < n / 2`. With `H` from the gain by the code's formula, these zeros and these poles in the layout the code writes (`chebyshev2Transfer_real`): `H(±j·w_i) = 0` for `i < n / 2`; `H(0) = 1`; and for `n ≥ 1`, `\|H(jω)\|² = T_n(1/ω)²/(T_n(1/ω)² + e²)` for every real `ω ≠ 0`, which is at most `1/(1 + e²)` for `\|ω\| ≥ 1` and equal to it at `ω = 1`. |
+| `prototype::elliptic_f64` | `prototype.elliptic_f64_spec` (and `prototype.degree_f64_eq`, `prototype.theta_sums_f64_eq`, `prototype.landen_f64_eq`, `prototype.elliptic_pair_f64_eq`, `prototype.length_ellipticPoles_f64`, `prototype.length_ellipticZeros_f64`, the loop specs `prototype.theta_sums_f64_loop_spec`, `prototype.landen_f64_loop_spec`, `prototype.elliptic_f64_loop_spec`) | `Prototype/EllipticF64.lean` | Never fails, for any arguments. When `n = 0`, `poles` has fewer than `n / 2 + n % 2` entries or `zeros` fewer than `n / 2`, both are unchanged and the result is `0`. Otherwise, each operation in binary64: with `t = ellipticDegree_f64 n ripple_db stop_db` (the ripple factor `ep`, the moduli `k1`, `k1p`, `k`, `kp` and the quarter periods `kk1`, `kk`, from the nome `ellipticNome_f64` and the sums `theta_f64` of the theta series), `o = ellipticOffset_f64 n t` (`special.jacobiVal_f64` at `landenVal_f64 ep k1 k1p * (kk / (n * kk1))`, modulus `kp`, complementary modulus `k`) and `v = ellipticPoint_f64 n t i` (at `kk * (n - (2 * i + 1)) / n`, modulus `k`, complementary modulus `kp`), the first entries of `poles` become `ellipticPoles_f64 n ripple_db stop_db`, `(-(v.cn * v.dn * (o.sn * o.cn) / den), v.sn * o.dn / den)` with `den = o.cn * o.cn + (k * v.sn * o.sn) * (k * v.sn * o.sn)` for `i < n / 2`, then, for odd `n`, `(-(o.sn / o.cn), 0)`, the `0` exact; the first `n / 2` of `zeros` become `ellipticZeros_f64 n ripple_db stop_db`, `1 / (k * v.sn)`; the rest are unchanged; and the result is `ellipticGain_f64 n ripple_db stop_db`: `1` for odd `n` or `1 / libm.sqrtModel_f64 (1 + ep * ep)` for even `n`, times `(re * re + im * im) / (w * w)` of each pair's pole and zero `w`, in index order, then, for odd `n`, times `-(-(o.sn / o.cn))`. |
+| `prototype::elliptic_selectivity_f64` | `prototype.elliptic_selectivity_f64_spec` | `Prototype/EllipticF64.lean` | Never fails, for any arguments, and returns `0` for `n = 0` and otherwise the `k` of `ellipticDegree_f64 n ripple_db stop_db`, from which `elliptic_f64` computes the poles and zeros. |
+| (loops of the elliptic prototype) | `prototype.thetaSteps_f64_le`, `prototype.landenSteps_f64_le` | `Prototype/EllipticF64.lean` | The loop over the theta series takes `thetaSteps_f64 q ≤ 32` steps, the first number of steps at which `q^(m²)` as computed is a zero, or 32; the Landen loop takes `landenSteps_f64 ≤ 16`, the first at which `mp * mp <= 0.5 * EPSILON`, or 16. |
+| `prototype::elliptic_f32`, `elliptic_selectivity_f32` | the `_f32` versions of the three rows above (`prototype.elliptic_f32_spec`, `prototype.elliptic_selectivity_f32_spec`, `prototype.thetaSteps_f32_le`, `prototype.landenSteps_f32_le`, `prototype.degree_f32_eq`, `prototype.theta_sums_f32_eq`, `prototype.landen_f32_eq`, `prototype.elliptic_pair_f32_eq`, `prototype.length_ellipticPoles_f32`, `prototype.length_ellipticZeros_f32`, `prototype.theta_sums_f32_loop_spec`, `prototype.landen_f32_loop_spec`, `prototype.elliptic_f32_loop_spec`) | `Prototype/EllipticF32.lean` | The same in binary32, with the `_f32` models, constants and Jacobi functions. |
+| (elliptic pole, exact arithmetic) | `prototype.ellipticPole_real_eq_sn`, `prototype.ellipticPole_real_middle`, `prototype.ellipticPole_real_re_neg`, `prototype.ellipticPole_real_im_pos` (and `prototype.ellipticPole_real_den_pos`) | `Prototype/EllipticExact.lean` | For arbitrary real `k`, `s`, `c`, `d`, `s₁`, `c₁`, `d₁`, with the formula `(-c·d·s₁·c₁ + j·s·d₁)/(c₁² + (k·s·s₁)²)` (`ellipticPole_real`): for `c₁ ≠ 0` the denominator is positive and the formula is `j·(s·C·D + S·c·d)/(1 - k²·s²·S²)` with `S = j·s₁/c₁`, `C = 1/c₁`, `D = d₁/c₁`, the addition theorem for `sn` after Jacobi's imaginary transformation (DLMF 22.8.1 and Table 22.6.1); with `s = 0`, `c = d = 1` it is `-s₁/c₁`; its real part is negative when `c`, `d`, `s₁` and `c₁` are above 0, and its imaginary part is positive when `s`, `c₁` and `d₁` are. |
 | `fft_real::trig_len`, `init_trig_f64` | `fft_real.trig_len_eq`, `fft_real.init_trig_f64_ok`, `fft_real.init_trig_f64_eq`, `fft_real.init_trig_f64_invalid`, `fft_real.trigEntry_f64_level` (and `fft_real.init_level_f64_spec`) | `FftReal/Spec.lean`, `FftReal/SpecF64.lean` | Never fail, for any arguments. `trig_len n` is `trigLen n`: `n/2 - 4` for `n ≥ 16`, else 0. When `n = 2^bits` with `bits ≤ 30` (`ValidSize`) and `trig` has at least `trigLen n` entries, `init_trig_f64` returns `true`, entry `k < trigLen n` becomes `trigEntry_f64 k`, and the others are unchanged. With `len` the largest power of two at most `k + 4`, `trigEntry_f64 k` is `libm.cosModel_f64 (castNat_f64 (k + 4 - len) * (PI / castNat_f64 (len * 2)))` (`PI` is `core.f64.consts.PI`), in binary64, in that order; it does not depend on `n`. So entry `2^(l-1) - 4 + i`, for `l ≥ 3` and `i < 2^(l-1)`, is the `cos` of `i * (PI / (2^(l-1) * 2))`. For any other sizes it returns `false` and `trig` is unchanged. |
 | `fft_real::forward_f64`, `inverse_f64` | `fft_real.forward_f64_ok`, `fft_real.forward_f64_eq`, `fft_real.forward_f64_invalid`, `fft_real.inverse_f64_ok`, `fft_real.inverse_f64_eq`, `fft_real.inverse_f64_invalid` (and `fft_real.size_bits_spec`, `fft_real.next_reversed_spec`, `fft_real.SQRT2_2_F64_eq`, the pass specs `fft_real.direct_pass_1_2_f64_spec`, `direct_pass_3_f64_spec`, `direct_pass_n_f64_spec`, `direct_block_f64_spec`, `direct_block_f64_loop_spec`, `forward_f64_loop_spec`, and the `inverse` ones) | `FftReal/SpecF64.lean`, `FftReal/Spec.lean` | Never fail, for any arguments. Sizes are valid (`Valid`) when the input has `n = 2^bits` elements with `bits ≤ 30`, the output exactly `n`, `scratch` at least `n` and `trig` at least `trigLen n`. Then they return `true`, and the output is `fft_real.forward` or `fft_real.inverse` (`FftReal/Basic.lean`) of the input and the table: the passes written out in the documentation of `src/fft_real.rs`, each operation in binary64 in that grouping, with `√2/2` the binary64 number of bits `0x3FE6A09E667F3BCD` and `2` the binary64 number 2. `scratch` is unchanged when `n < 8`, and its elements from `n` on always are. When the sizes are not valid they return `false`, and the output and `scratch` are unchanged. |
 | `fft_real::rescale_f64` | `fft_real.rescale_f64_ok`, `fft_real.rescale_f64_eq`, `fft_real.rescale_f64_exact` (and `fft_real.rescaleFactor_two_pow_f64`, `mid_side.genericFormat_div_two_pow` in `MidSide/Basic.lean`) | `FftReal/SpecF64.lean`, `FftReal/BridgeF64.lean` | Never fails, for any slice, and multiplies every element by `rescaleFactor_f64 n = 1.0 / castNat_f64 n` (`n` the slice's length), in binary64. When `n = 2^bits` with `bits ≤ 30`: a finite element of value `X` becomes a finite one of value exactly `X / n`, provided `X / n` is 0 or at least `2⁻¹⁰²²` in size (the smallest normal number). |
@@ -290,11 +295,18 @@ index, no arithmetic overflow on indices, and it terminates.
 | `convolution::set_filter_f64` | `convolution.set_filter_f64_exact` | `Convolution/BridgeF64.lean` | **Dividing by `K` is exact.** For valid sizes, when a value of a partition's transform is finite with real value `v`, and `v / K` is 0 or at least `2⁻¹⁰²²` in size (the smallest normal number), the stored value is finite and exactly `v / K`. |
 | `convolution::reset_f64` | `convolution.reset_f64_ok`, `convolution.reset_f64_eq` (and `convolution.clear_f64_spec`) | `Convolution/SpecF64.lean` | Never fails, for any arguments. Every element of `input` and `fdl` becomes `0.0`, and `slot` becomes 0. |
 | `convolution::process_f64` | `convolution.process_f64_ok`, `convolution.process_f64_eq`, `convolution.process_f64_invalid` (and `convolution.stream_partitions_spec`, `convolution.previous_slot_spec`, and the specs of the steps, `convolution.push_block_f64_spec` to `convolution.copy_output_f64_spec`) | `Convolution/SpecF64.lean`, `Convolution/Spec.lean` | Never fails, for any arguments. Sizes are valid (`ValidStream`) when `audio` has `B = 2^b` elements with `b ≤ 29`, `fdl` and `spectra` `P·K` each with `P ≥ 1`, `input`, `acc` and `time` `K` each, `scratch` at least `K` and `trig` at least `trigLen K`. Then it returns `true`; `input` becomes its old second half followed by `audio` (`pushBlock`); `slot` becomes `s = prevSlot slot P`, the slot before `slot mod P`, going round; the `K` values of `fdl` from `s·K` on become `fft_real.forward` of the new `input` (`storeSlot`), the others are unchanged; and `audio[i]` becomes `filterOut`: value `B + i` of `fft_real.inverse` of the products of partitions `0, …, P - 1`, added in that order (`spectrumSum`). Partition `p`'s product is `binProduct` of slot `(s + p) mod P` of the new `fdl` and partition `p` of `spectra`, with `mulRe = xr * hr - xs * hs` and `mulIm = xr * hs + xs * hr`: the steps written out in the documentation of `src/convolution.rs`, each operation in binary64 in that grouping. When the sizes are not valid it returns `false` and changes nothing. |
-| `convolution::reset_f64`, then `process_f64` for each block | `convolution.process_f64_calls` (and, for any kind of number, `convolution.StateAfter.step`, `convolution.pushBlock_frame`, `convolution.delayLine_step`) | `Convolution/SpecF64.lean`, `Convolution/Basic.lean` | **The delay line.** Let `input` and `fdl` have valid lengths for `B = 2^b` and `P ≥ 1`, and make `n` calls with blocks of `B` samples and one `trig`, each on the state the call before left, the first on that of `reset_f64`. If every call returns `true`, then after `j ≤ n` calls slot `(slot + p) mod P` of `fdl` holds exactly the forward transform of the input buffer of the call `p` before the last, and zeros for `p ≥ j` (`StateAfter`, `pastSpectrum`); that buffer is the call's block after the block before it, zeros before the first (`frame`). The output of each call is `filterOut` of those spectra. The filter's spectra may differ from call to call. |
+| `convolution::reset_f64`, then `process_f64` for each block | `convolution.process_f64_calls` (and `convolution.process_f64_step`; and, for any kind of number, `convolution.StateAfter.step`, `convolution.pushBlock_frame`, `convolution.delayLine_step`) | `Convolution/SpecF64.lean`, `Convolution/Basic.lean` | **The delay line.** Let `input` and `fdl` have valid lengths for `B = 2^b` and `P ≥ 1`, and make `n` calls with blocks of `B` samples and one `trig`, each on the state the call before left, the first on that of `reset_f64`. If every call returns `true`, then after `j ≤ n` calls slot `(slot + p) mod P` of `fdl` holds exactly the forward transform of the input buffer of the call `p` before the last, and zeros for `p ≥ j` (`StateAfter`, `pastSpectrum`); that buffer is the call's block after the block before it, zeros before the first (`frame`). The output of each call is `filterOut` of those spectra. The filter's spectra may differ from call to call. |
 | `convolution::process_crossfade_f64` | `convolution.process_crossfade_f64_ok`, `convolution.process_crossfade_f64_eq`, `convolution.process_crossfade_f64_invalid`, `convolution.process_crossfade_f64_eq_process` (and `convolution.crossfade_output_f64_spec`) | `Convolution/SpecF64.lean` | Never fails, for any arguments. Sizes are valid when they are for `process_f64` with either filter and its work buffers. Then it returns `true`, `input`, `fdl` and `slot` change as in `process_f64`, and `audio[i]` becomes `crossfade.linMix_f64 g` of the two filters' `filterOut`, with `g = castNat_f64 (i + 1) / castNat_f64 B` (`fadeGain_f64`): `y_new` when `g = 1`, otherwise `(1 - g) * y_old + g * y_new`, in binary64. When both calls of `process_f64` on the same state and block return `true`, `y_old` and `y_new` are their outputs, and the state left is the one either call leaves (`_eq_process`). When the sizes are not valid it returns `false` and changes nothing. |
 | (the crossfade's weights) | `convolution.fadeGain_f64_exact`, `convolution.fadeGain_f64_last` | `Convolution/BridgeF64.lean` | For `B = 2^b` with `b ≤ 29` and `i < B`: `g` and `1 - g` are finite, with values exactly `(i + 1)/B` and `1 - (i + 1)/B`. At `i = B - 1`, `g` is the float `1`, so by `crossfade.linMix_f64_one` the output is `y_new`, whatever `y_old` is. |
 | `convolution::*_f32` | the `_f32` versions of the rows above | `Convolution/SpecF32.lean`, `Convolution/BridgeF32.lean` | The same in binary32, with `2⁻¹²⁶` for `2⁻¹⁰²²` in `set_filter_f32_exact`, and `b ≤ 24` in `fadeGain_f32_exact`. |
 | (convolution in exact arithmetic) | `convolution.filterOut_real_eq_convolution` (and `convolution.dft_circular`, `convolution.binProduct_real_dft`, `convolution.circular_real_partition`) | `Convolution/Exact.lean` | **The output is the convolution.** The steps on real numbers, with `√2/2` and `2` exact, a table of exact cosines (`ExactTable`) and the factor `1/K` exact, for every `B = 2^b`, any `b`, every `P ≥ 1` and every filter `h` that is 0 from `P·B` on: from silence, sample `i < B` of the output of call `j` (counting from 0) is `Σ_{m≤n} h[m]·x[n-m]` with `n = j·B + i` (`convolution_real`), `x` the whole input. On the way: the DFT of a circular convolution is the product of the DFTs, and `binProduct` is that product in the layout of `fft_real`. |
+| `convolution::two_stage_sizes` | `convolution.two_stage.two_stage_sizes_eq`, `convolution.two_stage.two_stage_sizes_invalid` | `Convolution/TwoStage.lean` | When `block = 2^b` and `ratio = 2^r` with `r ≥ 1` and `b + r ≤ 29`, and `len` is at most half the largest `usize`: with `L = 2^(b+r)`, the lengths are `2·L` (`spectra`), `2·2^b` (`buffer`), `Q·2L` (`spectra_tail`), `2·L` (`buffer_tail`), `L` (`collect`) and `trigLen (2·L)` (`trig`), for a `Q ≥ 1` with `len ≤ L + Q·L`, and `Q` is 1 or `L + (Q - 1)·L < len`. Otherwise every length is 0. It never fails. |
+| `convolution::set_filter_two_stage_f64` | `convolution.two_stage.set_filter_two_stage_f64_ok`, `convolution.two_stage.set_filter_two_stage_f64_eq`, `convolution.two_stage.set_filter_two_stage_f64_invalid` | `Convolution/TwoStageF64.lean` | Never fails, for any arguments. Sizes are valid (`ValidTwoStageFilter`) when, for some `R ≥ 2` and `Q ≥ 1`, `block` is `B` and `L = R·B`, both powers of two up to `2^29`, `spectra` has `R·2B` elements, `spectra_tail` `Q·2L`, `h` at most `L + Q·L`, `time` exactly `2B`, `time_tail` exactly `2L`, `scratch` at least `2L` and `trig` at least `trigLen (2L)`. Then it returns `true`, `spectra` becomes `filterSpectra` of `h[0], …, h[L-1]` in partitions of `B` (`headPart`), and `spectra_tail` that of `h[L], h[L+1], …` in partitions of `L` (`tailPart`), as for `set_filter_f64`. When the sizes are not valid it returns `false`, and the buffers are unchanged. |
+| `convolution::reset_two_stage_f64` | `convolution.two_stage.reset_two_stage_f64_ok`, `convolution.two_stage.reset_two_stage_f64_eq` | `Convolution/TwoStageF64.lean` | Never fails, for any arguments. Every element of the buffers becomes `0.0`, and `slot`, `slot_tail` and `call` become 0. |
+| `convolution::process_two_stage_f64` | `convolution.two_stage.process_two_stage_f64_ok`, `convolution.two_stage.process_two_stage_f64_eq`, `convolution.two_stage.process_two_stage_f64_invalid` (and `convolution.two_stage.two_stage_ratio_spec`, `convolution.two_stage.swap_block_f64_spec`, `convolution.two_stage.add_output_f64_spec`) | `Convolution/TwoStageF64.lean`, `Convolution/TwoStage.lean` | Never fails, for any arguments. Sizes are valid (`ValidTwoStage`) when they are for `process_f64` with `B` samples and `R ≥ 2` partitions, `collect` has `L = R·B` elements, and they are for `process_f64` with `collect` as the block and the buffers named `_tail`. Then it returns `true`. With `r = call mod R`: when `r = 0`, `y_tail` and the new second-stage state are what `process_f64` makes of `collect`; otherwise `y_tail` is `collect` and that state is unchanged. The first stage's state changes as in `process_f64` on `audio`, whose output there is `y`; `audio[i]` becomes `y[i] + y_tail[r·B + i]`; `collect` becomes `y_tail` with the block in place of samples `r·B, …, r·B + B - 1`; and `call` becomes `(r + 1) mod R`. When the sizes are not valid it returns `false` and changes nothing. |
+| `convolution::reset_two_stage_f64`, then `process_two_stage_f64` for each block | `convolution.two_stage.process_two_stage_f64_calls` (and, for any kind of number, `convolution.two_stage.collectAt_step`, `convolution.two_stage.collectAt_zero`, `convolution.two_stage.tailRuns_succ`) | `Convolution/TwoStageF64.lean`, `Convolution/TwoStage.lean` | **The second stage is on time.** Let the state's buffers have valid lengths for `B = 2^b`, `R` a power of two and `Q ≥ 1`, and make `n` calls with blocks of `B` samples, one filter and one `trig`, each on the state the call before left, the first on that of `reset_two_stage_f64`. If every call returns `true`, then before call `j` (from 0), and after the last, `call = j mod R`; the first stage's state is `StateAfter` for `j` blocks of the input, and the second's for `⌈j/R⌉` blocks of `L` samples of the input delayed by `L` samples (`tailRuns`, `delayed`); and `collect` is `collectAt`: with `r = j mod R`, its first `r·B` samples are the last `r` blocks, and the rest are outputs of the second stage not used yet, or, when `r = 0`, the whole is the last `R` blocks (zeros before the first). Output sample `i` of call `j` is `filterOut` of the first stage's spectra plus sample `(j mod R)·B + i` of the second stage's run `j / R` (`tailOut_f64`). |
+| `convolution::*_two_stage_f32` | the `_f32` versions of the rows above | `Convolution/TwoStageF32.lean` | The same in binary32. |
+| (two stages in exact arithmetic) | `convolution.two_stage.output_real_eq_convolution` (and `convolution.two_stage.convolution_real_split`) | `Convolution/TwoStageExact.lean` | **The sum of the stages is the convolution.** In the setting of the row on convolution in exact arithmetic, with one table of exact cosines for the size `2L`, for every `B = 2^b`, `R = 2^r`, `Q ≥ 1` and every filter `h` that is 0 from `L + Q·L` on (`L = R·B`): the first stage's output for `h[0], …, h[L-1]`, plus the second stage's for the rest on the input delayed by `L` samples, at the places `process_two_stage_f64_calls` states, is `Σ_{m≤n} h[m]·x[n-m]` with `n = j·B + i`. |
 | `fir_design::hann_periodic_f64` | `fir_design.hann_periodic_f64_ok`, `fir_design.hann_periodic_f64_eq` | `FirDesign/SpecF64.lean` | Never fails, for any slice. With `n` its length, entry `i` becomes `hann_f64 n i = 0.5 - 0.5 * libm.cosModel_f64 ((TAU * castNat_f64 i) / castNat_f64 n)` (`TAU` is `core.f64.consts.TAU`), in binary64, in that order. |
 | `fir_design::linear_phase_f64` | `fir_design.linear_phase_f64_ok`, `fir_design.linear_phase_f64_eq`, `fir_design.linear_phase_f64_invalid` (and `fir_design.linear_phase_f64_loop_spec`, `fir_design.kernel_from_spectrum_f64_eq`, `fir_design.kernel_from_spectrum_f64_loop_spec`, `fir_design.kernel_from_spectrum_f64_invalid`, `fir_design.swap_halves_f64_spec`, `fir_design.swap_step`) | `FirDesign/SpecF64.lean`, `FirDesign/Basic.lean` | Never fails, for any arguments. Sizes are valid (`fir_design.Valid`) when the kernel has `n = 2^bits` taps with `1 ≤ bits ≤ 30`, `amplitude` has `n/2 + 1` elements, `window` and `spectrum` `n`, `scratch` at least `n` and `trig` at least `trigLen n`. Then it returns `true`, and tap `i` is `(t ((i + n/2) mod n) * m) * window[i]`, where `t` is `fft_real.inverse` of the target in the FFT's layout (`amplitude[k]` for `k ≤ n/2`, `+0` for `n/2 < k < n`) and the table, and `m = rescaleFactor_f64 n = 1.0 / castNat_f64 n` (`fir_design.linearPhase`), each operation in binary64 in that grouping. When the sizes are not valid it returns `false`, and the kernel and `scratch` are unchanged (`spectrum` keeps only its length). |
 | `fir_design::from_response_f64` | `fir_design.from_response_f64_ok`, `fir_design.from_response_f64_eq`, `fir_design.from_response_f64_invalid` (and `fir_design.from_response_f64_loop_spec`) | `FirDesign/ResponseF64.lean` | Never fails, for any arguments. Sizes are valid (`fir_design.ValidResponse`) when those of `linear_phase_f64` are, with `re` in place of `amplitude`, and `im` has `n/2 + 1` elements. Then it returns `true`, and the kernel is computed as by `linear_phase_f64`, with this spectrum in the FFT's layout: `re[k]` for `k ≤ n/2` and `-im[k - n/2]` for `n/2 < k < n` (`fir_design.fromResponse`), each operation in binary64 in that grouping; `im[0]` and `im[n/2]` are not used. When the sizes are not valid it returns `false`, and the kernel and `scratch` are unchanged (`spectrum` keeps only its length). |
@@ -304,6 +316,12 @@ index, no arithmetic overflow on indices, and it terminates.
 | (the linear-phase design in exact arithmetic) | `fir_design.linearPhase_real_dft`, `fir_design.linearPhase_real_dft_all`, `fir_design.linearPhase_real_dft_hann`, `fir_design.linearPhase_real_symm`, `fir_design.linearPhase_real_response` (and `fir_design.kernelOf_real_dft`, `fir_design.dft_real_hann`, `fir_design.centered_sums`, `fir_design.reversed_sums`, `fir_design.inverse_sums`, `fir_design.inverse_zeroPhase_sums`, `fir_design.inverse_zeroPhase_even`) | `FirDesign/Exact.lean` | `fir_design.linearPhase` on real numbers (`linearPhase_real`), with `√2/2`, `2` and `1/n` exact and a table of exact cosines (`ExactTable trig bits`), for every `n = 2^bits` with `bits ≥ 1`, target `a` and window `w`. **Without a window** (`w = 1`), the DFT (`dft_real`) of the kernel at bin `k ≤ n/2` is `(-1)^k·a[k]`, and at any `k` it is `(-1)^k` times the target extended evenly with period `n` (`evenAt_real`). **With the Hann window** (`hann_real n`), at `k ≤ n/2` it is `(-1)^k·(a[k]/2 + a[k-1]/4 + a[k+1]/4)`, with `a[1]` for `a[-1]` and `a[n/2-1]` for `a[n/2+1]`. **Symmetry:** when `w[n-i] = w[i]` for `0 < i < n`, tap `n - i` equals tap `i` for `0 < i < n`. **Delay:** when also `w[0] = 0`, for every real `ω`, `Σ_{i<n} kernel[i]·e^(-jωi)` is `e^(-jωn/2)` times the real number `Σ_{i<n} kernel[i]·cos(ω(i - n/2))`. |
 | (the design from a complex response in exact arithmetic) | `fir_design.fromResponse_real_dft`, `fir_design.fromResponse_real_dft_all`, `fir_design.fromResponse_real_dft_hann`, `fir_design.responseAt_real_add`, `fir_design.responseAt_real_reflect` | `FirDesign/ResponseExact.lean` | `fir_design.fromResponse` on real numbers (`fromResponse_real`), with the same constants and table, for every `n = 2^bits` with `bits ≥ 1`. `H` (`responseAt_real`) is the target at any bin: `H[k] = re[k] + j·im[k]` for `1 ≤ k < n/2`, `H[0] = re[0]`, `H[n/2] = re[n/2]`, `H[n-k]` is the complex conjugate of `H[k]`, and `H` has period `n`. **Without a window**, the DFT of the kernel at any bin `k` is `(-1)^k·H[k]`. **With the Hann window**, it is `(-1)^k·(H[k]/2 + H[k-1]/4 + H[k+1]/4)`. |
 | (the Hann window in exact arithmetic) | `fir_design.hann_real_zero`, `fir_design.hann_real_half`, `fir_design.hann_real_symm` | `FirDesign/Exact.lean` | `hann_real n i = 1/2 - 1/2·cos(2πi/n)` is 0 at `i = 0`, 1 at `i = n/2` for even `n > 0`, and has `hann_real n (n - i) = hann_real n i` for `i ≤ n`, `n > 0`. |
+| `stft::reset_f64`, `push_f64` | `stft.reset_f64_ok`, `stft.reset_f64_eq`, `stft.push_f64_ok`, `stft.push_f64_eq` (and `stft.push_f64_spec`, `stft.push_f64_loop_spec`, `stft.eq_take_append_drop`) | `Stft/SpecF64.lean`, `Stft/Basic.lean` | Never fail, for any arguments. `reset_f64` sets every element of the buffer to `+0` and `fill` to 0. For a buffer of `n` samples, with `s = min(fill, n)`, `push_f64` returns `t = min(n - s, input.length)`; the buffer becomes its first `s` elements, then the first `t` of the input, then its own elements from `s + t` on; and `fill` becomes `s + t`. |
+| `stft::analyze_f64` | `stft.analyze_f64_ok`, `stft.analyze_f64_eq`, `stft.analyze_f64_invalid` (and `stft.valid_sizes_spec`, `stft.and_pred_eq_zero_iff`, `stft.apply_window_f64_spec`, `stft.abs_f64_eq`, `stft.magnitudes_f64_spec`, `stft.keep_newer_half_f64_spec`) | `Stft/SpecF64.lean`, `Stft/Spec.lean`, `Stft/Basic.lean` | Never fails, for any arguments. Sizes are valid (`stft.Valid`) when the buffer has `n = 2^bits` samples with `2 ≤ bits ≤ 30`, `window`, `frame` and `spectrum` `n`, `mag` `n/2 + 1`, `scratch` at least `n` and `trig` at least `trigLen n`. Then, if `fill ≥ n`, it returns `true`; `frame[i]` becomes `buffer[i] * window[i]`; `spectrum` becomes `f`, `fft_real.forward` of `frame` and the table; `mag[k]` becomes `absVal_f64 f[k] * edge` for `k = 0` and `k = n/2`, and `libm.sqrtModel_f64 (f[k] * f[k] + f[n/2 + k] * f[n/2 + k]) * inner` for `0 < k < n/2` (`stft.frameMag_f64`), each operation in binary64 in that grouping, where `absVal_f64 v` is `-v` if `v < 0` and else `v`, `edge = edge_f64 n = 2.0 / castNat_f64 n` and `inner = inner_f64 n = 4.0 / castNat_f64 n`; both halves of the buffer become its newer half; and `fill` becomes `n/2`. When `fill < n` or the sizes are not valid it returns `false`, and nothing changes. |
+| `stft::reset_f64`, `push_f64`, `analyze_f64` (any calls) | `stft.run_f64_frames` (and `stft.call_f64_inv`, `stft.frameMag_congr`, `stft.magnitudes_congr`, `stft.Holds.push`, `stft.Holds.next`, `stft.Framed.push`, `stft.Framed.next`, `stft.frames_length`) | `Stft/SpecF64.lean`, `Stft/Basic.lean` | **Framing.** For valid sizes, any contents of the buffers and any `fill`: after `reset_f64`, any list of calls of `push_f64`, each with any input, and `analyze_f64` (`stft.run_f64`) never fails. With `taken` the samples that `push_f64` took, in order, the magnitudes of the `analyze_f64` call that returned `true` with `m` such calls before it are `frameMag_f64` of `taken[m·n/2], …, taken[m·n/2 + n - 1]`, all of which had been taken. If `fill < n` at the end, there were `⌊taken.length / (n/2)⌋ - 1` such calls (0 when that is negative). |
+| `stft::analyze_f64` | `stft.edge_f64_exact`, `stft.inner_f64_exact`, `stft.mul_edge_f64_exact`, `stft.mul_inner_f64_exact`, `stft.abs_f64_exact` (and `stft.edge_f64_eq_rescaleFactor`, `stft.inner_f64_eq_rescaleFactor`, `stft.lt_zero_f64_iff_real`) | `Stft/BridgeF64.lean` | **Scaling is exact.** For `n = 2^bits` with `2 ≤ bits ≤ 30`, `edge_f64 n` and `inner_f64 n` are finite with values exactly `2/n` and `4/n`, and a finite `t` of value `X` times either is finite with value exactly `X·(2/n)` or `X·(4/n)`, provided that is 0 or at least `2⁻¹⁰²²` in size (the smallest normal number). For a finite `v` of value `V`, `absVal_f64 v` is finite with value exactly `\|V\|`. |
+| `stft::reset_f32`, `push_f32`, `analyze_f32` | the `_f32` versions of the four rows above (`stft.reset_f32_ok` … `stft.abs_f32_exact`) | `Stft/SpecF32.lean`, `Stft/BridgeF32.lean` | The same in binary32, with `libm.sqrtModel_f32`, and with `edge_f64 n` and `inner_f64 n` rounded to binary32 (`Float.castToFloat32`) as the scales. The products are exact when 0 or at least `2⁻¹²⁶` in size. |
+| (the magnitudes in exact arithmetic) | `stft.frameMag_real_eq`, `stft.frameMag_real_sine`, `stft.frameMag_real_const`, `stft.frameMag_real_alternating` (and `stft.dft_real_hann_cos`, `stft.hannComb_real`, `stft.comb_real_eq_zero`, `stft.sums_cos`, `stft.sum_cos_period`) | `Stft/Exact.lean` | `stft.frameMag` on real numbers (`frameMag_real`), with `√2/2`, the square roots, `2/n` and `4/n` exact and a table of exact cosines (`ExactTable trig bits`), for `n = 2^bits` with `bits ≥ 2` and `k ≤ n/2`. **Any window** `w`: `mag[k]` is `\|X[k]\|·2/n` for `k = 0` and `k = n/2`, else `\|X[k]\|·4/n`, with `X` the DFT (`dft_real`) of `x[i]·w[i]`. **With the Hann window** (`hann_real n`), for every real `A` and `φ`: for `x[i] = A·cos(2πci/n + φ)` with a whole `c`, `2 ≤ c ≤ n/2 - 2`, `mag[k]` is `\|A\|` at `k = c`, `\|A\|/2` at `k = c ± 1` and 0 at the others; for `x[i] = A` it is `\|A\|` at bins 0 and 1 and 0 at the others; for `x[i] = A·(-1)^i` it is `\|A\|` at bins `n/2 - 1` and `n/2` and 0 at the others. |
 | `noise::LcgState::new`, `next_u15` | `noise.LcgState.new_eq`, `noise.next_u15_eq`, `noise.next_u15_lt` (and `noise.lcgStep_lt`, `noise.lcgStep_iterate_lt`, `noise.lcgStep_mod`, `Noise/Basic.lean`) | `Noise/Spec.lean` | Never fail. `new(seed)` stores a state of value `seed mod 2^31`. For any state `s`, `next_u15` sets the state to `lcgStep s = (1103515245·s + 12345) mod 2^31` (as natural numbers) and returns `out s' = ⌊s'/2^16⌋` of the new state `s'`, which is below `2^15`. The state after a step is below `2^31` (`lcgStep_lt`), and from a state below `2^31` it stays below (`lcgStep_iterate_lt`). Only `s mod 2^31` affects the step: `lcgStep (s mod 2^31) = lcgStep s` (`lcgStep_mod`). |
 | `noise::next_f64` | `noise.next_f64_eq`, `noise.next_f64_exact` (and `noise.u32_toFloat_eq_castNat_f64`) | `Noise/SpecF64.lean`, `Noise/BridgeF64.lean` | Never fails; advances the state as `next_u15` does and returns `noise_f64 r = (castNat_f64 r - 16384) / 16384` in binary64 (`16384` is `c16384_f64`, bits `0x40D0000000000000`; `castNat_f64` is Rust's `r as f64`), with `r` the new state's output. That value is finite and exactly `noise_real r = (r - 16384)/16384`. |
 | (noise values) | `noise.real_noise_f64`, `noise.noise_f64_range` (and `noise.noise_real_range`, `noise.noise_real_mul`, `Noise/Basic.lean`) | `Noise/BridgeF64.lean` | For every `r < 2^15`, `noise_f64 r` is finite with value exactly `(r - 16384)/16384` (the conversion, the subtraction and the division are each exact), so `-1 ≤ value < 1` and `16384·value` is the whole number `r - 16384`. |
@@ -341,9 +359,10 @@ For the SVF design functions (`low_pass` to `high_shelf`, and `design`), `svf_sm
 `analog::fractional_slope_*`, `analog::butterworth_low_shelf_*`, `analog::lp_to_bp_*`,
 `analog::band_edges_*`, `analog::q_from_edges_*`, `analog::octaves_from_q_*`,
 `analog::q_from_octaves_*`, the functions of `analog::cookbook` and `prototype`,
-`fft_real::init_trig_*`, `fir_design::hann_periodic_*`, `special::agm_*`, `ellipk_kp_*`, `ellipk_*`
-and `jacobi_*`, "never fails" holds given the libm model in `Code/FunsExternal.lean`, which assumes
-that libm's functions never panic (see "What is assumed, not proved").
+`fft_real::init_trig_*`, `fir_design::hann_periodic_*`, `stft::analyze_*`, `special::agm_*`,
+`ellipk_kp_*`, `ellipk_*` and `jacobi_*`, "never fails" holds given the libm model in
+`Code/FunsExternal.lean`, which assumes that libm's functions never panic (see "What is assumed, not
+proved").
 
 For the biquad whole-block theorems (`Biquad/Block.lean`, `Biquad/BlockF64.lean`), every
 quantity below is computed from the real values of the stored coefficients, with `u` and `η` of
@@ -721,11 +740,11 @@ With the cargo feature `std`, the crate also has `one_pole::step_fma_f64` / `pro
 `process_df1_cascade_fma_f64` / `process_df1_varying_fma_f64`,
 `svf::step_fma_f64` / `process_fma_f64`, `svf_smoothed::step_fma_f64` / `process_fma_f64`,
 `crossfade::linear_step_fma_f64` / `linear_fma_f64` and `equal_power_step_fma_f64` /
-`equal_power_fma_f64`, `complex::mul_fma_f64`, `convolution::process_fma_f64` and
-`process_crossfade_fma_f64`, and their `_f32` versions. They call Rust's `mul_add`, which Aeneas
-translates to Lean's `Float.fma` / `Float32.fma`: `x·y + z` computed exactly and rounded once (Lean
-core's model `Float.Model.UnpackedFloat.fma`). Which products are fused is fixed by the code, on
-every processor:
+`equal_power_fma_f64`, `complex::mul_fma_f64`, `convolution::process_fma_f64`,
+`process_crossfade_fma_f64` and `process_two_stage_fma_f64`, and their `_f32` versions. They call
+Rust's `mul_add`, which Aeneas translates to Lean's `Float.fma` / `Float32.fma`: `x·y + z` computed
+exactly and rounded once (Lean core's model `Float.Model.UnpackedFloat.fma`). Which products are
+fused is fixed by the code, on every processor:
 
 | Rust function | Computes (each `fma(a, b, z)` is `a·b + z` rounded once; every other operation rounded on its own) |
 |---|---|
@@ -739,7 +758,7 @@ every processor:
 | `crossfade::linear_step_fma_*` | `from` at `f = 0`, `to` at `f = 1`, otherwise `y = fma(f, to, (1 - f)·from)` |
 | `crossfade::equal_power_step_fma_*` | the same ends, otherwise `y = fma(w_to, to, w_from·from)`, with `w_from = cos(f·FRAC_PI_2)` and `w_to = sin(f·FRAC_PI_2)` |
 | `complex::mul_fma_*` | `re = fma(a, c, -(b·d))`, `im = fma(a, d, b·c)`, for `(a + ib)·(c + id)` |
-| `convolution::process_fma_*`, `process_crossfade_fma_*` | in the product of two spectra, for `0 < k < B`, `fma(xr, hr, -(xs·hs))` at `k` and `fma(xr, hs, xs·hr)` at `B + k`, with `xr`, `hr` the factors' values at `k` and `xs`, `hs` those at `B + k` |
+| `convolution::process_fma_*`, `process_crossfade_fma_*`, `process_two_stage_fma_*` | in the product of two spectra, for `0 < k < B`, `fma(xr, hr, -(xs·hs))` at `k` and `fma(xr, hs, xs·hr)` at `B + k`, with `xr`, `hr` the factors' values at `k` and `xs`, `hs` those at `B + k` |
 
 For the filters except `biquad::step_df1_fma_*`, whose grouping is not checked against clang, this
 is the grouping clang gives the unfused expressions under its default `-ffp-contract=on`, which
@@ -791,8 +810,9 @@ so a C or C++ SVF built that way can get a different `d`, and the whole filter m
 | `crossfade::*_fma_f32` | the `_f32` versions of the theorems above | `Crossfade/SpecF32.lean`, `Crossfade/BridgeF32.lean` | The same in binary32. |
 | `complex::mul_fma_f64` | `complex.mul_fma_f64_eq` | `Complex/SpecF64.lean` | Exactly `cmulFma_f64`, `(fma(a, c, -(b * d)), fma(a, d, b * c))`, in binary64; never fails. No error bound is proved for it. |
 | `complex::mul_fma_f32` | `complex.mul_fma_f32_eq` | `Complex/SpecF32.lean` | The same in binary32. |
-| `convolution::process_fma_f64`, `process_crossfade_fma_f64` | `convolution.process_fma_f64_ok`, `convolution.process_fma_f64_eq`, `convolution.process_fma_f64_invalid`, `convolution.process_fma_f64_calls`, `convolution.process_crossfade_fma_f64_ok`, `convolution.process_crossfade_fma_f64_eq`, `convolution.process_crossfade_fma_f64_invalid`, `convolution.process_crossfade_fma_f64_eq_process` | `Convolution/FmaF64.lean` | The statements of the unfused `process_f64` and `process_crossfade_f64` theorems, with `mulReFma_f64 = fma(xr, hr, -(xs * hs))` and `mulImFma_f64 = fma(xr, hs, xs * hr)` for `mulRe` and `mulIm`. No error bound is proved for them. |
-| `convolution::*_fma_f32` | the `_f32` versions of the theorems above | `Convolution/FmaF32.lean` | The same in binary32. |
+| `convolution::process_fma_f64`, `process_crossfade_fma_f64` | `convolution.process_fma_f64_ok`, `convolution.process_fma_f64_eq`, `convolution.process_fma_f64_invalid`, `convolution.process_fma_f64_calls` (and `convolution.process_fma_f64_step`), `convolution.process_crossfade_fma_f64_ok`, `convolution.process_crossfade_fma_f64_eq`, `convolution.process_crossfade_fma_f64_invalid`, `convolution.process_crossfade_fma_f64_eq_process` | `Convolution/FmaF64.lean` | The statements of the unfused `process_f64` and `process_crossfade_f64` theorems, with `mulReFma_f64 = fma(xr, hr, -(xs * hs))` and `mulImFma_f64 = fma(xr, hs, xs * hr)` for `mulRe` and `mulIm`. No error bound is proved for them. |
+| `convolution::process_two_stage_fma_f64` | `convolution.two_stage.process_two_stage_fma_f64_ok`, `convolution.two_stage.process_two_stage_fma_f64_eq`, `convolution.two_stage.process_two_stage_fma_f64_invalid`, `convolution.two_stage.process_two_stage_fma_f64_calls` | `Convolution/TwoStageF64.lean` | The statements of the unfused `process_two_stage_f64` theorems, with `process_fma_f64` for both stages. No error bound is proved for it. |
+| `convolution::*_fma_f32` | the `_f32` versions of the theorems above | `Convolution/FmaF32.lean`, `Convolution/TwoStageF32.lean` | The same in binary32. |
 
 The fused functions round less often (one, two, two, six and eleven distinct rounded results per
 step for the one-pole, the smoother, the first-order all-pass, the biquad and the SVF, against
@@ -802,8 +822,8 @@ are not proved.
 
 For `complex::mul_fma_*` and the fused functions of `convolution` only the computed operations are
 proved: no error bound is proved for them, and whether a C compiler contracts the textbook product
-the same way is not checked. The grouping of `crossfade::*_fma_*` is not checked against a C compiler
-either.
+the same way is not checked. The grouping of `crossfade::*_fma_*` is not checked against a C
+compiler either.
 
 ## Observations (not proofs)
 
@@ -944,27 +964,27 @@ Also measured, not proved:
   libraries, pinned exactly, default features off), is not translated. Its `tan`, `pow`, `sqrt`,
   `hypot`, `ilogb`, `scalbn`, `cos`, `sin`, `ceil`, `expm1`, `asinh`, `sinh`, `cosh`, `tanh`,
   `atan`, `asin` and `exp` (and the binary32 `tanf`, `powf`, `sqrtf`, `hypotf`, `ilogbf`, `scalbnf`,
-  `cosf`, `sinf`, `ceilf`, `expm1f`, `asinhf`, `sinhf`, `coshf`, `tanhf`, `atanf` and `asinf`) are
-  modeled in the hand-written `Code/FunsExternal.lean` as unknown functions that always return a
-  float and return the same float for the same arguments: `libm.tanModel_f64` and the others are
-  Lean `opaque` constants, which no proof can look inside (they are not axioms). So the proofs
-  assume that these functions never panic, always return, and return the same float for the same
-  arguments. The proofs hold whatever float they return, so they don't depend on their accuracy,
-  which is not proved here either. The complex division's error bounds instead take as a hypothesis,
-  about each call they rely on, that `scalbn` scales exactly (`complex.ScalesExactly_f64`); `ilogb`
-  is used only through the shift it gives, about which nothing is assumed. The theorem that real
-  coefficients give quadratic roots with imaginary part `±0` (`complex.cquadRoots_f64_real_im_zero`)
-  takes as hypotheses that `sqrt` is correctly rounded on finite arguments of at least 0, that
-  `hypot(x, ±0)` is `|x|`, that `scalbn` keeps zeros, and the division's scaling
-  (`complex.SqrtRounded_f64`, `complex.HypotOfZero_f64`, `complex.ScalbnKeepsZero_f64`,
-  `complex.DividesExactly_f64`); the error bounds of `special::agm_*`, `ellipk_kp_*` and `ellipk_*`
-  take that `sqrt` is correctly rounded (`complex.SqrtRounded_f64`); the theorems about
-  `special::jacobi_*` at `-u` take that `sin` and `asin` are odd and give `+0` at `+0`, that `tanh`
-  is odd, and that `cos` and `cosh` are even (`special.LibmParity_f64`), and `dn = 1` at `k = 0`,
-  `k' = 1` takes that `sqrt(1) = 1` and that `cos(u)` is finite (`special.jacobi_f64_zero_one`); and
-  the theorems on the order and the error of the computed band edges (`analog.band_edges_f64_order`,
-  `analog.band_edges_f64_error`) take, for the order, that `sqrt` returns a finite value of at least
-  1 for finite arguments of at least 1
+  `cosf`, `sinf`, `ceilf`, `expm1f`, `asinhf`, `sinhf`, `coshf`, `tanhf`, `atanf`, `asinf` and
+  `expf`) are modeled in the hand-written `Code/FunsExternal.lean` as unknown functions that always
+  return a float and return the same float for the same arguments: `libm.tanModel_f64` and the
+  others are Lean `opaque` constants, which no proof can look inside (they are not axioms). So the
+  proofs assume that these functions never panic, always return, and return the same float for the
+  same arguments. The proofs hold whatever float they return, so they don't depend on their
+  accuracy, which is not proved here either. The complex division's error bounds instead take as a
+  hypothesis, about each call they rely on, that `scalbn` scales exactly
+  (`complex.ScalesExactly_f64`); `ilogb` is used only through the shift it gives, about which
+  nothing is assumed. The theorem that real coefficients give quadratic roots with imaginary part
+  `±0` (`complex.cquadRoots_f64_real_im_zero`) takes as hypotheses that `sqrt` is correctly rounded
+  on finite arguments of at least 0, that `hypot(x, ±0)` is `|x|`, that `scalbn` keeps zeros, and
+  the division's scaling (`complex.SqrtRounded_f64`, `complex.HypotOfZero_f64`,
+  `complex.ScalbnKeepsZero_f64`, `complex.DividesExactly_f64`); the error bounds of
+  `special::agm_*`, `ellipk_kp_*` and `ellipk_*` take that `sqrt` is correctly rounded
+  (`complex.SqrtRounded_f64`); the theorems about `special::jacobi_*` at `-u` take that `sin` and
+  `asin` are odd and give `+0` at `+0`, that `tanh` is odd, and that `cos` and `cosh` are even
+  (`special.LibmParity_f64`), and `dn = 1` at `k = 0`, `k' = 1` takes that `sqrt(1) = 1` and that
+  `cos(u)` is finite (`special.jacobi_f64_zero_one`); and the theorems on the order and the error of
+  the computed band edges (`analog.band_edges_f64_order`, `analog.band_edges_f64_error`) take, for
+  the order, that `sqrt` returns a finite value of at least 1 for finite arguments of at least 1
   (`analog.SqrtGeOne_f64`), and for the error, that it is correctly rounded
   (`complex.SqrtRounded_f64`). That libm meets them is not proved. Nothing about the frequency
   responses of the coefficients the SVF design functions compute is proved.
@@ -1141,6 +1161,15 @@ Also measured, not proved:
   orders 1 to 12 and the same levels, `|H(j)|²` evaluated in `f64` from the stored `f64` values is
   within a relative `1e-12` of `1/(1 + ε²)` for type I and `1e-10` of `1/(1 + e²)` for type II
   (measured, not proved).
+- For the elliptic prototype (`prototype::elliptic_*`), not proved: the degree equation, its
+  solution by the nome and the theta series, the Landen transformation, and that the poles, zeros
+  and gain give the elliptic response (standard results, not proved in Lean; Mathlib has no Jacobi
+  elliptic functions); any error bound; and that the complementary moduli it passes to `jacobi_*`
+  are above 0. For orders 1 to 32, ripples of 0.001, 0.01, 0.1, 0.5, 1 and 3 dB and attenuations of
+  20, 40, 60, 80, 100, 120, 150 and 200 dB, with a nome of at most 0.5 (0.2 in `f32`), the real
+  parts are negative, the imaginary parts of the pairs positive, and pair 0 is nearest the axis
+  (measured, not proved). The errors at the band edges and the range of the moduli in the module's
+  documentation are measured, not proved.
 - For the FFT (`fft_real::*`), not proved: any bound on the rounding error of `forward_*` and
   `inverse_*`. That the error of a radix-2 FFT, relative to the output in root mean square, is at
   most about `log2(n)` times a small multiple of the unit roundoff and the table's error is a
@@ -1154,6 +1183,8 @@ Also measured, not proved:
 - For convolution (`convolution::*`), not proved: any bound on the rounding error of the output.
   Against direct convolution, with pseudo-random filters of `N ≤ 64·B` samples and input, both in
   `[-1, 1)`, and `B ≤ 256`, the largest difference was below `2e-14·√N` in `f64` and `5e-7·√N` in
+  `f32`; in two stages, for `N` one of `L + 1`, `3·L` and `20·L + 7` (`L = R·B`) and `(B, R)` one of
+  `(1, 2)`, `(8, 8)`, `(64, 8)` and `(128, 4)`, it was below `2e-14·√N` in `f64` and `1e-6·√N` in
   `f32` (measured, not proved). Also not proved: that a host whose blocks do not have `B` samples
   adds up to `B` samples of latency by collecting them (worked out outside Lean, not proved).
 - For FIR design (`fir_design::*`), not proved: any bound on the rounding error of `linear_phase_*`
@@ -1167,6 +1198,13 @@ Also measured, not proved:
   have a delay of its own well inside `±n/2` samples to keep this small; that between the
   frequencies `2πk/n` the response without a window need not follow the target; and that a kernel
   whose tap 0 is not 0 need not have a delay of `n/2` samples between the frequencies `2πk/n`.
+- For short-time analysis (`stft::*`), not proved: any bound on the rounding error of the
+  magnitudes. For every power of two `n` from 8 to `2^14`, with the computed Hann window and table,
+  and sines at the center of four pseudo-random bins from 2 to `n/2 - 2` for each of the amplitudes
+  `A` = 0.001, 0.25, 1 and 100, every `mag[k]` was within `4·EPSILON·A` of the exact reading above,
+  `EPSILON` being the type's (measured, not proved). Worked out outside Lean, not proved: that
+  measuring time from the start of the stream instead of the frame multiplies bin `k` of frame `m`
+  by `e^(-jπkm)`, which leaves the magnitude unchanged.
 - For noise (`noise::*`), not proved: any statistical property of the output beyond the exact
   facts in the table above, such as the independence of successive values or a flat spectrum
   (none is measured here either); that `2^31` samples at 48 kHz last about 12.4 hours (worked
@@ -1317,42 +1355,46 @@ Also measured, not proved:
   `src/prototype/butterworth.rs`: `Prototype/ButterworthF64.lean`/`ButterworthF32.lean` and
   `Prototype/ButterworthExact.lean`; `src/prototype/chebyshev.rs`:
   `Prototype/ChebyshevF64.lean`/`ChebyshevF32.lean` and `Prototype/ChebyshevExact.lean`;
-  `src/biquad/cookbook.rs`: `Biquad/CookbookF64.lean`/`CookbookF32.lean` and
-  `Biquad/CookbookExact.lean`; `src/biquad/matched.rs`: `Biquad/MatchedF64.lean`/`MatchedF32.lean`
-  and `Biquad/MatchedExact.lean`; `src/special/jacobi.rs`: `Special/JacobiF64.lean`/`JacobiF32.lean`
-  and `Special/Jacobi.lean`). A submodule whose names are unique in its parent is private and
-  re-exported by the parent (`slope`, used as `analog::fractional_slope_f64`); otherwise it is
-  public (`analog::cookbook`). A submodule that only adds methods to its parent's types is private,
-  with nothing to re-export (`biquad`'s `cookbook` and `matched`). Inside a folder:
-  `SpecF64.lean`/`SpecF32.lean` say what the translated code computes;
-  `BridgeF64.lean`/`BridgeF32.lean` relate one step to real numbers; `Block.lean` holds the
-  whole-block argument on real numbers only, shared by both precisions, and
+  `src/prototype/elliptic.rs`: `Prototype/EllipticF64.lean`/`EllipticF32.lean` and
+  `Prototype/EllipticExact.lean`; `src/biquad/cookbook.rs`:
+  `Biquad/CookbookF64.lean`/`CookbookF32.lean` and `Biquad/CookbookExact.lean`;
+  `src/biquad/matched.rs`: `Biquad/MatchedF64.lean`/`MatchedF32.lean` and
+  `Biquad/MatchedExact.lean`; `src/special/jacobi.rs`: `Special/JacobiF64.lean`/`JacobiF32.lean` and
+  `Special/Jacobi.lean`; `src/convolution/two_stage.rs`: `Convolution/TwoStage.lean`,
+  `Convolution/TwoStageF64.lean`/`TwoStageF32.lean` and `Convolution/TwoStageExact.lean`). A
+  submodule whose names are unique in its parent is private and re-exported by the parent (`slope`,
+  used as `analog::fractional_slope_f64`); otherwise it is public (`analog::cookbook`). A submodule
+  that only adds methods to its parent's types is private, with nothing to re-export (`biquad`'s
+  `cookbook` and `matched`). Inside a folder: `SpecF64.lean`/`SpecF32.lean` say what the translated
+  code computes; `BridgeF64.lean`/`BridgeF32.lean` relate one step to real numbers; `Block.lean`
+  holds the whole-block argument on real numbers only, shared by both precisions, and
   `BlockF64.lean`/`BlockF32.lean` apply it to the Rust functions; `Exact.lean` (real numbers only,
   `OnePole/`, `Smoother/`, `Crossfade/`, `MidSide/`, `Clip/`, `Complex/`, `Analog/`, `Biquad/`,
-  `FftReal/`, `Convolution/`, `FirDesign/`) proves what the filter (or the matrix, the FFT, the FIR
-  design, or the complex, analog-section or bilinear-transform formulas) does in exact arithmetic;
-  `Textbook.lean` (real numbers only) shows the code's form of a filter equals the textbook formula;
-  `Contraction.lean` (real numbers only) builds a `Contraction` for biquads with complex poles,
-  distinct real poles or a repeated real pole inside the unit circle, or with poles close together
-  when its `ρ < 1` (`Biquad/`), or for the SVF with complex poles or from a biquad one (`Svf/`);
-  `Basic.lean` holds facts that both precisions' files use: in `Delay/`, about lists, natural
-  numbers and Aeneas's `Result`, and `delay.delayed`, the delayed signal as a function of the buffer
-  and the input, which `Bypass/` also uses; in `MidSide/`, about lists, values on a format's grid
-  and the real-number rounding-error argument; in `Clip/`, about Aeneas's loops, Lean's float model
-  (dividing, packing and comparing negated values), values on a format's grid and the cubic with
-  each operation rounded, on real numbers; in `Complex/`, about Lean's float model (commuting,
-  negating twice) and the real-number rounding-error arguments; in `Analog/`, the real-number
-  rounding-error arguments of one part, of the squared magnitude and of its quotient; in
-  `Prototype/`, the angles, the layout of the poles and zeros and the ripple factor in exact
-  arithmetic; in `FftReal/`, the passes for any kind of number, bit reversal, and the list and index
-  facts of the loops; in `Convolution/`, the steps for any kind of number, how a block moves the
-  delay line on, and ranges of slices; in `FirDesign/`, the steps of the two designs for any kind of
-  number; in `Noise/`, the generator on natural and real numbers (its period, low bits, sums over a
-  period, and the C example) and the list facts of the block loops; in `Special/`, about Aeneas's
-  `Result`, Lean's float model (multiplying two negated values, canonical unpacked values and their
-  order, and IEEE `<`), the series `I₀` on real numbers, the arithmetic-geometric mean on real
-  numbers and the rounding-error arguments of both; `Spec.lean` (`FftReal/`, `Convolution/`,
-  `Noise/`) says what translated code with no floats computes, shared by both precisions;
+  `FftReal/`, `Convolution/`, `FirDesign/`, `Stft/`) proves what the filter (or the matrix, the FFT,
+  the FIR design, the short-time analysis, or the complex, analog-section or bilinear-transform
+  formulas) does in exact arithmetic; `Textbook.lean` (real numbers only) shows the code's form of a
+  filter equals the textbook formula; `Contraction.lean` (real numbers only) builds a `Contraction`
+  for biquads with complex poles, distinct real poles or a repeated real pole inside the unit
+  circle, or with poles close together when its `ρ < 1` (`Biquad/`), or for the SVF with complex
+  poles or from a biquad one (`Svf/`); `Basic.lean` holds facts that both precisions' files use: in
+  `Delay/`, about lists, natural numbers and Aeneas's `Result`, and `delay.delayed`, the delayed
+  signal as a function of the buffer and the input, which `Bypass/` also uses; in `MidSide/`, about
+  lists, values on a format's grid and the real-number rounding-error argument; in `Clip/`, about
+  Aeneas's loops, Lean's float model (dividing, packing and comparing negated values), values on a
+  format's grid and the cubic with each operation rounded, on real numbers; in `Complex/`, about
+  Lean's float model (commuting, negating twice) and the real-number rounding-error arguments; in
+  `Analog/`, the real-number rounding-error arguments of one part, of the squared magnitude and of
+  its quotient; in `Prototype/`, the angles, the layout of the poles and zeros and the ripple factor
+  in exact arithmetic; in `FftReal/`, the passes for any kind of number, bit reversal, and the list
+  and index facts of the loops; in `Convolution/`, the steps for any kind of number, how a block
+  moves the delay line on, and ranges of slices; in `FirDesign/`, the steps of the two designs for
+  any kind of number; in `Stft/`, the magnitudes for any kind of number, and which samples the
+  buffer holds; in `Noise/`, the generator on natural and real numbers (its period, low bits, sums
+  over a period, and the C example) and the list facts of the block loops; in `Special/`, about
+  Aeneas's `Result`, Lean's float model (multiplying two negated values, canonical unpacked values
+  and their order, and IEEE `<`), the series `I₀` on real numbers, the arithmetic-geometric mean on
+  real numbers and the rounding-error arguments of both; `Spec.lean` (`FftReal/`, `Convolution/`,
+  `Stft/`, `Noise/`) says what translated code with no floats computes, shared by both precisions;
   `BesselF64.lean`/`BesselF32.lean` (`Special/`) each hold, for one function, what the translated
   code computes, the exact facts and the error bound, and so do `AgmF64.lean`/`AgmF32.lean` for the
   arithmetic-geometric mean and the elliptic integral, and, without an error bound,
@@ -1517,13 +1559,17 @@ Also measured, not proved:
   numerator and gain factor from the poles and zeros in the stored layout, and the ripple factor),
   `SpecF64.lean`/`SpecF32.lean` (the number of stored poles, and the angles and the ripple factor as
   computed); for the Butterworth filter, `ButterworthF64.lean`/`ButterworthF32.lean` (what the
-  translated code computes) and `ButterworthExact.lean` (the exact poles and the response), and for
-  the Chebyshev filters `ChebyshevF64.lean`/`ChebyshevF32.lean` and `ChebyshevExact.lean`, likewise.
-  It reuses `complex.zero_f64` and `complex.cnormSqr_f64` from `Complex/SpecF64.lean`,
-  `complex.one_f64` from `Complex/BridgeF64.lean`, `complex.two_f64` from `Complex/RootsF64.lean`,
-  `gain.castNat_f64` and `gain.usize_toFloat_eq_castNat_f64` from `Gain/SpecF64.lean` (and their
-  `f32` versions), `noise.set_append_drop` from `Noise/Basic.lean` and `delay.exists_ok_of_spec`
-  from `Delay/Basic.lean`.
+  translated code computes) and `ButterworthExact.lean` (the exact poles and the response); for the
+  Chebyshev filters `ChebyshevF64.lean`/`ChebyshevF32.lean` and `ChebyshevExact.lean`, likewise; and
+  for the elliptic filter `EllipticF64.lean`/`EllipticF32.lean` and `EllipticExact.lean` (the
+  algebra of one pole). It reuses `complex.zero_f64` and `complex.cnormSqr_f64` from
+  `Complex/SpecF64.lean`, `complex.one_f64` from `Complex/BridgeF64.lean`, `complex.two_f64` and
+  `complex.four_f64` from `Complex/RootsF64.lean`, `gain.castNat_f64` and
+  `gain.usize_toFloat_eq_castNat_f64` from `Gain/SpecF64.lean` (and their `f32` versions),
+  `noise.set_append_drop` from `Noise/Basic.lean`, `delay.exists_ok_of_spec` from
+  `Delay/Basic.lean`, and, for the elliptic filter, `special.jacobi_f64_eq` and
+  `special.ellipk_kp_f64_eq` from `Special/`, `special.eq_ok_of_spec` from `Special/Basic.lean` and
+  `mid_side.half_f64` from `MidSide/SpecF64.lean`.
 - `FftReal/` has `Basic.lean` (the passes, for any kind of number, and the facts the loops need),
   `Spec.lean` (the size check, the table's length and the bit-reversed indices),
   `SpecF64.lean`/`SpecF32.lean` (what the translated code computes), `Exact.lean` (real numbers
@@ -1537,11 +1583,15 @@ Also measured, not proved:
   moves the delay line on), `Exact.lean` (real numbers only: the output is the convolution),
   `Spec.lean` (the size checks and the slot), `SpecF64.lean`/`SpecF32.lean` and
   `FmaF64.lean`/`FmaF32.lean` (what the translated code computes, without and with fused
-  multiply-adds) and `BridgeF64.lean`/`BridgeF32.lean` (dividing by `K` and the crossfade's weights
-  are exact). It reuses the transforms and their theorems from `FftReal/`, `gain.castNat_f64` and
+  multiply-adds), `BridgeF64.lean`/`BridgeF32.lean` (dividing by `K` and the crossfade's weights are
+  exact), `TwoStage.lean` (the two stages' sizes and scheduling),
+  `TwoStageF64.lean`/`TwoStageF32.lean` (what their translated code computes, without and with fused
+  multiply-adds) and `TwoStageExact.lean` (real numbers only: the sum of the two stages is the
+  convolution). It reuses the transforms and their theorems from `FftReal/`, `gain.castNat_f64` and
   its facts from `Gain/`, `crossfade.linMix_f64` and its facts from `Crossfade/`,
   `delay.exists_ok_of_spec` and `delay.succ_mod_eq` from `Delay/Basic.lean`, `complex.one_f64` and
-  `complex.zero_f64` from `Complex/BridgeF64.lean`, and the facts about values on the grid from `MidSide/`.
+  `complex.zero_f64` from `Complex/BridgeF64.lean`, and the facts about values on the grid from
+  `MidSide/`.
 - `FirDesign/` has `Basic.lean` (the steps of the two designs, for any kind of number, the sizes
   they accept, and that a relation which the operations preserve passes from the spectrum to the
   kernel: `preserved_same_of_neg`, `kernelOf_rel`), `SpecF64.lean`/`SpecF32.lean` (what the
@@ -1556,6 +1606,17 @@ Also measured, not proved:
   `gain.usize_toFloat_eq_castNat_f64` from `Gain/SpecF64.lean`, `delay.exists_ok_of_spec` from
   `Delay/Basic.lean`, `complex.zero_f64`, `complex.neg_neg_f64` and `complex.unpack_neg_f64` from
   `Complex/SpecF64.lean` and `mid_side.half_f64` from `MidSide/SpecF64.lean`.
+- `Stft/` has `Basic.lean` (the magnitudes, for any kind of number, the sizes it accepts, and which
+  samples the buffer holds between calls), `Spec.lean` (the size check), `SpecF64.lean`/
+  `SpecF32.lean` (what the translated code computes, and the framing), `BridgeF64.lean`/
+  `BridgeF32.lean` (the scales and the absolute value are exact) and `Exact.lean` (real numbers
+  only: the magnitudes from the DFT, and what a sine, a constant and the highest frequency read). It
+  reuses `fft_real.forward_f64_eq`, `fft_real.rescaleFactor_f64`,
+  `fft_real.rescaleFactor_two_pow_f64` and `fft_real.forward_real_eq_dft` from `FftReal/`,
+  `fir_design.dft_real_hann` and `fir_design.mul_inv_n_f64_exact` from `FirDesign/`,
+  `gain.usize_toFloat_eq_castNat_f64` from `Gain/SpecF64.lean`, `delay.exists_ok_of_spec` from
+  `Delay/Basic.lean`, and `complex.zero_f64`, `complex.two_f64` and `complex.four_f64` from
+  `Complex/`.
 - `Noise/` has `Basic.lean` (natural and real numbers only, shared by both precisions: the
   generator's step and output, the C example, the low bits, the full period, the mean and mean
   square over a period, and the list facts of the block loops), `Spec.lean` (what the translated

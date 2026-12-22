@@ -32,6 +32,10 @@ namespace conjure_dsp_lib.fft_real
 /-- The number of entries of the cosine table for size `n`: `n/2 - 4` for `n ≥ 16`, else `0`. -/
 def trigLen (n : ℕ) : ℕ := if 16 ≤ n then n / 2 - 4 else 0
 
+/-- A longer transform needs a table at least as long. -/
+theorem trigLen_mono {m n : ℕ} (h : m ≤ n) : trigLen m ≤ trigLen n := by
+  unfold trigLen; split_ifs <;> omega
+
 /-- `n` is a size the functions accept: `2^bits` with `bits ≤ 30`. -/
 def ValidSize (n : ℕ) : Prop := ∃ bits ≤ 30, n = 2 ^ bits
 

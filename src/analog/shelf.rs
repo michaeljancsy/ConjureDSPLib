@@ -39,7 +39,7 @@ pub fn shelf_sections_needed(order: usize) -> usize {
 /// `v`, not 1 (worked out outside Lean, not proved; checked by the tests).
 ///
 /// **Placing it.** The transforms of this module make the usual filters from these sections (in
-/// exact arithmetic, worked out outside Lean from the transforms' substitutions, not proved;
+/// exact arithmetic, from the transforms' substitutions; worked out outside Lean, not proved;
 /// checked by the tests):
 ///
 /// - low shelf with corner `ω_c`: [`super::lp_to_lp_f64`] with `w0 = ω_c`. Gain `g` below, 1 above;
@@ -326,7 +326,9 @@ mod tests {
         let db = |w| 10.0 * libm::log10(cascade_power_f64(s, w));
         let (mut worst, mut w) = (0.0f64, lo);
         while w < hi {
-            worst = worst.max((db(w * step) - db(w)).abs() / 0.01);
+            let slope = (db(w * step) - db(w)).abs() / 0.01;
+            assert!(slope.is_finite(), "{w}: {slope}");
+            worst = worst.max(slope);
             w *= step;
         }
         worst

@@ -91,9 +91,10 @@ and `fft_real::trig_len`, integer code shared by both precisions.
   `2^30`, into `n` real numbers (`forward`), and back (`inverse`, which returns `n` times the
   samples; `rescale` divides by `n`), with a cosine table computed once per size (`init_trig`). A
   port of L. de Soras's FFTReal 2.11.
-- `fir_design`: linear-phase FIR (finite impulse response) filter design by the window method
-  (`linear_phase`), from a target magnitude at the frequencies `2πk/n`, `0 ≤ k ≤ n/2`, for `n`
-  taps, `n` a power of two from 2 to `2^30`, and a window; and the periodic Hann window
+- `fir_design`: FIR (finite impulse response) filter design from a target at the frequencies
+  `2πk/n`, `0 ≤ k ≤ n/2`, for `n` taps, `n` a power of two from 2 to `2^30`, and a window: a
+  linear-phase filter from a magnitude (`linear_phase`), or a filter from a magnitude and phase
+  given as real and imaginary parts (`from_response`); and the periodic Hann window
   (`hann_periodic`).
 - `noise`: noise in `[-1, 1)` from the linear congruential generator of the C standard's example
   `rand` (15 output bits from a 31-bit state), the same on every run: one value at a time
@@ -258,7 +259,7 @@ substitute for them.
 | `analog::cookbook` | Each function computes exactly the stated operations (libm modeled, see below); exact facts for the all-pass, the notch and the 0 dB peaking EQ (given an exact `pow`); in exact arithmetic (for `Q > 0` and `A > 0`), each section's value or level at `ω = 1`, the all-pass's level 1 at every `ω`, and the peaking EQ's and shelves' values at `ω = 0` and as `ω → ∞`; nothing about the stored coefficients' responses |
 | `prototype` | Computes exactly the stated operations (libm modeled, see below); writes nothing and returns 0 for order 0 or a slice that is too short. In exact arithmetic, for order `n ≥ 1`, the Butterworth formula's poles lie on the unit circle, those of the pairs in the left half-plane with positive imaginary part, and are the published `e^(j(2k+n-1)π/(2n))` (`k` from 1), and with the stored layout they give `\|H(jω)\|² = 1/(1 + ω^(2n))`; no error bound for the stored poles |
 | `fft_real` | Each function computes exactly the stated operations (libm's `cos` modeled, see below), and writes nothing when a size is not valid. In exact arithmetic, for every `n = 2^bits` and a table of exact cosines: the forward transform is the discrete Fourier transform `X[k] = Σ_{p=0}^{n-1} x[p]·e^(-j2πkp/n)` (`x` the block, `j` the imaginary unit), with `Re X[k]` stored at `k` for `0 ≤ k ≤ n/2` and `-Im X[k]` at `n/2 + k` for `1 ≤ k < n/2`, and the inverse of that is `n·x`. For `n = 2^bits` elements with `bits ≤ 30`, `rescale` divides a finite element by `n` exactly when the result is 0 or at least `2^-1022` in size (`2^-126` in `f32`). Negating the input of a transform negates its output (a zero may have either sign, and a NaN is only known to stay NaN). No error bound for the rounded transforms |
-| `fir_design` | Each function computes exactly the stated operations (libm's `cos` modeled, see below); when a size is not valid, `linear_phase` leaves the kernel unchanged. In exact arithmetic, for every `n = 2^bits` with `bits ≥ 1`, a table of exact cosines and a target `a[k]`, `0 ≤ k ≤ n/2`: without a window (every weight 1), the DFT of the kernel's `n` taps at bin `k` is `(-1)^k·a[k]`; with the periodic Hann window it is `(-1)^k·(a[k]/2 + a[k-1]/4 + a[k+1]/4)`, with `a[1]` for `a[-1]` and `a[n/2-1]` for `a[n/2+1]`; for a window symmetric about `n/2` the taps are too, and if it is also 0 at index 0, the response at every `ω` (radians per sample) is `e^(-jωn/2)` times a real number, a delay of `n/2` samples. No error bound for the rounded design |
+| `fir_design` | Each function computes exactly the stated operations (libm's `cos` modeled, see below); when a size is not valid, `linear_phase` and `from_response` leave the kernel unchanged. In exact arithmetic, for every `n = 2^bits` with `bits ≥ 1` and a table of exact cosines, `linear_phase` with a target `a[k]`, `0 ≤ k ≤ n/2`: without a window (every weight 1), the DFT of the kernel's `n` taps at bin `k` is `(-1)^k·a[k]`; with the periodic Hann window it is `(-1)^k·(a[k]/2 + a[k-1]/4 + a[k+1]/4)`, with `a[1]` for `a[-1]` and `a[n/2-1]` for `a[n/2+1]`; for a window symmetric about `n/2` the taps are too, and if it is also 0 at index 0, the response at every `ω` (radians per sample) is `e^(-jωn/2)` times a real number, a delay of `n/2` samples. `from_response` with a target `re[k] + j·im[k]`, extended to every `k` as `H[k]` with `H[0] = re[0]`, `H[n/2] = re[n/2]`, `H[n-k]` the complex conjugate of `H[k]`, and period `n`: that DFT is `(-1)^k·H[k]` without a window, and `(-1)^k·(H[k]/2 + H[k-1]/4 + H[k+1]/4)` with the Hann window. When `im[k]` is a zero for `1 ≤ k < n/2`, the computed taps of `from_response` are those of `linear_phase` (a zero may have either sign, and a NaN is only known to stay NaN). No error bound for the rounded designs |
 | `noise` | Each value is exactly `(r - 16384)/16384` for the generator's output `r`, the same `r` as the C standard's example; from a state below `2^31` (every state after `new` or one step), the state repeats after exactly `2^31` steps; exact mean and mean square over those steps; how often each low bit of the state repeats |
 | `special` | `bessel_i0(±0.0)` is exactly 1, and `bessel_i0(-x)` gives the same bits as `bessel_i0(x)` (a NaN is only known to stay NaN); a finite result is at least 1; for a finite `x` with `\|x\| ≤ 700` (`85` in `f32`) the result is finite and within a relative error of `3.1e-13` (`2.7e-5`) of `I₀(x)`, the sum of the series |
 | `special` (`agm`, `ellipk`) | Each function computes exactly the stated operations (libm modeled, see below). `agm(a, b)` and `agm(b, a)` give the same bits (a NaN is only known to stay NaN); `agm(a, a)` is `a` for a finite `a > 0`; `ellipk_kp(1)` is exactly `FRAC_PI_2`. If libm's `sqrt` is correctly rounded: `agm` is within a relative error of `7.8e-15` (`4.2e-6` in `f32`) of `M(a, b)`, for finite `a`, `b` above 0 and at most `2^511` (`2^63`) with `a·b ≥ 2^-1021` (`2^-125`); `ellipk_kp` is within `8.0e-15` (`4.3e-6`) of `π/(2·M(1, k'))` for a finite `k'` from `2^-1021` to `2^511` (`2^-125` to `2^63`); `ellipk` is within `8.4e-15` (`4.5e-6`) of `π/(2·M(1, √(1 - k²)))` for a finite `k` with `\|k\| < 1` |
@@ -418,11 +419,13 @@ noted.
   `fft_real.rescale_f64_exact`, `fft_real.forward_f64_neg`, `fft_real.inverse_f64_neg`; in exact
   arithmetic, `fft_real.forward_real_eq_dft`, `fft_real.inverse_real_dft`,
   `fft_real.inverse_real_forward`, `fft_real.forward_real_inverse`.
-- `fir_design`: `fir_design.linear_phase_f64_eq`, `fir_design.hann_periodic_f64_eq` (and the `_ok`
-  ones), `fir_design.linear_phase_f64_invalid`, `fir_design.mul_inv_n_f64_exact`; in exact
-  arithmetic, `fir_design.linearPhase_real_dft`, `fir_design.linearPhase_real_dft_hann`,
-  `fir_design.linearPhase_real_symm`, `fir_design.linearPhase_real_response`,
-  `fir_design.hann_real_symm`.
+- `fir_design`: `fir_design.linear_phase_f64_eq`, `fir_design.from_response_f64_eq`,
+  `fir_design.hann_periodic_f64_eq` (and the `_ok` ones), `fir_design.linear_phase_f64_invalid`,
+  `fir_design.from_response_f64_invalid`, `fir_design.linear_phase_f64_eq_from_response`,
+  `fir_design.mul_inv_n_f64_exact`; in exact arithmetic, `fir_design.linearPhase_real_dft`,
+  `fir_design.linearPhase_real_dft_hann`, `fir_design.linearPhase_real_symm`,
+  `fir_design.linearPhase_real_response`, `fir_design.fromResponse_real_dft`,
+  `fir_design.fromResponse_real_dft_hann`, `fir_design.hann_real_symm`.
 - `noise`: `noise.next_u15_eq`, `noise.next_f64_exact`, `noise.fill_f64_spec`,
   `noise.add_f64_spec`, `noise.add_f64_zero_level`; on natural and real numbers,
   `noise.cRand_eq_lcg_32`, `noise.lcgStep_period`, `noise.bit_minimalPeriod`, `noise.noise_mean`,
@@ -576,10 +579,10 @@ In brief; the full list is in
   small multiple of the unit roundoff and the table's error is a standard result, not proved in
   Lean (N. J. Higham, *Accuracy and Stability of Numerical Algorithms*, 2nd ed., 2002, ch. 24).
   Its size in the tests is measured, not proved.
-- **FIR design.** No bound on the rounding error of `fir_design::linear_phase_*` is proved, nor that
-  the computed kernel and Hann window are symmetric; how close they are in the tests is measured,
-  not proved. That sampling the target makes the impulse response wrap around (time aliasing) is
-  worked out outside Lean, not proved.
+- **FIR design.** No bound on the rounding error of `fir_design::linear_phase_*` and
+  `from_response_*` is proved, nor that the computed Hann window and the kernel of `linear_phase_*`
+  are symmetric; how close they are in the tests is measured, not proved. That sampling the target
+  makes the impulse response wrap around (time aliasing) is worked out outside Lean, not proved.
 - **Noise.** Nothing about the statistical quality of `noise`'s output, such as the
   independence of successive values or a flat spectrum, is proved or measured.
 - **Bessel function.** That the series is the Bessel function of the other definitions in the

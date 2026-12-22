@@ -103,7 +103,8 @@
 //! Not proved: the frequency response of the stored floating-point coefficients, that rounding
 //! keeps the poles inside the unit circle, and anything that depends on how accurate libm's `tan`
 //! is. Measured, not proved: in `f32` at 48 kHz, the stored coefficients of `1/(s² + s/Q + 1)`
-//! fail `|a1| < 1 + a2` at 0.5, 1 and 2 Hz for `Q` = 0.5, 1/√2, 2 and 10.
+//! fail `|a1| < 1 + a2` at 0.5 and 2 Hz for `Q` = 0.5, 1/√2, 2 and 10, and at 1 Hz for `Q` = 1/√2
+//! and 10.
 //!
 //! Intended arguments: `0 < freq_hz < sample_rate_hz / 2`, and finite section coefficients with
 //! `a0 ≠ 0`. Nothing is checked. Outside these ranges the coefficients may be infinite or NaN:
@@ -150,15 +151,16 @@
 //!
 //! Not proved: the frequency response of the stored floating-point coefficients, that rounding
 //! keeps the poles inside the unit circle, and anything that depends on how accurate libm's `sin`
-//! and `cos` are. Measured, not proved: in `f32` at 48 kHz, the stored coefficients fail
-//! `|a1| < 1 + a2` at 0.5 and 1 Hz for `Q` = 0.5, 1/√2, 2 and 10.
+//! and `cos` are. In `f32` at 48 kHz, the stored coefficients fail `|a1| < 1 + a2` at 0.5 Hz for
+//! `Q` = 0.5, 1/√2, 2 and 10, and at 1 Hz for `Q` = 1/√2 and 10 (measured, not proved).
 //!
 //! Intended arguments: `0 < center_hz < sample_rate_hz / 2`, and a finite `q > 0`. Nothing is
 //! checked. Outside these ranges the coefficients may be infinite or NaN: at 1 kHz and 48 kHz,
 //! `q = 0` makes `α` infinite and `b0`, `b2` and `a2` NaN, and a NaN argument makes every
 //! coefficient but `b1` NaN (follows from IEEE 754 rounding, not proved; checked by the tests). A
 //! positive `q` so small that `α` overflows does the same as `q = 0` (worked out outside Lean,
-//! not proved).
+//! not proved). They can also be finite but unstable: 30 kHz at 48 kHz with `q = 1` gives
+//! `a2 ≈ 2.09` (measured, not proved).
 //!
 //! # Magnitude-matched designs
 //!
@@ -1086,12 +1088,19 @@ mod bilinear_tests {
     }
 
     /// In `f32`, rounding can break the stability conditions at very low frequencies: at
-    /// 48 kHz, for `Q` = 0.5, 1/√2, 2 and 10, the stored coefficients of
-    /// `1 / (s² + s/Q + 1)` fail `|a1| < 1 + a2` at 0.5, 1 and 2 Hz.
+    /// 48 kHz, the stored coefficients of `1 / (s² + s/Q + 1)` fail `|a1| < 1 + a2` at 0.5 and
+    /// 2 Hz for `Q` = 0.5, 1/√2, 2 and 10, and at 1 Hz for `Q` = 1/√2 and 10. Compared in `f64`,
+    /// where `1 + a2` is exact here.
     #[test]
     fn stored_f32_coefficients_can_fail_at_low_frequencies() {
-        for f in [0.5f32, 1.0, 2.0] {
-            for q in [0.5, core::f32::consts::FRAC_1_SQRT_2, 2.0, 10.0] {
+        const Q0: f32 = core::f32::consts::FRAC_1_SQRT_2;
+        let cases: [(f32, &[f32]); 3] = [
+            (0.5, &[0.5, Q0, 2.0, 10.0]),
+            (1.0, &[Q0, 10.0]),
+            (2.0, &[0.5, Q0, 2.0, 10.0]),
+        ];
+        for (f, qs) in cases {
+            for &q in qs {
                 let s = analog::SectionF32 {
                     n2: 0.0,
                     n1: 0.0,
@@ -1101,7 +1110,7 @@ mod bilinear_tests {
                     d0: 1.0,
                 };
                 let c = CoeffsF32::bilinear(&s, f, 48000.0);
-                assert!(c.a1.abs() >= 1.0 + c.a2, "{f} {q}");
+                assert!(f64::from(c.a1.abs()) >= 1.0 + f64::from(c.a2), "{f} {q}");
             }
         }
     }

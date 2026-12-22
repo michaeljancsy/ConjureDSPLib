@@ -224,11 +224,10 @@ index, no arithmetic overflow on indices, and it terminates.
 | (`I₀` on real numbers) | `special.one_le_besselI0_real`, `special.besselI0_real_le_exp`, `special.sum_le_besselI0_real`, `special.besselI0_real_sub_sum_le` | `Special/Basic.lean` | `1 ≤ I₀(x) ≤ e^\|x\|`; every partial sum of the series is at most `I₀(x)`; when `x²/4 < m²`, the terms after term `m` add up to at most `m/2` times term `m`. |
 
 For the SVF design functions (`low_pass` to `high_shelf`), `biquad::CoeffsF64::band_pass`,
-`biquad::CoeffsF64::matched_*` and the `f32` ones, `complex::sqrt_*`,
-`complex::quad_roots_*`, `analog::extrema_*`, `analog::fractional_slope_*`, `analog::lp_to_bp_*`
-and the functions of `analog::cookbook`, "never fails" holds given the libm model in
-`Code/FunsExternal.lean`, which assumes that libm's functions never panic
-(see "What is assumed, not proved").
+`biquad::CoeffsF64::matched_*` and the `f32` ones, `complex::sqrt_*`, `complex::quad_roots_*`,
+`analog::extrema_*`, `analog::fractional_slope_*`, `analog::lp_to_bp_*` and the functions of
+`analog::cookbook`, "never fails" holds given the libm model in `Code/FunsExternal.lean`, which
+assumes that libm's functions never panic (see "What is assumed, not proved").
 
 For the biquad whole-block theorems (`Biquad/Block.lean`, `Biquad/BlockF64.lean`), every
 quantity below is computed from the real values of the stored coefficients, with `u` and `η` of
@@ -1037,9 +1036,11 @@ Also measured, not proved:
   `Analog/TransformF64.lean`/`TransformF32.lean` and `Analog/TransformExact.lean`;
   `src/biquad/cookbook.rs`: `Biquad/CookbookF64.lean`/`CookbookF32.lean` and
   `Biquad/CookbookExact.lean`; `src/biquad/matched.rs`:
-  `Biquad/MatchedF64.lean`/`MatchedF32.lean` and `Biquad/MatchedExact.lean`). A submodule
-  whose names are unique in its parent is private and re-exported by the parent (`slope`, used as
-  `analog::fractional_slope_f64`); otherwise it is public (`analog::cookbook`). Inside a folder:
+  `Biquad/MatchedF64.lean`/`MatchedF32.lean` and `Biquad/MatchedExact.lean`). A submodule whose
+  names are unique in its parent is private and re-exported by the parent (`slope`, used as
+  `analog::fractional_slope_f64`); otherwise it is public (`analog::cookbook`). A submodule that
+  only adds methods to its parent's types is private, with nothing to re-export (`biquad`'s
+  `cookbook` and `matched`). Inside a folder:
   `SpecF64.lean`/`SpecF32.lean` say what the translated code computes;
   `BridgeF64.lean`/`BridgeF32.lean` relate one step to real numbers; `Block.lean` holds the
   whole-block argument on real numbers only, shared by both precisions, and

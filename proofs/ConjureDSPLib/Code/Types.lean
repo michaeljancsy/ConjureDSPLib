@@ -244,7 +244,7 @@ structure special.jacobi.SnCnDnF64 where
   dn : Float
 
 /-- [conjure_dsp_lib::prototype::elliptic::DegreeF32]
-    Source: 'src/prototype/elliptic.rs', lines 181:0-189:1 -/
+    Source: 'src/prototype/elliptic.rs', lines 182:0-190:1 -/
 structure prototype.elliptic.DegreeF32 where
   ep : Float32
   k1 : Float32

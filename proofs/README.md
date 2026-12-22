@@ -200,6 +200,12 @@ index, no arithmetic overflow on indices, and it terminates.
 | `prototype::butterworth_f32` | the `_f32` versions of the row above (`prototype.butterworth_f32_spec`, `prototype.pair_angle_f32_eq`, `prototype.real_f32_negOne`, `prototype.length_butterworthPoles_f32`, `prototype.butterworth_f32_loop_spec`) | `Prototype/ButterworthF32.lean`, `Prototype/SpecF32.lean` | The same in binary32, with `libm.sinModel_f32` and `libm.cosModel_f32` (libm's `sinf` and `cosf`) and `core.f32.consts.PI`. |
 | (Butterworth poles, exact arithmetic) | `prototype.norm_butterworthPole_real`, `prototype.butterworthPole_real_re_neg`, `prototype.butterworthPole_real_im_pos`, `prototype.butterworthPole_real_re_lt`, `prototype.butterworthPole_real_eq_exp`, `prototype.butterworthPole_real_reflect`, `prototype.butterworthPole_real_middle` (and `prototype.butterworthPole_real_eq_I_mul_exp`; `prototype.pairAngle_real_pos`, `prototype.pairAngle_real_lt_half_pi`, `prototype.pairAngle_real_lt`, `prototype.pairAngle_real_reflect`, `prototype.pairAngle_real_middle`, `Prototype/Basic.lean`) | `Prototype/ButterworthExact.lean` | The formula with real `sin` and `cos`, `p_i = -sin θ_i + j·cos θ_i` with `θ_i = π·(2i + 1)/(2n)` (`butterworthPole_real`): `\|p_i\| = 1`; for `i < n / 2`, `Re p_i < 0` and `Im p_i > 0`, and `Re p_k < Re p_i` for `i < k < n / 2`; for `n ≥ 1`, `p_i = e^(j·(2k + n - 1)·π/(2n))` with `k = i + 1`; for `i < n`, `p_(n-1-i)` is the conjugate of `p_i`; and for odd `n`, `p_(n/2) = -1`. |
 | (Butterworth response, exact arithmetic) | `prototype.butterworth_real_prod`, `prototype.butterworth_real_transfer_mul_neg`, `prototype.butterworth_real_power` (and `prototype.poleProd_real_eq_prod`, `prototype.poleProd_real_axis_normSq`, `Prototype/Basic.lean`) | `Prototype/ButterworthExact.lean` | For `n ≥ 1` and every complex `s`, the product of `(s - p_i)·(-s - p_i)` over all `n` poles is `1 + (-s²)^n`. With `H(s)` one over the product of `(s - p_i)·(s - conj p_i)` for `i < n / 2`, times `s - p_(n/2)` for odd `n` (`butterworthTransfer_real`, the layout the code writes), `H(s)·H(-s) = 1/(1 + (-s²)^n)`, and `\|H(jω)\|² = 1/(1 + ω^(2n))` for every real `ω`. Lean's division by zero gives zero, so the first also holds, trivially, where a denominator is zero. For any poles with `p_(n-1-i)` the conjugate of `p_i`, the product in that layout is the product of `s - p_i` over all `n` poles, and at `s = jω` its squared magnitude is the product of `(s - p_i)·(-s - p_i)`. |
+| `prototype::chebyshev1_f64` | `prototype.chebyshev1_f64_spec` (and `prototype.ripple_factor_f64_eq`, `prototype.length_chebyshev1Poles_f64`, the loop spec `prototype.chebyshev1_f64_loop_spec`) | `Prototype/ChebyshevF64.lean` | Never fails, for any arguments. When `n = 0` or `poles` has fewer than `n / 2 + n % 2` entries, `poles` is unchanged and the result is `0`. Otherwise, each operation in binary64, with `eps = libm.sqrtModel_f64 (libm.expm1Model_f64 (ripple_db * LN_10 / 10))` (`rippleFactor_f64`; `LN_10` is `core.f64.consts.LN_10`), `a = libm.asinhModel_f64 (1 / eps) / castNat_f64 n` (`chebyshev1A_f64`), `sh = libm.sinhModel_f64 a`, `ch = libm.coshModel_f64 a` and `θ = pairAngle_f64 n i`: the first `n / 2 + n % 2` entries become `chebyshev1Poles_f64 n ripple_db`, `(-(sh * libm.sinModel_f64 θ), ch * libm.cosModel_f64 θ)` for `i < n / 2` (`chebyshevPole_f64`), then, for odd `n`, `(-sh, 0)`; the rest are unchanged; and the result is `chebyshev1Gain_f64 n ripple_db`: `1` for odd `n` or `1 / libm.sqrtModel_f64 (1 + eps * eps)` for even `n`, times `re * re + im * im` of each pair's pole, in index order, then, for odd `n`, times `-(-sh)`. |
+| `prototype::chebyshev2_f64` | `prototype.chebyshev2_f64_spec` (and `prototype.length_chebyshev2Poles_f64`, `prototype.length_chebyshev2Zeros_f64`, the loop spec `prototype.chebyshev2_f64_loop_spec`) | `Prototype/ChebyshevF64.lean` | Never fails, for any arguments. When `n = 0`, `poles` has fewer than `n / 2 + n % 2` entries or `zeros` fewer than `n / 2`, both are unchanged and the result is `0`. Otherwise, with `a = libm.asinhModel_f64 (rippleFactor_f64 stop_db) / castNat_f64 n` (`chebyshev2A_f64`), `sh`, `ch` and `θ` as above, `(pr, pi) = (-(sh * libm.sinModel_f64 θ), ch * libm.cosModel_f64 θ)` and `m = pr * pr + pi * pi`: the first entries of `poles` become `chebyshev2Poles_f64 n stop_db`, `(pr / m, pi / m)` for `i < n / 2`, then, for odd `n`, `(-(1 / sh), 0)`; the first `n / 2` of `zeros` become `chebyshev2Zeros_f64 n`, `1 / libm.cosModel_f64 θ`; the rest are unchanged; and the result is `chebyshev2Gain_f64 n stop_db`: `1`, times `(re * re + im * im) / (w * w)` of each pair's pole and zero `w`, in index order, then, for odd `n`, times `-(-(1 / sh))`. |
+| `prototype::chebyshev1_f32`, `chebyshev2_f32` | the `_f32` versions of the two rows above (`prototype.chebyshev1_f32_spec`, `prototype.chebyshev2_f32_spec`, `prototype.ripple_factor_f32_eq`, `prototype.length_chebyshev1Poles_f32`, `prototype.length_chebyshev2Poles_f32`, `prototype.length_chebyshev2Zeros_f32`, `prototype.chebyshev1_f32_loop_spec`, `prototype.chebyshev2_f32_loop_spec`) | `Prototype/ChebyshevF32.lean` | The same in binary32, with the `_f32` models (libm's `sqrtf`, `expm1f`, `asinhf`, `sinhf`, `coshf`, `sinf` and `cosf`) and `core.f32.consts.LN_10`. |
+| (Chebyshev poles, exact arithmetic) | `prototype.chebyshevPole_real_re_neg`, `prototype.chebyshevPole_real_im_pos`, `prototype.chebyshevPole_real_re_lt`, `prototype.chebyshevPole_real_ellipse`, `prototype.chebyshevPole_real_reflect`, `prototype.chebyshevPole_real_middle`, `prototype.chebyshevPole_real_T_sq`, `prototype.chebyshevPole_real_prod`, `prototype.chebyshevPole_real_normSq` (and `prototype.chebyshevPole_real_eq_cos`, `prototype.chebyshevPole_real_add`, `prototype.chebyshevPole_real_injOn`, `prototype.pairAngle_real_lt_pi`, `prototype.cos_pairAngle_real_pos`, `prototype.sin_pairAngle_real_lt`, `prototype.cos_nat_mul_pairAngle_real`) | `Prototype/ChebyshevExact.lean` | For the poles both types are built from, `p'_i = -sinh a·sin θ_i + j·cosh a·cos θ_i` (`chebyshevPole_real`), with `θ_i = π·(2i + 1)/(2n)` and `T_n` the Chebyshev polynomial of the first kind (Mathlib's): for `a > 0`, `Re p'_i < 0` for `i < n`, and `Re p'_k < Re p'_i` for `i < k < n / 2`; `Im p'_i > 0` for `i < n / 2`; for `a ≠ 0`, `(Re p'_i/sinh a)² + (Im p'_i/cosh a)² = 1`; for `i < n`, `p'_(n-1-i)` is the conjugate of `p'_i`; for odd `n`, `p'_(n/2) = -sinh a`; for `n ≥ 1`, `T_n(-j·p'_i)² = -sinh(n·a)²`; and for `n ≥ 1` and `a ≠ 0`, `4^(n-1)` times the product of `(s - p'_i)·(-s - p'_i)` over all `n` poles is `T_n(-j·s)² + sinh(n·a)²` for every complex `s`. |
+| (Chebyshev type I, exact arithmetic) | `prototype.chebyshev1Pole_real_root`, `prototype.chebyshev1Pole_real_re_neg`, `prototype.chebyshev1Gain_real_eq`, `prototype.chebyshev1_real_power`, `prototype.chebyshev1_real_pass_band`, `prototype.chebyshev1_real_edge`, `prototype.rippleFactor_real_pos`, `prototype.rippleFactor_real_power` (and `prototype.chebyshevT_real_zero_sq`, `prototype.poleGain_real_eq`, `prototype.poleGain_real_pos`, `prototype.poleGain_real_chebyshev_sq`, `prototype.arsinh_div_pos`, `prototype.sinh_nat_mul_arsinh_div`) | `Prototype/ChebyshevExact.lean` | For `n ≥ 1` and `ε > 0`, with the poles `p_i = p'_i` for `a = arsinh(1/ε)/n` (`chebyshev1Pole_real`): each is a root of `1 + ε²·T_n(-j·s)²`, with `Re p_i < 0` for `i < n`; the gain by the code's formula (`chebyshev1Gain_real`) is `1/(2^(n-1)·ε)`; and with `H` the gain over the denominator from the poles in the layout the code writes (`chebyshev1Transfer_real`), `\|H(jω)\|² = 1/(1 + ε²·T_n(ω)²)` for every real `ω`, which is between `1/(1 + ε²)` and 1 for `\|ω\| ≤ 1` and `1/(1 + ε²)` at `ω = 1`. The ripple factor `ε = sqrt(e^(db·ln 10/10) - 1)` (`rippleFactor_real`) is positive for `db > 0`, and `1/(1 + ε²) = 10^(-db/10)` for `db ≥ 0`. `T_n(0)²` is 0 for odd `n` and 1 for even `n`. |
+| (Chebyshev type II, exact arithmetic) | `prototype.chebyshev2Pole_real_eq`, `prototype.chebyshev2Pole_real_eq_inv`, `prototype.chebyshev2Pole_real_reflect`, `prototype.chebyshev2Pole_real_middle`, `prototype.chebyshev2Pole_real_re_neg`, `prototype.chebyshev2Pole_real_im_pos`, `prototype.chebyshev2Pole_real_re_lt`, `prototype.chebyshev2Pole_real_root`, `prototype.chebyshev2Zero_real_root`, `prototype.one_lt_chebyshev2Zero_real`, `prototype.chebyshev2_real_zero`, `prototype.chebyshev2_real_at_zero`, `prototype.chebyshev2_real_power`, `prototype.chebyshev2_real_stop_band`, `prototype.chebyshev2_real_edge` (and `prototype.chebyshev2Pole_real_middle_im`, `prototype.chebyshev2Gain_real_eq`, `prototype.chebyshevT_real_sq_eq_prod`) | `Prototype/ChebyshevExact.lean` | With `p'_i` for `a = arsinh(e)/n`, the pole `p_i = p'_i/\|p'_i\|²` (`chebyshev2Pole_real`) is one over the conjugate of `p'_i`, so `p_i = 1/p'_(n-1-i)` for `i < n`, and `p_(n-1-i)` is the conjugate of `p_i`; for odd `n`, `p_(n/2) = -1/sinh a`; `Im p_i > 0` for `i < n / 2`. For `e > 0`: `Re p_i < 0` for `i < n`, `Re p_k < Re p_i` for `i < k < n / 2`, and each `p_i`, `i < n`, is a root of `1 + (1/e)²·T_n(-1/(j·s))²`. The zeros `±j·w_i`, `w_i = 1/cos θ_i` (`chebyshev2Zero_real`), have `T_n(1/w_i) = 0` for `n ≥ 1` and `w_i > 1` for `i < n / 2`. With `H` from the gain by the code's formula, these zeros and these poles in the layout the code writes (`chebyshev2Transfer_real`): `H(±j·w_i) = 0` for `i < n / 2`; for `e > 0`, `H(0) = 1`; and for `n ≥ 1` and `e > 0`, `\|H(jω)\|² = T_n(1/ω)²/(T_n(1/ω)² + e²)` for every real `ω ≠ 0`, which is at most `1/(1 + e²)` for `\|ω\| ≥ 1` and equal to it at `ω = 1`. |
 | `noise::LcgState::new`, `next_u15` | `noise.LcgState.new_eq`, `noise.next_u15_eq`, `noise.next_u15_lt` (and `noise.lcgStep_lt`, `noise.lcgStep_iterate_lt`, `noise.lcgStep_mod`, `Noise/Basic.lean`) | `Noise/Spec.lean` | Never fail. `new(seed)` stores a state of value `seed mod 2^31`. For any state `s`, `next_u15` sets the state to `lcgStep s = (1103515245·s + 12345) mod 2^31` (as natural numbers) and returns `out s' = ⌊s'/2^16⌋` of the new state `s'`, which is below `2^15`. The state after a step is below `2^31` (`lcgStep_lt`), and from a state below `2^31` it stays below (`lcgStep_iterate_lt`). Only `s mod 2^31` affects the step: `lcgStep (s mod 2^31) = lcgStep s` (`lcgStep_mod`). |
 | `noise::next_f64` | `noise.next_f64_eq`, `noise.next_f64_exact` (and `noise.u32_toFloat_eq_castNat_f64`) | `Noise/SpecF64.lean`, `Noise/BridgeF64.lean` | Never fails; advances the state as `next_u15` does and returns `noise_f64 r = (castNat_f64 r - 16384) / 16384` in binary64 (`16384` is `c16384_f64`, bits `0x40D0000000000000`; `castNat_f64` is Rust's `r as f64`), with `r` the new state's output. That value is finite and exactly `noise_real r = (r - 16384)/16384`. |
 | (noise values) | `noise.real_noise_f64`, `noise.noise_f64_range` (and `noise.noise_real_range`, `noise.noise_real_mul`, `Noise/Basic.lean`) | `Noise/BridgeF64.lean` | For every `r < 2^15`, `noise_f64 r` is finite with value exactly `(r - 16384)/16384` (the conversion, the subtraction and the division are each exact), so `-1 ≤ value < 1` and `16384·value` is the whole number `r - 16384`. |
@@ -218,7 +224,7 @@ index, no arithmetic overflow on indices, and it terminates.
 
 For the SVF design functions (`low_pass` to `high_shelf`), `complex::sqrt_*`,
 `complex::quad_roots_*`, `analog::extrema_*`, `analog::fractional_slope_*`, `analog::lp_to_bp_*`,
-the functions of `analog::cookbook` and `prototype::butterworth_*`, "never fails" holds given the
+the functions of `analog::cookbook` and `prototype`, "never fails" holds given the
 libm model in `Code/FunsExternal.lean`, which assumes that libm's functions never panic
 (see "What is assumed, not proved").
 
@@ -782,9 +788,10 @@ Also measured, not proved:
   and the `NAN` constant. This crate uses none of them.
 - The crate's one dependency, `libm` 0.2.16 (a pure-Rust port of the musl and FreeBSD math
   libraries, pinned exactly, default features off), is not translated. Its `tan`, `pow`, `sqrt`,
-  `hypot`, `ilogb`, `scalbn`, `cos` and `sin` (and the binary32 `tanf`, `powf`, `sqrtf`, `hypotf`,
-  `ilogbf`, `scalbnf`, `cosf` and `sinf`) are modeled in the hand-written `Code/FunsExternal.lean`
-  as unknown functions that always return a float and return the same float for the same arguments:
+  `hypot`, `ilogb`, `scalbn`, `cos`, `sin`, `expm1`, `asinh`, `sinh` and `cosh` (and the binary32
+  `tanf`, `powf`, `sqrtf`, `hypotf`, `ilogbf`, `scalbnf`, `cosf`, `sinf`, `expm1f`, `asinhf`,
+  `sinhf` and `coshf`) are modeled in the hand-written `Code/FunsExternal.lean` as unknown
+  functions that always return a float and return the same float for the same arguments:
   `libm.tanModel_f64` and the others are Lean `opaque` constants, which no proof can look inside
   (they are not axioms). So the proofs assume that these functions never panic, always return, and
   return the same float for the same arguments. The proofs hold whatever float they return, so they
@@ -927,6 +934,14 @@ Also measured, not proved:
   (unknown functions here). For orders 1 to 64, each stored pole's magnitude is within `4e-16` of
   1 in `f64` and within `2e-7` in `f32`, and the poles of the pairs have a negative real part and a
   positive imaginary part (measured, not proved).
+- For the Chebyshev prototypes (`prototype::chebyshev1_*`, `chebyshev2_*`), not proved: how close
+  the stored poles, zeros and gain are to the exact ones, or that the stored poles are in the left
+  half-plane, which rest on libm's functions. For orders 1 to 64, with ripples of 0.01, 0.5 and
+  3 dB and attenuations of 20, 60 and 120 dB, in both precisions, the real parts are negative, the
+  imaginary parts of the pairs positive, and the gain positive (measured, not proved). For
+  orders 1 to 12 and the same levels, `|H(j)|²` evaluated in `f64` from the stored `f64` values is
+  within a relative `1e-12` of `1/(1 + ε²)` for type I and `1e-10` of `1/(1 + e²)` for type II
+  (measured, not proved).
 - For noise (`noise::*`), not proved: any statistical property of the output beyond the exact
   facts in the table above, such as the independence of successive values or a flat spectrum
   (none is measured here either); that `2^31` samples at 48 kHz last about 12.4 hours (worked
@@ -1018,9 +1033,10 @@ Also measured, not proved:
   `Analog/SlopeF64.lean`/`SlopeF32.lean` and `Analog/SlopeExact.lean`; `src/analog/transform.rs`:
   `Analog/TransformF64.lean`/`TransformF32.lean` and `Analog/TransformExact.lean`;
   `src/prototype/butterworth.rs`: `Prototype/ButterworthF64.lean`/`ButterworthF32.lean` and
-  `Prototype/ButterworthExact.lean`). A submodule
-  whose names are unique in its parent is private and re-exported by the parent (`slope`, used as
-  `analog::fractional_slope_f64`); otherwise it is public (`analog::cookbook`). Inside a folder:
+  `Prototype/ButterworthExact.lean`; `src/prototype/chebyshev.rs`:
+  `Prototype/ChebyshevF64.lean`/`ChebyshevF32.lean` and `Prototype/ChebyshevExact.lean`). A
+  submodule whose names are unique in its parent is private and re-exported by the parent (`slope`,
+  used as `analog::fractional_slope_f64`); otherwise it is public (`analog::cookbook`). Inside a folder:
   `SpecF64.lean`/`SpecF32.lean` say what the translated code computes;
   `BridgeF64.lean`/`BridgeF32.lean` relate one step to real numbers; `Block.lean` holds the
   whole-block argument on real numbers only, shared by both precisions, and
@@ -1131,13 +1147,15 @@ Also measured, not proved:
   and `analog.transfer_real` from `Analog/Exact.lean`.
 - `Prototype/` has `Basic.lean` (real and complex numbers only: the pairs' angles, and the
   denominator from the poles in the stored layout), `SpecF64.lean`/`SpecF32.lean` (the number of
-  stored poles and the angles as computed), and, for the Butterworth filter,
+  stored poles and the angles as computed); for the Butterworth filter,
   `ButterworthF64.lean`/`ButterworthF32.lean` (what the translated code computes) and
-  `ButterworthExact.lean` (the exact poles and the response). It reuses `complex.zero_f64` from
-  `Complex/SpecF64.lean`, `complex.one_f64` from `Complex/BridgeF64.lean`, `complex.two_f64` from
-  `Complex/RootsF64.lean`, `gain.castNat_f64` and `gain.usize_toFloat_eq_castNat_f64` from
-  `Gain/SpecF64.lean` (and their `f32` versions), `noise.set_append_drop` from `Noise/Basic.lean`
-  and `delay.exists_ok_of_spec` from `Delay/Basic.lean`.
+  `ButterworthExact.lean` (the exact poles and the response), and for the Chebyshev filters
+  `ChebyshevF64.lean`/`ChebyshevF32.lean` and `ChebyshevExact.lean`, likewise. It reuses
+  `complex.zero_f64` and `complex.cnormSqr_f64` from `Complex/SpecF64.lean`, `complex.one_f64` from
+  `Complex/BridgeF64.lean`, `complex.two_f64` from `Complex/RootsF64.lean`, `gain.castNat_f64` and
+  `gain.usize_toFloat_eq_castNat_f64` from `Gain/SpecF64.lean` (and their `f32` versions),
+  `noise.set_append_drop` from `Noise/Basic.lean` and `delay.exists_ok_of_spec` from
+  `Delay/Basic.lean`.
 - `Noise/` has `Basic.lean` (natural and real numbers only, shared by both precisions: the
   generator's step and output, the C example, the low bits, the full period, the mean and mean
   square over a period, and the list facts of the block loops), `Spec.lean` (what the translated

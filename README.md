@@ -66,9 +66,10 @@ precisions.
   shelf and high shelf, from a quality factor `Q` and (for the last three) a gain in decibels
   `gain_db`, through `A = 10^(gain_db/40)`; and the `Q` of a shelf from the Cookbook's shelf
   slope (`q_from_shelf_slope`).
-- `prototype`: the poles and gain of normalized analog low-pass filters (cutoff 1 rad/s) of any
-  order: Butterworth (`butterworth`). One pole is stored per conjugate pair, then the real pole of
-  an odd order, ready for `analog::sections_from_poles`.
+- `prototype`: the poles, zeros and gain of normalized analog low-pass filters (band edge 1 rad/s)
+  of any order: Butterworth (`butterworth`), Chebyshev type I with a chosen pass-band ripple
+  (`chebyshev1`) and type II with a chosen stop-band attenuation (`chebyshev2`). One pole is stored
+  per conjugate pair, then the real pole of an odd order, ready for `analog::sections_from_poles`.
 - `noise`: noise in `[-1, 1)` from the linear congruential generator of the C standard's example
   `rand` (15 output bits from a 31-bit state), the same on every run: one value at a time
   (`next`), or a block filled (`fill`) or added to (`add`). Not for statistical work.
@@ -212,7 +213,7 @@ substitute for them.
 | `analog` (`fractional_slope`) | When libm's `pow` returns exactly 1 for `r^(-α)` (`r` the spacing ratio of the poles), every section's numerator equals its denominator, bit for bit (a NaN is only known to stay NaN); in exact arithmetic, for a first pole `w_first > 0` and `r > 0`: gain 1 at DC, real negative poles and zeros, every section stable; for `r > 1` and `0 < \|α\| < 1`, the poles and zeros interleave; how close the slope is to `α` is measured, not proved |
 | `analog` (transforms) | Each function computes exactly the stated operations (libm modeled, see below) and leaves `out` unchanged when it is too short. In exact arithmetic, with `H_in` the prototype section's `H` and `H_out` the output's, where the prototype's denominator at the substituted point is nonzero: the low-pass section has `H_out(s) = H_in(s/ω₀)` and the high-pass `H_out(s) = H_in(ω₀/s)` (`ω₀ ≠ 0`, and `s ≠ 0` for the high-pass); the band-pass section of a first-order section, and the product of the two of a second-order section (given exact roots of the quadratics the code solves and `d2 ≠ 0`), equal `H_in((s² + ω₀²)/(B·s))` (`B ≠ 0`, `s ≠ 0`), so at `s = jω` they equal `H_in(j·Q(ω/ω₀ - ω₀/ω))` (`ω`, `ω₀`, `Q` nonzero); from poles, the denominator of a pair with pole `p` is `(s - p)(s - conj p)` and its numerator with a zero `z` is `(s - jz)(s + jz)`; no error bound for the computed sections |
 | `analog::cookbook` | Each function computes exactly the stated operations (libm modeled, see below); exact facts for the all-pass, the notch and the 0 dB peaking EQ (given an exact `pow`); in exact arithmetic (for `Q > 0` and `A > 0`), each section's value or level at `ω = 1`, the all-pass's level 1 at every `ω`, and the peaking EQ's and shelves' values at `ω = 0` and as `ω → ∞`; nothing about the stored coefficients' responses |
-| `prototype` | Computes exactly the stated operations (libm modeled, see below); writes nothing and returns 0 for order 0 or a slice that is too short. In exact arithmetic, for order `n ≥ 1`, the Butterworth formula's poles lie on the unit circle, those of the pairs in the left half-plane with positive imaginary part, and are the published `e^(j(2k+n-1)π/(2n))` (`k` from 1), and with the stored layout they give `\|H(jω)\|² = 1/(1 + ω^(2n))`; no error bound for the stored poles |
+| `prototype` | Computes exactly the stated operations (libm modeled, see below); writes nothing and returns 0 for order 0 or a slice that is too short. In exact arithmetic, for order `n ≥ 1`, the Butterworth formula's poles lie on the unit circle, those of the pairs in the left half-plane with positive imaginary part, and are the published `e^(j(2k+n-1)π/(2n))` (`k` from 1), and with the stored layout they give `\|H(jω)\|² = 1/(1 + ω^(2n))`; the Chebyshev formulas' poles lie in the left half-plane, and with the stored layout they give, with `T_n` the Chebyshev polynomial of the first kind, `\|H(jω)\|² = 1/(1 + ε²·T_n(ω)²)` for type I and `T_n(1/ω)²/(T_n(1/ω)² + e²)` at `ω ≠ 0` for type II, where `ε = sqrt(10^(ripple_db/10) - 1)` and `e`, the same from `stop_db`, are above 0; no error bound for the stored values |
 | `noise` | Each value is exactly `(r - 16384)/16384` for the generator's output `r`, the same `r` as the C standard's example; from a state below `2^31` (every state after `new` or one step), the state repeats after exactly `2^31` steps; exact mean and mean square over those steps; how often each low bit of the state repeats |
 | `special` | `bessel_i0(±0.0)` is exactly 1, and `bessel_i0(-x)` gives the same bits as `bessel_i0(x)` (a NaN is only known to stay NaN); a finite result is at least 1; for a finite `x` with `\|x\| ≤ 700` (`85` in `f32`) the result is finite and within a relative error of `3.1e-13` (`2.7e-5`) of `I₀(x)`, the sum of the series |
 | fused `one_pole`, `smoother`, `allpass1`, `biquad`, `svf` (`std` feature) | Never fail; compute exactly the stated fused operations; the same whole-block error bounds (and, for the smoother, settling bounds) as the unfused version, with the same constants ((*) for the biquad and the SVF) |
@@ -328,7 +329,11 @@ In the namespace `conjure_dsp_lib`; each `_f64` theorem here has an `_f32` count
 - `prototype`: `prototype.butterworth_f64_spec`; in exact arithmetic,
   `prototype.norm_butterworthPole_real`, `prototype.butterworthPole_real_re_neg`,
   `prototype.butterworthPole_real_im_pos`, `prototype.butterworthPole_real_eq_exp`,
-  `prototype.butterworth_real_transfer_mul_neg`, `prototype.butterworth_real_power`.
+  `prototype.butterworth_real_transfer_mul_neg`, `prototype.butterworth_real_power`;
+  `prototype.chebyshev1_f64_spec`, `prototype.chebyshev2_f64_spec`; in exact arithmetic,
+  `prototype.chebyshev1Pole_real_re_neg`, `prototype.chebyshev1Gain_real_eq`,
+  `prototype.chebyshev1_real_power`, `prototype.chebyshev2Pole_real_re_neg`,
+  `prototype.chebyshev2_real_power`.
 - `noise`: `noise.next_u15_eq`, `noise.next_f64_exact`, `noise.fill_f64_spec`,
   `noise.add_f64_spec`, `noise.add_f64_zero_level`; on natural and real numbers,
   `noise.cRand_eq_lcg_32`, `noise.lcgStep_period`, `noise.bit_minimalPeriod`, `noise.noise_mean`,
@@ -437,7 +442,11 @@ In brief; the full list is in
 - **Prototypes.** The properties of `prototype::butterworth_*`'s poles are proved of the formula in
   exact arithmetic, not of the stored poles, which depend on libm's `sin` and `cos`. For orders 1
   to 64, each stored pole's magnitude is within `4e-16` of 1 (`2e-7` in `f32`) (measured, not
-  proved).
+  proved). The properties of the Chebyshev filters are likewise proved of the formulas, not of the
+  poles, zeros and gain `prototype::chebyshev1_*` and `chebyshev2_*` store, which also depend on
+  libm's `expm1`, `sqrt`, `asinh`, `sinh` and `cosh`. For orders 1 to 12 in `f64`, `|H|²` at 1 rad/s
+  from the stored values is within a relative `1e-12` (type I, ripples 0.01, 0.5 and 3 dB) or
+  `1e-10` (type II, 20, 60 and 120 dB) of the formula's (measured, not proved).
 - **Noise.** Nothing about the statistical quality of `noise`'s output, such as the
   independence of successive values or a flat spectrum, is proved or measured.
 - **Bessel function.** That the series is the Bessel function of the other definitions in the

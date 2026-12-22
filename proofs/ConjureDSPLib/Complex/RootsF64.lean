@@ -1,6 +1,6 @@
 module
 
-public import ConjureDSPLib.Complex.BridgeF64
+public import ConjureDSPLib.Complex.DiscF64
 public import ConjureDSPLib.Special.Basic
 
 /-!
@@ -10,13 +10,15 @@ About `sqrt_f64` and `quad_roots_f64` from `src/complex.rs`, as Aeneas translate
 operation in Lean's `Float` (IEEE binary64). libm's `sqrt` and `hypot` are the unknown functions
 `libm.sqrtModel_f64` and `libm.hypotModel_f64` (`Code/FunsExternal.lean`). This file proves:
 
-1. `sqrt_f64_eq`, `quad_roots_f64_eq`: each function never fails and returns exactly the formula
-   below (`csqrt_f64`, `cquadRoots_f64`), in the code's order and grouping.
-2. `cquadRoots_f64_real_im_zero`: for real coefficients (finite real parts, imaginary parts zeros),
-   `a.re` of nonzero value, a computed `d` whose real part is finite with a value from 0 to
-   `maxFinite/2`, and a finite computed `q.re`, there are two roots, both with an imaginary part
-   that is a zero (finite, of value 0), under hypotheses about libm's `sqrt`, `hypot` and `scalbn`
-   (`SqrtRounded_f64`, `HypotOfZero_f64`, `ScalbnKeepsZero_f64`, `DividesExactly_f64`). On the way:
+1. `sqrt_f64_eq`, `exponent_f64_eq`, `scale_exponent_f64_eq`, `quad_roots_f64_eq`: each function
+   never fails and returns exactly the formula below (`csqrt_f64`, `expo_f64`, `cscalbn_f64`,
+   `cquadRoots_f64`), in the code's order and grouping, with libm's `ilogb` and `scalbn` as unknown
+   functions. The discriminant is that of `Complex/DiscF64.lean`, of coefficients scaled by powers
+   of two; `quadRoots_scaled` (`RootsExact.lean`) is that the scaling leaves the exact roots alone.
+2. `cquadRoots_f64_real_im_zero`: for real coefficients there are two roots, both with an imaginary
+   part that is a zero (finite, of value 0), under the conditions stated there on the scaled
+   coefficients and hypotheses about libm's `sqrt`, `hypot` and `scalbn` (`SqrtRounded_f64`,
+   `HypotOfZero_f64`, `ScalbnKeepsZero_f64`, `DividesExactly_f64`). On the way:
    `csqrt_f64_im_zero` (the square root of a number of value from 0 to `maxFinite/2` with a zero
    imaginary part has a zero imaginary part) and `cdiv_f64_im_zero` (a real number divided by a real
    number has a zero imaginary part).
@@ -26,8 +28,8 @@ operation in Lean's `Float` (IEEE binary64). libm's `sqrt` and `hypot` are the u
    `add_zero_zero_f64`, `sub_zero_zero_f64`, `zero_div_f64` (zeros stay zeros), `two_eta_le_abs_f64`
    (a nonzero finite number is at least `2η` in size) and `abs_eq_self_f64` (Rust's `abs` of a
    positive number is the number).
-4. Facts about the constants: `two_isFinite_f64`, `four_isFinite_f64`, `negHalf_isFinite_f64` (2, 4
-   and `-0.5` are finite), `real_two_f64` (2 has the value 2) and `maxFinite_f64_pos` (the largest
+4. Facts about the constants: `two_isFinite_f64`, `negHalf_isFinite_f64` (2 and
+   `-0.5` are finite), `real_two_f64` (2 has the value 2) and `maxFinite_f64_pos` (the largest
    finite value is positive).
 -/
 
@@ -43,9 +45,6 @@ namespace conjure_dsp_lib.complex
 
 /-- The binary64 number 2 (bits `0x4000000000000000`). -/
 def two_f64 : Float := Float.ofBits 4611686018427387904
-
-/-- The binary64 number 4 (bits `0x4010000000000000`). -/
-def four_f64 : Float := Float.ofBits 4616189618054758400
 
 /-- The binary64 number `-0.5` (bits `0xBFE0000000000000`). -/
 def negHalf_f64 : Float := Float.ofBits 13826050856027422720
@@ -71,30 +70,94 @@ def csqrt_f64 (w : ComplexF64) : ComplexF64 :=
   if w.re == zero_f64 && w.im == zero_f64 then { re := zero_f64, im := w.im }
   else csqrtMain_f64 w.re w.im
 
-/-- The discriminant `d = b·b - (a·c)·4`, with the complex operations of `SpecF64.lean`. -/
+/-- The exponent of the larger part of `z`: libm's `ilogb` (an unknown function) of
+`max(|z.re|, |z.im|)` when both parts are finite and not both equal to 0; `-100000`, standing for a
+zero, when both are 0; 0 when a part is infinite or NaN. -/
+def expo_f64 (z : ComplexF64) : Std.I32 :=
+  if z.re.isFinite && z.im.isFinite then
+    if z.re == zero_f64 && z.im == zero_f64 then (-100000)#i32
+    else libm.ilogbModel_f64 (core.f64.max (core.f64.abs z.re) (core.f64.abs z.im))
+  else 0#i32
+
+/-- Both parts through libm's `scalbn(·, n)`, an unknown function. -/
+def cscalbn_f64 (z : ComplexF64) (n : Std.I32) : ComplexF64 :=
+  { re := libm.scalbnModel_f64 z.re n, im := libm.scalbnModel_f64 z.im n }
+
+/-- `n` halved, rounding down (the arithmetic shift `n >> 1`). -/
+def halve_i32 (n : Std.I32) : Std.I32 := ⟨n.bv.sshiftRight 1⟩
+
+/-- The exponents of the scaling, by wrapping `i32` arithmetic: with `eb` and `ec` the exponents of
+`b` and `c`, and `g` the mean of those of `a` and `c`, rounded down: `ea = 2g - ec`,
+`t = max(eb, g)` and `n = g - t`. -/
+structure QuadExps where
+  /-- The exponent taken out of `a`. -/
+  ea : Std.I32
+  /-- The exponent of `c`. -/
+  ec : Std.I32
+  /-- The exponent taken out of `b`, and of the roots' `q`. -/
+  t : Std.I32
+  /-- The exponent put back into `a` and `c` for the discriminant. -/
+  n : Std.I32
+
+/-- The exponents for the coefficients `a`, `b` and `c`. -/
+def quadExps_f64 (a b c : ComplexF64) : QuadExps :=
+  let g := halve_i32 (core.num.I32.wrapping_add (expo_f64 a) (expo_f64 c))
+  let t := if expo_f64 b >= g then expo_f64 b else g
+  { ea := core.num.I32.wrapping_sub (core.num.I32.wrapping_add g g) (expo_f64 c),
+    ec := expo_f64 c, t := t, n := core.num.I32.wrapping_sub g t }
+
+/-- `-n`, wrapping. -/
+def wneg_i32 (n : Std.I32) : Std.I32 := core.num.I32.wrapping_sub 0#i32 n
+
+/-- `a` scaled by `2^-ea`. -/
+def quadA_f64 (a b c : ComplexF64) : ComplexF64 :=
+  cscalbn_f64 a (wneg_i32 (quadExps_f64 a b c).ea)
+
+/-- `b` scaled by `2^-t`. -/
+def quadB_f64 (a b c : ComplexF64) : ComplexF64 :=
+  cscalbn_f64 b (wneg_i32 (quadExps_f64 a b c).t)
+
+/-- `c` scaled by `2^-ec`. -/
+def quadC_f64 (c : ComplexF64) : ComplexF64 := cscalbn_f64 c (wneg_i32 (expo_f64 c))
+
+/-- The discriminant of the scaled coefficients: `discr_f64` of `quadA_f64` and `quadC_f64`, both
+scaled by `2^n`, and `quadB_f64`. -/
 def quadDisc_f64 (a b c : ComplexF64) : ComplexF64 :=
-  csub_f64 (cmul_f64 b b) (cscale_f64 (cmul_f64 a c) four_f64)
+  discr_f64 (cscalbn_f64 (quadA_f64 a b c) (quadExps_f64 a b c).n) (quadB_f64 a b c)
+    (cscalbn_f64 (quadC_f64 c) (quadExps_f64 a b c).n)
 
-/-- `t = b + r` when `s = b.re * r.re + b.im * r.im >= 0`, else `b - r`, with `r = csqrt_f64 d`. -/
+/-- With `β = quadB_f64 a b c` and `r = csqrt_f64 d`: `β + r` when
+`s = β.re * r.re + β.im * r.im >= 0`, else `β - r`. -/
 def quadT_f64 (a b c : ComplexF64) : ComplexF64 :=
+  let β := quadB_f64 a b c
   let r := csqrt_f64 (quadDisc_f64 a b c)
-  if b.re * r.re + b.im * r.im >= zero_f64 then cadd_f64 b r else csub_f64 b r
+  if β.re * r.re + β.im * r.im >= zero_f64 then cadd_f64 β r else csub_f64 β r
 
-/-- `q = t · (-0.5)`, both parts scaled. -/
+/-- `q = quadT_f64 · (-0.5)`, both parts scaled. -/
 def quadQ_f64 (a b c : ComplexF64) : ComplexF64 := cscale_f64 (quadT_f64 a b c) negHalf_f64
 
 /-- The roots in binary64. When `a == 0` (both parts compare equal to 0): no root when `b == 0`,
-else one root `(-c) / b`. Otherwise two roots, `x1 = q / a` and `x2 = c / q`, or `(+0, +0)` when
-`q == 0`. Unused roots are `(+0, +0)`. -/
+else one root `(-c') / b'` scaled by `2^(ec - eb)`, `c'` and `b'` being `c` and `b` scaled by
+`2^-ec` and `2^-eb`. Otherwise two roots: `x1 = q / quadA_f64` scaled by `2^(t - ea)`, and
+`x2 = quadC_f64 / q` scaled by `2^(ec - t)`, or `(+0, +0)` when `q == 0`. Unused roots are
+`(+0, +0)`. -/
 def cquadRoots_f64 (a b c : ComplexF64) : QuadRootsF64 :=
   if a.re == zero_f64 && a.im == zero_f64 then
     if b.re == zero_f64 && b.im == zero_f64 then
       { count := 0#usize, x1 := czero_f64, x2 := czero_f64 }
-    else { count := 1#usize, x1 := cdiv_f64 (cneg_f64 c) b, x2 := czero_f64 }
+    else
+      { count := 1#usize,
+        x1 := cscalbn_f64
+          (cdiv_f64 (cneg_f64 (quadC_f64 c)) (cscalbn_f64 b (wneg_i32 (expo_f64 b))))
+          (core.num.I32.wrapping_sub (expo_f64 c) (expo_f64 b)),
+        x2 := czero_f64 }
   else
+    let e := quadExps_f64 a b c
     let q := quadQ_f64 a b c
-    { count := 2#usize, x1 := cdiv_f64 q a,
-      x2 := if q.re == zero_f64 && q.im == zero_f64 then czero_f64 else cdiv_f64 c q }
+    { count := 2#usize,
+      x1 := cscalbn_f64 (cdiv_f64 q (quadA_f64 a b c)) (core.num.I32.wrapping_sub e.t e.ea),
+      x2 := if q.re == zero_f64 && q.im == zero_f64 then czero_f64
+        else cscalbn_f64 (cdiv_f64 (quadC_f64 c) q) (core.num.I32.wrapping_sub e.ec e.t) }
 
 /-! ## What the translated code computes -/
 
@@ -123,18 +186,48 @@ theorem sqrt_f64_eq (w : ComplexF64) : sqrt_f64 w = ok (csqrt_f64 w) := by
     | (by_cases h5 : core.f64.signBit w.im = true <;>
         simp only [h5, ↓reduceIte, Bool.false_eq_true] <;> rfl)
 
-/-- The Rust roots are exactly `cquadRoots_f64`, and cannot fail. -/
+/-- The Rust exponent is exactly `expo_f64`, and cannot fail (with libm's `ilogb` modeled as an
+unknown function that always returns). -/
+theorem exponent_f64_eq (z : ComplexF64) : exponent_f64 z = ok (expo_f64 z) := by
+  unfold exponent_f64 expo_f64
+  cases h1 : z.re.isFinite <;> cases h2 : z.im.isFinite <;>
+    cases h3 : (z.re == zero_f64) <;> cases h4 : (z.im == zero_f64) <;>
+    simp_all [lift, zero_f64, core.f64.is_finite, libm.math.ilogb.ilogb, global_simps]
+
+/-- The Rust scaling is exactly `cscalbn_f64`, and cannot fail. -/
+theorem scale_exponent_f64_eq (z : ComplexF64) (n : Std.I32) :
+    scale_exponent_f64 z n = ok (cscalbn_f64 z n) := by
+  simp only [scale_exponent_f64, libm.math.scalbn.scalbn, bind_ok, cscalbn_f64]
+
+/-- The shift `n >> 1` never fails and is `halve_i32`. -/
+theorem shift_one_eq (n : Std.I32) : (n >>> 1#i32 : Result Std.I32) = ok (halve_i32 n) := rfl
+
+/-- A choice between two results that both succeed. -/
+theorem ite_ok {α : Type} (p : Prop) [Decidable p] (x y : α) :
+    (if p then ok x else ok y) = ok (if p then x else y) := by split_ifs <;> rfl
+
+/-- Two nested tests choosing a field, as one test of both. -/
+theorem quadRoots_ite (p q : Bool) (n : Std.Usize) (x z w : ComplexF64) :
+    (if p = true then (if q = true then QuadRootsF64.mk n x z else QuadRootsF64.mk n x w)
+      else QuadRootsF64.mk n x w) = QuadRootsF64.mk n x (if (p && q) = true then z else w) := by
+  cases p <;> cases q <;> rfl
+
+/-- The Rust roots are exactly `cquadRoots_f64`, and cannot fail (with libm's `ilogb`, `scalbn`,
+`sqrt` and `hypot` modeled as unknown functions that always return). -/
 theorem quad_roots_f64_eq (a b c : ComplexF64) :
     quad_roots_f64 a b c = ok (cquadRoots_f64 a b c) := by
-  unfold quad_roots_f64 cquadRoots_f64 quadQ_f64 quadT_f64 quadDisc_f64
-  simp only [mul_f64_eq, scale_f64_eq, sub_f64_eq, sqrt_f64_eq, neg_f64_eq, add_f64_eq,
-    div_f64_eq, bind_ok,
-    show ∀ x y z w : Float, Float.add (Float.mul x y) (Float.mul z w) = x * y + z * w from
-      fun _ _ _ _ => rfl]
-  cases h1 : (a.re == zero_f64) <;> cases h2 : (a.im == zero_f64) <;>
-    cases h3 : (b.re == zero_f64) <;> cases h4 : (b.im == zero_f64) <;>
-    simp_all [zero_f64, four_f64, negHalf_f64, czero_f64] <;>
-    split_ifs <;> simp_all
+  unfold quad_roots_f64
+  simp only [exponent_f64_eq, scale_exponent_f64_eq, div_f64_eq, neg_f64_eq, lift, bind_ok,
+    shift_one_eq, disc_f64_eq, sqrt_f64_eq, add_f64_eq, sub_f64_eq, scale_f64_eq, ite_ok]
+  have e : zero_f64 = Float.ofBits 0 := rfl
+  unfold cquadRoots_f64
+  simp only [e]
+  cases h1 : (a.re == Float.ofBits 0) <;> cases h2 : (a.im == Float.ofBits 0) <;>
+    cases h3 : (b.re == Float.ofBits 0) <;> cases h4 : (b.im == Float.ofBits 0) <;>
+    simp only [Bool.false_eq_true, ↓reduceIte, Bool.false_and, Bool.true_and] <;>
+    first
+    | rfl
+    | exact congrArg ok (quadRoots_ite _ _ _ _ _ _)
 
 /-! ## Hypotheses about libm -/
 
@@ -176,9 +269,6 @@ def DividesExactly_f64 (w : ComplexF64) : Prop :=
 
 /-- The constant 2 is finite. -/
 theorem two_isFinite_f64 : two_f64.isFinite = true := by decide
-
-/-- The constant 4 is finite. -/
-theorem four_isFinite_f64 : four_f64.isFinite = true := by decide
 
 /-- The constant `-0.5` is finite. -/
 theorem negHalf_isFinite_f64 : negHalf_f64.isFinite = true := by decide
@@ -432,73 +522,88 @@ theorem cdiv_f64_im_zero (z w : ComplexF64) (ha : z.re.isFinite = true)
 
 /-! ## Real coefficients -/
 
+/-- `scalbn` keeps the imaginary part a zero. -/
+theorem cscalbn_f64_im_zero (hscal : ScalbnKeepsZero_f64) (z : ComplexF64) (n : Std.I32)
+    (h : z.im.isFinite = true) (h0 : real_f64 z.im = 0) :
+    (cscalbn_f64 z n).im.isFinite = true ∧ real_f64 (cscalbn_f64 z n).im = 0 :=
+  hscal z.im n h h0
+
 /-- **Real coefficients give roots with imaginary part `±0`**, binary64. Let `a`, `b`, `c` have
-finite real parts and zeros (finite, of value 0) as imaginary parts, with `a.re` of nonzero value.
-Suppose the computed discriminant `d = quadDisc_f64 a b c` has a finite real part of value `D`
-with `0 ≤ D ≤ maxFinite/2`, the computed `q = quadQ_f64 a b c` has a finite real part,
-`DividesExactly_f64 a`, and `DividesExactly_f64 q` when `q.re`'s value is not 0. Then, given
+zeros (finite, of value 0) as imaginary parts and `a.re` be finite, of nonzero value. Write
+`α = quadA_f64 a b c`, `β = quadB_f64 a b c` and `γ = quadC_f64 c` for the scaled coefficients, and
+`n` for the exponent `(quadExps_f64 a b c).n`. Suppose the real parts of `β` and of `α` and `γ`
+scaled by `2^n` are finite, and 0 or of size from `2^-480` to `2^480` (`MidSize_f64`); those of `α`
+(of nonzero value) and `γ` are finite; the computed discriminant `d = quadDisc_f64 a b c` has a real
+part of value `D` with `0 ≤ D ≤ maxFinite/2`; the computed `q = quadQ_f64 a b c` has a finite real
+part; `DividesExactly_f64 α`, and `DividesExactly_f64 q` when `q.re`'s value is not 0. Then, given
 `SqrtRounded_f64`, `HypotOfZero_f64` and `ScalbnKeepsZero_f64`, `cquadRoots_f64 a b c` has two
 roots, both with an imaginary part that is a zero. -/
 theorem cquadRoots_f64_real_im_zero (a b c : ComplexF64)
     (ha : a.re.isFinite = true) (ha0 : real_f64 a.re ≠ 0)
     (hai : a.im.isFinite = true) (hai0 : real_f64 a.im = 0)
-    (hb : b.re.isFinite = true) (hbi : b.im.isFinite = true) (hbi0 : real_f64 b.im = 0)
-    (hc : c.re.isFinite = true) (hci : c.im.isFinite = true) (hci0 : real_f64 c.im = 0)
-    (hd : (quadDisc_f64 a b c).re.isFinite = true) (hD : 0 ≤ real_f64 (quadDisc_f64 a b c).re)
+    (hbi : b.im.isFinite = true) (hbi0 : real_f64 b.im = 0)
+    (hci : c.im.isFinite = true) (hci0 : real_f64 c.im = 0)
+    (hβ : MidSize_f64 (quadB_f64 a b c).re)
+    (hαn : MidSize_f64 (cscalbn_f64 (quadA_f64 a b c) (quadExps_f64 a b c).n).re)
+    (hγn : MidSize_f64 (cscalbn_f64 (quadC_f64 c) (quadExps_f64 a b c).n).re)
+    (hα : (quadA_f64 a b c).re.isFinite = true) (hα0 : real_f64 (quadA_f64 a b c).re ≠ 0)
+    (hγ : (quadC_f64 c).re.isFinite = true)
+    (hD : 0 ≤ real_f64 (quadDisc_f64 a b c).re)
     (hDm : 2 * real_f64 (quadDisc_f64 a b c).re ≤ maxFinite_f64)
     (hq : (quadQ_f64 a b c).re.isFinite = true)
-    (hdiva : DividesExactly_f64 a)
+    (hdiva : DividesExactly_f64 (quadA_f64 a b c))
     (hdivq : real_f64 (quadQ_f64 a b c).re ≠ 0 → DividesExactly_f64 (quadQ_f64 a b c))
     (hsqrt : SqrtRounded_f64) (hhyp : HypotOfZero_f64) (hscal : ScalbnKeepsZero_f64) :
     (cquadRoots_f64 a b c).count = 2#usize ∧
     (cquadRoots_f64 a b c).x1.im.isFinite = true ∧ real_f64 (cquadRoots_f64 a b c).x1.im = 0 ∧
     (cquadRoots_f64 a b c).x2.im.isFinite = true ∧ real_f64 (cquadRoots_f64 a b c).x2.im = 0 := by
+  -- The scaled coefficients are real.
+  obtain ⟨hαi, hαi0⟩ : (quadA_f64 a b c).im.isFinite = true ∧ real_f64 (quadA_f64 a b c).im = 0 :=
+    cscalbn_f64_im_zero hscal a _ hai hai0
+  obtain ⟨hβi, hβi0⟩ : (quadB_f64 a b c).im.isFinite = true ∧ real_f64 (quadB_f64 a b c).im = 0 :=
+    cscalbn_f64_im_zero hscal b _ hbi hbi0
+  obtain ⟨hγi, hγi0⟩ : (quadC_f64 c).im.isFinite = true ∧ real_f64 (quadC_f64 c).im = 0 :=
+    cscalbn_f64_im_zero hscal c _ hci hci0
+  obtain ⟨hαni, hαni0⟩ := cscalbn_f64_im_zero hscal _ (quadExps_f64 a b c).n hαi hαi0
+  obtain ⟨hγni, hγni0⟩ := cscalbn_f64_im_zero hscal _ (quadExps_f64 a b c).n hγi hγi0
   -- The discriminant's imaginary part is a zero.
+  have hd := (discr_f64_re_error _ _ _ hαn ⟨hαni, Or.inl hαni0⟩ hβ ⟨hβi, Or.inl hβi0⟩ hγn
+    ⟨hγni, Or.inl hγni0⟩).1
   have hdi : (quadDisc_f64 a b c).im.isFinite = true ∧ real_f64 (quadDisc_f64 a b c).im = 0 := by
-    unfold quadDisc_f64 csub_f64 cmul_f64 cscale_f64
-    dsimp only
-    obtain ⟨p1f, p10⟩ := mul_zero_f64 b.re b.im hb hbi hbi0
-    obtain ⟨p2f, p20⟩ := zero_mul_f64 b.im b.re hbi hbi0 hb
-    obtain ⟨s1f, s10⟩ := add_zero_zero_f64 _ _ p1f p10 p2f p20
-    obtain ⟨p3f, p30⟩ := mul_zero_f64 a.re c.im ha hci hci0
-    obtain ⟨p4f, p40⟩ := zero_mul_f64 a.im c.re hai hai0 hc
-    obtain ⟨s2f, s20⟩ := add_zero_zero_f64 _ _ p3f p30 p4f p40
-    obtain ⟨s3f, s30⟩ := zero_mul_f64 _ four_f64 s2f s20 four_isFinite_f64
-    exact sub_zero_zero_f64 _ _ s1f s10 s3f s30
+    obtain ⟨f, h⟩ := discr_f64_im_error _ _ _ hαn ⟨hαni, Or.inl hαni0⟩ hβ ⟨hβi, Or.inl hβi0⟩ hγn
+      ⟨hγni, Or.inl hγni0⟩
+    rw [hαni0, hβi0, hγni0] at h
+    simp only [mul_zero, zero_mul, sub_zero, abs_zero, add_zero] at h
+    exact ⟨f, abs_nonpos_iff.mp h⟩
   -- So is the square root's.
-  obtain ⟨hri, hri0⟩ := csqrt_f64_im_zero _ hd hD hDm hdi.1 hdi.2 hsqrt hhyp
+  obtain ⟨hri, hri0⟩ := csqrt_f64_im_zero (quadDisc_f64 a b c) hd hD hDm hdi.1 hdi.2 hsqrt hhyp
   -- And `q`'s.
   have hqi : (quadQ_f64 a b c).im.isFinite = true ∧ real_f64 (quadQ_f64 a b c).im = 0 := by
     have hti : (quadT_f64 a b c).im.isFinite = true ∧ real_f64 (quadT_f64 a b c).im = 0 := by
       unfold quadT_f64
       dsimp only
       split
-      · exact add_zero_zero_f64 _ _ hbi hbi0 hri hri0
-      · exact sub_zero_zero_f64 _ _ hbi hbi0 hri hri0
+      · exact add_zero_zero_f64 _ _ hβi hβi0 hri hri0
+      · exact sub_zero_zero_f64 _ _ hβi hβi0 hri hri0
     exact zero_mul_f64 _ negHalf_f64 hti.1 hti.2 negHalf_isFinite_f64
   have hnz : (a.re == zero_f64 && a.im == zero_f64) = false := by
     rw [show (a.re == zero_f64) = false by simpa [bne] using bne_zero_f64 _ ha ha0,
       Bool.false_and]
-  have hx1 := cdiv_f64_im_zero _ _ hq hqi.1 hqi.2 ha ha0 hai hai0 hdiva hscal
-  have hx2 : (if ((quadQ_f64 a b c).re == zero_f64 && (quadQ_f64 a b c).im == zero_f64) = true
-      then czero_f64 else cdiv_f64 c (quadQ_f64 a b c)).im.isFinite = true ∧
-      real_f64 (if ((quadQ_f64 a b c).re == zero_f64 && (quadQ_f64 a b c).im == zero_f64) = true
-        then czero_f64 else cdiv_f64 c (quadQ_f64 a b c)).im = 0 := by
-    split
-    · exact ⟨zero_isFinite_f64, real_f64_zero⟩
-    · rename_i hne
-      have hq0 : real_f64 (quadQ_f64 a b c).re ≠ 0 := by
-        intro h0
-        apply hne
-        rw [beq_zero_f64 _ hq h0, beq_zero_f64 _ hqi.1 hqi.2, Bool.and_self]
-      exact cdiv_f64_im_zero _ _ hc hci hci0 hq hq0 hqi.1 hqi.2 (hdivq hq0) hscal
-  have e : cquadRoots_f64 a b c = QuadRootsF64.mk 2#usize (cdiv_f64 (quadQ_f64 a b c) a)
-      (if ((quadQ_f64 a b c).re == zero_f64 && (quadQ_f64 a b c).im == zero_f64) = true
-        then czero_f64 else cdiv_f64 c (quadQ_f64 a b c)) := by
-    unfold cquadRoots_f64
-    simp only [hnz, Bool.false_eq_true, ↓reduceIte]
-  rw [e]
-  exact ⟨rfl, hx1.1, hx1.2, hx2.1, hx2.2⟩
+  unfold cquadRoots_f64
+  simp only [hnz, Bool.false_eq_true, ↓reduceIte]
+  obtain ⟨y1, y10⟩ := cdiv_f64_im_zero _ _ hq hqi.1 hqi.2 hα hα0 hαi hαi0 hdiva hscal
+  obtain ⟨x1, x10⟩ := cscalbn_f64_im_zero hscal _
+    (core.num.I32.wrapping_sub (quadExps_f64 a b c).t (quadExps_f64 a b c).ea) y1 y10
+  refine ⟨trivial, x1, x10, ?_⟩
+  split
+  · exact ⟨zero_isFinite_f64, real_f64_zero⟩
+  · rename_i hne
+    have hq0 : real_f64 (quadQ_f64 a b c).re ≠ 0 := by
+      intro h0
+      apply hne
+      rw [beq_zero_f64 _ hq h0, beq_zero_f64 _ hqi.1 hqi.2, Bool.and_self]
+    obtain ⟨y2, y20⟩ := cdiv_f64_im_zero _ _ hγ hγi hγi0 hq hq0 hqi.1 hqi.2 (hdivq hq0) hscal
+    exact cscalbn_f64_im_zero hscal _ _ y2 y20
 
 end conjure_dsp_lib.complex
 

@@ -11,7 +11,7 @@ About the private helpers of `quad_roots_f64` in `src/complex.rs`, as Aeneas tra
 operation in Lean's `Float` (IEEE binary64). With `u = 2^-53`, this file proves:
 
 1. `split_f64_eq`, `two_prod_f64_eq`, `two_sum_f64_eq`, `add_product_f64_eq`, `disc_f64_eq`: each
-   helper never fails and returns exactly the formula below (`split_f64V`, `twoProd_f64`,
+   helper never fails and returns exactly the formula below (`splitPair_f64`, `twoProd_f64`,
    `twoSum_f64`, `addProduct_f64`, `discr_f64`), in the code's order and grouping.
 2. `split_f64_exact`: a normal number of size at most `2^990` is split exactly into two of at most
    26 bits.
@@ -20,10 +20,11 @@ operation in Lean's `Float` (IEEE binary64). With `u = 2^-53`, this file proves:
    `2^-968 ≤ |x·y| ≤ 2^1020`.
 4. `two_sum_f64_exact`: the sum and its error: `s + f = x + y` exactly, for finite `x`, `y` of size
    at most `2^1020`.
-5. `disc_f64_re_error`, `disc_f64_im_error`: when every part of `a`, `b` and `c` is 0 or of size
-   from `2^-480` to `2^480`, each part of the computed `d` is within `u·|D| + 80·u²·M` of the
-   same part `D` of `b² - 4ac`, `M` the sum of the sizes of the products it adds. So the part is
-   accurate to nearly the last digit even when most of `M` cancels.
+5. `discr_f64_re_error`, `discr_f64_im_error`: when every part of `a`, `b` and `c` is finite, and
+   0 or of size from `2^-480` to `2^480`, each part of the computed `d` is within
+   `u·|D| + 58·u²·M` of the same part `D` of `b² - 4ac` (`34` for the imaginary part), `M` the sum
+   of the sizes of the products it adds. `u·|D|` is the error of rounding `D` itself, to first
+   order.
 -/
 
 @[expose] public section
@@ -62,6 +63,53 @@ def addProduct_f64 (t : Float × Float) (x y : Float) : Float × Float :=
   let pe := twoProd_f64 x y
   let sf := twoSum_f64 t.1 pe.1
   (sf.1, t.2 + (pe.2 + sf.2))
+
+/-- `b² - 4ac` with the rounding errors added back: for the real part the products `b.re * b.re`,
+`-b.im * b.im`, `(-4 * a.re) * c.re` and `(4 * a.im) * c.im`, for the imaginary part
+`(2 * b.re) * b.im`, `(-4 * a.re) * c.im` and `-(4 * a.im) * c.re`, added up by `addProduct_f64` in
+this order; each part is the sum of the two numbers. -/
+def discr_f64 (a b c : ComplexF64) : ComplexF64 :=
+  let ar := Float.ofBits 13839561654909534208 * a.re
+  let ai := Float.ofBits 4616189618054758400 * a.im
+  let re := addProduct_f64 (addProduct_f64 (addProduct_f64 (twoProd_f64 b.re b.re)
+    (-b.im) b.im) ar c.re) ai c.im
+  let im := addProduct_f64 (addProduct_f64
+    (twoProd_f64 (Float.ofBits 4611686018427387904 * b.re) b.im) ar c.im) (-ai) c.re
+  { re := re.1 + re.2, im := im.1 + im.2 }
+
+/-! ## What the translated code computes -/
+
+/-- The Rust splitting is exactly `splitPair_f64`, and cannot fail. -/
+theorem split_f64_eq (x : Float) : split_f64 x = ok (splitPair_f64 x) := by
+  unfold split_f64 splitPair_f64 splitter_f64
+  simp only [global_simps]
+  rfl
+
+/-- The Rust product with its error is exactly `twoProd_f64`, and cannot fail. -/
+theorem two_prod_f64_eq (x y : Float) : two_prod_f64 x y = ok (twoProd_f64 x y) := by
+  unfold two_prod_f64
+  simp only [split_f64_eq, bind_ok]
+  rfl
+
+/-- The Rust sum with its error is exactly `twoSum_f64`, and cannot fail. -/
+theorem two_sum_f64_eq (x y : Float) : two_sum_f64 x y = ok (twoSum_f64 x y) := by
+  unfold two_sum_f64 twoSum_f64
+  simp only [lift, bind_ok]
+  split_ifs <;> rfl
+
+/-- The Rust step of the compensated sum is exactly `addProduct_f64`, and cannot fail. -/
+theorem add_product_f64_eq (t : Float × Float) (x y : Float) :
+    add_product_f64 t x y = ok (addProduct_f64 t x y) := by
+  unfold add_product_f64
+  rw [two_prod_f64_eq]
+  simp only [bind_ok, two_sum_f64_eq]
+  rfl
+
+/-- The Rust discriminant is exactly `discr_f64`, and cannot fail. -/
+theorem disc_f64_eq (a b c : ComplexF64) : disc_f64 a b c = ok (discr_f64 a b c) := by
+  unfold disc_f64
+  simp only [two_prod_f64_eq, add_product_f64_eq, bind_ok]
+  rfl
 
 /-! ## Single operations without overflow -/
 
@@ -323,7 +371,7 @@ theorem two_prod_f64_exact (x y : Float) (hx : x.isFinite = true) (hy : y.isFini
         show (1022 : ℤ) = 995 + 27 by norm_num, zpow_add₀ (by norm_num)] at this
       exact le_of_mul_le_mul_right this (by positivity)
     have s4 := sz b d 0 (real_f64 xl * real_f64 yl) hbb hdb (by norm_num)
-      (by rw [eb, ed]; push_cast; ring)
+      (by rw [eb, ed]; ring)
     have hxy : real_f64 x * real_f64 y = real_f64 xh * real_f64 yh + real_f64 xl * real_f64 yh +
         real_f64 xh * real_f64 yl + real_f64 xl * real_f64 yl := by
       rw [hX, hY, ea, eb, ec, ed, ← hs, ← ht]; push_cast; ring
@@ -350,7 +398,7 @@ theorem two_prod_f64_exact (x y : Float) (hx : x.isFinite = true) (hy : y.isFini
     generalize real_f64 xh * real_f64 yl = P3 at *
     have s4' : |real_f64 xl * real_f64 yl| ≤ 2 ^ (1020 : ℤ) := by
       have := sz b d 2 (real_f64 xl * real_f64 yl * 2 ^ 2) hbb hdb (by norm_num)
-        (by rw [eb, ed]; push_cast; ring)
+        (by rw [eb, ed]; ring)
       rw [abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 2 ^ 2), hU] at this
       linarith
     generalize hP4 : real_f64 xl * real_f64 yl = P4 at *
@@ -556,7 +604,7 @@ theorem sumOf_twoProd_f64 {x y : Float} (h : ProductOk_f64 x y) :
 /-- The arithmetic of adding a product `z = p + e` to a compensated sum `T1 + T2` of `S`, with each
 rounding error relative to its own result: sizes. -/
 theorem addProduct_sizes {A K u S M T1 T2 z p e s f g : ℝ}
-    (hu0 : 0 < u) (hu1 : u ≤ 1 / 2 ^ 40) (hA0 : 0 ≤ A) (hA : A ≤ 100) (hK0 : 0 ≤ K)
+    (hu0 : 0 < u) (hu1 : u ≤ 1 / 2 ^ 40) (hA0 : 0 ≤ A) (hA : A ≤ 100)
     (hK : K ≤ 1000) (hSM : |S| ≤ M) (h1 : |T1 - S| ≤ A * u * M)
     (h2 : |T1 + T2 - S| ≤ K * u ^ 2 * M) (hpe : p + e = z) (he : |e| ≤ 2 * u * |z|)
     (hsf : s + f = T1 + p) (hs : |s - (T1 + p)| ≤ u * |T1 + p|)
@@ -670,7 +718,7 @@ theorem sumOf_addProduct_f64 {A K S M : ℝ} {t : Float × Float} {x y : Float}
   generalize real_f64 x * real_f64 y = z at *
   have hT1 : |real_f64 t.1| ≤ 2 * M ∧ |real_f64 p| ≤ 2 * |z| := by
     have := addProduct_sizes (f := 0) (s := real_f64 t.1 + real_f64 p)
-      (g := real_f64 e) hu0 hu1 hA0 hA hK0 hK hSM h1 h2 hpe he (by ring)
+      (g := real_f64 e) hu0 hu1 hA0 hA hK hSM h1 h2 hpe he (by ring)
       (by rw [sub_self, abs_zero]; positivity) (by rw [add_zero, sub_self, abs_zero]; positivity)
     exact ⟨this.1, this.2.1⟩
   generalize (2 : ℝ) ^ (980 : ℤ) = L at *
@@ -685,12 +733,12 @@ theorem sumOf_addProduct_f64 {A K S M : ℝ} {t : Float × Float} {x y : Float}
       mul_le_mul_of_nonneg_right (hu1.trans (by norm_num)) (by positivity)
     linarith only [this, hM, hz']
   have huN0 : 0 ≤ unitRoundoff_f64 * (M + |z|) := by positivity
-  have hef := (addProduct_sizes (g := real_f64 e + real_f64 f) hu0 hu1 hA0 hA hK0 hK hSM h1 h2 hpe
+  have hef := (addProduct_sizes (g := real_f64 e + real_f64 f) hu0 hu1 hA0 hA hK hSM h1 h2 hpe
     he hsf hs (by rw [sub_self, abs_zero]; positivity)).2.2.1
   obtain ⟨gf, gv⟩ := add_ok_f64 ef ff (by rw [hB3]; linarith only [hef, huN, hL])
   have hg := abs_rn_add_sub_le (onGrid_real_f64 ef) (onGrid_real_f64 ff)
   rw [← gv] at hg
-  have hTg := (addProduct_sizes hu0 hu1 hA0 hA hK0 hK hSM h1 h2 hpe he hsf hs hg).2.2.2.2
+  have hTg := (addProduct_sizes hu0 hu1 hA0 hA hK hSM h1 h2 hpe he hsf hs hg).2.2.2.2
   obtain ⟨rf, rv⟩ := add_ok_f64 cf gf (by
     rw [hB3]
     have : (A + 6) * (unitRoundoff_f64 * (M + |z|)) ≤ 106 * (2 * L) :=
@@ -702,7 +750,7 @@ theorem sumOf_addProduct_f64 {A K S M : ℝ} {t : Float × Float} {x y : Float}
   exact ⟨sf, rf, (abs_add_le _ _).trans (by linarith only [hSM]), e1, e2⟩
 
 /-- **The final rounding**: `t.1 + t.2` rounded is within `u·|S| + (K + 1)·u²·M` of `S`. -/
-theorem sumOf_total_f64 {A K S M : ℝ} {t : Float × Float} (hK0 : 0 ≤ K) (hK : K ≤ 1000)
+theorem sumOf_total_f64 {A K S M : ℝ} {t : Float × Float} (hK : K ≤ 1000)
     (hM : M ≤ 2 ^ (980 : ℤ)) (ht : SumOf_f64 A K t S M) :
     (t.1 + t.2).isFinite = true ∧ |real_f64 (t.1 + t.2) - S| ≤
       unitRoundoff_f64 * |S| + (K + 1) * unitRoundoff_f64 ^ 2 * M := by
@@ -743,6 +791,228 @@ theorem sumOf_total_f64 {A K S M : ℝ} {t : Float × Float} (hK0 : 0 ≤ K) (hK
   have h7 := abs_add_le (real_f64 (t.1 + t.2) - w) (w - S)
   rw [sub_add_sub_cancel] at h7
   linarith only [h7, h5, h6, h2]
+
+/-! ## The discriminant -/
+
+/-- A finite number that is 0 or of size from `2^-480` to `2^480`. -/
+def MidSize_f64 (x : Float) : Prop :=
+  x.isFinite = true ∧
+    (real_f64 x = 0 ∨ ((2 : ℝ) ^ (-480 : ℤ) ≤ |real_f64 x| ∧ |real_f64 x| ≤ 2 ^ (480 : ℤ)))
+
+/-- Multiplying by a constant of value `±2^j`, `0 ≤ j ≤ 2`, is exact. -/
+theorem mul_pow_exact_f64 {k x : Float} (j : ℕ) (hj : j ≤ 2) (s : ℤ) (hs : s = 1 ∨ s = -1)
+    (hk : k.isFinite = true) (hkv : real_f64 k = s * 2 ^ j) (hx : MidSize_f64 x) :
+    (k * x).isFinite = true ∧ real_f64 (k * x) = s * 2 ^ j * real_f64 x := by
+  obtain ⟨hxf, hx⟩ := hx
+  have hsa : |(s : ℝ)| = 1 := by rcases hs with rfl | rfl <;> simp
+  rcases hx with h0 | ⟨h1, h2⟩
+  · obtain ⟨f, v⟩ := mul_ok_f64 hk hxf (by rw [h0, mul_zero, abs_zero]; positivity)
+    exact ⟨f, by rw [v, h0, mul_zero, mul_zero]; exact Model.roundAt_zero _⟩
+  · obtain ⟨m, e, hX, hm1, hm2, he⟩ := exists_normal_mantissa (onGrid_real_f64 hxf)
+      ((zpow_le_zpow_right₀ (by norm_num) (by norm_num)).trans h1)
+    have hbound : |(s : ℝ) * 2 ^ j * real_f64 x| ≤ 2 ^ (1023 : ℤ) := by
+      rw [abs_mul, abs_mul, hsa, one_mul, abs_of_pos (by positivity : (0 : ℝ) < 2 ^ j)]
+      calc (2 : ℝ) ^ j * |real_f64 x| ≤ 2 ^ 2 * 2 ^ (480 : ℤ) :=
+            mul_le_mul (pow_le_pow_right₀ (by norm_num) hj) h2 (abs_nonneg _) (by positivity)
+        _ = 2 ^ (482 : ℤ) := by
+            rw [show (482 : ℤ) = 2 + 480 by norm_num, zpow_add₀ (by norm_num)]; norm_num
+        _ ≤ _ := zpow_le_zpow_right₀ (by norm_num) (by norm_num)
+    obtain ⟨f, v⟩ := mul_ok_f64 hk hxf (by rw [hkv]; exact hbound)
+    refine ⟨f, ?_⟩
+    rw [v, hkv]
+    apply rn_of_onGrid
+    have hg := onGrid_int (s * m) (e + j) (by
+      rcases hs with rfl | rfl
+      · rw [one_mul]; omega
+      · rw [neg_one_mul, abs_neg]; omega) (by omega)
+    rw [hX]
+    convert hg using 1
+    rw [zpow_add₀ (by norm_num), zpow_natCast]
+    push_cast
+    ring
+
+/-- Two factors, each a number of size from `2^-480` to `2^480` or 0 times at most 4, can be
+multiplied exactly. -/
+theorem productOk_of_midSize_f64 {x y x' : Float} (j : ℕ) (hj : j ≤ 2) (s : ℤ)
+    (hs : s = 1 ∨ s = -1) (hx : MidSize_f64 x) (hy : MidSize_f64 y) (hx'f : x'.isFinite = true)
+    (hx' : real_f64 x' = s * 2 ^ j * real_f64 x) : ProductOk_f64 x' y := by
+  obtain ⟨hxf, hx⟩ := hx
+  obtain ⟨hyf, hy⟩ := hy
+  have hpow : ∀ i k : ℤ, i ≤ k → (2 : ℝ) ^ i ≤ 2 ^ k := fun i k hik =>
+    zpow_le_zpow_right₀ (by norm_num) hik
+  have hsa : |(s : ℝ)| = 1 := by rcases hs with rfl | rfl <;> simp
+  have hx'a : |real_f64 x'| = 2 ^ j * |real_f64 x| := by
+    rw [hx', abs_mul, abs_mul, hsa, one_mul, abs_of_pos (by positivity : (0 : ℝ) < 2 ^ j)]
+  have hj1 : (1 : ℝ) ≤ 2 ^ j := one_le_pow₀ (by norm_num)
+  have hj4 : (2 : ℝ) ^ j ≤ 2 ^ (2 : ℤ) := by
+    exact_mod_cast pow_le_pow_right₀ (by norm_num : (1 : ℝ) ≤ 2) hj
+  have upx : |real_f64 x| ≤ 2 ^ (480 : ℤ) := by
+    rcases hx with h | h
+    · rw [h, abs_zero]; positivity
+    · exact h.2
+  have upy : |real_f64 y| ≤ 2 ^ (480 : ℤ) := by
+    rcases hy with h | h
+    · rw [h, abs_zero]; positivity
+    · exact h.2
+  have upx' : |real_f64 x'| ≤ 2 ^ (482 : ℤ) := by
+    rw [hx'a, show (482 : ℤ) = 2 + 480 by norm_num, zpow_add₀ (by norm_num)]
+    exact mul_le_mul hj4 upx (abs_nonneg _) (by positivity)
+  refine ⟨hx'f, hyf, upx'.trans (hpow _ _ (by norm_num)), upy.trans (hpow _ _ (by norm_num)), ?_⟩
+  rcases hx with h | ⟨h1, -⟩
+  · left; rw [hx', h, mul_zero]
+  rcases hy with h | ⟨h2, -⟩
+  · right; left; exact h
+  have lox' : (2 : ℝ) ^ (-480 : ℤ) ≤ |real_f64 x'| := by
+    rw [hx'a]
+    calc (2 : ℝ) ^ (-480 : ℤ) = 1 * 2 ^ (-480 : ℤ) := (one_mul _).symm
+      _ ≤ _ := mul_le_mul hj1 h1 (by positivity) (by positivity)
+  refine Or.inr (Or.inr ⟨(hpow _ _ (by norm_num)).trans lox', (hpow _ _ (by norm_num)).trans h2,
+    ?_, ?_⟩)
+  · rw [abs_mul]
+    calc (2 : ℝ) ^ (-968 : ℤ) ≤ 2 ^ ((-480 : ℤ) + -480) := hpow _ _ (by norm_num)
+      _ = 2 ^ (-480 : ℤ) * 2 ^ (-480 : ℤ) := zpow_add₀ (by norm_num) _ _
+      _ ≤ _ := mul_le_mul lox' h2 (by positivity) (abs_nonneg _)
+  · rw [abs_mul]
+    calc |real_f64 x'| * |real_f64 y| ≤ 2 ^ (482 : ℤ) * 2 ^ (480 : ℤ) :=
+          mul_le_mul upx' upy (abs_nonneg _) (by positivity)
+      _ = 2 ^ ((482 : ℤ) + 480) := (zpow_add₀ (by norm_num) _ _).symm
+      _ ≤ _ := hpow _ _ (by norm_num)
+
+/-- The constants: `-4`, `4` and `2`. -/
+theorem disc_constants_f64 :
+    ((Float.ofBits 13839561654909534208).isFinite = true ∧
+      real_f64 (Float.ofBits 13839561654909534208) = ((-1 : ℤ) : ℝ) * 2 ^ 2) ∧
+    ((Float.ofBits 4616189618054758400).isFinite = true ∧
+      real_f64 (Float.ofBits 4616189618054758400) = ((1 : ℤ) : ℝ) * 2 ^ 2) ∧
+    ((Float.ofBits 4611686018427387904).isFinite = true ∧
+      real_f64 (Float.ofBits 4611686018427387904) = ((1 : ℤ) : ℝ) * 2 ^ 1) := by
+  refine ⟨⟨by decide, ?_⟩, ⟨by decide, ?_⟩, ⟨by decide, ?_⟩⟩
+  · rw [show Float.ofBits 13839561654909534208 = -Float.ofBits 4616189618054758400 by rfl,
+      real_neg_f64 _ (by decide),
+      special.real_f64_of_unpack (m := 2 ^ 52) (e := -50) (h := by norm_num) rfl]
+    norm_num
+  · rw [special.real_f64_of_unpack (m := 2 ^ 52) (e := -50) (h := by norm_num) rfl]
+    norm_num
+  · rw [special.real_f64_of_unpack (m := 2 ^ 52) (e := -51) (h := by norm_num) rfl]
+    norm_num
+
+/-- **The real part of the discriminant** is accurate however much cancels: when every part of
+`a = a₁ + i·a₂`, `b = b₁ + i·b₂` and `c = c₁ + i·c₂` is finite, and 0 or of size from `2^-480` to
+`2^480`, it is finite and within `u·|D| + 58·u²·M` of `D = b₁² - b₂² - 4a₁c₁ + 4a₂c₂`, the real
+part of `b² - 4ac`, with `M = b₁² + b₂² + 4|a₁c₁| + 4|a₂c₂|`. -/
+theorem discr_f64_re_error (a b c : ComplexF64)
+    (ha1 : MidSize_f64 a.re) (ha2 : MidSize_f64 a.im) (hb1 : MidSize_f64 b.re)
+    (hb2 : MidSize_f64 b.im) (hc1 : MidSize_f64 c.re) (hc2 : MidSize_f64 c.im) :
+    let D := real_f64 b.re ^ 2 - real_f64 b.im ^ 2 - 4 * real_f64 a.re * real_f64 c.re +
+      4 * real_f64 a.im * real_f64 c.im
+    let M := real_f64 b.re ^ 2 + real_f64 b.im ^ 2 + 4 * |real_f64 a.re * real_f64 c.re| +
+      4 * |real_f64 a.im * real_f64 c.im|
+    (discr_f64 a b c).re.isFinite = true ∧
+      |real_f64 (discr_f64 a b c).re - D| ≤
+        unitRoundoff_f64 * |D| + 58 * unitRoundoff_f64 ^ 2 * M := by
+  intro D M
+  obtain ⟨⟨k4f, k4v⟩, ⟨k5f, k5v⟩, -⟩ := disc_constants_f64
+  obtain ⟨arf, arv⟩ := mul_pow_exact_f64 2 le_rfl (-1) (Or.inr rfl) k4f k4v ha1
+  obtain ⟨aif, aiv⟩ := mul_pow_exact_f64 2 le_rfl 1 (Or.inl rfl) k5f k5v ha2
+  have p1 := productOk_of_midSize_f64 0 (by norm_num) 1 (Or.inl rfl) hb1 hb1 hb1.1 (by simp)
+  have p2 := productOk_of_midSize_f64 0 (by norm_num) (-1) (Or.inr rfl) hb2 hb2
+    (isFinite_neg_f64 _ hb2.1) (by rw [real_neg_f64 _ hb2.1]; simp)
+  have p3 := productOk_of_midSize_f64 2 le_rfl (-1) (Or.inr rfl) ha1 hc1 arf arv
+  have p4 := productOk_of_midSize_f64 2 le_rfl 1 (Or.inl rfl) ha2 hc2 aif aiv
+  have z1 := (twoProd_f64_ok p1).2.2.2.2
+  have z2 := (twoProd_f64_ok p2).2.2.2.2
+  have z3 := (twoProd_f64_ok p3).2.2.2.2
+  have hL : (2 : ℝ) ^ (980 : ℤ) = 1024 * 2 ^ (970 : ℤ) := by
+    rw [show (980 : ℤ) = 10 + 970 by norm_num, zpow_add₀ (by norm_num)]; norm_num
+  have hL0 : (0 : ℝ) < 2 ^ (970 : ℤ) := by positivity
+  have z4 := (twoProd_f64_ok p4).2.2.2.2
+  generalize (2 : ℝ) ^ (970 : ℤ) = T at z1 z2 z3 z4 hL hL0
+  have s1 := sumOf_twoProd_f64 p1
+  have s2 := sumOf_addProduct_f64 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (by rw [hL]; linarith only [z1, hL0]) s1 p2
+  have s3 := sumOf_addProduct_f64 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (by rw [hL]; linarith only [z1, z2, hL0]) s2 p3
+  have s4 := sumOf_addProduct_f64 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (by rw [hL]; linarith only [z1, z2, z3, hL0]) s3 p4
+  obtain ⟨f, h⟩ := sumOf_total_f64 (by norm_num)
+    (by rw [hL]; linarith only [z1, z2, z3, z4, hL0]) s4
+  refine ⟨f, ?_⟩
+  have eD : real_f64 b.re * real_f64 b.re + real_f64 (-b.im) * real_f64 b.im +
+      real_f64 (Float.ofBits 13839561654909534208 * a.re) * real_f64 c.re +
+      real_f64 (Float.ofBits 4616189618054758400 * a.im) * real_f64 c.im = D := by
+    rw [real_neg_f64 _ hb2.1, arv, aiv]; push_cast; ring
+  have eM : |real_f64 b.re * real_f64 b.re| + |real_f64 (-b.im) * real_f64 b.im| +
+      |real_f64 (Float.ofBits 13839561654909534208 * a.re) * real_f64 c.re| +
+      |real_f64 (Float.ofBits 4616189618054758400 * a.im) * real_f64 c.im| = M := by
+    rw [real_neg_f64 _ hb2.1, arv, aiv, abs_mul_self, neg_mul, abs_neg, abs_mul_self,
+      show ((-1 : ℤ) : ℝ) * 2 ^ 2 * real_f64 a.re * real_f64 c.re =
+        -(4 * (real_f64 a.re * real_f64 c.re)) by push_cast; ring,
+      show ((1 : ℤ) : ℝ) * 2 ^ 2 * real_f64 a.im * real_f64 c.im =
+        4 * (real_f64 a.im * real_f64 c.im) by push_cast; ring,
+      abs_neg, abs_mul, abs_mul 4 (real_f64 a.im * real_f64 c.im),
+      abs_of_pos (by norm_num : (0 : ℝ) < 4)]
+    ring
+  rw [eD, eM] at h
+  exact h.trans (le_of_eq (by ring))
+
+/-- **The imaginary part of the discriminant**, under the same conditions: finite, and within
+`u·|D| + 34·u²·M` of `D = 2b₁b₂ - 4a₁c₂ - 4a₂c₁`, the imaginary part of `b² - 4ac`, with
+`M = 2|b₁b₂| + 4|a₁c₂| + 4|a₂c₁|`. -/
+theorem discr_f64_im_error (a b c : ComplexF64)
+    (ha1 : MidSize_f64 a.re) (ha2 : MidSize_f64 a.im) (hb1 : MidSize_f64 b.re)
+    (hb2 : MidSize_f64 b.im) (hc1 : MidSize_f64 c.re) (hc2 : MidSize_f64 c.im) :
+    let D := 2 * real_f64 b.re * real_f64 b.im - 4 * real_f64 a.re * real_f64 c.im -
+      4 * real_f64 a.im * real_f64 c.re
+    let M := 2 * |real_f64 b.re * real_f64 b.im| + 4 * |real_f64 a.re * real_f64 c.im| +
+      4 * |real_f64 a.im * real_f64 c.re|
+    (discr_f64 a b c).im.isFinite = true ∧
+      |real_f64 (discr_f64 a b c).im - D| ≤
+        unitRoundoff_f64 * |D| + 34 * unitRoundoff_f64 ^ 2 * M := by
+  intro D M
+  obtain ⟨⟨k4f, k4v⟩, ⟨k5f, k5v⟩, ⟨k2f, k2v⟩⟩ := disc_constants_f64
+  obtain ⟨arf, arv⟩ := mul_pow_exact_f64 2 le_rfl (-1) (Or.inr rfl) k4f k4v ha1
+  obtain ⟨aif, aiv⟩ := mul_pow_exact_f64 2 le_rfl 1 (Or.inl rfl) k5f k5v ha2
+  obtain ⟨brf, brv⟩ := mul_pow_exact_f64 1 (by norm_num) 1 (Or.inl rfl) k2f k2v hb1
+  have aiv' : real_f64 (-(Float.ofBits 4616189618054758400 * a.im)) =
+      ((-1 : ℤ) : ℝ) * 2 ^ 2 * real_f64 a.im := by
+    rw [real_neg_f64 _ aif, aiv]; push_cast; ring
+  have p1 := productOk_of_midSize_f64 1 (by norm_num) 1 (Or.inl rfl) hb1 hb2 brf brv
+  have p2 := productOk_of_midSize_f64 2 le_rfl (-1) (Or.inr rfl) ha1 hc2 arf arv
+  have p3 := productOk_of_midSize_f64 2 le_rfl (-1) (Or.inr rfl) ha2 hc1
+    (isFinite_neg_f64 _ aif) aiv'
+  have z1 := (twoProd_f64_ok p1).2.2.2.2
+  have z2 := (twoProd_f64_ok p2).2.2.2.2
+  have z3 := (twoProd_f64_ok p3).2.2.2.2
+  have hL : (2 : ℝ) ^ (980 : ℤ) = 1024 * 2 ^ (970 : ℤ) := by
+    rw [show (980 : ℤ) = 10 + 970 by norm_num, zpow_add₀ (by norm_num)]; norm_num
+  have hL0 : (0 : ℝ) < 2 ^ (970 : ℤ) := by positivity
+  generalize (2 : ℝ) ^ (970 : ℤ) = T at z1 z2 z3 hL hL0
+  have s1 := sumOf_twoProd_f64 p1
+  have s2 := sumOf_addProduct_f64 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (by rw [hL]; linarith only [z1, hL0]) s1 p2
+  have s3 := sumOf_addProduct_f64 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (by rw [hL]; linarith only [z1, z2, hL0]) s2 p3
+  obtain ⟨f, h⟩ := sumOf_total_f64 (by norm_num)
+    (by rw [hL]; linarith only [z1, z2, z3, hL0]) s3
+  refine ⟨f, ?_⟩
+  have eD : real_f64 (Float.ofBits 4611686018427387904 * b.re) * real_f64 b.im +
+      real_f64 (Float.ofBits 13839561654909534208 * a.re) * real_f64 c.im +
+      real_f64 (-(Float.ofBits 4616189618054758400 * a.im)) * real_f64 c.re = D := by
+    rw [aiv', arv, brv]; push_cast; ring
+  have eM : |real_f64 (Float.ofBits 4611686018427387904 * b.re) * real_f64 b.im| +
+      |real_f64 (Float.ofBits 13839561654909534208 * a.re) * real_f64 c.im| +
+      |real_f64 (-(Float.ofBits 4616189618054758400 * a.im)) * real_f64 c.re| = M := by
+    rw [aiv', arv, brv,
+      show ((1 : ℤ) : ℝ) * 2 ^ 1 * real_f64 b.re * real_f64 b.im =
+        2 * (real_f64 b.re * real_f64 b.im) by push_cast; ring,
+      show ((-1 : ℤ) : ℝ) * 2 ^ 2 * real_f64 a.re * real_f64 c.im =
+        -(4 * (real_f64 a.re * real_f64 c.im)) by push_cast; ring,
+      show ((-1 : ℤ) : ℝ) * 2 ^ 2 * real_f64 a.im * real_f64 c.re =
+        -(4 * (real_f64 a.im * real_f64 c.re)) by push_cast; ring,
+      abs_neg, abs_neg, abs_mul 2, abs_mul 4, abs_mul 4, abs_two,
+      abs_of_pos (by norm_num : (0 : ℝ) < 4)]
+  rw [eD, eM] at h
+  exact h.trans (le_of_eq (by ring))
 
 end conjure_dsp_lib.complex
 

@@ -1,6 +1,7 @@
 module
 
-public import ConjureDSPLib.Complex.BridgeF32
+public import ConjureDSPLib.CastFloat
+public import ConjureDSPLib.Complex.RootsF64
 public import ConjureDSPLib.Special.Basic
 
 /-!
@@ -11,23 +12,23 @@ operation in Lean's `Float32` (IEEE binary32). libm's `sqrtf` and `hypotf` are t
 `libm.sqrtModel_f32` and `libm.hypotModel_f32` (`Code/FunsExternal.lean`). This file proves:
 
 1. `sqrt_f32_eq`, `quad_roots_f32_eq`: each function never fails and returns exactly the formula
-   below (`csqrt_f32`, `cquadRoots_f32`), in the code's order and grouping.
-2. `cquadRoots_f32_real_im_zero`: for real coefficients (finite real parts, imaginary parts zeros),
-   `a.re` of nonzero value, a computed `d` whose real part is finite with a value from 0 to
-   `maxFinite/2`, and a finite computed `q.re`, there are two roots, both with an imaginary part
-   that is a zero (finite, of value 0), under hypotheses about libm's `sqrtf`, `hypotf` and
-   `scalbnf` (`SqrtRounded_f32`, `HypotOfZero_f32`, `ScalbnKeepsZero_f32`, `DividesExactly_f32`). On
-   the way: `csqrt_f32_im_zero` (the square root of a number of value from 0 to `maxFinite/2` with a
-   zero imaginary part has a zero imaginary part) and `cdiv_f32_im_zero` (a real number divided by a
-   real number has a zero imaginary part).
+   below (`csqrt_f32`, `cquadRoots_f32`); the roots are those of `cquadRoots_f64` for the
+   coefficients converted to binary64 (`widen_eq`), each part converted back (`narrow_eq`).
+   `cwiden_real`: the first conversion is exact. `cnarrow_real`: the second rounds to nearest.
+2. `cquadRoots_f32_im_zero`: roots with imaginary part zero in binary64 have imaginary part zero in
+   binary32 (for real coefficients, see `cquadRoots_f64_real_im_zero`). `csqrt_f32_im_zero`: the
+   square root of a number of value from 0 to `maxFinite/2` with a zero imaginary part has a zero
+   imaginary part, under hypotheses about libm's `sqrtf` and `hypotf` (`SqrtRounded_f32`,
+   `HypotOfZero_f32`). `cdiv_f32_im_zero`: a real number divided by a real number has a zero
+   imaginary part, under hypotheses about `scalbnf` (`ScalbnKeepsZero_f32`, `DividesExactly_f32`).
 3. Facts about single binary32 numbers: `beq_zero_f32` (comparing with `+0`),
    `isNaN_false_of_beq_zero_f32` (a number equal to `+0` is not a NaN, so Rust's
    `is_sign_negative` does not fail on it), `mul_zero_f32`, `zero_mul_f32`,
    `add_zero_zero_f32`, `sub_zero_zero_f32`, `zero_div_f32` (zeros stay zeros), `two_eta_le_abs_f32`
    (a nonzero finite number is at least `2η` in size) and `abs_eq_self_f32` (Rust's `abs` of a
    positive number is the number).
-4. Facts about the constants: `two_isFinite_f32`, `four_isFinite_f32`, `negHalf_isFinite_f32` (2, 4
-   and `-0.5` are finite), `real_two_f32` (2 has the value 2) and `maxFinite_f32_pos` (the largest
+4. Facts about the constants: `two_isFinite_f32`, `four_isFinite_f32` (2 and 4
+   are finite), `real_two_f32` (2 has the value 2) and `maxFinite_f32_pos` (the largest
    finite value is positive).
 -/
 
@@ -46,9 +47,6 @@ def two_f32 : Float32 := Float32.ofBits 1073741824
 
 /-- The binary32 number 4 (bits `0x40800000`). -/
 def four_f32 : Float32 := Float32.ofBits 1082130432
-
-/-- The binary32 number `-0.5` (bits `0xBF000000`). -/
-def negHalf_f32 : Float32 := Float32.ofBits 3204448256
 
 /-- The complex number `+0 + i·(+0)`. -/
 def czero_f32 : ComplexF32 := { re := zero_f32, im := zero_f32 }
@@ -71,30 +69,19 @@ def csqrt_f32 (w : ComplexF32) : ComplexF32 :=
   if w.re == zero_f32 && w.im == zero_f32 then { re := zero_f32, im := w.im }
   else csqrtMain_f32 w.re w.im
 
-/-- The discriminant `d = b·b - (a·c)·4`, with the complex operations of `SpecF32.lean`. -/
-def quadDisc_f32 (a b c : ComplexF32) : ComplexF32 :=
-  csub_f32 (cmul_f32 b b) (cscale_f32 (cmul_f32 a c) four_f32)
+/-- Both parts converted from binary32 to binary64 (`Float32.castToFloat`, Rust's `as f64`). -/
+def cwiden (z : ComplexF32) : ComplexF64 :=
+  { re := Float32.castToFloat z.re, im := Float32.castToFloat z.im }
 
-/-- `t = b + r` when `s = b.re * r.re + b.im * r.im >= 0`, else `b - r`, with `r = csqrt_f32 d`. -/
-def quadT_f32 (a b c : ComplexF32) : ComplexF32 :=
-  let r := csqrt_f32 (quadDisc_f32 a b c)
-  if b.re * r.re + b.im * r.im >= zero_f32 then cadd_f32 b r else csub_f32 b r
+/-- Both parts converted from binary64 to binary32 (`Float.castToFloat32`, Rust's `as f32`). -/
+def cnarrow (z : ComplexF64) : ComplexF32 :=
+  { re := Float.castToFloat32 z.re, im := Float.castToFloat32 z.im }
 
-/-- `q = t · (-0.5)`, both parts scaled. -/
-def quadQ_f32 (a b c : ComplexF32) : ComplexF32 := cscale_f32 (quadT_f32 a b c) negHalf_f32
-
-/-- The roots in binary32. When `a == 0` (both parts compare equal to 0): no root when `b == 0`,
-else one root `(-c) / b`. Otherwise two roots, `x1 = q / a` and `x2 = c / q`, or `(+0, +0)` when
-`q == 0`. Unused roots are `(+0, +0)`. -/
+/-- The roots in binary32: those of `cquadRoots_f64` for the coefficients converted to binary64,
+each part converted to binary32. -/
 def cquadRoots_f32 (a b c : ComplexF32) : QuadRootsF32 :=
-  if a.re == zero_f32 && a.im == zero_f32 then
-    if b.re == zero_f32 && b.im == zero_f32 then
-      { count := 0#usize, x1 := czero_f32, x2 := czero_f32 }
-    else { count := 1#usize, x1 := cdiv_f32 (cneg_f32 c) b, x2 := czero_f32 }
-  else
-    let q := quadQ_f32 a b c
-    { count := 2#usize, x1 := cdiv_f32 q a,
-      x2 := if q.re == zero_f32 && q.im == zero_f32 then czero_f32 else cdiv_f32 c q }
+  let r := cquadRoots_f64 (cwiden a) (cwiden b) (cwiden c)
+  { count := r.count, x1 := cnarrow r.x1, x2 := cnarrow r.x2 }
 
 /-! ## What the translated code computes -/
 
@@ -123,18 +110,36 @@ theorem sqrt_f32_eq (w : ComplexF32) : sqrt_f32 w = ok (csqrt_f32 w) := by
     | (by_cases h5 : core.f32.signBit w.im = true <;>
         simp only [h5, ↓reduceIte, Bool.false_eq_true] <;> rfl)
 
+/-- The Rust conversion to `f64` is exactly `cwiden`, and cannot fail. -/
+theorem widen_eq (z : ComplexF32) : widen z = ok (cwiden z) := by
+  simp only [widen, lift, bind_ok, cwiden]
+
+/-- The Rust conversion to `f32` is exactly `cnarrow`, and cannot fail. -/
+theorem narrow_eq (z : ComplexF64) : narrow z = ok (cnarrow z) := by
+  simp only [narrow, lift, bind_ok, cnarrow]
+
+/-- **The conversion to `f64` is exact**: finite parts stay finite and keep their values. -/
+theorem cwiden_real (z : ComplexF32) (hr : z.re.isFinite = true) (hi : z.im.isFinite = true) :
+    ((cwiden z).re.isFinite = true ∧ real_f64 (cwiden z).re = real_f32 z.re) ∧
+      ((cwiden z).im.isFinite = true ∧ real_f64 (cwiden z).im = real_f32 z.im) :=
+  ⟨castToFloat_real z.re hr, castToFloat_real z.im hi⟩
+
+/-- **The conversion to `f32` rounds each part to nearest**, for finite parts of size at most the
+largest finite binary32 number. -/
+theorem cnarrow_real (z : ComplexF64) (hr : z.re.isFinite = true) (hi : z.im.isFinite = true)
+    (hr2 : |real_f64 z.re| ≤ maxFinite_f32) (hi2 : |real_f64 z.im| ≤ maxFinite_f32) :
+    ((cnarrow z).re.isFinite = true ∧
+      real_f32 (cnarrow z).re = Model.roundAt FloatFormat.binary32 (real_f64 z.re)) ∧
+      ((cnarrow z).im.isFinite = true ∧
+        real_f32 (cnarrow z).im = Model.roundAt FloatFormat.binary32 (real_f64 z.im)) :=
+  ⟨castToFloat32_real z.re hr hr2, castToFloat32_real z.im hi hi2⟩
+
 /-- The Rust roots are exactly `cquadRoots_f32`, and cannot fail. -/
 theorem quad_roots_f32_eq (a b c : ComplexF32) :
     quad_roots_f32 a b c = ok (cquadRoots_f32 a b c) := by
-  unfold quad_roots_f32 cquadRoots_f32 quadQ_f32 quadT_f32 quadDisc_f32
-  simp only [mul_f32_eq, scale_f32_eq, sub_f32_eq, sqrt_f32_eq, neg_f32_eq, add_f32_eq,
-    div_f32_eq, bind_ok,
-    show ∀ x y z w : Float32, Float32.add (Float32.mul x y) (Float32.mul z w) = x * y + z * w from
-      fun _ _ _ _ => rfl]
-  cases h1 : (a.re == zero_f32) <;> cases h2 : (a.im == zero_f32) <;>
-    cases h3 : (b.re == zero_f32) <;> cases h4 : (b.im == zero_f32) <;>
-    simp_all [zero_f32, four_f32, negHalf_f32, czero_f32] <;>
-    split_ifs <;> simp_all
+  unfold quad_roots_f32
+  simp only [widen_eq, narrow_eq, quad_roots_f64_eq, bind_ok]
+  rfl
 
 /-! ## Hypotheses about libm -/
 
@@ -179,9 +184,6 @@ theorem two_isFinite_f32 : two_f32.isFinite = true := by decide
 
 /-- The constant 4 is finite. -/
 theorem four_isFinite_f32 : four_f32.isFinite = true := by decide
-
-/-- The constant `-0.5` is finite. -/
-theorem negHalf_isFinite_f32 : negHalf_f32.isFinite = true := by decide
 
 /-- The constant 2 has the value 2. -/
 theorem real_two_f32 : real_f32 two_f32 = 2 := by
@@ -432,73 +434,21 @@ theorem cdiv_f32_im_zero (z w : ComplexF32) (ha : z.re.isFinite = true)
 
 /-! ## Real coefficients -/
 
-/-- **Real coefficients give roots with imaginary part `±0`**, binary32. Let `a`, `b`, `c` have
-finite real parts and zeros (finite, of value 0) as imaginary parts, with `a.re` of nonzero value.
-Suppose the computed discriminant `d = quadDisc_f32 a b c` has a finite real part of value `D`
-with `0 ≤ D ≤ maxFinite/2`, the computed `q = quadQ_f32 a b c` has a finite real part,
-`DividesExactly_f32 a`, and `DividesExactly_f32 q` when `q.re`'s value is not 0. Then, given
-`SqrtRounded_f32`, `HypotOfZero_f32` and `ScalbnKeepsZero_f32`, `cquadRoots_f32 a b c` has two
-roots, both with an imaginary part that is a zero. -/
-theorem cquadRoots_f32_real_im_zero (a b c : ComplexF32)
-    (ha : a.re.isFinite = true) (ha0 : real_f32 a.re ≠ 0)
-    (hai : a.im.isFinite = true) (hai0 : real_f32 a.im = 0)
-    (hb : b.re.isFinite = true) (hbi : b.im.isFinite = true) (hbi0 : real_f32 b.im = 0)
-    (hc : c.re.isFinite = true) (hci : c.im.isFinite = true) (hci0 : real_f32 c.im = 0)
-    (hd : (quadDisc_f32 a b c).re.isFinite = true) (hD : 0 ≤ real_f32 (quadDisc_f32 a b c).re)
-    (hDm : 2 * real_f32 (quadDisc_f32 a b c).re ≤ maxFinite_f32)
-    (hq : (quadQ_f32 a b c).re.isFinite = true)
-    (hdiva : DividesExactly_f32 a)
-    (hdivq : real_f32 (quadQ_f32 a b c).re ≠ 0 → DividesExactly_f32 (quadQ_f32 a b c))
-    (hsqrt : SqrtRounded_f32) (hhyp : HypotOfZero_f32) (hscal : ScalbnKeepsZero_f32) :
-    (cquadRoots_f32 a b c).count = 2#usize ∧
+/-- **Roots with imaginary part `±0` in binary64 stay so in binary32**: when both roots of the
+widened coefficients have an imaginary part that is a zero (finite, of value 0), so have the roots
+in binary32, and there are as many. `cquadRoots_f64_real_im_zero` gives the hypotheses for real
+coefficients. -/
+theorem cquadRoots_f32_im_zero (a b c : ComplexF32)
+    (h1 : (cquadRoots_f64 (cwiden a) (cwiden b) (cwiden c)).x1.im.isFinite = true)
+    (h10 : real_f64 (cquadRoots_f64 (cwiden a) (cwiden b) (cwiden c)).x1.im = 0)
+    (h2 : (cquadRoots_f64 (cwiden a) (cwiden b) (cwiden c)).x2.im.isFinite = true)
+    (h20 : real_f64 (cquadRoots_f64 (cwiden a) (cwiden b) (cwiden c)).x2.im = 0) :
+    (cquadRoots_f32 a b c).count = (cquadRoots_f64 (cwiden a) (cwiden b) (cwiden c)).count ∧
     (cquadRoots_f32 a b c).x1.im.isFinite = true ∧ real_f32 (cquadRoots_f32 a b c).x1.im = 0 ∧
     (cquadRoots_f32 a b c).x2.im.isFinite = true ∧ real_f32 (cquadRoots_f32 a b c).x2.im = 0 := by
-  -- The discriminant's imaginary part is a zero.
-  have hdi : (quadDisc_f32 a b c).im.isFinite = true ∧ real_f32 (quadDisc_f32 a b c).im = 0 := by
-    unfold quadDisc_f32 csub_f32 cmul_f32 cscale_f32
-    dsimp only
-    obtain ⟨p1f, p10⟩ := mul_zero_f32 b.re b.im hb hbi hbi0
-    obtain ⟨p2f, p20⟩ := zero_mul_f32 b.im b.re hbi hbi0 hb
-    obtain ⟨s1f, s10⟩ := add_zero_zero_f32 _ _ p1f p10 p2f p20
-    obtain ⟨p3f, p30⟩ := mul_zero_f32 a.re c.im ha hci hci0
-    obtain ⟨p4f, p40⟩ := zero_mul_f32 a.im c.re hai hai0 hc
-    obtain ⟨s2f, s20⟩ := add_zero_zero_f32 _ _ p3f p30 p4f p40
-    obtain ⟨s3f, s30⟩ := zero_mul_f32 _ four_f32 s2f s20 four_isFinite_f32
-    exact sub_zero_zero_f32 _ _ s1f s10 s3f s30
-  -- So is the square root's.
-  obtain ⟨hri, hri0⟩ := csqrt_f32_im_zero _ hd hD hDm hdi.1 hdi.2 hsqrt hhyp
-  -- And `q`'s.
-  have hqi : (quadQ_f32 a b c).im.isFinite = true ∧ real_f32 (quadQ_f32 a b c).im = 0 := by
-    have hti : (quadT_f32 a b c).im.isFinite = true ∧ real_f32 (quadT_f32 a b c).im = 0 := by
-      unfold quadT_f32
-      dsimp only
-      split
-      · exact add_zero_zero_f32 _ _ hbi hbi0 hri hri0
-      · exact sub_zero_zero_f32 _ _ hbi hbi0 hri hri0
-    exact zero_mul_f32 _ negHalf_f32 hti.1 hti.2 negHalf_isFinite_f32
-  have hnz : (a.re == zero_f32 && a.im == zero_f32) = false := by
-    rw [show (a.re == zero_f32) = false by simpa [bne] using bne_zero_f32 _ ha ha0,
-      Bool.false_and]
-  have hx1 := cdiv_f32_im_zero _ _ hq hqi.1 hqi.2 ha ha0 hai hai0 hdiva hscal
-  have hx2 : (if ((quadQ_f32 a b c).re == zero_f32 && (quadQ_f32 a b c).im == zero_f32) = true
-      then czero_f32 else cdiv_f32 c (quadQ_f32 a b c)).im.isFinite = true ∧
-      real_f32 (if ((quadQ_f32 a b c).re == zero_f32 && (quadQ_f32 a b c).im == zero_f32) = true
-        then czero_f32 else cdiv_f32 c (quadQ_f32 a b c)).im = 0 := by
-    split
-    · exact ⟨zero_isFinite_f32, real_f32_zero⟩
-    · rename_i hne
-      have hq0 : real_f32 (quadQ_f32 a b c).re ≠ 0 := by
-        intro h0
-        apply hne
-        rw [beq_zero_f32 _ hq h0, beq_zero_f32 _ hqi.1 hqi.2, Bool.and_self]
-      exact cdiv_f32_im_zero _ _ hc hci hci0 hq hq0 hqi.1 hqi.2 (hdivq hq0) hscal
-  have e : cquadRoots_f32 a b c = QuadRootsF32.mk 2#usize (cdiv_f32 (quadQ_f32 a b c) a)
-      (if ((quadQ_f32 a b c).re == zero_f32 && (quadQ_f32 a b c).im == zero_f32) = true
-        then czero_f32 else cdiv_f32 c (quadQ_f32 a b c)) := by
-    unfold cquadRoots_f32
-    simp only [hnz, Bool.false_eq_true, ↓reduceIte]
-  rw [e]
-  exact ⟨rfl, hx1.1, hx1.2, hx2.1, hx2.2⟩
+  obtain ⟨f1, v1⟩ := castToFloat32_zero _ h1 h10
+  obtain ⟨f2, v2⟩ := castToFloat32_zero _ h2 h20
+  exact ⟨rfl, f1, v1, f2, v2⟩
 
 end conjure_dsp_lib.complex
 

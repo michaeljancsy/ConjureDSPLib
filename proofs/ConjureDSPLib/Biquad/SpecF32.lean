@@ -109,26 +109,6 @@ theorem process_f32_spec (c : CoeffsF32) (state : StateF32) (buf : Slice Float32
       r.2.val = (filt_f32 c state buf.val).2 ∧ r.1 = (filt_f32 c state buf.val).1 ⦄ := by
   simpa using process_f32_loop_spec c state buf 0#usize (by simp)
 
-/-- Second-order bilinear transform: never fails, and returns exactly these coefficients, each
-operation in binary32 in this order:
-`k = libm.tanModel_f32 (core.f32.consts.PI * freq_hz / sample_rate_hz)`, `k2 = k * k`,
-`a0 = (d2 + d1 * k) + d0 * k2`, `b0 = ((n2 + n1 * k) + n0 * k2) / a0`,
-`b1 = (2 * (n0 * k2 - n2)) / a0`, `b2 = ((n2 - n1 * k) + n0 * k2) / a0`,
-`a1 = (2 * (d0 * k2 - d2)) / a0`, `a2 = ((d2 - d1 * k) + d0 * k2) / a0`, with `n2` … `d0` the
-fields of `s`. `libm.tanModel_f32` is an unknown function (`Code/FunsExternal.lean`). -/
-theorem CoeffsF32.bilinear_eq (s : analog.SectionF32) (freq_hz sample_rate_hz : Float32) :
-    CoeffsF32.bilinear s freq_hz sample_rate_hz =
-      let k := libm.tanModel_f32 (core.f32.consts.PI * freq_hz / sample_rate_hz)
-      let k2 := k * k
-      let a0 := (s.d2 + s.d1 * k) + s.d0 * k2
-      ok { b0 := ((s.n2 + s.n1 * k) + s.n0 * k2) / a0,
-           b1 := (2 * (s.n0 * k2 - s.n2)) / a0,
-           b2 := ((s.n2 - s.n1 * k) + s.n0 * k2) / a0,
-           a1 := (2 * (s.d0 * k2 - s.d2)) / a0,
-           a2 := ((s.d2 - s.d1 * k) + s.d0 * k2) / a0 } := by
-  simp only [CoeffsF32.bilinear, libm.math.tanf.tanf, bind_ok]
-  rfl
-
 /-- First-order bilinear transform: never fails, and returns exactly these coefficients, each
 operation in binary32 in this order:
 `k = libm.tanModel_f32 (core.f32.consts.PI * freq_hz / sample_rate_hz)`, `a0 = d1 + d0 * k`,
@@ -145,6 +125,33 @@ theorem CoeffsF32.bilinear1_eq (s : analog.SectionF32) (freq_hz sample_rate_hz :
            a2 := 0 } := by
   simp only [CoeffsF32.bilinear1, libm.math.tanf.tanf, bind_ok]
   rfl
+
+/-- Second-order bilinear transform: never fails. When `n2` and `d2` both compare equal to 0 it is
+the first-order transform `bilinear1`, on the same arguments. Otherwise it returns exactly these
+coefficients, each operation in binary32 in this order:
+`k = libm.tanModel_f32 (core.f32.consts.PI * freq_hz / sample_rate_hz)`, `k2 = k * k`,
+`a0 = (d2 + d1 * k) + d0 * k2`, `b0 = ((n2 + n1 * k) + n0 * k2) / a0`,
+`b1 = (2 * (n0 * k2 - n2)) / a0`, `b2 = ((n2 - n1 * k) + n0 * k2) / a0`,
+`a1 = (2 * (d0 * k2 - d2)) / a0`, `a2 = ((d2 - d1 * k) + d0 * k2) / a0`, with `n2` … `d0` the
+fields of `s`. `libm.tanModel_f32` is an unknown function (`Code/FunsExternal.lean`). -/
+theorem CoeffsF32.bilinear_eq (s : analog.SectionF32) (freq_hz sample_rate_hz : Float32) :
+    CoeffsF32.bilinear s freq_hz sample_rate_hz =
+      if s.n2 == 0 && s.d2 == 0 then CoeffsF32.bilinear1 s freq_hz sample_rate_hz else
+      let k := libm.tanModel_f32 (core.f32.consts.PI * freq_hz / sample_rate_hz)
+      let k2 := k * k
+      let a0 := (s.d2 + s.d1 * k) + s.d0 * k2
+      ok { b0 := ((s.n2 + s.n1 * k) + s.n0 * k2) / a0,
+           b1 := (2 * (s.n0 * k2 - s.n2)) / a0,
+           b2 := ((s.n2 - s.n1 * k) + s.n0 * k2) / a0,
+           a1 := (2 * (s.d0 * k2 - s.d2)) / a0,
+           a2 := ((s.d2 - s.d1 * k) + s.d0 * k2) / a0 } := by
+  unfold CoeffsF32.bilinear
+  change (if (s.n2 == (0 : Float32)) = true then (if (s.d2 == (0 : Float32)) = true then _ else _)
+    else _) = _
+  cases h1 : (s.n2 == (0 : Float32)) <;> cases h2 : (s.d2 == (0 : Float32)) <;>
+    simp only [libm.math.tanf.tanf, bind_ok, Bool.false_and, Bool.and_false, Bool.and_self,
+      ↓reduceIte, Bool.false_eq_true] <;>
+    rfl
 
 end conjure_dsp_lib.biquad
 

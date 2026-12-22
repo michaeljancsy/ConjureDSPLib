@@ -109,6 +109,9 @@ public import ConjureDSPLib.FftReal.SpecF64
 public import ConjureDSPLib.FftReal.SpecF32
 public import ConjureDSPLib.FftReal.BridgeF64
 public import ConjureDSPLib.FftReal.BridgeF32
+public import ConjureDSPLib.FftReal.Neg
+public import ConjureDSPLib.FftReal.NegF64
+public import ConjureDSPLib.FftReal.NegF32
 public import ConjureDSPLib.Noise.Basic
 public import ConjureDSPLib.Noise.Spec
 public import ConjureDSPLib.Noise.SpecF64

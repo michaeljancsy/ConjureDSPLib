@@ -114,6 +114,9 @@
 //! - **Rescaling by a power of two is exact.** For a slice of `n = 2^bits` elements,
 //!   `bits ≤ 30`, [`rescale_f64`] divides a finite element by `n` with no rounding when the result
 //!   is 0 or at least `2^-1022` in size (`2^-126` in `f32`) (`fft_real.rescale_f64_exact`).
+//! - **Negation.** For valid sizes, negating every input negates every output, except that a zero
+//!   may have either sign and that a NaN is only known to stay a NaN (`fft_real.forward_f64_neg`,
+//!   `fft_real.inverse_f64_neg`).
 //!
 //! Not proved in Lean:
 //!
@@ -123,10 +126,9 @@
 //!   blocks of every size up to `2^20`, the root-mean-square error of a forward transform, inverse
 //!   and rescaling was below `1e-15` of the block's root mean square in `f64` and `3e-7` in `f32`
 //!   (measured, not proved).
-//! - **Symmetry of rounding.** Negating the input negates every output, up to the sign of a zero.
-//!   Scaling the input by a power of two scales every output by it exactly, when no input is
-//!   subnormal and no operation overflows or underflows, before or after (each follows from IEEE
-//!   754 rounding, not proved; checked by the tests).
+//! - **Scaling.** Scaling the input by a power of two scales every output by it exactly, when no
+//!   input is subnormal and no operation overflows or underflows, before or after (follows from
+//!   IEEE 754 rounding, not proved; checked by the tests).
 //!
 //! The values in `trig` are not checked: wrong ones give wrong results (a property of the code, not
 //! proved).

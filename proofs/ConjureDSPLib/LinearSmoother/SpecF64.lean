@@ -120,6 +120,28 @@ theorem nextValue_eq_valueAfter_f64 (s st : StateF64) (i : ℕ) (hstep : st.step
       · simp only [hr1, ite_false, show ¬ s.remaining.val ≤ i + 1 by omega]
         congr 2
 
+/-- Steps add up: `k` more steps from the state reached after `n` steps (described by its
+fields) return the value after `n + k` steps. -/
+theorem valueAfter_f64_add (s st : StateF64) (n k : ℕ) (hstep : st.step = s.step)
+    (htarget : st.target = s.target) (hrem : st.remaining.val = s.remaining.val - n)
+    (hval : st.value = if n = 0 then s.value else valueAfter_f64 s n) :
+    valueAfter_f64 st k = valueAfter_f64 s (n + k) := by
+  unfold valueAfter_f64
+  rw [hstep, htarget, hrem]
+  by_cases hr0 : s.remaining.val = 0
+  · simp only [hr0, Nat.zero_sub, ite_true]
+    rw [hval]
+    split_ifs <;> simp [valueAfter_f64, hr0]
+  · simp only [hr0, ite_false]
+    by_cases hrn : s.remaining.val ≤ n
+    · have hn : n ≠ 0 := by omega
+      simp [hval, hn, valueAfter_f64, hr0, hrn, show s.remaining.val - n = 0 by omega,
+        show s.remaining.val ≤ n + k by omega]
+    · simp only [show s.remaining.val - n ≠ 0 by omega, ite_false]
+      by_cases hrk : s.remaining.val ≤ n + k
+      · simp [hrk, show s.remaining.val - n ≤ k by omega]
+      · simp only [hrk, show ¬ s.remaining.val - n ≤ k by omega, ite_false, Nat.sub_sub]
+
 /-- The loop, started at position `i` from the state reached after `i` steps, never fails, and
 fills every position `j` from `i` on with the value after `j + 1` steps. -/
 theorem process_f64_loop_spec (s st : StateF64) (buf : Slice Float) (i : Std.Usize)

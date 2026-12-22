@@ -25,6 +25,10 @@ Every module has `f32` and `f64` versions (functions end in `_f32` / `_f64`, typ
   target; `step_coeff` and `process_coeff` take the fraction `c = 1 - a` directly.
 - `linear_smoother`: a value that moves in a straight line to a new target over a set number of
   samples, then stays there (`set_target`, `step`, `process`), with its state kept across blocks.
+- `crossfade`: a blend from one signal to another, `y = w_from·from + w_to·to`, at a fade position
+  `f` from 0 (`from`) to 1 (`to`) taken from a `linear_smoother`, on the linear curve
+  (`w_from = 1 - f`, `w_to = f`: `linear`, `linear_step`) or the equal-power curve
+  (`w_from = cos(f·π/2)`, `w_to = sin(f·π/2)`: `equal_power`, `equal_power_step`).
 - `allpass1`: first-order all-pass filter, `y[n] = c·(x[n] - y[n-1]) + x[n-1]`, with a design
   function for `c` from a corner frequency (`coeff`).
 - `mid_side`: a stereo pair as mid (half the sum) and side (half the difference), and back
@@ -86,7 +90,8 @@ With the optional cargo feature `std`, `one_pole`, `smoother`, `allpass1`, `biqu
 have fused multiply-add versions (`step_fma_f64`, `process_fma_f64` and the `_f32` ones, and for
 the smoother also `step_coeff_fma_f64` and `process_coeff_fma_f64`, and for the direct form I
 biquad `step_df1_fma_f64`, `process_df1_fma_f64`, `process_df1_cascade_fma_f64` and
-`process_df1_varying_fma_f64`), and `complex` a fused multiplication (`mul_fma_f64`,
+`process_df1_varying_fma_f64`), `crossfade` fused versions of its functions (`linear_fma_f64`,
+`linear_step_fma_f64` and the others), and `complex` a fused multiplication (`mul_fma_f64`,
 `mul_fma_f32`); see
 [Fused multiply-add](#fused-multiply-add-the-std-feature).
 
@@ -171,6 +176,9 @@ processor:
   `lp = g.mul_add(bp, s2)`, `s1 = g.mul_add(hp, bp)`, `s2 = g.mul_add(bp, lp)`,
   `y = m_lp.mul_add(lp, m_hp.mul_add(hp, m_bp·bp))`. The coefficients come from the same
   (unfused) `CoeffsF64::new` and design functions.
+- `crossfade::linear_step_fma_*`: `y = f.mul_add(to, (1 - f)·from)`;
+  `crossfade::equal_power_step_fma_*`: `y = w_to.mul_add(to, w_from·from)`. At `f = 0` and
+  `f = 1` they return `from` and `to`, like the unfused ones. These are not checked against clang.
 - `complex::mul_fma_*`: `re = a.mul_add(c, -(b·d))`, `im = a.mul_add(d, b·c)`, for
   `(a + ib)·(c + id)`. This one is not checked against clang, and no error bound is proved for
   it.
@@ -188,7 +196,8 @@ that each fused filter meets the same whole-block error bounds (and, for the smo
 settling bounds) as its unfused version, with the same constants. The `_of_inputs` and settling
 theorems have exactly the unfused ones' conditions; the others replace the no-overflow condition
 `NoOverflow_*` by `NoOverflowFma_*`, which is about the fused function's own intermediate
-results. Tighter bounds for the fused versions are not proved.
+results. The fused linear crossfade meets the unfused one's error bound, under the same
+conditions. Tighter bounds for the fused versions are not proved.
 
 Advice on speed (expected, not measured): where the build cannot assume a fused multiply-add
 instruction (x86-64 without the `fma` target feature, which is Rust's default for x86-64), each
@@ -213,6 +222,7 @@ substitute for them.
 | `one_pole` | Error bound for every output of a block of any length, against exact arithmetic |
 | `smoother` | The same; and, for a steady input, how far from it the state can be after `n` steps |
 | `linear_smoother` | After `set_target` with `n` steps, a block's step `n` and every later step return the target exactly (one step at a time or across several blocks, this follows from `linear_smoother.step_f64_spec` and `linear_smoother.process_f64_spec` with `linear_smoother.process_f64_lands`; no single theorem states it across blocks); each value before that is within a stated bound of the exact straight line |
+| `crossfade` | At `f = 0` the output is `from` and at `f = 1` it is `to`, whatever the other signal holds, infinity and NaN included (bit for bit, except that a NaN is only known to stay NaN); after `linear_smoother::set_target` to 1 (or 0) with `n` steps, output sample `n - 1` (counting from 0) and every later one in the block are `to` (or `from`, within the shorter of the two lengths), and so on across blocks until the next `set_target` (applying `crossfade.linear_f64_lands` or `crossfade.equal_power_f64_lands` to each block in turn; no single theorem states it across blocks); splitting a block changes nothing when the first part's two slices have the same length; the linear weights add to exactly 1 for `1/2 ≤ f ≤ 1`, and to 1 within half the unit roundoff for `0 ≤ f < 1/2`; for `0 ≤ f ≤ 1` and finite inputs not too large, the linear output is within a stated bound of exact arithmetic; in exact arithmetic, the linear weights keep the power factor `w_from² + 2·w_from·w_to·r + w_to²` at 1 for correlation `r = 1`, and the equal-power weights for `r = 0`; no error bound for the equal-power curve (libm modeled, see below) |
 | `allpass1` | Error bound for every output of a block of any length, against exact arithmetic; in exact arithmetic, the outputs stay bounded when `\|c\| < 1`; the design function computes exactly the stated operations (libm modeled, see below) |
 | `mid_side` | Decoding an encoded pair gives it back exactly (bit for bit, except that a zero may come back with the other sign) when the sum and difference are not rounded and are each 0 or at least `2^-1021` in size (`2^-125` in `f32`); encoding a decoded pair, when the sum and difference are not rounded and twice each input is at most the largest finite value. Both hold for whole multiples of `2^-52` (`2^-23` in `f32`) at most 1 in size. Not exact in general (an example is proved). For finite inputs not too large, each channel of either round trip is within a stated bound of the input. In exact arithmetic the two matrices are inverse to each other |
 | `biquad` | From a zero state (or one matching a given history), equals the textbook recurrence in exact arithmetic; whole-block error bound (*); the bilinear transform computes exactly the stated operations (libm modeled, see below), and in exact arithmetic (for `a0 ≠ 0` and `K ≠ 0`, `a0` the normalizing term and `K` the prewarping constant) its formula is the analog section's `H(s)` at `s = (1/K)·(1 - z⁻¹)/(1 + z⁻¹)` (`z` the digital frequency variable, where `H`'s denominator is nonzero), keeps the gains at DC, at Nyquist (the analog limit at infinity) and at the chosen frequency (each where the analog denominator there is nonzero), and gives `\|a2\| < 1` and `\|a1\| < 1 + a2` for `K > 0` and a stable analog second-order section; nothing about the stored coefficients' responses |
@@ -231,13 +241,15 @@ substitute for them.
 | `special` | `bessel_i0(±0.0)` is exactly 1, and `bessel_i0(-x)` gives the same bits as `bessel_i0(x)` (a NaN is only known to stay NaN); a finite result is at least 1; for a finite `x` with `\|x\| ≤ 700` (`85` in `f32`) the result is finite and within a relative error of `3.1e-13` (`2.7e-5`) of `I₀(x)`, the sum of the series |
 | `special` (`agm`, `ellipk`) | Each function computes exactly the stated operations (libm modeled, see below). `agm(a, b)` and `agm(b, a)` give the same bits (a NaN is only known to stay NaN); `agm(a, a)` is `a` for a finite `a > 0`; `ellipk_kp(1)` is exactly `FRAC_PI_2`. If libm's `sqrt` is correctly rounded: `agm` is within a relative error of `7.8e-15` (`4.2e-6` in `f32`) of `M(a, b)`, for finite `a`, `b` above 0 and at most `2^511` (`2^63`) with `a·b ≥ 2^-1021` (`2^-125`); `ellipk_kp` is within `8.0e-15` (`4.3e-6`) of `π/(2·M(1, k'))` for a finite `k'` from `2^-1021` to `2^511` (`2^-125` to `2^63`); `ellipk` is within `8.4e-15` (`4.5e-6`) of `π/(2·M(1, √(1 - k²)))` for a finite `k` with `\|k\| < 1` |
 | fused `one_pole`, `smoother`, `allpass1`, `biquad`, `svf` (`std` feature) | Never fail; compute exactly the stated fused operations; the same whole-block error bounds (and, for the smoother, settling bounds) as the unfused version, with the same constants ((*) for the biquad and the SVF) |
+| fused `crossfade` (`std` feature) | Never fails; computes exactly the stated fused operations; the same exact ends, landing and joining of blocks as the unfused version, and for the linear curve the same error bound |
 | fused `complex` multiplication (`std` feature) | Never fails; computes exactly the stated fused operations; no error bound proved |
 
 (†) Every public DSP function. For the SVF design functions, the bilinear transform
-(`biquad::CoeffsF64::bilinear*` and the `f32` ones), `allpass1::coeff_*`, `complex::sqrt_*`,
-`complex::quad_roots_*`, `analog::extrema_*`, `analog::fractional_slope_*`,
-`analog::butterworth_low_shelf_*`, `analog::lp_to_bp_*`, `analog::cookbook`, `prototype`,
-`special::agm_*` and `special::ellipk*`, "never fails" assumes libm's functions never panic.
+(`biquad::CoeffsF64::bilinear*` and the `f32` ones), `allpass1::coeff_*`,
+`crossfade::equal_power_*`, `complex::sqrt_*`, `complex::quad_roots_*`, `analog::extrema_*`,
+`analog::fractional_slope_*`, `analog::butterworth_low_shelf_*`, `analog::lp_to_bp_*`,
+`analog::cookbook`, `prototype`, `special::agm_*` and `special::ellipk*`, "never fails" assumes
+libm's functions never panic.
 
 (*) Given a contraction for the stored coefficients: a way of measuring the filter's two state
 values under which each step, without input, multiplies the measure by at most a fixed factor
@@ -285,6 +297,12 @@ In the namespace `conjure_dsp_lib`; each `_f64` theorem here has an `_f32` count
 - `linear_smoother`: `linear_smoother.process_f64_spec`,
   `linear_smoother.set_target_process_f64_lands`, `linear_smoother.valueAfter_set_target_f64`,
   `linear_smoother.rampValue_f64_error`.
+- `crossfade`: `crossfade.linear_f64_spec`, `crossfade.linMix_f64_zero`,
+  `crossfade.linMix_f64_one`, `crossfade.linear_f64_lands`,
+  `crossfade.set_target_linear_f64_lands`, `crossfade.linear_f64_append` and the `equal_power` and
+  `eqpMix` ones; `crossfade.linFrom_f64_exact`, `crossfade.linWeights_f64_sum`,
+  `crossfade.linMix_f64_error`; in exact arithmetic, `crossfade.linear_real_mixPower`,
+  `crossfade.equalPower_real_mixPower`.
 - `allpass1`: `allpass1.coeff_f64_eq`, `allpass1.process_f64_spec`,
   `allpass1.process_f64_block_error`, `allpass1.process_f64_block_error_of_inputs`; in exact
   arithmetic, `allpass1.filt_real_abs_le_outBound`.
@@ -376,7 +394,8 @@ In the namespace `conjure_dsp_lib`; each `_f64` theorem here has an `_f32` count
   `biquad.process_fma_f64_spec`, `biquad.process_fma_f64_block_error_of_inputs`,
   `biquad.process_df1_fma_f64_spec`, `biquad.process_df1_fma_f64_block_error_of_inputs`,
   `svf.process_fma_f64_spec`, `svf.process_fma_f64_block_error_of_inputs`,
-  `complex.mul_fma_f64_eq`.
+  `crossfade.linear_fma_f64_spec`, `crossfade.equal_power_fma_f64_spec`,
+  `crossfade.linMixFma_f64_error`, `complex.mul_fma_f64_eq`.
 
 </details>
 
@@ -431,6 +450,12 @@ In brief; the full list is in
 - **Interpolated delay read.** What `delay::read_interp_*` and `delay::read_interp_with_input_*`
   compute is proved exactly, and the size of the formula in exact arithmetic; no bound on the
   rounded result is proved.
+- **Crossfade.** Not proved: an error bound for the equal-power curve, and that its computed
+  weights' squares add to 1 (both depend on libm's accuracy); that a fade makes no audible click;
+  that a NaN fade position gives NaN (for the linear curve this follows from IEEE 754 rounding, not
+  proved; for the equal-power curve it is a property of the code, not proved). That the power factor
+  in the table above is the power of a mix of two zero-mean signals of the same power is a standard
+  result, not proved in Lean.
 - **Mid/side.** That multiplying by `0.5` gives the same float as dividing by 2 is worked out
   outside Lean, not proved. A round trip of a zero input can return the other zero (for example
   `left = -0.0`, `right = +0.0` comes back as `(+0.0, +0.0)`; follows from IEEE 754 rounding, not

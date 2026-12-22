@@ -200,6 +200,17 @@ structure biquad.Df1StateF32 where
   y1 : Float32
   y2 : Float32
 
+/-- [conjure_dsp_lib::convolution::two_stage::TwoStageSizes]
+    Source: 'src/convolution/two_stage.rs', lines 9:0-22:1
+    Visibility: public -/
+structure convolution.two_stage.TwoStageSizes where
+  spectra : Std.Usize
+  buffer : Std.Usize
+  spectra_tail : Std.Usize
+  buffer_tail : Std.Usize
+  collect : Std.Usize
+  trig : Std.Usize
+
 /-- [conjure_dsp_lib::linear_smoother::StateF64]
     Source: 'src/linear_smoother.rs', lines 54:0-63:1
     Visibility: public -/

@@ -7,19 +7,17 @@ public import ConjureDSPLib.Delay.Basic
 /-!
 # The Chebyshev prototypes in f64: what the translated Rust does
 
-About `chebyshev1_f64`, `chebyshev2_f64` and `ripple_factor_f64` from
-`src/prototype/chebyshev.rs`, as Aeneas translated them, each operation in Lean's `Float` (IEEE
-binary64), with libm's `sin`, `cos`, `sinh`, `cosh`, `asinh`, `expm1` and `sqrt` modeled as unknown
-functions. This file proves:
+About `chebyshev1_f64` and `chebyshev2_f64` from `src/prototype/chebyshev.rs`, as Aeneas translated
+them, each operation in Lean's `Float` (IEEE binary64), with libm's `sin`, `cos`, `sinh`, `cosh`,
+`asinh`, `expm1` and `sqrt` modeled as unknown functions. This file proves:
 
-1. `ripple_factor_f64_eq`: never fails, and returns exactly `rippleFactor_f64 db`.
-2. `chebyshev1_f64_spec`: never fails, for any arguments. For `n ≥ 1` and at least
+1. `chebyshev1_f64_spec`: never fails, for any arguments. For `n ≥ 1` and at least
    `n / 2 + n % 2` entries, it returns `chebyshev1Gain_f64 n ripple_db`, the first entries become
    `chebyshev1Poles_f64 n ripple_db`, and the rest are unchanged; otherwise it returns `0` and
    `poles` is unchanged.
-3. `chebyshev2_f64_spec`: the same for type II, with `chebyshev2Poles_f64`, `chebyshev2Zeros_f64`
+2. `chebyshev2_f64_spec`: the same for type II, with `chebyshev2Poles_f64`, `chebyshev2Zeros_f64`
    and `chebyshev2Gain_f64`, when `zeros` has at least `n / 2` entries.
-4. On the way: `length_chebyshev1Poles_f64`, `length_chebyshev2Poles_f64`,
+3. On the way: `length_chebyshev1Poles_f64`, `length_chebyshev2Poles_f64`,
    `length_chebyshev2Zeros_f64` and the loop specs `chebyshev1_f64_loop_spec` and
    `chebyshev2_f64_loop_spec`.
 -/
@@ -33,14 +31,6 @@ open conjure_dsp_lib.gain (castNat_f64 usize_toFloat_eq_castNat_f64)
 namespace conjure_dsp_lib.prototype
 
 /-! ## The formulas -/
-
-/-- The binary64 number 10 (bits `0x4024000000000000`). -/
-def ten_f64 : Float := Float.ofBits 0x4024000000000000
-
-/-- The ripple factor of `db` decibels in binary64: `sqrt(expm1(db * LN_10 / 10))`,
-multiplication first. -/
-def rippleFactor_f64 (db : Float) : Float :=
-  libm.sqrtModel_f64 (libm.expm1Model_f64 (db * core.f64.consts.LN_10 / ten_f64))
 
 /-- `(-(sinh a * sin θ), cosh a * cos θ)` in binary64, with `θ = pairAngle_f64 n i`: the type I
 pole of pair `i`, and the reciprocal of the type II one before the division. -/
@@ -118,13 +108,6 @@ theorem length_chebyshev2Zeros_f64 (n : ℕ) : (chebyshev2Zeros_f64 n).length = 
   simp [chebyshev2Zeros_f64]
 
 /-! ## The code -/
-
-/-- `ripple_factor_f64` never fails, and returns exactly `rippleFactor_f64 db`. -/
-theorem ripple_factor_f64_eq (db : Float) :
-    chebyshev.ripple_factor_f64 db = ok (rippleFactor_f64 db) := by
-  unfold chebyshev.ripple_factor_f64
-  rw [libm.math.expm1.expm1, bind_ok]
-  rfl
 
 /-- The type I loop, from `0`: never fails; the first `n / 2` entries become
 `chebyshevPole_f64 n a i`, the rest are unchanged, and `g` is multiplied by

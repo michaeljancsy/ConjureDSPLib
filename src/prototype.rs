@@ -86,7 +86,9 @@
 //!
 //! The poles are those of D. Rowell, *2.161 Signal Processing: Continuous and Discrete*, Lecture 7
 //! notes, MIT OpenCourseWare, Fall 2008, section 2 (eqs. (7)–(11), "Design Procedure" and section
-//! 2.2), and of "Chebyshev filter", Wikipedia, sections "Poles and zeroes"
+//! 2.2;
+//! <https://ocw.mit.edu/courses/2-161-signal-processing-continuous-and-discrete-fall-2008/4dc3c856841a896bbcb8726c3dd4b41b_lecture_07.pdf>),
+//! and of "Chebyshev filter", Wikipedia, sections "Poles and zeroes"
 //! (<https://en.wikipedia.org/wiki/Chebyshev_filter>). With `θ_i` as above and
 //! `p'_i = -sinh(a)·sin(θ_i) + j·cosh(a)·cos(θ_i)`, the type I pole of pair `i` is `p'_i`, with
 //! `a = asinh(1/ε)/n`; the type II one is `p'_i/|p'_i|²`, the conjugate of `1/p'_i`, with
@@ -129,8 +131,10 @@
 //! ```
 //!
 //! The `f32` functions are the same in `f32`, with `sqrtf`, `expm1f`, `asinhf`, `sinhf`, `coshf`,
-//! `sinf` and `cosf`. Meant for `1 <= n <= 64` and `ripple_db` or `stop_db` finite and above 0. For
-//! other values the results may be infinite or NaN.
+//! `sinf` and `cosf`. Meant for `1 <= n <= 64` and `ripple_db` or `stop_db` finite and above 0.
+//! Far outside the typical levels (above about 3082 dB, or 385 dB in `f32`, where `expm1`
+//! overflows, or so close to 0 that it rounds to 0), and for other values, the results may be 0,
+//! infinite or NaN (measured, not proved).
 //!
 //! Proved in Lean, as above:
 //!
@@ -200,4 +204,17 @@ fn pair_angle_f64(n: usize, i: usize) -> f64 {
 /// [`pair_angle_f64`].
 fn pair_angle_f32(n: usize, i: usize) -> f32 {
     core::f32::consts::PI * ((2 * i + 1) as f32) / (2.0 * (n as f32))
+}
+
+/// The ripple factor of `db` decibels, `sqrt(10^(db/10) - 1)`, in `f64`:
+/// `libm::sqrt(libm::expm1(db * LN_10 / 10.0))`, multiplication first
+/// (`prototype.ripple_factor_f64_eq`).
+fn ripple_factor_f64(db: f64) -> f64 {
+    libm::sqrt(libm::expm1(db * core::f64::consts::LN_10 / 10.0))
+}
+
+/// The ripple factor of `db` decibels, in `f32`: the same as [`ripple_factor_f64`] in `f32`, with
+/// `sqrtf` and `expm1f` (`prototype.ripple_factor_f32_eq`).
+fn ripple_factor_f32(db: f32) -> f32 {
+    libm::sqrtf(libm::expm1f(db * core::f32::consts::LN_10 / 10.0))
 }

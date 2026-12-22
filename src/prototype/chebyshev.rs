@@ -1,22 +1,15 @@
 //! The Chebyshev low-pass prototypes, type I and type II. See [`chebyshev1_f64`] and
 //! [`chebyshev2_f64`].
 
-use super::{pair_angle_f32, pair_angle_f64, pole_count};
+use super::{pair_angle_f32, pair_angle_f64, pole_count, ripple_factor_f32, ripple_factor_f64};
 use crate::complex::{ComplexF32, ComplexF64};
-
-/// The ripple factor of `db` decibels, `sqrt(10^(db/10) - 1)`, in `f64`:
-/// `libm::sqrt(libm::expm1(db * LN_10 / 10.0))`, multiplication first
-/// (`prototype.ripple_factor_f64_eq`).
-fn ripple_factor_f64(db: f64) -> f64 {
-    libm::sqrt(libm::expm1(db * core::f64::consts::LN_10 / 10.0))
-}
 
 /// Poles of the Chebyshev type I low-pass of order `n` with `ripple_db` decibels of ripple in the
 /// pass band, which ends at 1 rad/s, in `f64`: writes them to the first `n / 2 + n % 2` entries of
 /// `poles` and returns the gain. When `n` is 0 or `poles` is shorter than that, writes nothing and
 /// returns `0.0`. The [module documentation](super) gives the layout and the exact operations
-/// (`prototype.chebyshev1_f64_spec`). Meant for `1 <= n <= 64` and `ripple_db` finite and above 0,
-/// typically 0.01 to 3; `ripple_db = 0.0` gives infinite poles.
+/// (`prototype.chebyshev1_f64_spec`). Meant for `1 <= n <= 64` and `ripple_db` above 0,
+/// typically 0.01 to 3; see the module documentation for the limits.
 pub fn chebyshev1_f64(n: usize, ripple_db: f64, poles: &mut [ComplexF64]) -> f64 {
     if n == 0 || poles.len() < pole_count(n) {
         return 0.0;
@@ -55,7 +48,7 @@ pub fn chebyshev1_f64(n: usize, ripple_db: f64, poles: &mut [ComplexF64]) -> f64
 /// `n / 2` entries of `zeros`, and returns the gain. When `n` is 0 or either slice is shorter than
 /// that, writes nothing and returns `0.0`. The [module documentation](super) gives the layout and
 /// the exact operations (`prototype.chebyshev2_f64_spec`). Meant for `1 <= n <= 64` and `stop_db`
-/// finite and above 0, typically 20 to 120.
+/// above 0, typically 20 to 120; see the module documentation for the limits.
 pub fn chebyshev2_f64(n: usize, stop_db: f64, poles: &mut [ComplexF64], zeros: &mut [f64]) -> f64 {
     let pairs = n / 2;
     if n == 0 || poles.len() < pole_count(n) || zeros.len() < pairs {
@@ -87,12 +80,6 @@ pub fn chebyshev2_f64(n: usize, stop_db: f64, poles: &mut [ComplexF64], zeros: &
         g *= -re;
     }
     g
-}
-
-/// The ripple factor of `db` decibels, in `f32`: the same as [`ripple_factor_f64`] in `f32`, with
-/// `sqrtf` and `expm1f` (`prototype.ripple_factor_f32_eq`).
-fn ripple_factor_f32(db: f32) -> f32 {
-    libm::sqrtf(libm::expm1f(db * core::f32::consts::LN_10 / 10.0))
 }
 
 /// Poles of the Chebyshev type I low-pass of order `n`, in `f32`: the same as [`chebyshev1_f64`] in
@@ -304,7 +291,9 @@ mod tests {
                     let p = h(1000.0 / k as f64);
                     assert!(p <= ceiling * (1.0 + 1e-10));
                 }
-                for &w in &z[..n / 2] {
+                for (i, &w) in z[..n / 2].iter().enumerate() {
+                    let exact = 1.0 / libm::cos(pair_angle_f64(n, i));
+                    assert_rel(w, exact, 1e-15, "zero frequency", n, db);
                     assert!(w > 1.0);
                     assert!(h(w) <= 1e-25 * ceiling + 1e-40, "{n} {db} {w} {}", h(w));
                 }
@@ -429,13 +418,62 @@ mod tests {
         }
     }
 
-    /// Outside the intended range nothing panics.
+    /// Levels far outside the typical ones: finite, nonzero results up to 3082 dB (385 dB in
+    /// `f32`) and down to 1e-300 dB (1e-37), and not beyond, where the ripple factor is infinite
+    /// or 0.
+    #[test]
+    fn limits_of_the_level() {
+        let mut p = [MARK_F64; 32];
+        let mut q = [MARK_F32; 32];
+        let mut z = [7.0; 32];
+        let mut y = [7.0; 32];
+        for n in 1..=64 {
+            let used = pole_count(n);
+            for db in [1e-300, 3082.0] {
+                let g = [
+                    chebyshev1_f64(n, db, &mut p),
+                    chebyshev2_f64(n, db, &mut p, &mut z),
+                ];
+                assert!(g.iter().all(|&g| g > 0.0 && g.is_finite()), "{n} {db}");
+                assert!(p[..used].iter().all(|p| p.re < 0.0 && p.re.is_finite()));
+            }
+            for db in [1e-37, 385.0] {
+                let g = [
+                    chebyshev1_f32(n, db, &mut q),
+                    chebyshev2_f32(n, db, &mut q, &mut y),
+                ];
+                assert!(g.iter().all(|&g| g > 0.0 && g.is_finite()), "{n} {db}");
+                assert!(q[..used].iter().all(|q| q.re < 0.0 && q.re.is_finite()));
+            }
+            // Beyond the overflow of `expm1`: the type I gain is 0.
+            assert_eq!(chebyshev1_f64(n, 3083.0, &mut p), 0.0);
+            assert_eq!(chebyshev1_f32(n, 386.0, &mut q), 0.0);
+        }
+        // Type II there: NaN poles for the pairs, and a real pole of 0.
+        chebyshev2_f64(3, 3083.0, &mut p, &mut z);
+        assert!(p[0].re.is_nan() && p[1].re == 0.0);
+        chebyshev2_f32(3, 386.0, &mut q, &mut y);
+        assert!(q[0].re.is_nan() && q[1].re == 0.0);
+        // A level of 0, or one that rounds to 0: infinite real poles.
+        for db in [0.0, 5e-324] {
+            chebyshev1_f64(3, db, &mut p);
+            assert_eq!(p[1].re, f64::NEG_INFINITY);
+            chebyshev2_f64(3, db, &mut p, &mut z);
+            assert_eq!(p[1].re, f64::NEG_INFINITY);
+        }
+        for db in [0.0, 1e-45] {
+            chebyshev1_f32(3, db, &mut q);
+            assert_eq!(q[1].re, f32::NEG_INFINITY);
+            chebyshev2_f32(3, db, &mut q, &mut y);
+            assert_eq!(q[1].re, f32::NEG_INFINITY);
+        }
+    }
+
+    /// Other values: nothing panics.
     #[test]
     fn odd_arguments() {
         let mut p = [MARK_F64; 4];
         let mut z = [7.0; 4];
-        chebyshev1_f64(3, 0.0, &mut p);
-        assert_eq!(p[1].re, f64::NEG_INFINITY);
         for db in [-1.0, 0.0, 1e9, f64::INFINITY, f64::NEG_INFINITY, f64::NAN] {
             for n in 1..=8 {
                 chebyshev1_f64(n, db, &mut p);

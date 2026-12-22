@@ -375,15 +375,16 @@ In brief; the full list is in
   like Lean's `Float.fma` / `Float32.fma`: done by the processor's instruction or by the
   platform's software routine.
 - **libm.** The one dependency, `libm` 0.2.16, is not translated. Its `tan`, `pow`, `sqrt`, `hypot`,
-  `ilogb`, `scalbn`, `cos` and `sin` (and `tanf`, `powf`, `sqrtf`, `hypotf`, `ilogbf`, `scalbnf`,
-  `cosf`, `sinf`) are modeled as unknown functions that always return, and return the same float for
-  the same arguments. The proofs hold whatever values these functions return, so they don't depend
-  on `libm`'s accuracy; that accuracy is not proved here either. The exceptions, each stated as a
-  hypothesis of the theorems that need it: the error bounds of complex division take that `scalbn`
-  scales exactly where the division calls it, and the theorem that real coefficients give roots with
-  imaginary part `±0` takes that `sqrt` is correctly rounded, that `hypot(x, ±0)` is `|x|`, that
-  `scalbn` keeps zeros, and that `scalbn` scales exactly where the division calls it
-  (`ScalesExactly`). That libm gives the same results on every platform is not proved.
+  `ilogb`, `scalbn`, `cos`, `sin`, `expm1`, `asinh`, `sinh` and `cosh` (and `tanf`, `powf`, `sqrtf`,
+  `hypotf`, `ilogbf`, `scalbnf`, `cosf`, `sinf`, `expm1f`, `asinhf`, `sinhf` and `coshf`) are
+  modeled as unknown functions that always return, and return the same float for the same arguments.
+  The proofs hold whatever values these functions return, so they don't depend on `libm`'s accuracy;
+  that accuracy is not proved here either. The exceptions, each stated as a hypothesis of the
+  theorems that need it: the error bounds of complex division take that `scalbn` scales exactly
+  where the division calls it, and the theorem that real coefficients give roots with imaginary part
+  `±0` takes that `sqrt` is correctly rounded, that `hypot(x, ±0)` is `|x|`, that `scalbn` keeps
+  zeros, and that `scalbn` scales exactly where the division calls it (`ScalesExactly`). That libm
+  gives the same results on every platform is not proved.
 - **Filter design.** The frequency responses of the SVF design functions' coefficients are not
   proved, nor the all-pass filter's (that its level is the same at every frequency, and that
   `allpass1::coeff_*` gives a 90° phase shift at the corner frequency), nor that those

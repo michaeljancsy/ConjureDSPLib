@@ -6257,7 +6257,7 @@ def one_pole.process_fma_f32
   one_pole.process_fma_f32_loop a state buf 0#usize
 
 /-- [conjure_dsp_lib::prototype::pair_angle_f64]:
-    Source: 'src/prototype.rs', lines 195:0-197:1 -/
+    Source: 'src/prototype.rs', lines 199:0-201:1 -/
 def prototype.pair_angle_f64
   (n : Std.Usize) (i : Std.Usize) : Result Float := do
   let i1 ← 2#usize * i
@@ -6268,7 +6268,7 @@ def prototype.pair_angle_f64
     (Float.ofBits 4611686018427387904) fl1))
 
 /-- [conjure_dsp_lib::prototype::pole_count]:
-    Source: 'src/prototype.rs', lines 189:0-191:1 -/
+    Source: 'src/prototype.rs', lines 193:0-195:1 -/
 def prototype.pole_count (n : Std.Usize) : Result Std.Usize := do
   let i ← n / 2#usize
   let i1 ← n % 2#usize
@@ -6341,7 +6341,7 @@ def prototype.butterworth.butterworth_f64
       else ok ((Float.ofBits 4607182418800017408), poles1)
 
 /-- [conjure_dsp_lib::prototype::pair_angle_f32]:
-    Source: 'src/prototype.rs', lines 201:0-203:1 -/
+    Source: 'src/prototype.rs', lines 205:0-207:1 -/
 def prototype.pair_angle_f32
   (n : Std.Usize) (i : Std.Usize) : Result Float32 := do
   let i1 ← 2#usize * i
@@ -6415,16 +6415,16 @@ def prototype.butterworth.butterworth_f32
         ok ((Float32.ofBits 1065353216), poles2)
       else ok ((Float32.ofBits 1065353216), poles1)
 
-/-- [conjure_dsp_lib::prototype::chebyshev::ripple_factor_f64]:
-    Source: 'src/prototype/chebyshev.rs', lines 10:0-12:1 -/
-def prototype.chebyshev.ripple_factor_f64 (db : Float) : Result Float := do
+/-- [conjure_dsp_lib::prototype::ripple_factor_f64]:
+    Source: 'src/prototype.rs', lines 212:0-214:1 -/
+def prototype.ripple_factor_f64 (db : Float) : Result Float := do
   let fl ←
     libm.math.expm1.expm1 (Float.div (Float.mul db core.f64.consts.LN_10)
       (Float.ofBits 4621819117588971520))
   libm.math.sqrt.sqrt fl
 
 /-- [conjure_dsp_lib::prototype::chebyshev::chebyshev1_f64]: loop body 0:
-    Source: 'src/prototype/chebyshev.rs', lines 36:4-43:5
+    Source: 'src/prototype/chebyshev.rs', lines 29:4-36:5
     Visibility: public -/
 @[rust_loop_body]
 def prototype.chebyshev.chebyshev1_f64_loop.body
@@ -6449,7 +6449,7 @@ def prototype.chebyshev.chebyshev1_f64_loop.body
   else ok (done (poles, g))
 
 /-- [conjure_dsp_lib::prototype::chebyshev::chebyshev1_f64]: loop 0:
-    Source: 'src/prototype/chebyshev.rs', lines 36:4-43:5
+    Source: 'src/prototype/chebyshev.rs', lines 29:4-36:5
     Visibility: public -/
 @[rust_loop]
 def prototype.chebyshev.chebyshev1_f64_loop
@@ -6463,7 +6463,7 @@ def prototype.chebyshev.chebyshev1_f64_loop
     (poles, g, i)
 
 /-- [conjure_dsp_lib::prototype::chebyshev::chebyshev1_f64]:
-    Source: 'src/prototype/chebyshev.rs', lines 20:0-50:1
+    Source: 'src/prototype/chebyshev.rs', lines 13:0-43:1
     Visibility: public -/
 def prototype.chebyshev.chebyshev1_f64
   (n : Std.Usize) (ripple_db : Float) (poles : Slice complex.ComplexF64) :
@@ -6477,7 +6477,7 @@ def prototype.chebyshev.chebyshev1_f64
     if i < i1
     then ok ((Float.ofBits 0), poles)
     else
-      let eps ← prototype.chebyshev.ripple_factor_f64 ripple_db
+      let eps ← prototype.ripple_factor_f64 ripple_db
       let fl ←
         libm.math.asinh.asinh (Float.div (Float.ofBits 4607182418800017408)
           eps)
@@ -6507,7 +6507,7 @@ def prototype.chebyshev.chebyshev1_f64
       else ok (g1, poles1)
 
 /-- [conjure_dsp_lib::prototype::chebyshev::chebyshev2_f64]: loop body 0:
-    Source: 'src/prototype/chebyshev.rs', lines 70:4-83:5
+    Source: 'src/prototype/chebyshev.rs', lines 63:4-76:5
     Visibility: public -/
 @[rust_loop_body]
 def prototype.chebyshev.chebyshev2_f64_loop.body
@@ -6590,7 +6590,7 @@ def prototype.chebyshev.chebyshev2_f64_loop.body
   else ok (done (poles, zeros, g))
 
 /-- [conjure_dsp_lib::prototype::chebyshev::chebyshev2_f64]: loop 0:
-    Source: 'src/prototype/chebyshev.rs', lines 70:4-83:5
+    Source: 'src/prototype/chebyshev.rs', lines 63:4-76:5
     Visibility: public -/
 @[rust_loop]
 def prototype.chebyshev.chebyshev2_f64_loop
@@ -6605,7 +6605,7 @@ def prototype.chebyshev.chebyshev2_f64_loop
     (poles, zeros, g, i)
 
 /-- [conjure_dsp_lib::prototype::chebyshev::chebyshev2_f64]:
-    Source: 'src/prototype/chebyshev.rs', lines 59:0-90:1
+    Source: 'src/prototype/chebyshev.rs', lines 52:0-83:1
     Visibility: public -/
 def prototype.chebyshev.chebyshev2_f64
   (n : Std.Usize) (stop_db : Float) (poles : Slice complex.ComplexF64)
@@ -6625,7 +6625,7 @@ def prototype.chebyshev.chebyshev2_f64
       if i2 < pairs
       then ok ((Float.ofBits 0), poles, zeros)
       else
-        let es ← prototype.chebyshev.ripple_factor_f64 stop_db
+        let es ← prototype.ripple_factor_f64 stop_db
         let fl ← libm.math.asinh.asinh es
         let fl1 ← lift (UScalar.toFloat n)
         let sh ← libm.math.sinh.sinh (Float.div fl fl1)
@@ -6650,16 +6650,16 @@ def prototype.chebyshev.chebyshev2_f64
             (Float.ofBits 4607182418800017408) sh))), poles2, zeros1)
         else ok (g, poles1, zeros1)
 
-/-- [conjure_dsp_lib::prototype::chebyshev::ripple_factor_f32]:
-    Source: 'src/prototype/chebyshev.rs', lines 94:0-96:1 -/
-def prototype.chebyshev.ripple_factor_f32 (db : Float32) : Result Float32 := do
+/-- [conjure_dsp_lib::prototype::ripple_factor_f32]:
+    Source: 'src/prototype.rs', lines 218:0-220:1 -/
+def prototype.ripple_factor_f32 (db : Float32) : Result Float32 := do
   let fl ←
     libm.math.expm1f.expm1f (Float32.div (Float32.mul db core.f32.consts.LN_10)
       (Float32.ofBits 1092616192))
   libm.math.sqrt.sqrtf fl
 
 /-- [conjure_dsp_lib::prototype::chebyshev::chebyshev1_f32]: loop body 0:
-    Source: 'src/prototype/chebyshev.rs', lines 116:4-123:5
+    Source: 'src/prototype/chebyshev.rs', lines 103:4-110:5
     Visibility: public -/
 @[rust_loop_body]
 def prototype.chebyshev.chebyshev1_f32_loop.body
@@ -6684,7 +6684,7 @@ def prototype.chebyshev.chebyshev1_f32_loop.body
   else ok (done (poles, g))
 
 /-- [conjure_dsp_lib::prototype::chebyshev::chebyshev1_f32]: loop 0:
-    Source: 'src/prototype/chebyshev.rs', lines 116:4-123:5
+    Source: 'src/prototype/chebyshev.rs', lines 103:4-110:5
     Visibility: public -/
 @[rust_loop]
 def prototype.chebyshev.chebyshev1_f32_loop
@@ -6698,7 +6698,7 @@ def prototype.chebyshev.chebyshev1_f32_loop
     (poles, g, i)
 
 /-- [conjure_dsp_lib::prototype::chebyshev::chebyshev1_f32]:
-    Source: 'src/prototype/chebyshev.rs', lines 100:0-130:1
+    Source: 'src/prototype/chebyshev.rs', lines 87:0-117:1
     Visibility: public -/
 def prototype.chebyshev.chebyshev1_f32
   (n : Std.Usize) (ripple_db : Float32) (poles : Slice complex.ComplexF32) :
@@ -6712,7 +6712,7 @@ def prototype.chebyshev.chebyshev1_f32
     if i < i1
     then ok ((Float32.ofBits 0), poles)
     else
-      let eps ← prototype.chebyshev.ripple_factor_f32 ripple_db
+      let eps ← prototype.ripple_factor_f32 ripple_db
       let fl ←
         libm.math.asinhf.asinhf (Float32.div (Float32.ofBits 1065353216) eps)
       let fl1 ← lift (UScalar.toFloat32 n)
@@ -6741,7 +6741,7 @@ def prototype.chebyshev.chebyshev1_f32
       else ok (g1, poles1)
 
 /-- [conjure_dsp_lib::prototype::chebyshev::chebyshev2_f32]: loop body 0:
-    Source: 'src/prototype/chebyshev.rs', lines 146:4-159:5
+    Source: 'src/prototype/chebyshev.rs', lines 133:4-146:5
     Visibility: public -/
 @[rust_loop_body]
 def prototype.chebyshev.chebyshev2_f32_loop.body
@@ -6824,7 +6824,7 @@ def prototype.chebyshev.chebyshev2_f32_loop.body
   else ok (done (poles, zeros, g))
 
 /-- [conjure_dsp_lib::prototype::chebyshev::chebyshev2_f32]: loop 0:
-    Source: 'src/prototype/chebyshev.rs', lines 146:4-159:5
+    Source: 'src/prototype/chebyshev.rs', lines 133:4-146:5
     Visibility: public -/
 @[rust_loop]
 def prototype.chebyshev.chebyshev2_f32_loop
@@ -6840,7 +6840,7 @@ def prototype.chebyshev.chebyshev2_f32_loop
     (poles, zeros, g, i)
 
 /-- [conjure_dsp_lib::prototype::chebyshev::chebyshev2_f32]:
-    Source: 'src/prototype/chebyshev.rs', lines 135:0-166:1
+    Source: 'src/prototype/chebyshev.rs', lines 122:0-153:1
     Visibility: public -/
 def prototype.chebyshev.chebyshev2_f32
   (n : Std.Usize) (stop_db : Float32) (poles : Slice complex.ComplexF32)
@@ -6860,7 +6860,7 @@ def prototype.chebyshev.chebyshev2_f32
       if i2 < pairs
       then ok ((Float32.ofBits 0), poles, zeros)
       else
-        let es ← prototype.chebyshev.ripple_factor_f32 stop_db
+        let es ← prototype.ripple_factor_f32 stop_db
         let fl ← libm.math.asinhf.asinhf es
         let fl1 ← lift (UScalar.toFloat32 n)
         let sh ← libm.math.sinhf.sinhf (Float32.div fl fl1)

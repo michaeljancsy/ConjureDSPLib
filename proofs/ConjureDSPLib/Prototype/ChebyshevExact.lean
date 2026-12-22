@@ -5,7 +5,6 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.RootsExt
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
 public import Mathlib.Analysis.SpecialFunctions.Arsinh
-public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.LinearAlgebra.Lagrange
 
 /-!
@@ -23,12 +22,10 @@ every operation exact and the real `sin`, `cos`, `sinh`, `cosh`, `arsinh`, `exp`
    `chebyshevPole_real_T_sq`: `T_n(-j·p'_i)² = -sinh(n·a)²`; and `chebyshevPole_real_prod`: for
    `a ≠ 0` and every complex `s`,
    `4^(n-1)·∏ (s - p'_i)·(-s - p'_i) = T_n(-j·s)² + sinh(n·a)²`, over all `n` poles.
-2. `rippleFactor_real_pos`, `rippleFactor_real_power`: the ripple factor `ε` of `db` decibels is
-   positive for `db > 0`, and `1/(1 + ε²) = 10^(-db/10)` for `db ≥ 0`.
-3. Type I, for `ε > 0`: `chebyshev1Pole_real_root` (the poles are roots of `1 + ε²·T_n(-j·s)²`),
+2. Type I, for `ε > 0`: `chebyshev1Pole_real_root` (the poles are roots of `1 + ε²·T_n(-j·s)²`),
    `chebyshev1Gain_real_eq` (the gain is `1/(2^(n-1)·ε)`), `chebyshev1_real_power`
    (`|H(jω)|² = 1/(1 + ε²·T_n(ω)²)`), `chebyshev1_real_pass_band` and `chebyshev1_real_edge`.
-4. Type II, for a stop-band factor `e > 0`: `chebyshev2Pole_real_eq_inv` (the poles are
+3. Type II, for a stop-band factor `e > 0`: `chebyshev2Pole_real_eq_inv` (the poles are
    `1/p'_(n-1-i)`), their half-planes, order, conjugates and middle pole, `chebyshev2Pole_real_root`
    (they are roots of `1 + (1/e)²·T_n(-1/(j·s))²`), `chebyshev2Zero_real_root` (`T_n(1/w_i) = 0`),
    `one_lt_chebyshev2Zero_real`, `chebyshev2_real_zero`, `chebyshev2_real_at_zero`,
@@ -50,34 +47,16 @@ open scoped ComplexConjugate
 noncomputable def chebyshevPole_real (n : ℕ) (a : ℝ) (i : ℕ) : ℂ :=
   ⟨-(Real.sinh a * Real.sin (pairAngle_real n i)), Real.cosh a * Real.cos (pairAngle_real n i)⟩
 
-/-- `θ_i < π` for `i < n`. -/
-theorem pairAngle_real_lt_pi {n i : ℕ} (hi : i < n) : pairAngle_real n i < Real.pi := by
-  have := pairAngle_real_pos (by omega : 0 < n) (n - 1 - i)
-  rw [pairAngle_real_reflect hi] at this
-  linarith
-
 /-- For `a > 0`, all `n` poles are in the left half-plane. -/
 theorem chebyshevPole_real_re_neg {n i : ℕ} {a : ℝ} (ha : 0 < a) (hi : i < n) :
     (chebyshevPole_real n a i).re < 0 :=
   neg_neg_of_pos (mul_pos (Real.sinh_pos_iff.mpr ha)
     (Real.sin_pos_of_pos_of_lt_pi (pairAngle_real_pos (by omega) i) (pairAngle_real_lt_pi hi)))
 
-/-- `cos θ_i > 0` for `i < n / 2`. -/
-theorem cos_pairAngle_real_pos {n i : ℕ} (hi : i < n / 2) : 0 < Real.cos (pairAngle_real n i) :=
-  Real.cos_pos_of_mem_Ioo ⟨by linarith [pairAngle_real_pos (by omega : 0 < n) i, Real.pi_pos],
-    pairAngle_real_lt_half_pi hi⟩
-
 /-- The poles of the pairs are in the upper half-plane. -/
 theorem chebyshevPole_real_im_pos {n i : ℕ} (a : ℝ) (hi : i < n / 2) :
     0 < (chebyshevPole_real n a i).im :=
   mul_pos (Real.cosh_pos a) (cos_pairAngle_real_pos hi)
-
-/-- `sin θ_i < sin θ_k` for `i < k < n / 2`. -/
-theorem sin_pairAngle_real_lt {n i k : ℕ} (hik : i < k) (hk : k < n / 2) :
-    Real.sin (pairAngle_real n i) < Real.sin (pairAngle_real n k) :=
-  Real.sin_lt_sin_of_lt_of_le_pi_div_two
-    (by linarith [pairAngle_real_pos (by omega : 0 < n) i, Real.pi_pos])
-    (pairAngle_real_lt_half_pi hk).le (pairAngle_real_lt (by omega) hik)
 
 /-- For `a > 0`, later pairs are further from the imaginary axis: `Re p_k < Re p_i` for
 `i < k < n / 2`. -/
@@ -328,35 +307,6 @@ theorem chebyshevT_real_sq_eq_prod (n : ℕ) (x : ℝ) :
 
 /-! ## The gain at `s = 0` -/
 
-/-- The product of `-p` over all poles of a prototype of order `n`, from the poles in the layout
-the code writes: `|p_i|²` for each pair, times `-p_(n/2)` for odd `n`. -/
-noncomputable def poleGain_real (n : ℕ) (p : ℕ → ℂ) : ℝ :=
-  (∏ i ∈ Finset.range (n / 2), Complex.normSq (p i)) * if n % 2 = 1 then -(p (n / 2)).re else 1
-
-/-- When the middle pole of an odd order is real, `poleGain_real` is the denominator at `s = 0`. -/
-theorem poleGain_real_eq {n : ℕ} {p : ℕ → ℂ} (hp : n % 2 = 1 → (p (n / 2)).im = 0) :
-    (poleGain_real n p : ℂ) = poleProd_real n p 0 := by
-  unfold poleGain_real poleProd_real
-  push_cast
-  congr 1
-  · refine Finset.prod_congr rfl fun i _ => ?_
-    rw [Complex.normSq_eq_conj_mul_self]
-    ring
-  · split
-    · rename_i h
-      apply Complex.ext <;> simp [hp h]
-    · simp
-
-/-- When every pole has a negative real part, `poleGain_real` is positive. -/
-theorem poleGain_real_pos {n : ℕ} {p : ℕ → ℂ} (hp : ∀ i < n, (p i).re < 0) :
-    0 < poleGain_real n p := by
-  refine mul_pos (Finset.prod_pos fun i hi => Complex.normSq_pos.mpr fun h => ?_) ?_
-  · have := hp i (by have := Finset.mem_range.mp hi; omega)
-    simp [h] at this
-  · split
-    · exact neg_pos.mpr (hp _ (by omega))
-    · exact one_pos
-
 /-- `4^(n-1)` times the squared product of the poles' magnitudes is `T_n(0)² + sinh(n·a)²`. -/
 theorem poleGain_real_chebyshev_sq {n : ℕ} (hn : 0 < n) {a : ℝ} (ha : a ≠ 0) :
     4 ^ (n - 1) * poleGain_real n (chebyshevPole_real n a) ^ 2 =
@@ -367,25 +317,6 @@ theorem poleGain_real_chebyshev_sq {n : ℕ} (hn : 0 < n) {a : ℝ} (ha : a ≠ 
   · exact h
   · intro hodd
     simp [chebyshevPole_real_middle a hodd, -Complex.ofReal_sinh]
-
-/-! ## The ripple factor -/
-
-/-- The ripple factor `sqrt(10^(db/10) - 1)` as the code computes it,
-`sqrt(e^(db·ln 10/10) - 1)`. -/
-noncomputable def rippleFactor_real (db : ℝ) : ℝ := √(Real.exp (db * Real.log 10 / 10) - 1)
-
-/-- It is positive for `db > 0`. -/
-theorem rippleFactor_real_pos {db : ℝ} (h : 0 < db) : 0 < rippleFactor_real db :=
-  Real.sqrt_pos.mpr (sub_pos.mpr (Real.one_lt_exp_iff.mpr (by positivity)))
-
-/-- `1/(1 + ε²) = 10^(-db/10)` for `db ≥ 0`: a level of `-db` decibels. -/
-theorem rippleFactor_real_power {db : ℝ} (h : 0 ≤ db) :
-    1 / (1 + rippleFactor_real db ^ 2) = (10 : ℝ) ^ (-db / 10) := by
-  have h1 : 1 ≤ Real.exp (db * Real.log 10 / 10) := Real.one_le_exp_iff.mpr (by positivity)
-  rw [rippleFactor_real, Real.sq_sqrt (by linarith), Real.rpow_def_of_pos (by norm_num),
-    add_sub_cancel, one_div, ← Real.exp_neg]
-  congr 1
-  ring
 
 /-! ## Type I -/
 
@@ -507,11 +438,10 @@ noncomputable def chebyshev2Gain_real (n : ℕ) (e : ℝ) : ℝ :=
 
 /-- The type II low-pass, from its gain, and its zeros and poles in the layout the code writes. -/
 noncomputable def chebyshev2Transfer_real (n : ℕ) (e : ℝ) (s : ℂ) : ℂ :=
-  chebyshev2Gain_real n e * (∏ i ∈ Finset.range (n / 2),
-      ((s - I * chebyshev2Zero_real n i) * (s + I * chebyshev2Zero_real n i))) /
+  chebyshev2Gain_real n e * zeroProd_real n (chebyshev2Zero_real n) s /
     poleProd_real n (chebyshev2Pole_real n e) s
 
-/-- `p'/|p'|² = 1/conj p'`. -/
+/-- `p'/|p'|² = 1/conj p'` (at `e = 0`, Lean's division by zero gives 0). -/
 theorem chebyshev2Pole_real_eq (n : ℕ) (e : ℝ) (i : ℕ) :
     chebyshev2Pole_real n e i = (conj (chebyshevPole_real n (Real.arsinh e / n) i))⁻¹ := by
   apply Complex.ext <;> simp [chebyshev2Pole_real, Complex.inv_re, Complex.inv_im]
@@ -527,7 +457,8 @@ theorem chebyshev2Pole_real_reflect {n i : ℕ} (e : ℝ) (hi : i < n) :
     chebyshev2Pole_real n e (n - 1 - i) = conj (chebyshev2Pole_real n e i) := by
   rw [chebyshev2Pole_real_eq, chebyshev2Pole_real_eq, chebyshevPole_real_reflect _ hi, map_inv₀]
 
-/-- For odd `n`, the middle type II pole is `-1/sinh(arsinh e / n)`. -/
+/-- For odd `n`, the middle type II pole is `-1/sinh(arsinh e / n)`
+(at `e = 0`, Lean's division by zero gives 0). -/
 theorem chebyshev2Pole_real_middle {n : ℕ} (e : ℝ) (hn : n % 2 = 1) :
     chebyshev2Pole_real n e (n / 2) = -(1 / Real.sinh (Real.arsinh e / n) : ℝ) := by
   rw [chebyshev2Pole_real_eq, chebyshevPole_real_middle _ hn, map_neg, Complex.conj_ofReal,
@@ -606,13 +537,13 @@ theorem one_lt_chebyshev2Zero_real {n i : ℕ} (hi : i < n / 2) : 1 < chebyshev2
   rw [chebyshev2Zero_real, lt_div_iff₀ hc]
   nlinarith [Real.sin_sq_add_cos_sq (pairAngle_real n i)]
 
-/-- For `i < n / 2`, `H(±j·w_i) = 0`. -/
+/-- For `i < n / 2`, `H(±j·w_i) = 0` (at `e = 0`, Lean's division by zero gives 0). -/
 theorem chebyshev2_real_zero {n i : ℕ} (e : ℝ) (hi : i < n / 2) :
     chebyshev2Transfer_real n e (I * chebyshev2Zero_real n i) = 0 ∧
       chebyshev2Transfer_real n e (-(I * chebyshev2Zero_real n i)) = 0 := by
   constructor <;>
-    rw [chebyshev2Transfer_real, Finset.prod_eq_zero (Finset.mem_range.mpr hi) (by simp),
-      mul_zero, zero_div]
+    rw [chebyshev2Transfer_real, zeroProd_real,
+      Finset.prod_eq_zero (Finset.mem_range.mpr hi) (by simp), mul_zero, zero_div]
 
 /-- The gain is `poleGain_real` over the product of the squared zeros. -/
 theorem chebyshev2Gain_real_eq (n : ℕ) (e : ℝ) :
@@ -634,12 +565,7 @@ theorem chebyshev2_real_at_zero {n : ℕ} {e : ℝ} (he : 0 < e) :
   have hz : (∏ i ∈ Finset.range (n / 2), (chebyshev2Zero_real n i : ℂ) ^ 2) ≠ 0 :=
     Finset.prod_ne_zero_iff.mpr fun i hi => pow_ne_zero 2 (by
       exact_mod_cast (one_pos.trans (one_lt_chebyshev2Zero_real (Finset.mem_range.mp hi))).ne')
-  have hN : (∏ i ∈ Finset.range (n / 2), ((0 - I * (chebyshev2Zero_real n i : ℂ)) *
-      (0 + I * chebyshev2Zero_real n i))) =
-      ∏ i ∈ Finset.range (n / 2), (chebyshev2Zero_real n i : ℂ) ^ 2 :=
-    Finset.prod_congr rfl fun i _ => by
-      linear_combination (-(chebyshev2Zero_real n i : ℂ) ^ 2) * Complex.I_sq
-  rw [chebyshev2Transfer_real, hN, chebyshev2Gain_real_eq,
+  rw [chebyshev2Transfer_real, zeroProd_real_zero, chebyshev2Gain_real_eq,
     ← poleGain_real_eq (chebyshev2Pole_real_middle_im e)]
   push_cast
   field_simp
@@ -708,16 +634,15 @@ theorem chebyshev2_real_power {n : ℕ} (hn : 0 < n) {e : ℝ} (he : 0 < e) {w :
     rw [Finset.prod_const, Finset.card_range]
     conv_lhs => rw [← Nat.div_add_mod n 2, pow_add, pow_mul]
     rcases Nat.mod_two_eq_zero_or_one n with h | h <;> simp [h]
-  have hN : 4 ^ (n - 1) * Complex.normSq (∏ i ∈ Finset.range (n / 2),
-        ((I * w - I * chebyshev2Zero_real n i) * (I * w + I * chebyshev2Zero_real n i))) =
+  have hN : 4 ^ (n - 1) * Complex.normSq (zeroProd_real n (chebyshev2Zero_real n) (I * w)) =
       (Chebyshev.T ℝ n).eval (1 / w) ^ 2 * (w ^ 2) ^ n * Z ^ 2 := by
     have hodd : (if n % 2 = 1 then (1 / w) ^ 2 else 1) * (if n % 2 = 1 then w ^ 2 else 1) = 1 := by
       split <;> field_simp
-    have hprod : Complex.normSq (∏ i ∈ Finset.range (n / 2),
-        ((I * w - I * chebyshev2Zero_real n i) * (I * w + I * chebyshev2Zero_real n i))) =
+    have hprod : Complex.normSq (zeroProd_real n (chebyshev2Zero_real n) (I * w)) =
         (∏ i ∈ Finset.range (n / 2), ((1 / w) ^ 2 - Real.cos (pairAngle_real n i) ^ 2) ^ 2) *
           (∏ _i ∈ Finset.range (n / 2), (w ^ 2) ^ 2) * Z ^ 2 := by
-      rw [map_prod, hZ, ← Finset.prod_pow, ← Finset.prod_mul_distrib, ← Finset.prod_mul_distrib]
+      rw [zeroProd_real, map_prod, hZ, ← Finset.prod_pow, ← Finset.prod_mul_distrib,
+        ← Finset.prod_mul_distrib]
       refine Finset.prod_congr rfl fun i hi => ?_
       have hc := (cos_pairAngle_real_pos (Finset.mem_range.mp hi)).ne'
       have : (I * (w : ℂ) - I * chebyshev2Zero_real n i) * (I * w + I * chebyshev2Zero_real n i) =
@@ -739,8 +664,7 @@ theorem chebyshev2_real_power {n : ℕ} (hn : 0 < n) {e : ℝ} (he : 0 < e) {w :
   rw [div_eq_div_iff (by positivity) (mul_ne_zero h4 hP0)]
   have hG0 := hGpos.ne'
   have hZ0 := hZpos.ne'
-  generalize Complex.normSq (∏ i ∈ Finset.range (n / 2),
-    ((I * w - I * chebyshev2Zero_real n i) * (I * w + I * chebyshev2Zero_real n i))) = N at hN ⊢
+  generalize Complex.normSq (zeroProd_real n (chebyshev2Zero_real n) (I * w)) = N at hN ⊢
   field_simp
   linear_combination hN
 

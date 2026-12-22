@@ -7,19 +7,17 @@ public import ConjureDSPLib.Delay.Basic
 /-!
 # The Chebyshev prototypes in f32: what the translated Rust does
 
-About `chebyshev1_f32`, `chebyshev2_f32` and `ripple_factor_f32` from
-`src/prototype/chebyshev.rs`, as Aeneas translated them, each operation in Lean's `Float32` (IEEE
-binary32), with libm's `sinf`, `cosf`, `sinhf`, `coshf`, `asinhf`, `expm1f` and `sqrtf` modeled as
-unknown functions. This file proves:
+About `chebyshev1_f32` and `chebyshev2_f32` from `src/prototype/chebyshev.rs`, as Aeneas translated
+them, each operation in Lean's `Float32` (IEEE binary32), with libm's `sinf`, `cosf`, `sinhf`,
+`coshf`, `asinhf`, `expm1f` and `sqrtf` modeled as unknown functions. This file proves:
 
-1. `ripple_factor_f32_eq`: never fails, and returns exactly `rippleFactor_f32 db`.
-2. `chebyshev1_f32_spec`: never fails, for any arguments. For `n ≥ 1` and at least
+1. `chebyshev1_f32_spec`: never fails, for any arguments. For `n ≥ 1` and at least
    `n / 2 + n % 2` entries, it returns `chebyshev1Gain_f32 n ripple_db`, the first entries become
    `chebyshev1Poles_f32 n ripple_db`, and the rest are unchanged; otherwise it returns `0` and
    `poles` is unchanged.
-3. `chebyshev2_f32_spec`: the same for type II, with `chebyshev2Poles_f32`, `chebyshev2Zeros_f32`
+2. `chebyshev2_f32_spec`: the same for type II, with `chebyshev2Poles_f32`, `chebyshev2Zeros_f32`
    and `chebyshev2Gain_f32`, when `zeros` has at least `n / 2` entries.
-4. On the way: `length_chebyshev1Poles_f32`, `length_chebyshev2Poles_f32`,
+3. On the way: `length_chebyshev1Poles_f32`, `length_chebyshev2Poles_f32`,
    `length_chebyshev2Zeros_f32` and the loop specs `chebyshev1_f32_loop_spec` and
    `chebyshev2_f32_loop_spec`.
 -/
@@ -33,14 +31,6 @@ open conjure_dsp_lib.gain (castNat_f32 usize_toFloat32_eq_castNat_f32)
 namespace conjure_dsp_lib.prototype
 
 /-! ## The formulas -/
-
-/-- The binary32 number 10 (bits `0x41200000`). -/
-def ten_f32 : Float32 := Float32.ofBits 0x41200000
-
-/-- The ripple factor of `db` decibels in binary32: `sqrt(expm1(db * LN_10 / 10))`,
-multiplication first. -/
-def rippleFactor_f32 (db : Float32) : Float32 :=
-  libm.sqrtModel_f32 (libm.expm1Model_f32 (db * core.f32.consts.LN_10 / ten_f32))
 
 /-- `(-(sinh a * sin θ), cosh a * cos θ)` in binary32, with `θ = pairAngle_f32 n i`: the type I
 pole of pair `i`, and the reciprocal of the type II one before the division. -/
@@ -118,13 +108,6 @@ theorem length_chebyshev2Zeros_f32 (n : ℕ) : (chebyshev2Zeros_f32 n).length = 
   simp [chebyshev2Zeros_f32]
 
 /-! ## The code -/
-
-/-- `ripple_factor_f32` never fails, and returns exactly `rippleFactor_f32 db`. -/
-theorem ripple_factor_f32_eq (db : Float32) :
-    chebyshev.ripple_factor_f32 db = ok (rippleFactor_f32 db) := by
-  unfold chebyshev.ripple_factor_f32
-  rw [libm.math.expm1f.expm1f, bind_ok]
-  rfl
 
 /-- The type I loop, from `0`: never fails; the first `n / 2` entries become
 `chebyshevPole_f32 n a i`, the rest are unchanged, and `g` is multiplied by

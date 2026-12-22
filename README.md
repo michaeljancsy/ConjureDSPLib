@@ -95,6 +95,11 @@ and `fft_real::trig_len`, integer code shared by both precisions.
   `2^30`, into `n` real numbers (`forward`), and back (`inverse`, which returns `n` times the
   samples; `rescale` divides by `n`), with a cosine table computed once per size (`init_trig`). A
   port of L. de Soras's FFTReal 2.11.
+- `convolution`: a stream of samples filtered with a long finite impulse response (FIR) filter,
+  block by block, through `fft_real` (uniformly partitioned overlap-save convolution): the filter
+  prepared once (`set_filter`), blocks of `B` samples filtered in place with no delay, `B` a power
+  of two up to `2^29` (`process`), one block that crossfades to another filter
+  (`process_crossfade`), and silence (`reset`).
 - `noise`: noise in `[-1, 1)` from the linear congruential generator of the C standard's example
   `rand` (15 output bits from a 31-bit state), the same on every run: one value at a time
   (`next`), or a block filled (`fill`) or added to (`add`). Not for statistical work.
@@ -108,8 +113,9 @@ With the optional cargo feature `std`, `one_pole`, `smoother`, `allpass1`, `biqu
 `_f32` ones, and for the smoother also `step_coeff_fma_f64` and `process_coeff_fma_f64`, and for the
 direct form I biquad `step_df1_fma_f64`, `process_df1_fma_f64`, `process_df1_cascade_fma_f64` and
 `process_df1_varying_fma_f64`), `crossfade` fused versions of its functions (`linear_fma_f64`,
-`linear_step_fma_f64` and the others), and `complex` a fused multiplication (`mul_fma_f64`,
-`mul_fma_f32`); see
+`linear_step_fma_f64` and the others), `complex` a fused multiplication (`mul_fma_f64`,
+`mul_fma_f32`) and `convolution` fused products of spectra (`process_fma_f64`,
+`process_crossfade_fma_f64` and the `_f32` ones); see
 [Fused multiply-add](#fused-multiply-add-the-std-feature).
 
 ## How to use it
@@ -201,6 +207,10 @@ processor:
 - `complex::mul_fma_*`: `re = a.mul_add(c, -(b·d))`, `im = a.mul_add(d, b·c)`, for
   `(a + ib)·(c + id)`. This one is not checked against clang, and no error bound is proved for
   it.
+- `convolution::process_fma_*`, `convolution::process_crossfade_fma_*`: in the product of two
+  spectra stored as in `fft_real`, for `0 < k < B`, `xr.mul_add(hr, -(xs·hs))` and
+  `xr.mul_add(hs, xs·hr)`, with `xr`, `hr` the values stored at `k` and `xs`, `hs` those at
+  `B + k`. Also not checked against clang, and with no error bound proved.
 
 For the other filters, this is how clang contracts the unfused expressions with its default
 `-ffp-contract=on`, so on Apple silicon each fused step computes the same as the same step
@@ -261,13 +271,14 @@ substitute for them.
 | `analog::cookbook` | Each function computes exactly the stated operations (libm modeled, see below); exact facts for the all-pass, the notch and the 0 dB peaking EQ (given an exact `pow`); in exact arithmetic (for `Q > 0` and `A > 0`), each section's value or level at `ω = 1`, the all-pass's level 1 at every `ω`, and the peaking EQ's and shelves' values at `ω = 0` and as `ω → ∞`; nothing about the stored coefficients' responses |
 | `prototype` | Computes exactly the stated operations (libm modeled, see below); writes nothing and returns 0 for order 0 or a slice that is too short. In exact arithmetic, for order `n ≥ 1`, the Butterworth formula's poles lie on the unit circle, those of the pairs in the left half-plane with positive imaginary part, and are the published `e^(j(2k+n-1)π/(2n))` (`k` from 1), and with the stored layout they give `\|H(jω)\|² = 1/(1 + ω^(2n))`; the Chebyshev formulas' poles lie in the left half-plane, and with the stored layout they give, with `T_n` the Chebyshev polynomial of the first kind, `\|H(jω)\|² = 1/(1 + ε²·T_n(ω)²)` for type I and `T_n(1/ω)²/(T_n(1/ω)² + e²)` at `ω ≠ 0` for type II, where `ε = sqrt(10^(ripple_db/10) - 1)` and `e`, the same from `stop_db`, are above 0; no error bound for the stored values |
 | `fft_real` | Each function computes exactly the stated operations (libm's `cos` modeled, see below), and writes nothing when a size is not valid. In exact arithmetic, for every `n = 2^bits` and a table of exact cosines: the forward transform is the discrete Fourier transform `X[k] = Σ_{p=0}^{n-1} x[p]·e^(-j2πkp/n)` (`x` the block, `j` the imaginary unit), with `Re X[k]` stored at `k` for `0 ≤ k ≤ n/2` and `-Im X[k]` at `n/2 + k` for `1 ≤ k < n/2`, and the inverse of that is `n·x`. For `n = 2^bits` elements with `bits ≤ 30`, `rescale` divides a finite element by `n` exactly when the result is 0 or at least `2^-1022` in size (`2^-126` in `f32`). Negating the input of a transform negates its output (a zero may have either sign, and a NaN is only known to stay NaN). No error bound for the rounded transforms |
+| `convolution` | Each function computes exactly the stated operations, and writes nothing when a size is not valid. In exact arithmetic, with exact FFTs: from silence, every output sample is `y[n] = Σ_{m=0}^{n} h[m]·x[n-m]` (`x` the input, `h` the filter, `n` the time of the sample's own input). After any number of blocks from `reset`, the stored spectra are exactly the computed transforms of the input buffers of the last blocks, and zeros before the first. Dividing the filter's spectra by the FFT size is exact when a value is finite and the result is 0 or at least `2^-1022` in size (`2^-126` in `f32`). For blocks of `B` samples (in `f32`, `B ≤ 2^24`), the crossfade's two weights are exact. Its last sample is the new filter's, whatever the old one's is (bit for bit, except that a NaN is only known to stay NaN). No error bound for the rounded output |
 | `noise` | Each value is exactly `(r - 16384)/16384` for the generator's output `r`, the same `r` as the C standard's example; from a state below `2^31` (every state after `new` or one step), the state repeats after exactly `2^31` steps; exact mean and mean square over those steps; how often each low bit of the state repeats |
 | `special` | `bessel_i0(±0.0)` is exactly 1, and `bessel_i0(-x)` gives the same bits as `bessel_i0(x)` (a NaN is only known to stay NaN); a finite result is at least 1; for a finite `x` with `\|x\| ≤ 700` (`85` in `f32`) the result is finite and within a relative error of `3.1e-13` (`2.7e-5`) of `I₀(x)`, the sum of the series |
 | `special` (`agm`, `ellipk`) | Each function computes exactly the stated operations (libm modeled, see below). `agm(a, b)` and `agm(b, a)` give the same bits (a NaN is only known to stay NaN); `agm(a, a)` is `a` for a finite `a > 0`; `ellipk_kp(1)` is exactly `FRAC_PI_2`. If libm's `sqrt` is correctly rounded: `agm` is within a relative error of `7.8e-15` (`4.2e-6` in `f32`) of `M(a, b)`, for finite `a`, `b` above 0 and at most `2^511` (`2^63`) with `a·b ≥ 2^-1021` (`2^-125`); `ellipk_kp` is within `8.0e-15` (`4.3e-6`) of `π/(2·M(1, k'))` for a finite `k'` from `2^-1021` to `2^511` (`2^-125` to `2^63`); `ellipk` is within `8.4e-15` (`4.5e-6`) of `π/(2·M(1, √(1 - k²)))` for a finite `k` with `\|k\| < 1` |
 | fused `one_pole`, `smoother`, `allpass1`, `biquad`, `svf` (`std` feature) | Never fail; compute exactly the stated fused operations; the same whole-block error bounds (and, for the smoother, settling bounds) as the unfused version, with the same constants ((*) for the biquad and the SVF) |
 | fused `svf_smoothed` (`std` feature) | The same as `svf_smoothed`, with the fused `svf` functions |
 | fused `crossfade` (`std` feature) | Never fails; computes exactly the stated fused operations; the same exact ends, landing and joining of blocks as the unfused version, and for the linear curve the same error bound |
-| fused `complex` multiplication (`std` feature) | Never fails; computes exactly the stated fused operations; no error bound proved |
+| fused `complex` multiplication and `convolution` (`std` feature) | Never fail; compute exactly the stated fused operations; no error bound proved |
 
 (†) Every public DSP function. For the SVF design functions, `svf_smoothed`, the bilinear transform
 (`biquad::CoeffsF64::bilinear*` and the `f32` ones), `biquad::CoeffsF64::band_pass` and the `f32`
@@ -432,6 +443,12 @@ noted.
   `fft_real.rescale_f64_exact`, `fft_real.forward_f64_neg`, `fft_real.inverse_f64_neg`; in exact
   arithmetic, `fft_real.forward_real_eq_dft`, `fft_real.inverse_real_dft`,
   `fft_real.inverse_real_forward`, `fft_real.forward_real_inverse`.
+- `convolution`: `convolution.set_filter_f64_eq`, `convolution.reset_f64_eq`,
+  `convolution.process_f64_eq`, `convolution.process_crossfade_f64_eq` (and the `_ok` ones, and
+  `_invalid` for all but `reset`), `convolution.process_f64_calls`,
+  `convolution.process_crossfade_f64_eq_process`, `convolution.set_filter_f64_exact`,
+  `convolution.fadeGain_f64_exact`, `convolution.fadeGain_f64_last`; in exact arithmetic,
+  `convolution.filterOut_real_eq_convolution`.
 - `noise`: `noise.next_u15_eq`, `noise.next_f64_exact`, `noise.fill_f64_spec`,
   `noise.add_f64_spec`, `noise.add_f64_zero_level`; on natural and real numbers,
   `noise.cRand_eq_lcg_32`, `noise.lcgStep_period`, `noise.bit_minimalPeriod`, `noise.noise_mean`,
@@ -602,6 +619,8 @@ In brief; the full list is in
   small multiple of the unit roundoff and the table's error is a standard result, not proved in
   Lean (N. J. Higham, *Accuracy and Stability of Numerical Algorithms*, 2nd ed., 2002, ch. 24).
   Its size in the tests is measured, not proved.
+- **Convolution.** No bound on the rounding error of `convolution::process_*` is proved. Its size
+  in the tests is measured, not proved.
 - **Noise.** Nothing about the statistical quality of `noise`'s output, such as the
   independence of successive values or a flat spectrum, is proved or measured.
 - **Bessel function.** That the series is the Bessel function of the other definitions in the

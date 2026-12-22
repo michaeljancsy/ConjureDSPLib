@@ -17,8 +17,10 @@
 //! first-order all-pass, biquad, SVF and smoothed SVF (`step_fma_f64`, `process_fma_f64` and the
 //! `f32` ones, and for the smoother `step_coeff_fma_*` and `process_coeff_fma_*`, for the direct
 //! form I biquad `step_df1_fma_*`, `process_df1_fma_*`, `process_df1_cascade_fma_*` and
-//! `process_df1_varying_fma_*`), of the crossfade (`crossfade::linear_fma_*` and the others) and of
-//! complex multiplication (`complex::mul_fma_*`), which call `f64::mul_add` and `f32::mul_add`;
+//! `process_df1_varying_fma_*`), of the crossfade (`crossfade::linear_fma_*` and the others), of
+//! complex multiplication (`complex::mul_fma_*`) and of partitioned convolution
+//! (`convolution::process_fma_*` and `convolution::process_crossfade_fma_*`), which call
+//! `f64::mul_add` and `f32::mul_add`;
 //! those are in `std`, not `core`, on stable Rust. With it on, the crate is not `no_std` and links
 //! the standard library, so the build no longer rules out allocation and system calls as above;
 //! every other function's source is the same (a property of the code, not proved).
@@ -41,6 +43,7 @@ pub mod analog;
 pub mod biquad;
 pub mod clip;
 pub mod complex;
+pub mod convolution;
 pub mod crossfade;
 pub mod delay;
 pub mod fft_real;

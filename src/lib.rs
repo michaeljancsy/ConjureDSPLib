@@ -17,9 +17,10 @@
 //! first-order all-pass, biquad, SVF and smoothed SVF (`step_fma_f64`, `process_fma_f64` and the
 //! `f32` ones, and for the smoother `step_coeff_fma_*` and `process_coeff_fma_*`, for the direct
 //! form I biquad `step_df1_fma_*`, `process_df1_fma_*`, `process_df1_cascade_fma_*` and
-//! `process_df1_varying_fma_*`), of the crossfade (`crossfade::linear_fma_*` and the others), of
-//! complex multiplication (`complex::mul_fma_*`) and of partitioned convolution
-//! (`convolution::process_fma_*`, `convolution::process_crossfade_fma_*` and
+//! `process_df1_varying_fma_*`), of the half-band filters (`halfband::upsample_fma_*` and the
+//! others), of the crossfade (`crossfade::linear_fma_*` and the others), of `interp2`
+//! (`process_fma_*`), of complex multiplication (`complex::mul_fma_*`) and of partitioned
+//! convolution (`convolution::process_fma_*`, `convolution::process_crossfade_fma_*` and
 //! `convolution::process_two_stage_fma_*`), which call `f64::mul_add` and `f32::mul_add`; those are
 //! in `std`, not `core`, on stable Rust. With it on, the crate is not `no_std` and links the
 //! standard library, so the build no longer rules out allocation and system calls as above; every
@@ -34,7 +35,8 @@
 //! module are short (`step`, `process`, `apply`) and repeat across modules.
 //! Types carry the precision as a capitalized suffix: `biquad::CoeffsF32`. The exceptions are
 //! `noise::LcgState`, `noise::next_u15`, `analog::shelf_sections_needed` and `fft_real::trig_len`,
-//! integer code shared by both precisions.
+//! integer code shared by both precisions, and the design functions of `halfband`, which are `f64`
+//! only.
 
 #![cfg_attr(not(feature = "std"), no_std)]
 
@@ -51,6 +53,10 @@ pub mod delay;
 pub mod fft_real;
 pub mod fir_design;
 pub mod gain;
+pub mod halfband;
+pub mod interp2;
+pub mod kaiser;
+pub mod limiter;
 pub mod linear_smoother;
 pub mod mid_side;
 pub mod noise;

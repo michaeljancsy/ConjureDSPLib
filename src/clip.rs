@@ -25,9 +25,8 @@
 //! **Aliasing.** The curves add harmonics, and those above half the sample rate come back at other
 //! frequencies (a standard result, not proved in Lean). The usual remedy is to run the curve at a
 //! higher sample rate (Parker et al., §1; a standard result, not proved in Lean). That is left to
-//! the caller: this module does not change the sample rate (a property of the code, not proved),
-//! and the issue "Add polyphase IIR half-band filters for 2× upsampling and downsampling"
-//! (<https://github.com/michaeljancsy/ConjureDSPLib/issues/35>) describes filters for it.
+//! the caller: this module does not change the sample rate (a property of the code, not proved);
+//! the filters of [`halfband`](crate::halfband) double and halve it.
 //!
 //! **What each function computes**, each operation rounded in `f64`, in this order:
 //!

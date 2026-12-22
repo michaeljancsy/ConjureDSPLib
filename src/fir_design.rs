@@ -70,9 +70,9 @@
 //!   `window[0] = 0`, as the Hann window is: the frequency response at `ω` radians per sample is
 //!   `e^(-jωn/2)` times a real number (`fir_design.linearPhase_real_response`). A window of `n`
 //!   entries symmetric about its middle, `(n-1)/2`, does not qualify: put one of `n - 1` entries in
-//!   `window[1..]` and 0 in `window[0]`. When `kernel[0]` is not 0 it has no partner at `i = n`,
-//!   and between the frequencies `2πk/n` the delay need not be `n/2` (worked out outside Lean, not
-//!   proved).
+//!   `window[1..]` and 0 in `window[0]`; for a Kaiser window, `kaiser::window_f64(beta, &mut
+//!   window[1..])`. When `kernel[0]` is not 0 it has no partner at `i = n`, and between the
+//!   frequencies `2πk/n` the delay need not be `n/2` (worked out outside Lean, not proved).
 //!
 //! # What the filter with a chosen phase does
 //!

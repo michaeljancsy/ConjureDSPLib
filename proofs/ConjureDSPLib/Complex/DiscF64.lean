@@ -3,7 +3,6 @@ module
 public import ConjureDSPLib.Complex.ErrorFree
 public import ConjureDSPLib.Complex.BridgeF64
 public import ConjureDSPLib.Special.Basic
-public import ConjureDSPLib.Stft.BridgeF64
 
 /-!
 # The discriminant in f64: error-free products and sums
@@ -378,6 +377,372 @@ theorem two_prod_f64_exact (x y : Float) (hx : x.isFinite = true) (hy : y.isFini
       constructor <;> linarith only [hP, hW, s1.1, s1.2, sp.1, sp.2, s2.1, s2.2, s3.1, s3.2, s4'.1, s4'.2])
     rw [v4, w3, hlast, rn_of_onGrid o8] at w4
     exact ⟨pf, g4, pv, by rw [pv, w4]; ring⟩
+
+/-! ## Sums -/
+
+/-- Rust's `abs` of a finite number is finite, of value the absolute value. -/
+theorem abs_real_f64 (x : Float) (hx : x.isFinite = true) :
+    (core.f64.abs x).isFinite = true ∧ real_f64 (core.f64.abs x) = |real_f64 x| := by
+  have hneg := isFinite_neg_f64 x hx
+  -- `abs` of a number of positive value is the number.
+  have pos : ∀ v : Float, v.isFinite = true → 0 < real_f64 v → core.f64.abs v = v := by
+    intro v hv h
+    have hfm : v.toModel.unpack.isFinite = true := by
+      simpa only [Float.isFinite, Float.Model.isFinite] using hv
+    rw [real_f64_eq_unpacked] at h
+    change Float.ofModel (Float.Model.pack v.toModel.unpack.abs) = v
+    apply ofModel_pack_eq_of_unpack_f64
+    cases hu : v.toModel.unpack with
+    | zero s => rw [hu, Model.unpackedToReal_zero] at h; exact absurd h (lt_irrefl 0)
+    | finite s m e hm =>
+      cases s with
+      | positive => rfl
+      | negative =>
+        rw [hu] at h
+        exact absurd h (not_lt.mpr (special.unpackedToReal_finite_neg m e hm).le)
+    | _ => rw [hu] at hfm; simp [Float.Model.UnpackedFloat.isFinite] at hfm
+  have hsymm : core.f64.abs (-x) = core.f64.abs x := by
+    change Float.ofModel (Float.Model.pack (-x).toModel.unpack.abs) =
+      Float.ofModel (Float.Model.pack x.toModel.unpack.abs)
+    rw [unpack_neg_f64]
+    cases x.toModel.unpack <;> rfl
+  rcases lt_trichotomy (real_f64 x) 0 with h | h | h
+  · have hn : 0 < real_f64 (-x) := by rw [real_neg_f64 x hx]; linarith
+    rw [← hsymm, pos _ hneg hn, real_neg_f64 x hx, abs_of_neg h]
+    exact ⟨hneg, rfl⟩
+  · obtain ⟨s, hs⟩ := delay.unpack_zero_of_real_eq_zero_f64 x hx h
+    have hz : core.f64.abs x = zero_f64 := by
+      change Float.ofModel (Float.Model.pack x.toModel.unpack.abs) = zero_f64
+      rw [hs]; cases s <;> rfl
+    rw [hz, h, abs_zero]
+    exact ⟨zero_isFinite_f64, real_f64_zero⟩
+  · rw [pos x hx h, abs_of_pos h]
+    exact ⟨hx, rfl⟩
+
+/-- **The sum and its rounding error, exactly.** For finite `x`, `y` of size at most `2^1020`, with
+`(s, f) = twoSum_f64 x y`: both finite, `s` is `x + y` rounded and `s + f = x + y`. -/
+theorem two_sum_f64_exact (x y : Float) (hx : x.isFinite = true) (hy : y.isFinite = true)
+    (hx2 : |real_f64 x| ≤ 2 ^ (1020 : ℤ)) (hy2 : |real_f64 y| ≤ 2 ^ (1020 : ℤ)) :
+    (twoSum_f64 x y).1.isFinite = true ∧ (twoSum_f64 x y).2.isFinite = true ∧
+      real_f64 (twoSum_f64 x y).1 = rn (real_f64 x + real_f64 y) ∧
+      real_f64 (twoSum_f64 x y).1 + real_f64 (twoSum_f64 x y).2 = real_f64 x + real_f64 y := by
+  -- The case `|b| ≤ |a|`, in either order.
+  have main : ∀ a b : Float, a.isFinite = true → b.isFinite = true →
+      |real_f64 a| ≤ 2 ^ (1020 : ℤ) → |real_f64 b| ≤ 2 ^ (1020 : ℤ) → |real_f64 b| ≤ |real_f64 a| →
+      ∀ s : Float, s.isFinite = true → real_f64 s = rn (real_f64 a + real_f64 b) →
+      (b - (s - a)).isFinite = true ∧
+        real_f64 s + real_f64 (b - (s - a)) = real_f64 a + real_f64 b := by
+    intro a b ha hb ha2 hb2 hba s hs hsv
+    obtain ⟨h1, h2⟩ := fastTwoSum_real _ _ (onGrid_real_f64 ha) (onGrid_real_f64 hb) hba
+    rw [← hsv] at h1 h2
+    have hT : (2 : ℝ) ^ (1023 : ℤ) = 8 * 2 ^ (1020 : ℤ) := by
+      rw [show (1023 : ℤ) = 3 + 1020 by norm_num, zpow_add₀ (by norm_num)]; norm_num
+    have hs2 : |real_f64 s| ≤ 2 * 2 ^ (1020 : ℤ) := by
+      have h21 : (2 : ℝ) ^ (1021 : ℤ) = 2 * 2 ^ (1020 : ℤ) := by
+        rw [show (1021 : ℤ) = 1 + 1020 by norm_num, zpow_add₀ (by norm_num)]; norm_num
+      rw [hsv, ← h21]
+      apply abs_rn_le _ (by norm_num)
+      rw [h21]
+      exact (abs_add_le _ _).trans (by rw [two_mul]; exact add_le_add ha2 hb2)
+    generalize (2 : ℝ) ^ (1020 : ℤ) = T at *
+    rw [abs_le] at ha2 hb2 hs2
+    obtain ⟨f1, v1⟩ := sub_ok_f64 hs ha (by
+      rw [abs_le, hT]
+      constructor <;> linarith only [ha2.1, ha2.2, hs2.1, hs2.2])
+    rw [h1] at v1
+    obtain ⟨f2, v2⟩ := sub_ok_f64 hb f1 (by
+      rw [abs_le, hT, v1]
+      constructor <;> linarith only [ha2.1, ha2.2, hs2.1, hs2.2, hb2.1, hb2.2])
+    rw [v1, h2] at v2
+    exact ⟨f2, by rw [v2]; ring⟩
+  obtain ⟨sf, sv⟩ := add_ok_f64 hx hy (by
+    have hT : (2 : ℝ) ^ (1023 : ℤ) = 8 * 2 ^ (1020 : ℤ) := by
+      rw [show (1023 : ℤ) = 3 + 1020 by norm_num, zpow_add₀ (by norm_num)]; norm_num
+    have hp : (0 : ℝ) < 2 ^ (1020 : ℤ) := by positivity
+    rw [hT]
+    exact (abs_add_le _ _).trans (by
+      generalize (2 : ℝ) ^ (1020 : ℤ) = T at *
+      linarith only [hx2, hy2, hp]))
+  obtain ⟨axf, axv⟩ := abs_real_f64 x hx
+  obtain ⟨ayf, ayv⟩ := abs_real_f64 y hy
+  have hcmp : (core.f64.abs x >= core.f64.abs y) ↔ |real_f64 y| ≤ |real_f64 x| := by
+    rw [ge_iff_le, special.le_iff_real_f64 _ _ ayf axf (by rw [ayv]; exact abs_nonneg _)
+      (by rw [axv]; exact abs_nonneg _), axv, ayv]
+  unfold twoSum_f64
+  by_cases h : core.f64.abs x >= core.f64.abs y
+  · simp only [h, ↓reduceIte]
+    obtain ⟨a, b⟩ := main x y hx hy hx2 hy2 (hcmp.mp h) _ sf sv
+    exact ⟨sf, a, sv, b⟩
+  · simp only [h, ↓reduceIte]
+    obtain ⟨a, b⟩ := main y x hy hx hy2 hx2 (not_le.mp (mt hcmp.mpr h)).le _ sf
+      (by rw [sv, add_comm])
+    exact ⟨sf, a, sv, by rw [b, add_comm]⟩
+
+/-! ## The sum of products -/
+
+/-- What the compensated sum `t` knows of an exact sum `S` of products whose sizes add up to at
+most `M`: both parts are finite, `t.1` is within `A·u·M` of `S`, and `t.1 + t.2` within `K·u²·M`. -/
+structure SumOf_f64 (A K : ℝ) (t : Float × Float) (S M : ℝ) : Prop where
+  fst_isFinite : t.1.isFinite = true
+  snd_isFinite : t.2.isFinite = true
+  size : |S| ≤ M
+  fst_error : |real_f64 t.1 - S| ≤ A * unitRoundoff_f64 * M
+  sum_error : |real_f64 t.1 + real_f64 t.2 - S| ≤ K * unitRoundoff_f64 ^ 2 * M
+
+/-- `x` and `y` can be multiplied exactly by `twoProd_f64`, with a product of size at most
+`2^970`. -/
+def ProductOk_f64 (x y : Float) : Prop :=
+  x.isFinite = true ∧ y.isFinite = true ∧
+    |real_f64 x| ≤ 2 ^ (990 : ℤ) ∧ |real_f64 y| ≤ 2 ^ (990 : ℤ) ∧
+    (real_f64 x = 0 ∨ real_f64 y = 0 ∨
+      ((2 : ℝ) ^ (-1022 : ℤ) ≤ |real_f64 x| ∧ (2 : ℝ) ^ (-1022 : ℤ) ≤ |real_f64 y| ∧
+        (2 : ℝ) ^ (-968 : ℤ) ≤ |real_f64 x * real_f64 y| ∧
+        |real_f64 x * real_f64 y| ≤ 2 ^ (970 : ℤ)))
+
+/-- A rounded sum of two numbers on the grid is within `u` of itself, relative. -/
+theorem abs_rn_add_sub_le {x y : ℝ} (hx : OnGrid x) (hy : OnGrid y) :
+    |rn (x + y) - (x + y)| ≤ unitRoundoff_f64 * |x + y| := by
+  obtain ⟨δ, h, hδ⟩ := Model.roundAt_add_eq_mul_one_add FloatFormat.binary64 hx hy
+  change |Model.roundAt _ _ - _| ≤ _
+  rw [h, show (x + y) * (1 + δ) - (x + y) = δ * (x + y) by ring, abs_mul]
+  exact mul_le_mul_of_nonneg_right hδ (abs_nonneg _)
+
+/-- The product and its error, with `|e| ≤ 2u·|x·y|`. -/
+theorem twoProd_f64_ok {x y : Float} (h : ProductOk_f64 x y) :
+    (twoProd_f64 x y).1.isFinite = true ∧ (twoProd_f64 x y).2.isFinite = true ∧
+      real_f64 (twoProd_f64 x y).1 + real_f64 (twoProd_f64 x y).2 = real_f64 x * real_f64 y ∧
+      |real_f64 (twoProd_f64 x y).2| ≤ 2 * unitRoundoff_f64 * |real_f64 x * real_f64 y| ∧
+      |real_f64 x * real_f64 y| ≤ 2 ^ (970 : ℤ) := by
+  obtain ⟨hx, hy, hx2, hy2, h⟩ := h
+  have h20 : (2 : ℝ) ^ (970 : ℤ) ≤ 2 ^ (1020 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by norm_num)
+  obtain ⟨pf, ef, pv, hs⟩ := two_prod_f64_exact x y hx hy hx2 hy2
+    (h.imp_right (Or.imp_right fun h => ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.trans h20⟩))
+  refine ⟨pf, ef, hs, ?_, ?_⟩
+  · have hev : real_f64 (twoProd_f64 x y).2 =
+        -(rn (real_f64 x * real_f64 y) - real_f64 x * real_f64 y) := by rw [← pv]; linarith
+    rw [hev, abs_neg]
+    have hu : 0 ≤ unitRoundoff_f64 := by rw [unitRoundoff_f64_eq]; positivity
+    by_cases h0 : real_f64 x * real_f64 y = 0
+    · rw [h0, show rn 0 = 0 from Model.roundAt_zero _]; simp
+    · have hlo : (2 : ℝ) ^ (-968 : ℤ) ≤ |real_f64 x * real_f64 y| := by
+        rcases h with h | h | h
+        · exact absurd (by rw [h, zero_mul]) h0
+        · exact absurd (by rw [h, mul_zero]) h0
+        · exact h.2.2.1
+      have h1 := Model.abs_roundAt_sub_le_unitRoundoffAt FloatFormat.binary64
+        (real_f64 x * real_f64 y)
+      have h2 : underflowErr_f64 ≤ unitRoundoff_f64 * |real_f64 x * real_f64 y| := by
+        rw [underflowErr_f64_eq, unitRoundoff_f64_eq]
+        calc (2 : ℝ) ^ (-1075 : ℤ) ≤ 2 ^ (-53 : ℤ) * 2 ^ (-968 : ℤ) := by
+              rw [← zpow_add₀ (by norm_num)]
+              exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
+          _ ≤ _ := mul_le_mul_of_nonneg_left hlo (by positivity)
+      change |rn _ - _| ≤ unitRoundoff_f64 * _ + underflowErr_f64 at h1
+      linarith
+  · rcases h with h | h | h
+    · rw [h, zero_mul, abs_zero]; positivity
+    · rw [h, mul_zero, abs_zero]; positivity
+    · exact h.2.2.2
+
+/-- One product is a sum of one product. -/
+theorem sumOf_twoProd_f64 {x y : Float} (h : ProductOk_f64 x y) :
+    SumOf_f64 2 0 (twoProd_f64 x y) (real_f64 x * real_f64 y) |real_f64 x * real_f64 y| := by
+  obtain ⟨pf, ef, hs, he, -⟩ := twoProd_f64_ok h
+  refine ⟨pf, ef, le_rfl, ?_, by rw [hs]; simp⟩
+  rw [show real_f64 (twoProd_f64 x y).1 - real_f64 x * real_f64 y =
+    -real_f64 (twoProd_f64 x y).2 by linarith, abs_neg]
+  exact he
+
+/-- The arithmetic of adding a product `z = p + e` to a compensated sum `T1 + T2` of `S`, with each
+rounding error relative to its own result: sizes. -/
+theorem addProduct_sizes {A K u S M T1 T2 z p e s f g : ℝ}
+    (hu0 : 0 < u) (hu1 : u ≤ 1 / 2 ^ 40) (hA0 : 0 ≤ A) (hA : A ≤ 100) (hK0 : 0 ≤ K)
+    (hK : K ≤ 1000) (hSM : |S| ≤ M) (h1 : |T1 - S| ≤ A * u * M)
+    (h2 : |T1 + T2 - S| ≤ K * u ^ 2 * M) (hpe : p + e = z) (he : |e| ≤ 2 * u * |z|)
+    (hsf : s + f = T1 + p) (hs : |s - (T1 + p)| ≤ u * |T1 + p|)
+    (hg : |g - (e + f)| ≤ u * |e + f|) :
+    |T1| ≤ 2 * M ∧ |p| ≤ 2 * |z| ∧ |e + f| ≤ 4 * (u * (M + |z|)) ∧
+      |T2| ≤ (A + 1) * (u * (M + |z|)) ∧ |T2 + g| ≤ (A + 6) * (u * (M + |z|)) := by
+  have hz0 := abs_nonneg z
+  have hM0 : 0 ≤ M := (abs_nonneg _).trans hSM
+  have hu1' : u ≤ 1 / 1099511627776 := by norm_num at hu1 ⊢; exact hu1
+  have hAu : A * u ≤ 1 / 100 := by
+    calc A * u ≤ 100 * (1 / 1099511627776) := mul_le_mul hA hu1' hu0.le (by norm_num)
+      _ ≤ _ := by norm_num
+  have hKu : K * u ≤ 1 / 100 := by
+    calc K * u ≤ 1000 * (1 / 1099511627776) := mul_le_mul hK hu1' hu0.le (by norm_num)
+      _ ≤ _ := by norm_num
+  have hT1 : |T1| ≤ 2 * M := by
+    have h3 : A * u * M ≤ 1 / 100 * M := mul_le_mul_of_nonneg_right hAu hM0
+    have h4 := abs_add_le (T1 - S) S
+    rw [sub_add_cancel] at h4
+    linarith
+  have hP : |p| ≤ 2 * |z| := by
+    have h3 : 2 * u * |z| ≤ 1 * |z| := mul_le_mul_of_nonneg_right (by linarith) hz0
+    have h4 := abs_add_le z (-e)
+    rw [abs_neg, ← hpe, add_neg_cancel_right, hpe] at h4
+    linarith
+  have hf : |f| ≤ 2 * (u * (M + |z|)) := by
+    have h3 : |f| = |s - (T1 + p)| := by
+      rw [← hsf, show s - (s + f) = -f by ring, abs_neg]
+    have h4 : u * |T1 + p| ≤ u * (2 * M + 2 * |z|) :=
+      mul_le_mul_of_nonneg_left ((abs_add_le _ _).trans (add_le_add hT1 hP)) hu0.le
+    rw [h3]; linarith
+  have huz : 0 ≤ u * M := by positivity
+  have huM : 0 ≤ u * (M + |z|) := by positivity
+  have he' : |e| ≤ 2 * (u * (M + |z|)) := by
+    have : u * (M + |z|) = u * M + u * |z| := by ring
+    linarith
+  have hef : |e + f| ≤ 4 * (u * (M + |z|)) := (abs_add_le _ _).trans (by linarith)
+  have hT2 : |T2| ≤ (A + 1) * (u * (M + |z|)) := by
+    have h3 : K * u ^ 2 * M ≤ 1 / 100 * (u * M) := by
+      calc K * u ^ 2 * M = K * u * (u * M) := by ring
+        _ ≤ _ := mul_le_mul_of_nonneg_right hKu huz
+    have h4 : A * (u * M) ≤ A * (u * (M + |z|)) :=
+      mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (by linarith) hu0.le) hA0
+    have h5 := abs_add_le (T1 + T2 - S) (-(T1 - S))
+    rw [abs_neg, show T1 + T2 - S + -(T1 - S) = T2 by ring] at h5
+    have h6 : u * (M + |z|) = u * M + u * |z| := by ring
+    have h7 : 0 ≤ u * |z| := by positivity
+    linarith
+  refine ⟨hT1, hP, hef, hT2, ?_⟩
+  have h3 : u * |e + f| ≤ 1 / 4 * (4 * (u * (M + |z|))) :=
+    mul_le_mul (by linarith) hef (abs_nonneg _) (by norm_num)
+  have h4 := abs_add_le (g - (e + f)) (e + f)
+  rw [sub_add_cancel] at h4
+  have h5 := abs_add_le T2 g
+  linarith
+
+/-- The same arithmetic: errors, with `c` the rounded `T2 + g`. -/
+theorem addProduct_errors {A K u S M T1 T2 z p e s f g c : ℝ}
+    (hu0 : 0 < u) (hA0 : 0 ≤ A) (hK0 : 0 ≤ K)
+    (hM0 : 0 ≤ M) (h1 : |T1 - S| ≤ A * u * M)
+    (h2 : |T1 + T2 - S| ≤ K * u ^ 2 * M) (hpe : p + e = z)
+    (hsf : s + f = T1 + p) (hg : |g - (e + f)| ≤ u * |e + f|)
+    (hc : |c - (T2 + g)| ≤ u * |T2 + g|) (hef : |e + f| ≤ 4 * (u * (M + |z|)))
+    (hTg : |T2 + g| ≤ (A + 6) * (u * (M + |z|))) :
+    |s - (S + z)| ≤ (A + 5) * u * (M + |z|) ∧
+      |s + c - (S + z)| ≤ (K + A + 12) * u ^ 2 * (M + |z|) := by
+  have hz0 := abs_nonneg z
+  have hle : M ≤ M + |z| := by linarith
+  have hM'0 : 0 ≤ M + |z| := by linarith
+  generalize M + |z| = N at *
+  have huN : 0 ≤ u * N := by positivity
+  have huuN : 0 ≤ u * (u * N) := by positivity
+  constructor
+  · have h3 : A * (u * M) ≤ A * (u * N) :=
+      mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hle hu0.le) hA0
+    have h4 := abs_add_le (T1 - S) (-(e + f))
+    rw [abs_neg, show T1 - S + -(e + f) = s - (S + z) by linarith] at h4
+    linarith
+  · have h3 : K * u ^ 2 * M ≤ K * u ^ 2 * N := mul_le_mul_of_nonneg_left hle (by positivity)
+    have h4 := abs_add_three (T1 + T2 - S) (g - (e + f)) (c - (T2 + g))
+    rw [show T1 + T2 - S + (g - (e + f)) + (c - (T2 + g)) = s + c - (S + z) by linarith] at h4
+    have h5 := mul_le_mul_of_nonneg_left hef hu0.le
+    have h6 := mul_le_mul_of_nonneg_left hTg hu0.le
+    have h7 : (K + A + 12) * u ^ 2 * N =
+      K * u ^ 2 * N + u * (4 * (u * N)) + u * ((A + 6) * (u * N)) + 2 * (u * (u * N)) := by ring
+    linarith
+
+/-- **Adding one product** to a compensated sum: the error of the sum's first part grows by
+`5·u·M`, and that of the sum of both parts by `(A + 12)·u²·M`. -/
+theorem sumOf_addProduct_f64 {A K S M : ℝ} {t : Float × Float} {x y : Float}
+    (hA0 : 0 ≤ A) (hA : A ≤ 100) (hK0 : 0 ≤ K) (hK : K ≤ 1000) (hM : M ≤ 2 ^ (980 : ℤ))
+    (ht : SumOf_f64 A K t S M) (h : ProductOk_f64 x y) :
+    SumOf_f64 (A + 5) (K + A + 12) (addProduct_f64 t x y) (S + real_f64 x * real_f64 y)
+      (M + |real_f64 x * real_f64 y|) := by
+  obtain ⟨tf, cf, hSM, h1, h2⟩ := ht
+  obtain ⟨pf, ef, hpe, he, hz⟩ := twoProd_f64_ok h
+  have hu0 : 0 < unitRoundoff_f64 := by rw [unitRoundoff_f64_eq]; positivity
+  have hu1 : unitRoundoff_f64 ≤ 1 / 2 ^ 40 := by rw [unitRoundoff_f64_eq]; norm_num
+  have hM0 : 0 ≤ M := (abs_nonneg _).trans hSM
+  -- Sizes, against `L = 2^980`.
+  have hB : (2 : ℝ) ^ (1020 : ℤ) = 1099511627776 * 2 ^ (980 : ℤ) := by
+    rw [show (1020 : ℤ) = 40 + 980 by norm_num, zpow_add₀ (by norm_num)]; norm_num
+  have hB3 : (2 : ℝ) ^ (1023 : ℤ) = 8796093022208 * 2 ^ (980 : ℤ) := by
+    rw [show (1023 : ℤ) = 43 + 980 by norm_num, zpow_add₀ (by norm_num)]; norm_num
+  have hz' : |real_f64 x * real_f64 y| ≤ 2 ^ (980 : ℤ) :=
+    hz.trans (zpow_le_zpow_right₀ (by norm_num) (by norm_num))
+  have hL : (0 : ℝ) < 2 ^ (980 : ℤ) := by positivity
+  unfold addProduct_f64
+  set p := (twoProd_f64 x y).1
+  set e := (twoProd_f64 x y).2
+  generalize real_f64 x * real_f64 y = z at *
+  have hT1 : |real_f64 t.1| ≤ 2 * M ∧ |real_f64 p| ≤ 2 * |z| := by
+    have := addProduct_sizes (f := 0) (s := real_f64 t.1 + real_f64 p)
+      (g := real_f64 e) hu0 hu1 hA0 hA hK0 hK hSM h1 h2 hpe he (by ring)
+      (by rw [sub_self, abs_zero]; positivity) (by rw [add_zero, sub_self, abs_zero]; positivity)
+    exact ⟨this.1, this.2.1⟩
+  generalize (2 : ℝ) ^ (980 : ℤ) = L at *
+  obtain ⟨sf, ff, sv, hsf⟩ := two_sum_f64_exact t.1 p tf pf
+    (by rw [hB]; linarith only [hT1.1, hM, hL]) (by rw [hB]; linarith only [hT1.2, hz', hL])
+  have hs := abs_rn_add_sub_le (onGrid_real_f64 tf) (onGrid_real_f64 pf)
+  rw [← sv] at hs
+  set s := (twoSum_f64 t.1 p).1
+  set f := (twoSum_f64 t.1 p).2
+  have huN : unitRoundoff_f64 * (M + |z|) ≤ 2 * L := by
+    have : unitRoundoff_f64 * (M + |z|) ≤ 1 * (M + |z|) :=
+      mul_le_mul_of_nonneg_right (hu1.trans (by norm_num)) (by positivity)
+    linarith only [this, hM, hz']
+  have huN0 : 0 ≤ unitRoundoff_f64 * (M + |z|) := by positivity
+  have hef := (addProduct_sizes (g := real_f64 e + real_f64 f) hu0 hu1 hA0 hA hK0 hK hSM h1 h2 hpe
+    he hsf hs (by rw [sub_self, abs_zero]; positivity)).2.2.1
+  obtain ⟨gf, gv⟩ := add_ok_f64 ef ff (by rw [hB3]; linarith only [hef, huN, hL])
+  have hg := abs_rn_add_sub_le (onGrid_real_f64 ef) (onGrid_real_f64 ff)
+  rw [← gv] at hg
+  have hTg := (addProduct_sizes hu0 hu1 hA0 hA hK0 hK hSM h1 h2 hpe he hsf hs hg).2.2.2.2
+  obtain ⟨rf, rv⟩ := add_ok_f64 cf gf (by
+    rw [hB3]
+    have : (A + 6) * (unitRoundoff_f64 * (M + |z|)) ≤ 106 * (2 * L) :=
+      mul_le_mul (by linarith only [hA]) huN huN0 (by norm_num)
+    linarith only [this, hTg, hL])
+  have hc := abs_rn_add_sub_le (onGrid_real_f64 cf) (onGrid_real_f64 gf)
+  rw [← rv] at hc
+  obtain ⟨e1, e2⟩ := addProduct_errors hu0 hA0 hK0 hM0 h1 h2 hpe hsf hg hc hef hTg
+  exact ⟨sf, rf, (abs_add_le _ _).trans (by linarith only [hSM]), e1, e2⟩
+
+/-- **The final rounding**: `t.1 + t.2` rounded is within `u·|S| + (K + 1)·u²·M` of `S`. -/
+theorem sumOf_total_f64 {A K S M : ℝ} {t : Float × Float} (hK0 : 0 ≤ K) (hK : K ≤ 1000)
+    (hM : M ≤ 2 ^ (980 : ℤ)) (ht : SumOf_f64 A K t S M) :
+    (t.1 + t.2).isFinite = true ∧ |real_f64 (t.1 + t.2) - S| ≤
+      unitRoundoff_f64 * |S| + (K + 1) * unitRoundoff_f64 ^ 2 * M := by
+  obtain ⟨tf, cf, hSM, -, h2⟩ := ht
+  have hu0 : 0 < unitRoundoff_f64 := by rw [unitRoundoff_f64_eq]; positivity
+  have hu1 : unitRoundoff_f64 ≤ 1 / 1099511627776 := by rw [unitRoundoff_f64_eq]; norm_num
+  have hM0 : 0 ≤ M := (abs_nonneg _).trans hSM
+  have hB3 : (2 : ℝ) ^ (1023 : ℤ) = 8796093022208 * 2 ^ (980 : ℤ) := by
+    rw [show (1023 : ℤ) = 43 + 980 by norm_num, zpow_add₀ (by norm_num)]; norm_num
+  have hL : (0 : ℝ) < 2 ^ (980 : ℤ) := by positivity
+  generalize (2 : ℝ) ^ (980 : ℤ) = L at *
+  have hr := abs_rn_add_sub_le (onGrid_real_f64 tf) (onGrid_real_f64 cf)
+  have hv := fun h => (add_ok_f64 tf cf h).2
+  have hok := fun h => (add_ok_f64 tf cf h).1
+  rw [hB3] at hv hok
+  generalize unitRoundoff_f64 = u at *
+  generalize real_f64 t.1 + real_f64 t.2 = w at *
+  have hKu : K * u ≤ 1 := by
+    calc K * u ≤ 1000 * (1 / 1099511627776) := mul_le_mul hK hu1 hu0.le (by norm_num)
+      _ ≤ _ := by norm_num
+  have h3 : K * u ^ 2 * M ≤ M := by
+    calc K * u ^ 2 * M = K * u * (u * M) := by ring
+      _ ≤ 1 * (1 * M) := mul_le_mul hKu (mul_le_mul_of_nonneg_right (by linarith) hM0)
+          (by positivity) (by norm_num)
+      _ = M := by ring
+  have h4 : |w| ≤ |S| + K * u ^ 2 * M := by
+    have := abs_add_le (w - S) S
+    rw [sub_add_cancel] at this
+    linarith only [this, h2]
+  have hw : |w| ≤ 8796093022208 * L := by linarith only [h4, h3, hSM, hM, hL]
+  refine ⟨hok hw, ?_⟩
+  rw [← hv hw] at hr
+  have h5 := hr.trans (mul_le_mul_of_nonneg_left h4 hu0.le)
+  have h6 : u * (K * u ^ 2 * M) ≤ u ^ 2 * M := by
+    calc u * (K * u ^ 2 * M) = K * u * (u ^ 2 * M) := by ring
+      _ ≤ 1 * (u ^ 2 * M) := mul_le_mul_of_nonneg_right hKu (by positivity)
+      _ = _ := one_mul _
+  have h7 := abs_add_le (real_f64 (t.1 + t.2) - w) (w - S)
+  rw [sub_add_sub_cancel] at h7
+  linarith only [h7, h5, h6, h2]
 
 end conjure_dsp_lib.complex
 

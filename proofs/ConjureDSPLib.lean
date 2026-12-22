@@ -141,6 +141,9 @@ public import ConjureDSPLib.Prototype.SpecF32
 public import ConjureDSPLib.Prototype.ButterworthExact
 public import ConjureDSPLib.Prototype.ButterworthF64
 public import ConjureDSPLib.Prototype.ButterworthF32
+public import ConjureDSPLib.Prototype.ChebyshevExact
+public import ConjureDSPLib.Prototype.ChebyshevF64
+public import ConjureDSPLib.Prototype.ChebyshevF32
 public import ConjureDSPLib.FftReal.Basic
 public import ConjureDSPLib.FftReal.Exact
 public import ConjureDSPLib.FftReal.Spec

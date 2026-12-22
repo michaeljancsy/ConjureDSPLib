@@ -54,6 +54,10 @@ opaque cosModel_f32 : Float32 → Float32
 opaque sinModel_f64 : Float → Float
 /-- libm's `sinf` (binary32): an unknown function. -/
 opaque sinModel_f32 : Float32 → Float32
+/-- libm's `expm1` (binary64): an unknown function. -/
+opaque expm1Model_f64 : Float → Float
+/-- libm's `expm1f` (binary32): an unknown function. -/
+opaque expm1Model_f32 : Float32 → Float32
 /-- libm's `asinh` (binary64): an unknown function. -/
 opaque asinhModel_f64 : Float → Float
 /-- libm's `sinh` (binary64): an unknown function. -/
@@ -70,6 +74,10 @@ opaque tanhModel_f32 : Float32 → Float32
 opaque atanModel_f64 : Float → Float
 /-- libm's `atanf` (binary32): an unknown function. -/
 opaque atanModel_f32 : Float32 → Float32
+/-- libm's `cosh` (binary64): an unknown function. -/
+opaque coshModel_f64 : Float → Float
+/-- libm's `coshf` (binary32): an unknown function. -/
+opaque coshModel_f32 : Float32 → Float32
 
 end libm
 
@@ -104,6 +112,22 @@ def libm.math.cos.cos (x : Float) : Result Float := ok (libm.cosModel_f64 x)
 /-- [libm::math::cosf::cosf]: never fails; returns `libm.cosModel_f32 x`. -/
 @[rust_fun "libm::math::cosf::cosf"]
 def libm.math.cosf.cosf (x : Float32) : Result Float32 := ok (libm.cosModel_f32 x)
+
+/-- [libm::math::cosh::cosh]: never fails; returns `libm.coshModel_f64 x`. -/
+@[rust_fun "libm::math::cosh::cosh"]
+def libm.math.cosh.cosh (x : Float) : Result Float := ok (libm.coshModel_f64 x)
+
+/-- [libm::math::coshf::coshf]: never fails; returns `libm.coshModel_f32 x`. -/
+@[rust_fun "libm::math::coshf::coshf"]
+def libm.math.coshf.coshf (x : Float32) : Result Float32 := ok (libm.coshModel_f32 x)
+
+/-- [libm::math::expm1::expm1]: never fails; returns `libm.expm1Model_f64 x`. -/
+@[rust_fun "libm::math::expm1::expm1"]
+def libm.math.expm1.expm1 (x : Float) : Result Float := ok (libm.expm1Model_f64 x)
+
+/-- [libm::math::expm1f::expm1f]: never fails; returns `libm.expm1Model_f32 x`. -/
+@[rust_fun "libm::math::expm1f::expm1f"]
+def libm.math.expm1f.expm1f (x : Float32) : Result Float32 := ok (libm.expm1Model_f32 x)
 
 /-- [libm::math::hypot::hypot]: never fails; returns `libm.hypotModel_f64 x y`. -/
 @[rust_fun "libm::math::hypot::hypot"]

@@ -10209,7 +10209,7 @@ def one_pole.process_fma_f32
   one_pole.process_fma_f32_loop a state buf 0#usize
 
 /-- [conjure_dsp_lib::prototype::pair_angle_f64]:
-    Source: 'src/prototype.rs', lines 97:0-99:1 -/
+    Source: 'src/prototype.rs', lines 199:0-201:1 -/
 def prototype.pair_angle_f64
   (n : Std.Usize) (i : Std.Usize) : Result Float := do
   let i1 ← 2#usize * i
@@ -10220,7 +10220,7 @@ def prototype.pair_angle_f64
     (Float.ofBits 4611686018427387904) fl1))
 
 /-- [conjure_dsp_lib::prototype::pole_count]:
-    Source: 'src/prototype.rs', lines 91:0-93:1 -/
+    Source: 'src/prototype.rs', lines 193:0-195:1 -/
 def prototype.pole_count (n : Std.Usize) : Result Std.Usize := do
   let i ← n / 2#usize
   let i1 ← n % 2#usize
@@ -10293,7 +10293,7 @@ def prototype.butterworth.butterworth_f64
       else ok ((Float.ofBits 4607182418800017408), poles1)
 
 /-- [conjure_dsp_lib::prototype::pair_angle_f32]:
-    Source: 'src/prototype.rs', lines 103:0-105:1 -/
+    Source: 'src/prototype.rs', lines 205:0-207:1 -/
 def prototype.pair_angle_f32
   (n : Std.Usize) (i : Std.Usize) : Result Float32 := do
   let i1 ← 2#usize * i
@@ -10366,6 +10366,473 @@ def prototype.butterworth.butterworth_f32
             complex.ComplexF32)
         ok ((Float32.ofBits 1065353216), poles2)
       else ok ((Float32.ofBits 1065353216), poles1)
+
+/-- [conjure_dsp_lib::prototype::ripple_factor_f64]:
+    Source: 'src/prototype.rs', lines 212:0-214:1 -/
+def prototype.ripple_factor_f64 (db : Float) : Result Float := do
+  let fl ←
+    libm.math.expm1.expm1 (Float.div (Float.mul db core.f64.consts.LN_10)
+      (Float.ofBits 4621819117588971520))
+  libm.math.sqrt.sqrt fl
+
+/-- [conjure_dsp_lib::prototype::chebyshev::chebyshev1_f64]: loop body 0:
+    Source: 'src/prototype/chebyshev.rs', lines 29:4-36:5
+    Visibility: public -/
+@[rust_loop_body]
+def prototype.chebyshev.chebyshev1_f64_loop.body
+  (n : Std.Usize) (sh : Float) (ch : Float) (pairs : Std.Usize)
+  (poles : Slice complex.ComplexF64) (g : Float) (i : Std.Usize) :
+  Result (ControlFlow ((Slice complex.ComplexF64) × Float × Std.Usize)
+    ((Slice complex.ComplexF64) × Float))
+  := do
+  if i < pairs
+  then
+    let theta ← prototype.pair_angle_f64 n i
+    let fl ← libm.math.sin.sin theta
+    let fl1 ← libm.math.cos.cos theta
+    let s ←
+      Slice.update poles i
+        ({ re := (Float.neg (Float.mul sh fl)), im := (Float.mul ch fl1) } :
+        complex.ComplexF64)
+    let i1 ← i + 1#usize
+    ok (cont (s, Float.mul g (Float.add (Float.mul (Float.neg (Float.mul sh
+      fl)) (Float.neg (Float.mul sh fl))) (Float.mul (Float.mul ch fl1)
+      (Float.mul ch fl1))), i1))
+  else ok (done (poles, g))
+
+/-- [conjure_dsp_lib::prototype::chebyshev::chebyshev1_f64]: loop 0:
+    Source: 'src/prototype/chebyshev.rs', lines 29:4-36:5
+    Visibility: public -/
+@[rust_loop]
+def prototype.chebyshev.chebyshev1_f64_loop
+  (n : Std.Usize) (poles : Slice complex.ComplexF64) (sh : Float) (ch : Float)
+  (g : Float) (pairs : Std.Usize) (i : Std.Usize) :
+  Result ((Slice complex.ComplexF64) × Float)
+  := do
+  loop
+    (fun (poles1, g1, i1) => prototype.chebyshev.chebyshev1_f64_loop.body n sh
+      ch pairs poles1 g1 i1)
+    (poles, g, i)
+
+/-- [conjure_dsp_lib::prototype::chebyshev::chebyshev1_f64]:
+    Source: 'src/prototype/chebyshev.rs', lines 13:0-43:1
+    Visibility: public -/
+def prototype.chebyshev.chebyshev1_f64
+  (n : Std.Usize) (ripple_db : Float) (poles : Slice complex.ComplexF64) :
+  Result (Float × (Slice complex.ComplexF64))
+  := do
+  if n = 0#usize
+  then ok ((Float.ofBits 0), poles)
+  else
+    let i := Slice.len poles
+    let i1 ← prototype.pole_count n
+    if i < i1
+    then ok ((Float.ofBits 0), poles)
+    else
+      let eps ← prototype.ripple_factor_f64 ripple_db
+      let fl ←
+        libm.math.asinh.asinh (Float.div (Float.ofBits 4607182418800017408)
+          eps)
+      let fl1 ← lift (UScalar.toFloat n)
+      let sh ← libm.math.sinh.sinh (Float.div fl fl1)
+      let ch ← libm.math.cosh.cosh (Float.div fl fl1)
+      let i2 ← n % 2#usize
+      let g ←
+        if i2 = 1#usize
+        then ok (Float.ofBits 4607182418800017408)
+        else
+          do
+          let fl2 ←
+            libm.math.sqrt.sqrt (Float.add (Float.ofBits 4607182418800017408)
+              (Float.mul eps eps))
+          ok (Float.div (Float.ofBits 4607182418800017408) fl2)
+      let pairs ← n / 2#usize
+      let (poles1, g1) ←
+        prototype.chebyshev.chebyshev1_f64_loop n poles sh ch g pairs 0#usize
+      if i2 = 1#usize
+      then
+        let poles2 ←
+          Slice.update poles1 pairs
+            ({ re := (Float.neg sh), im := (Float.ofBits 0) } :
+            complex.ComplexF64)
+        ok (Float.mul g1 (Float.neg (Float.neg sh)), poles2)
+      else ok (g1, poles1)
+
+/-- [conjure_dsp_lib::prototype::chebyshev::chebyshev2_f64]: loop body 0:
+    Source: 'src/prototype/chebyshev.rs', lines 63:4-76:5
+    Visibility: public -/
+@[rust_loop_body]
+def prototype.chebyshev.chebyshev2_f64_loop.body
+  (n : Std.Usize) (pairs : Std.Usize) (sh : Float) (ch : Float)
+  (poles : Slice complex.ComplexF64) (zeros : Slice Float) (g : Float)
+  (i : Std.Usize) :
+  Result (ControlFlow ((Slice complex.ComplexF64) × (Slice Float) × Float ×
+    Std.Usize) ((Slice complex.ComplexF64) × (Slice Float) × Float))
+  := do
+  if i < pairs
+  then
+    let theta ← prototype.pair_angle_f64 n i
+    let c ← libm.math.cos.cos theta
+    let fl ← libm.math.sin.sin theta
+    let s ←
+      Slice.update poles i
+        ({
+           re :=
+             (Float.div
+               (Float.neg
+               (Float.mul
+               sh
+               fl))
+               (Float.add
+               (Float.mul
+               (Float.neg
+               (Float.mul
+               sh
+               fl))
+               (Float.neg
+               (Float.mul
+               sh
+               fl)))
+               (Float.mul
+               (Float.mul
+               ch
+               c)
+               (Float.mul
+               ch
+               c)))),
+           im :=
+             (Float.div
+               (Float.mul
+               ch
+               c)
+               (Float.add
+               (Float.mul
+               (Float.neg
+               (Float.mul
+               sh
+               fl))
+               (Float.neg
+               (Float.mul
+               sh
+               fl)))
+               (Float.mul
+               (Float.mul
+               ch
+               c)
+               (Float.mul
+               ch
+               c))))
+         } : complex.ComplexF64)
+    let s1 ←
+      Slice.update zeros i (Float.div (Float.ofBits 4607182418800017408) c)
+    let i1 ← i + 1#usize
+    ok (cont (s, s1, Float.mul g (Float.div (Float.add (Float.mul (Float.div
+      (Float.neg (Float.mul sh fl)) (Float.add (Float.mul (Float.neg (Float.mul
+      sh fl)) (Float.neg (Float.mul sh fl))) (Float.mul (Float.mul ch c)
+      (Float.mul ch c)))) (Float.div (Float.neg (Float.mul sh fl)) (Float.add
+      (Float.mul (Float.neg (Float.mul sh fl)) (Float.neg (Float.mul sh fl)))
+      (Float.mul (Float.mul ch c) (Float.mul ch c))))) (Float.mul (Float.div
+      (Float.mul ch c) (Float.add (Float.mul (Float.neg (Float.mul sh fl))
+      (Float.neg (Float.mul sh fl))) (Float.mul (Float.mul ch c) (Float.mul ch
+      c)))) (Float.div (Float.mul ch c) (Float.add (Float.mul (Float.neg
+      (Float.mul sh fl)) (Float.neg (Float.mul sh fl))) (Float.mul (Float.mul
+      ch c) (Float.mul ch c)))))) (Float.mul (Float.div
+      (Float.ofBits 4607182418800017408) c) (Float.div
+      (Float.ofBits 4607182418800017408) c))), i1))
+  else ok (done (poles, zeros, g))
+
+/-- [conjure_dsp_lib::prototype::chebyshev::chebyshev2_f64]: loop 0:
+    Source: 'src/prototype/chebyshev.rs', lines 63:4-76:5
+    Visibility: public -/
+@[rust_loop]
+def prototype.chebyshev.chebyshev2_f64_loop
+  (n : Std.Usize) (poles : Slice complex.ComplexF64) (zeros : Slice Float)
+  (pairs : Std.Usize) (sh : Float) (ch : Float) (g : Float) (i : Std.Usize) :
+  Result ((Slice complex.ComplexF64) × (Slice Float) × Float)
+  := do
+  loop
+    (fun (poles1, zeros1, g1, i1) =>
+      prototype.chebyshev.chebyshev2_f64_loop.body n pairs sh ch poles1 zeros1
+      g1 i1)
+    (poles, zeros, g, i)
+
+/-- [conjure_dsp_lib::prototype::chebyshev::chebyshev2_f64]:
+    Source: 'src/prototype/chebyshev.rs', lines 52:0-83:1
+    Visibility: public -/
+def prototype.chebyshev.chebyshev2_f64
+  (n : Std.Usize) (stop_db : Float) (poles : Slice complex.ComplexF64)
+  (zeros : Slice Float) :
+  Result (Float × (Slice complex.ComplexF64) × (Slice Float))
+  := do
+  let pairs ← n / 2#usize
+  if n = 0#usize
+  then ok ((Float.ofBits 0), poles, zeros)
+  else
+    let i := Slice.len poles
+    let i1 ← prototype.pole_count n
+    if i < i1
+    then ok ((Float.ofBits 0), poles, zeros)
+    else
+      let i2 := Slice.len zeros
+      if i2 < pairs
+      then ok ((Float.ofBits 0), poles, zeros)
+      else
+        let es ← prototype.ripple_factor_f64 stop_db
+        let fl ← libm.math.asinh.asinh es
+        let fl1 ← lift (UScalar.toFloat n)
+        let sh ← libm.math.sinh.sinh (Float.div fl fl1)
+        let ch ← libm.math.cosh.cosh (Float.div fl fl1)
+        let (poles1, zeros1, g) ←
+          prototype.chebyshev.chebyshev2_f64_loop n poles zeros pairs sh ch
+            (Float.ofBits 4607182418800017408) 0#usize
+        let i3 ← n % 2#usize
+        if i3 = 1#usize
+        then
+          let poles2 ←
+            Slice.update poles1 pairs
+              ({
+                 re :=
+                   (Float.neg
+                     (Float.div
+                     (Float.ofBits 4607182418800017408)
+                     sh)),
+                 im := (Float.ofBits 0)
+               } : complex.ComplexF64)
+          ok (Float.mul g (Float.neg (Float.neg (Float.div
+            (Float.ofBits 4607182418800017408) sh))), poles2, zeros1)
+        else ok (g, poles1, zeros1)
+
+/-- [conjure_dsp_lib::prototype::ripple_factor_f32]:
+    Source: 'src/prototype.rs', lines 218:0-220:1 -/
+def prototype.ripple_factor_f32 (db : Float32) : Result Float32 := do
+  let fl ←
+    libm.math.expm1f.expm1f (Float32.div (Float32.mul db core.f32.consts.LN_10)
+      (Float32.ofBits 1092616192))
+  libm.math.sqrt.sqrtf fl
+
+/-- [conjure_dsp_lib::prototype::chebyshev::chebyshev1_f32]: loop body 0:
+    Source: 'src/prototype/chebyshev.rs', lines 103:4-110:5
+    Visibility: public -/
+@[rust_loop_body]
+def prototype.chebyshev.chebyshev1_f32_loop.body
+  (n : Std.Usize) (sh : Float32) (ch : Float32) (pairs : Std.Usize)
+  (poles : Slice complex.ComplexF32) (g : Float32) (i : Std.Usize) :
+  Result (ControlFlow ((Slice complex.ComplexF32) × Float32 × Std.Usize)
+    ((Slice complex.ComplexF32) × Float32))
+  := do
+  if i < pairs
+  then
+    let theta ← prototype.pair_angle_f32 n i
+    let fl ← libm.math.sinf.sinf theta
+    let fl1 ← libm.math.cosf.cosf theta
+    let s ←
+      Slice.update poles i
+        ({ re := (Float32.neg (Float32.mul sh fl)), im := (Float32.mul ch fl1)
+         } : complex.ComplexF32)
+    let i1 ← i + 1#usize
+    ok (cont (s, Float32.mul g (Float32.add (Float32.mul (Float32.neg
+      (Float32.mul sh fl)) (Float32.neg (Float32.mul sh fl))) (Float32.mul
+      (Float32.mul ch fl1) (Float32.mul ch fl1))), i1))
+  else ok (done (poles, g))
+
+/-- [conjure_dsp_lib::prototype::chebyshev::chebyshev1_f32]: loop 0:
+    Source: 'src/prototype/chebyshev.rs', lines 103:4-110:5
+    Visibility: public -/
+@[rust_loop]
+def prototype.chebyshev.chebyshev1_f32_loop
+  (n : Std.Usize) (poles : Slice complex.ComplexF32) (sh : Float32)
+  (ch : Float32) (g : Float32) (pairs : Std.Usize) (i : Std.Usize) :
+  Result ((Slice complex.ComplexF32) × Float32)
+  := do
+  loop
+    (fun (poles1, g1, i1) => prototype.chebyshev.chebyshev1_f32_loop.body n sh
+      ch pairs poles1 g1 i1)
+    (poles, g, i)
+
+/-- [conjure_dsp_lib::prototype::chebyshev::chebyshev1_f32]:
+    Source: 'src/prototype/chebyshev.rs', lines 87:0-117:1
+    Visibility: public -/
+def prototype.chebyshev.chebyshev1_f32
+  (n : Std.Usize) (ripple_db : Float32) (poles : Slice complex.ComplexF32) :
+  Result (Float32 × (Slice complex.ComplexF32))
+  := do
+  if n = 0#usize
+  then ok ((Float32.ofBits 0), poles)
+  else
+    let i := Slice.len poles
+    let i1 ← prototype.pole_count n
+    if i < i1
+    then ok ((Float32.ofBits 0), poles)
+    else
+      let eps ← prototype.ripple_factor_f32 ripple_db
+      let fl ←
+        libm.math.asinhf.asinhf (Float32.div (Float32.ofBits 1065353216) eps)
+      let fl1 ← lift (UScalar.toFloat32 n)
+      let sh ← libm.math.sinhf.sinhf (Float32.div fl fl1)
+      let ch ← libm.math.coshf.coshf (Float32.div fl fl1)
+      let i2 ← n % 2#usize
+      let g ←
+        if i2 = 1#usize
+        then ok (Float32.ofBits 1065353216)
+        else
+          do
+          let fl2 ←
+            libm.math.sqrt.sqrtf (Float32.add (Float32.ofBits 1065353216)
+              (Float32.mul eps eps))
+          ok (Float32.div (Float32.ofBits 1065353216) fl2)
+      let pairs ← n / 2#usize
+      let (poles1, g1) ←
+        prototype.chebyshev.chebyshev1_f32_loop n poles sh ch g pairs 0#usize
+      if i2 = 1#usize
+      then
+        let poles2 ←
+          Slice.update poles1 pairs
+            ({ re := (Float32.neg sh), im := (Float32.ofBits 0) } :
+            complex.ComplexF32)
+        ok (Float32.mul g1 (Float32.neg (Float32.neg sh)), poles2)
+      else ok (g1, poles1)
+
+/-- [conjure_dsp_lib::prototype::chebyshev::chebyshev2_f32]: loop body 0:
+    Source: 'src/prototype/chebyshev.rs', lines 133:4-146:5
+    Visibility: public -/
+@[rust_loop_body]
+def prototype.chebyshev.chebyshev2_f32_loop.body
+  (n : Std.Usize) (pairs : Std.Usize) (sh : Float32) (ch : Float32)
+  (poles : Slice complex.ComplexF32) (zeros : Slice Float32) (g : Float32)
+  (i : Std.Usize) :
+  Result (ControlFlow ((Slice complex.ComplexF32) × (Slice Float32) × Float32
+    × Std.Usize) ((Slice complex.ComplexF32) × (Slice Float32) × Float32))
+  := do
+  if i < pairs
+  then
+    let theta ← prototype.pair_angle_f32 n i
+    let c ← libm.math.cosf.cosf theta
+    let fl ← libm.math.sinf.sinf theta
+    let s ←
+      Slice.update poles i
+        ({
+           re :=
+             (Float32.div
+               (Float32.neg
+               (Float32.mul
+               sh
+               fl))
+               (Float32.add
+               (Float32.mul
+               (Float32.neg
+               (Float32.mul
+               sh
+               fl))
+               (Float32.neg
+               (Float32.mul
+               sh
+               fl)))
+               (Float32.mul
+               (Float32.mul
+               ch
+               c)
+               (Float32.mul
+               ch
+               c)))),
+           im :=
+             (Float32.div
+               (Float32.mul
+               ch
+               c)
+               (Float32.add
+               (Float32.mul
+               (Float32.neg
+               (Float32.mul
+               sh
+               fl))
+               (Float32.neg
+               (Float32.mul
+               sh
+               fl)))
+               (Float32.mul
+               (Float32.mul
+               ch
+               c)
+               (Float32.mul
+               ch
+               c))))
+         } : complex.ComplexF32)
+    let s1 ← Slice.update zeros i (Float32.div (Float32.ofBits 1065353216) c)
+    let i1 ← i + 1#usize
+    ok (cont (s, s1, Float32.mul g (Float32.div (Float32.add (Float32.mul
+      (Float32.div (Float32.neg (Float32.mul sh fl)) (Float32.add (Float32.mul
+      (Float32.neg (Float32.mul sh fl)) (Float32.neg (Float32.mul sh fl)))
+      (Float32.mul (Float32.mul ch c) (Float32.mul ch c)))) (Float32.div
+      (Float32.neg (Float32.mul sh fl)) (Float32.add (Float32.mul (Float32.neg
+      (Float32.mul sh fl)) (Float32.neg (Float32.mul sh fl))) (Float32.mul
+      (Float32.mul ch c) (Float32.mul ch c))))) (Float32.mul (Float32.div
+      (Float32.mul ch c) (Float32.add (Float32.mul (Float32.neg (Float32.mul sh
+      fl)) (Float32.neg (Float32.mul sh fl))) (Float32.mul (Float32.mul ch c)
+      (Float32.mul ch c)))) (Float32.div (Float32.mul ch c) (Float32.add
+      (Float32.mul (Float32.neg (Float32.mul sh fl)) (Float32.neg (Float32.mul
+      sh fl))) (Float32.mul (Float32.mul ch c) (Float32.mul ch c))))))
+      (Float32.mul (Float32.div (Float32.ofBits 1065353216) c) (Float32.div
+      (Float32.ofBits 1065353216) c))), i1))
+  else ok (done (poles, zeros, g))
+
+/-- [conjure_dsp_lib::prototype::chebyshev::chebyshev2_f32]: loop 0:
+    Source: 'src/prototype/chebyshev.rs', lines 133:4-146:5
+    Visibility: public -/
+@[rust_loop]
+def prototype.chebyshev.chebyshev2_f32_loop
+  (n : Std.Usize) (poles : Slice complex.ComplexF32) (zeros : Slice Float32)
+  (pairs : Std.Usize) (sh : Float32) (ch : Float32) (g : Float32)
+  (i : Std.Usize) :
+  Result ((Slice complex.ComplexF32) × (Slice Float32) × Float32)
+  := do
+  loop
+    (fun (poles1, zeros1, g1, i1) =>
+      prototype.chebyshev.chebyshev2_f32_loop.body n pairs sh ch poles1 zeros1
+      g1 i1)
+    (poles, zeros, g, i)
+
+/-- [conjure_dsp_lib::prototype::chebyshev::chebyshev2_f32]:
+    Source: 'src/prototype/chebyshev.rs', lines 122:0-153:1
+    Visibility: public -/
+def prototype.chebyshev.chebyshev2_f32
+  (n : Std.Usize) (stop_db : Float32) (poles : Slice complex.ComplexF32)
+  (zeros : Slice Float32) :
+  Result (Float32 × (Slice complex.ComplexF32) × (Slice Float32))
+  := do
+  let pairs ← n / 2#usize
+  if n = 0#usize
+  then ok ((Float32.ofBits 0), poles, zeros)
+  else
+    let i := Slice.len poles
+    let i1 ← prototype.pole_count n
+    if i < i1
+    then ok ((Float32.ofBits 0), poles, zeros)
+    else
+      let i2 := Slice.len zeros
+      if i2 < pairs
+      then ok ((Float32.ofBits 0), poles, zeros)
+      else
+        let es ← prototype.ripple_factor_f32 stop_db
+        let fl ← libm.math.asinhf.asinhf es
+        let fl1 ← lift (UScalar.toFloat32 n)
+        let sh ← libm.math.sinhf.sinhf (Float32.div fl fl1)
+        let ch ← libm.math.coshf.coshf (Float32.div fl fl1)
+        let (poles1, zeros1, g) ←
+          prototype.chebyshev.chebyshev2_f32_loop n poles zeros pairs sh ch
+            (Float32.ofBits 1065353216) 0#usize
+        let i3 ← n % 2#usize
+        if i3 = 1#usize
+        then
+          let poles2 ←
+            Slice.update poles1 pairs
+              ({
+                 re :=
+                   (Float32.neg (Float32.div (Float32.ofBits 1065353216) sh)),
+                 im := (Float32.ofBits 0)
+               } : complex.ComplexF32)
+          ok (Float32.mul g (Float32.neg (Float32.neg (Float32.div
+            (Float32.ofBits 1065353216) sh))), poles2, zeros1)
+        else ok (g, poles1, zeros1)
 
 /-- [conjure_dsp_lib::smoother::step_f64]:
     Source: 'src/smoother.rs', lines 75:0-77:1

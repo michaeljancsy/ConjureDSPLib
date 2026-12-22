@@ -215,6 +215,12 @@ public import ConjureDSPLib.FirDesign.BridgeF32
 public import ConjureDSPLib.FirDesign.ResponseExact
 public import ConjureDSPLib.FirDesign.ResponseF64
 public import ConjureDSPLib.FirDesign.ResponseF32
+public import ConjureDSPLib.Kaiser.Basic
+public import ConjureDSPLib.Kaiser.Exact
+public import ConjureDSPLib.Kaiser.SpecF64
+public import ConjureDSPLib.Kaiser.SpecF32
+public import ConjureDSPLib.Kaiser.BridgeF64
+public import ConjureDSPLib.Kaiser.BridgeF32
 public import ConjureDSPLib.Stft.Basic
 public import ConjureDSPLib.Stft.Exact
 public import ConjureDSPLib.Stft.Spec

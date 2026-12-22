@@ -133,6 +133,10 @@ shared by both precisions.
   linear-phase filter from a magnitude (`linear_phase`), or a filter from a magnitude and phase
   given as real and imaginary parts (`from_response`); and the periodic Hann window
   (`hann_periodic`).
+- `kaiser`: linear-phase low-pass FIR (finite impulse response) filter design by the Kaiser window
+  method: the taps from a cutoff in radians per sample and a shape parameter `β` (`low_pass`),
+  Kaiser's estimates of `β` and of the filter's order from a stop-band attenuation in decibels and
+  a transition width (`beta`, `order`), and the window itself (`window`).
 - `stft`: short-time Fourier analysis: a stream of samples cut into overlapping frames of `n`, one
   every `n/2` samples (`push`), and the magnitude spectrum of each, windowed, through `fft_real`
   (`analyze`), for `n` a power of two from 4 to `2^30`; `reset` starts again.
@@ -322,6 +326,7 @@ substitute for them.
 | `convolution` | Each function computes exactly the stated operations, and writes nothing when a size is not valid. In exact arithmetic, with exact FFTs: from silence, every output sample is `y[n] = Σ_{m=0}^{n} h[m]·x[n-m]` (`x` the input, `h` the filter, `n` the time of the sample's own input). After any number of blocks from `reset`, the stored spectra are exactly the computed transforms of the input buffers of the last blocks, and zeros before the first. Dividing the filter's spectra by the FFT size is exact when a value is finite and the exact quotient is 0 or at least `2^-1022` in size (`2^-126` in `f32`). For blocks of `B` samples (in `f32`, `B ≤ 2^24`), the crossfade's two weights are exact. Its last sample is the new filter's, whatever the old one's is (bit for bit, except that a NaN is only known to stay NaN). No error bound for the rounded output |
 | `convolution`, two stages (`*_two_stage_*`) | Each function computes exactly the stated operations, and writes nothing when a size is not valid. After any number of blocks from `reset_two_stage`, with one filter, every output sample is the sum of the two stages' outputs for its own time. In exact arithmetic, with exact FFTs, that sum is the `y[n]` of the row above. No error bound for the rounded output |
 | `fir_design` | Each function computes exactly the stated operations (libm's `cos` modeled, see below); when a size is not valid, `linear_phase` and `from_response` leave the kernel unchanged. In exact arithmetic, for every `n = 2^bits` with `bits ≥ 1` and a table of exact cosines, `linear_phase` with a target `a[k]`, `0 ≤ k ≤ n/2`: without a window (every weight 1), the DFT of the kernel's `n` taps at bin `k` is `(-1)^k·a[k]`; with the periodic Hann window it is `(-1)^k·(a[k]/2 + a[k-1]/4 + a[k+1]/4)`, with `a[1]` for `a[-1]` and `a[n/2-1]` for `a[n/2+1]`; for a window symmetric about `n/2` the taps are too, and if it is also 0 at index 0, the response at every `ω` (radians per sample) is `e^(-jωn/2)` times a real number, a delay of `n/2` samples. `from_response` with a target `re[k] + j·im[k]`, extended to every `k` as `H[k]` with `H[0] = re[0]`, `H[n/2] = re[n/2]`, `H[n-k]` the complex conjugate of `H[k]`, and period `n`: that DFT is `(-1)^k·H[k]` without a window, and `(-1)^k·(H[k]/2 + H[k-1]/4 + H[k+1]/4)` with the Hann window. For valid sizes, when `im[k]` is a zero for `1 ≤ k < n/2`, the computed taps of `from_response` are those of `linear_phase` with `a = re` and the same window (a zero may have either sign, and a NaN is only known to stay NaN). No error bound for the rounded designs |
+| `kaiser` | Each function computes exactly the stated operations (libm modeled, see below); the order is its computed formula rounded up exactly (at least 0, at most the largest `usize`) when that formula is finite; for lengths up to `2^53` (`2^24` in `f32`), the computed window and the computed filter are exactly symmetric, and the center tap of an odd length is the cutoff over `π` times the window's center, with no other operation. In exact arithmetic, a filter with symmetric taps `h[0]` to `h[M]` has at every `ω` (radians per sample) the response `e^(-jωM/2)` times a real number (`j` the imaginary unit), a delay of `M/2` samples. On real numbers, Kaiser's `β ≥ 0`, continuous at 21 dB and not at 50 dB. That the filters reach the attenuation is not proved: the formulas are estimates |
 | `stft` | Each function computes exactly the stated operations (libm's `sqrt` modeled, see below); when the buffer is not full or a size is not valid, `analyze` changes nothing. After `reset`, for valid sizes and any calls of `push` and `analyze`, successful analysis `m` (from 0) reads the samples `m·n/2` to `m·n/2 + n - 1` of those `push` took, however they were split among calls. In exact arithmetic, for `n = 2^bits` with `bits ≥ 2`, a table of exact cosines and the periodic Hann window, a sine `A·cos(2πci/n + φ)`, `c` whole with `2 ≤ c ≤ n/2 - 2`, reads `\|A\|` at bin `c`, `\|A\|/2` at bins `c ± 1` and 0 at the others. No error bound for the rounded magnitudes |
 | `noise` | Each value is exactly `(r - 16384)/16384` for the generator's output `r`, the same `r` as the C standard's example; from a state below `2^31` (every state after `new` or one step), the state repeats after exactly `2^31` steps; exact mean and mean square over those steps; how often each low bit of the state repeats |
 | `special` | `bessel_i0(±0.0)` is exactly 1, and `bessel_i0(-x)` gives the same bits as `bessel_i0(x)` (a NaN is only known to stay NaN); a finite result is at least 1; for a finite `x` with `\|x\| ≤ 700` (`85` in `f32`) the result is finite and within a relative error of `3.1e-13` (`2.7e-5`) of `I₀(x)`, the sum of the series |
@@ -335,14 +340,13 @@ substitute for them.
 
 (†) Every public DSP function. For the SVF design functions, `svf_smoothed`, the bilinear transform
 (`biquad::CoeffsF64::bilinear*` and the `f32` ones), `biquad::CoeffsF64::band_pass`,
-`biquad::CoeffsF64::matched_*` and the `f32` ones, `allpass1::coeff_*`,
-`crossfade::equal_power_*`, `compressor` (except its curve and detectors alone),
-`bypass::process_*`, the `tanh`, algebraic and `arctan` functions of `clip`, `limiter::coeff_*`,
-`complex::sqrt_*`, `complex::quad_roots_*`, `analog::extrema_*`, `analog::fractional_slope_*`,
-`analog::butterworth_low_shelf_*`, `analog::lp_to_bp_*`, `analog::band_edges_*`,
-`analog::q_from_edges_*`, `analog::octaves_from_q_*`,
+`biquad::CoeffsF64::matched_*` and the `f32` ones, `allpass1::coeff_*`, `crossfade::equal_power_*`,
+`compressor` (except its curve and detectors alone), `bypass::process_*`, the `tanh`, algebraic and
+`arctan` functions of `clip`, `limiter::coeff_*`, `complex::sqrt_*`, `complex::quad_roots_*`,
+`analog::extrema_*`, `analog::fractional_slope_*`, `analog::butterworth_low_shelf_*`,
+`analog::lp_to_bp_*`, `analog::band_edges_*`, `analog::q_from_edges_*`, `analog::octaves_from_q_*`,
 `analog::q_from_octaves_*`, `analog::cookbook`, `prototype`, `fft_real::init_trig_*`,
-`fir_design::hann_periodic_*`, `stft::analyze_*`, `special::agm_*`, `special::ellipk*` and
+`fir_design::hann_periodic_*`, `kaiser`, `stft::analyze_*`, `special::agm_*`, `special::ellipk*` and
 `special::jacobi_*`, "never fails" assumes libm's functions never panic.
 
 (*) Given a contraction for the stored coefficients: a way of measuring the filter's two state
@@ -547,6 +551,12 @@ noted.
   `fir_design.linearPhase_real_response`, `fir_design.fromResponse_real_dft`,
   `fir_design.fromResponse_real_dft_all`, `fir_design.fromResponse_real_dft_hann`,
   `fir_design.hann_real_symm`.
+- `kaiser`: `kaiser.beta_f64_eq`, `kaiser.order_f64_eq`, `kaiser.window_f64_eq`,
+  `kaiser.low_pass_f64_eq`, `kaiser.order_f64_ceil`, `kaiser.window_f64_symm`,
+  `kaiser.low_pass_f64_symm`, `kaiser.sqrtArg_f64_mem`, `kaiser.low_pass_f64_center`,
+  `kaiser.windowEntry_f64_center`, `kaiser.windowEntry_f64_first`; in exact arithmetic,
+  `kaiser.shape_real_nonneg`, `kaiser.shape_real_continuousAt_21`, `kaiser.shape_real_step_50`,
+  `kaiser.symm_response_real`.
 - `stft`: `stft.reset_f64_eq`, `stft.push_f64_eq`, `stft.analyze_f64_eq` (and the `_ok` ones),
   `stft.analyze_f64_invalid`, `stft.run_f64_frames`, `stft.edge_f64_exact`,
   `stft.inner_f64_exact`, `stft.mul_edge_f64_exact`, `stft.mul_inner_f64_exact`,
@@ -622,7 +632,8 @@ In brief; the full list is in
   (`ScalesExactly`); the error bounds of the arithmetic-geometric mean and of `K` take that `sqrt`
   is correctly rounded; for `special::jacobi_*`, the theorems about `-u` take that `sin` and `asin`
   are odd and give `+0` at `+0`, that `tanh` is odd, and that `cos` and `cosh` are even, and
-  `dn = 1` at `k = 0`, `k' = 1` takes that `sqrt(1) = 1` and that `cos(u)` is finite; the theorems
+  `dn = 1` at `k = 0`, `k' = 1` takes that `sqrt(1) = 1` and that `cos(u)` is finite; the values of
+  the Kaiser window at its center and ends take that `sqrt` gives 1 for 1 and 0 for 0; the theorems
   on the order and the error of `analog::band_edges_*` take, for the order, that `sqrt` returns a
   finite value of at least 1 for every finite argument of at least 1, and for the error, that it is
   correctly rounded; and the theorem that the compressor does not reduce silence takes that `log10`
@@ -769,6 +780,12 @@ In brief; the full list is in
   `from_response_*` is proved, nor that the computed Hann window and the kernel of `linear_phase_*`
   are symmetric; how close they are in the tests is measured, not proved. That sampling the target
   makes the impulse response wrap around (time aliasing) is worked out outside Lean, not proved.
+- **Kaiser design.** That a filter designed by `kaiser::*` reaches the attenuation asked for is a
+  standard result, not proved in Lean, and only approximate: the formulas are empirical. For
+  attenuations of 40, 60, 80 and 100 dB and cutoffs of 0.5, 1, `π/2`, 2 and 2.6 radians per sample,
+  the ripple was at worst 1.1 dB above the target for transition widths of 0.1 and 0.2, and 5.5 dB
+  for 0.8 (measured, not proved). No bound on the rounding error of the window or the taps is
+  proved.
 - **Short-time analysis.** No bound on the rounding error of the magnitudes of `stft::analyze_*` is
   proved. How close a sine at the center of a bin reads to its amplitude in the tests is measured,
   not proved.

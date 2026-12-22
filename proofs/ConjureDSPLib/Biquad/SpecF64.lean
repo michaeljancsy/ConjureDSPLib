@@ -113,9 +113,13 @@ theorem process_f64_spec (c : CoeffsF64) (state : StateF64) (buf : Slice Float) 
 operation in binary64 in this order:
 `k = libm.tanModel_f64 (core.f64.consts.PI * freq_hz / sample_rate_hz)`, `a0 = d1 + d0 * k`,
 `b0 = (n1 + n0 * k) / a0`, `b1 = (n0 * k - n1) / a0`, `a1 = (d0 * k - d1) / a0`, and
-`b2 = a2 = 0` (`+0`). It reads only `n1`, `n0`, `d1` and `d0` of `s`. -/
+`b2 = a2 = 0` (`+0`). It reads only `n1`, `n0`, `d1` and `d0` of `s`.
+When `n1 == 0` and `d1 == 0`, a constant instead: `b0 = n0 / d0` and the others `+0`. -/
 theorem CoeffsF64.bilinear1_eq (s : analog.SectionF64) (freq_hz sample_rate_hz : Float) :
     CoeffsF64.bilinear1 s freq_hz sample_rate_hz =
+      if s.n1 == 0 && s.d1 == 0 then
+        ok { b0 := s.n0 / s.d0, b1 := 0, b2 := 0, a1 := 0, a2 := 0 }
+      else
       let k := libm.tanModel_f64 (core.f64.consts.PI * freq_hz / sample_rate_hz)
       let a0 := s.d1 + s.d0 * k
       ok { b0 := (s.n1 + s.n0 * k) / a0,
@@ -123,8 +127,13 @@ theorem CoeffsF64.bilinear1_eq (s : analog.SectionF64) (freq_hz sample_rate_hz :
            b2 := 0,
            a1 := (s.d0 * k - s.d1) / a0,
            a2 := 0 } := by
-  simp only [CoeffsF64.bilinear1, libm.math.tan.tan, bind_ok]
-  rfl
+  unfold CoeffsF64.bilinear1
+  change (if (s.n1 == (0 : Float)) = true then (if (s.d1 == (0 : Float)) = true then _ else _)
+    else _) = _
+  cases h1 : (s.n1 == (0 : Float)) <;> cases h2 : (s.d1 == (0 : Float)) <;>
+    simp only [libm.math.tan.tan, bind_ok, Bool.false_and, Bool.and_false, Bool.and_self,
+      ↓reduceIte, Bool.false_eq_true] <;>
+    rfl
 
 /-- Second-order bilinear transform: never fails. When `n2` and `d2` both compare equal to 0 it is
 the first-order transform `bilinear1`, on the same arguments. Otherwise it returns exactly these

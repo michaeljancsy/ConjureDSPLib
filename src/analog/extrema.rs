@@ -141,9 +141,9 @@ pub struct ExtremaF32 {
 /// 2nd ed., 1992, §5.6, eqs. 5.6.4–5.6.5; a standard result, not proved in Lean).
 ///
 /// **Accuracy.** `p2` and `p0` can cancel, and `disc` does when the two roots nearly coincide. Each
-/// can cost the computed `w` digits (worked out outside Lean, not proved). The tests check, for
-/// 200 values of `Q` spaced evenly in log, from 0.75 to 100 for the low-pass and from 0.1 to 100
-/// for the Cookbook peaking EQ at ±12 dB, that `w` and `power` are within `8·ε` of the closed forms,
+/// can cost the computed `w` digits (worked out outside Lean, not proved). The tests check, for 200
+/// values of `Q` spaced evenly in log, from 0.75 to 100 for the low-pass and from 0.1 to 100 for
+/// the Cookbook peaking EQ at ±12 dB, that `w` and `power` are within `8·ε` of the closed forms,
 /// relative, with `ε = f64::EPSILON`; and within `16·ε` for peaking EQs of `Q` 0.7, 2 and 30 placed
 /// at 200 frequencies from 20 Hz to 200 kHz (measured, not proved).
 ///
@@ -390,7 +390,7 @@ fn extremum_f64(z: &NormalizedF64, u: f64, is_peak: bool) -> ExtremumF64 {
 
 /// The peaks and dips of one section's magnitude, in `f32`: the coefficients converted to `f64`
 /// (exactly, `castToFloat_real`), [`extrema_f64`], and each `w` and `power` rounded to `f32`
-/// (`castToFloat32_real`; `analog.extrema_f32_spec`).
+/// (to nearest for values within `f32`'s range, `castToFloat32_real`; `analog.extrema_f32_spec`).
 pub fn extrema_f32(s: &SectionF32) -> ExtremaF32 {
     let x = extrema_f64(&SectionF64 {
         n2: s.n2 as f64,

@@ -461,6 +461,22 @@ mod tests {
         }
     }
 
+    /// The `f32` gain at high levels, for orders 1 to 64: a normal number up to 379 dB and above 0
+    /// up to 523 dB; for type I of order 64, subnormal from 380 dB and 0 from 524 dB.
+    #[test]
+    fn f32_gain_at_high_levels() {
+        let mut p = [MARK_F32; 32];
+        let mut z = [7.0; 32];
+        for n in 1..=64 {
+            for (db, least) in [(379.0, f32::MIN_POSITIVE), (523.0, f32::from_bits(1))] {
+                assert!(chebyshev1_f32(n, db, &mut p) >= least, "{n} {db}");
+                assert!(chebyshev2_f32(n, db, &mut p, &mut z) >= least, "{n} {db}");
+            }
+        }
+        assert!(chebyshev1_f32(64, 380.0, &mut p) < f32::MIN_POSITIVE);
+        assert_eq!(chebyshev1_f32(64, 524.0, &mut p), 0.0);
+    }
+
     /// Other values: nothing panics.
     #[test]
     fn odd_arguments() {

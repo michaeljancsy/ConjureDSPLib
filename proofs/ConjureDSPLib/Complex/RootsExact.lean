@@ -250,22 +250,22 @@ theorem quadRoots_real_prod (a b c r : ℂ) (ha : a ≠ 0) (hr : r ^ 2 = b ^ 2 -
 
 /-! ## Scaling by powers of two -/
 
-/-- **The scaling leaves the roots alone.** For whole `ea`, `ec`, `g`, `t` with `ea + ec = 2g`, let
-`α = a·2^-ea`, `β = b·2^-t`, `γ = c·2^-ec` and `ν = 2^(g-t)`, as `quad_roots_f64` scales them. If
+/-- **The scaling leaves the roots alone.** For whole `ea`, `ec` and `t`, let `α = a·2^-ea`,
+`β = b·2^-t`, `γ = c·2^-ec` and `δ = a·2^(ec-2t)`, as `quad_roots_f64` scales them. If
 `r² = b² - 4ac` then `ρ = r·2^-t` is a square root of the scaled discriminant,
-`ρ² = β² - 4·(α·ν)·(γ·ν)`, and the roots computed from the scaled coefficients and `ρ`, times
+`ρ² = β² - 4·δ·γ`, and the roots computed from the scaled coefficients and `ρ`, times
 `2^(t-ea)` and `2^(ec-t)`, are exactly `quadX1_real a b r` and `quadX2_real b c r`. -/
-theorem quadRoots_scaled (a b c r : ℂ) (ea ec g t : ℤ) (hg : ea + ec = 2 * g)
+theorem quadRoots_scaled (a b c r : ℂ) (ea ec t : ℤ)
     (hr : r ^ 2 = b ^ 2 - 4 * a * c) :
     let α := a * ((2 : ℝ) ^ (-ea) : ℝ)
     let β := b * ((2 : ℝ) ^ (-t) : ℝ)
     let γ := c * ((2 : ℝ) ^ (-ec) : ℝ)
-    let ν : ℂ := ((2 : ℝ) ^ (g - t) : ℝ)
+    let δ := a * ((2 : ℝ) ^ (ec - 2 * t) : ℝ)
     let ρ := r * ((2 : ℝ) ^ (-t) : ℝ)
-    ρ ^ 2 = β ^ 2 - 4 * (α * ν) * (γ * ν) ∧
+    ρ ^ 2 = β ^ 2 - 4 * δ * γ ∧
       quadX1_real α β ρ * ((2 : ℝ) ^ (t - ea) : ℝ) = quadX1_real a b r ∧
       quadX2_real β γ ρ * ((2 : ℝ) ^ (ec - t) : ℝ) = quadX2_real b c r := by
-  intro α β γ ν ρ
+  intro α β γ δ ρ
   have hpos : ∀ n : ℤ, (0 : ℝ) < (2 : ℝ) ^ n := fun n => zpow_pos (by norm_num) n
   have hne : ∀ n : ℤ, (((2 : ℝ) ^ n : ℝ) : ℂ) ≠ 0 := fun n =>
     Complex.ofReal_ne_zero.mpr (hpos n).ne'
@@ -284,15 +284,13 @@ theorem quadRoots_scaled (a b c r : ℂ) (ea ec g t : ℤ) (hg : ea + ec = 2 * g
   have hQ : quadQ_real β ρ = quadQ_real b r * ((2 : ℝ) ^ (-t) : ℝ) := by
     unfold quadQ_real; rw [hT]; ring
   refine ⟨?_, ?_, ?_⟩
-  · have h1 : ((2 : ℝ) ^ (-ea) : ℝ) * ((2 : ℝ) ^ (g - t) : ℝ) *
-        (((2 : ℝ) ^ (-ec) : ℝ) * ((2 : ℝ) ^ (g - t) : ℝ)) =
+  · have h1 : (((2 : ℝ) ^ (ec - 2 * t) : ℝ) : ℂ) * ((2 : ℝ) ^ (-ec) : ℝ) =
         (((2 : ℝ) ^ (-t) : ℝ) : ℂ) * ((2 : ℝ) ^ (-t) : ℝ) := by
-      rw [hadd, hadd, hadd, hadd]
-      rw [show -ea + (g - t) + (-ec + (g - t)) = -t + -t by omega]
+      rw [hadd, hadd, show ec - 2 * t + -ec = -t + -t by ring]
     calc ρ ^ 2 = r ^ 2 * (((2 : ℝ) ^ (-t) : ℝ) * ((2 : ℝ) ^ (-t) : ℝ)) := by simp only [ρ]; ring
       _ = β ^ 2 - 4 * a * c * (((2 : ℝ) ^ (-t) : ℝ) * ((2 : ℝ) ^ (-t) : ℝ)) := by
           rw [hr]; simp only [β]; ring
-      _ = _ := by rw [← h1]; simp only [α, γ, ν]; ring
+      _ = _ := by rw [← h1]; simp only [δ, γ]; ring
   · unfold quadX1_real
     rw [hQ]
     have h1 : (((2 : ℝ) ^ (-t) : ℝ) : ℂ) * ((2 : ℝ) ^ (t - ea) : ℝ) = ((2 : ℝ) ^ (-ea) : ℝ) := by

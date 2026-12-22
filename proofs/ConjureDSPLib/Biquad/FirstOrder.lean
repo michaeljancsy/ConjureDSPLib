@@ -18,7 +18,10 @@ with `n2` and `d2` of value 0. `u` is `2^-53` in binary64 and `2^-24` in binary3
    value, with the computed `d0 * k` and `d1 + d0 * k` finite and `P` the value of the computed
    `d0 * k`, the stored `a1` is finite with `|a1| ≤ 1`, and `|a1| < 1` when `4u·d1 ≤ P` and
    `4u·P ≤ d1`. The pole of the stored coefficients is at `-a1`.
-3. `bilinear_real_first_order`: in exact arithmetic both formulas give the same transfer function
+3. `bilinear_constant_f64`, `bilinear_constant_f32`: when `n1` and `d1` are of value 0 too, the
+   result is the gain `b0 = n0 / d0`, with the other coefficients `+0`.
+4. `bilinear_real_constant`: `n0/d0` is the transfer function of that section, at every `s`.
+5. `bilinear_real_first_order`: in exact arithmetic both formulas give the same transfer function
    when `n2 = d2 = 0`, at every `z ≠ -1`.
 -/
 
@@ -44,6 +47,13 @@ theorem bilinear_real_first_order (s : analog.SectionReal) (K : ℝ) (hK : K ≠
   rw [bilinear_real_transfer s K hK h2 z hz, bilinear1_real_transfer s K hK ha0 z hz]
   unfold analog.transfer_real
   simp [hn, hd]
+
+/-- For `n2 = d2 = n1 = d1 = 0`, the section's transfer function is `n0/d0` at every `s`. -/
+theorem bilinear_real_constant (s : analog.SectionReal) (hn2 : s.n2 = 0) (hd2 : s.d2 = 0)
+    (hn1 : s.n1 = 0) (hd1 : s.d1 = 0) (x : ℂ) :
+    analog.transfer_real s x = (s.n0 : ℂ) / s.d0 := by
+  unfold analog.transfer_real
+  simp [hn2, hd2, hn1, hd1]
 
 /-! ## Rounding -/
 
@@ -87,7 +97,27 @@ theorem bilinear_first_order_f64 (s : analog.SectionF64) (freq_hz sample_rate_hz
     rfl
   refine ⟨h, ?_⟩
   rw [h, CoeffsF64.bilinear1_eq]
-  simp
+  split_ifs <;> simp
+
+/-- **A constant section is a gain**, binary64: when `n1` and `d1` are finite of value 0,
+`bilinear1` returns `b0 = n0 / d0` and `b1 = b2 = a1 = a2 = +0`; and so does `bilinear` when `n2`
+and `d2` are too. The filter then has no memory: no pole or zero is left at `z = -1`. -/
+theorem bilinear_constant_f64 (s : analog.SectionF64) (freq_hz sample_rate_hz : Float)
+    (hn1 : s.n1.isFinite = true) (hn10 : real_f64 s.n1 = 0)
+    (hd1 : s.d1.isFinite = true) (hd10 : real_f64 s.d1 = 0) :
+    CoeffsF64.bilinear1 s freq_hz sample_rate_hz =
+        ok { b0 := s.n0 / s.d0, b1 := 0, b2 := 0, a1 := 0, a2 := 0 } ∧
+      (s.n2.isFinite = true → real_f64 s.n2 = 0 → s.d2.isFinite = true → real_f64 s.d2 = 0 →
+        CoeffsF64.bilinear s freq_hz sample_rate_hz =
+          ok { b0 := s.n0 / s.d0, b1 := 0, b2 := 0, a1 := 0, a2 := 0 }) := by
+  have h : CoeffsF64.bilinear1 s freq_hz sample_rate_hz =
+      ok { b0 := s.n0 / s.d0, b1 := 0, b2 := 0, a1 := 0, a2 := 0 } := by
+    rw [CoeffsF64.bilinear1_eq]
+    rw [show (s.n1 == 0) = true from complex.beq_zero_f64 _ hn1 hn10,
+      show (s.d1 == 0) = true from complex.beq_zero_f64 _ hd1 hd10]
+    rfl
+  exact ⟨h, fun hn hn0 hd hd0 => by
+    rw [(bilinear_first_order_f64 s freq_hz sample_rate_hz hn hn0 hd hd0).1, h]⟩
 
 /-- **The stored first-order coefficients are stable**, binary64. With
 `k = libm.tanModel_f64 (PI * freq_hz / sample_rate_hz)`: when `d1`, `d0` and `k` are finite of
@@ -110,7 +140,11 @@ theorem bilinear1_stable_f64 (s : analog.SectionF64) (freq_hz sample_rate_hz : F
         4 * unitRoundoff_f64 *
           real_f64 (s.d0 * libm.tanModel_f64 (core.f64.consts.PI * freq_hz / sample_rate_hz)) ≤
           real_f64 s.d1 → |real_f64 c.a1| < 1) ⦄ := by
-  rw [CoeffsF64.bilinear1_eq]
+  rw [CoeffsF64.bilinear1_eq,
+    show (s.d1 == 0) = false from (by simpa [bne] using complex.bne_zero_f64 _ hd1 hd1p.ne' :
+      (s.d1 == complex.zero_f64) = false),
+    Bool.and_false]
+  simp only [Bool.false_eq_true, ↓reduceIte]
   generalize libm.tanModel_f64 (core.f64.consts.PI * freq_hz / sample_rate_hz) = k at *
   simp only [WP.spec_ok]
   have hu0 : 0 < unitRoundoff_f64 := by rw [unitRoundoff_f64_eq]; positivity
@@ -217,7 +251,27 @@ theorem bilinear_first_order_f32 (s : analog.SectionF32) (freq_hz sample_rate_hz
     rfl
   refine ⟨h, ?_⟩
   rw [h, CoeffsF32.bilinear1_eq]
-  simp
+  split_ifs <;> simp
+
+/-- **A constant section is a gain**, binary32: when `n1` and `d1` are finite of value 0,
+`bilinear1` returns `b0 = n0 / d0` and `b1 = b2 = a1 = a2 = +0`; and so does `bilinear` when `n2`
+and `d2` are too. The filter then has no memory: no pole or zero is left at `z = -1`. -/
+theorem bilinear_constant_f32 (s : analog.SectionF32) (freq_hz sample_rate_hz : Float32)
+    (hn1 : s.n1.isFinite = true) (hn10 : real_f32 s.n1 = 0)
+    (hd1 : s.d1.isFinite = true) (hd10 : real_f32 s.d1 = 0) :
+    CoeffsF32.bilinear1 s freq_hz sample_rate_hz =
+        ok { b0 := s.n0 / s.d0, b1 := 0, b2 := 0, a1 := 0, a2 := 0 } ∧
+      (s.n2.isFinite = true → real_f32 s.n2 = 0 → s.d2.isFinite = true → real_f32 s.d2 = 0 →
+        CoeffsF32.bilinear s freq_hz sample_rate_hz =
+          ok { b0 := s.n0 / s.d0, b1 := 0, b2 := 0, a1 := 0, a2 := 0 }) := by
+  have h : CoeffsF32.bilinear1 s freq_hz sample_rate_hz =
+      ok { b0 := s.n0 / s.d0, b1 := 0, b2 := 0, a1 := 0, a2 := 0 } := by
+    rw [CoeffsF32.bilinear1_eq]
+    rw [show (s.n1 == 0) = true from complex.beq_zero_f32 _ hn1 hn10,
+      show (s.d1 == 0) = true from complex.beq_zero_f32 _ hd1 hd10]
+    rfl
+  exact ⟨h, fun hn hn0 hd hd0 => by
+    rw [(bilinear_first_order_f32 s freq_hz sample_rate_hz hn hn0 hd hd0).1, h]⟩
 
 /-- **The stored first-order coefficients are stable**, binary32. With
 `k = libm.tanModel_f32 (PI * freq_hz / sample_rate_hz)`: when `d1`, `d0` and `k` are finite of
@@ -240,7 +294,11 @@ theorem bilinear1_stable_f32 (s : analog.SectionF32) (freq_hz sample_rate_hz : F
         4 * unitRoundoff_f32 *
           real_f32 (s.d0 * libm.tanModel_f32 (core.f32.consts.PI * freq_hz / sample_rate_hz)) ≤
           real_f32 s.d1 → |real_f32 c.a1| < 1) ⦄ := by
-  rw [CoeffsF32.bilinear1_eq]
+  rw [CoeffsF32.bilinear1_eq,
+    show (s.d1 == 0) = false from (by simpa [bne] using complex.bne_zero_f32 _ hd1 hd1p.ne' :
+      (s.d1 == complex.zero_f32) = false),
+    Bool.and_false]
+  simp only [Bool.false_eq_true, ↓reduceIte]
   generalize libm.tanModel_f32 (core.f32.consts.PI * freq_hz / sample_rate_hz) = k at *
   simp only [WP.spec_ok]
   have hu0 : 0 < unitRoundoff_f32 := by rw [unitRoundoff_f32_eq]; positivity

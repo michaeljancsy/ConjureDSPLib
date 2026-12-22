@@ -166,10 +166,9 @@
 //!                       otherwise:           count 1,
 //!                                            x1 = div(neg(c·2^-e(c)), b·2^-e(b))·2^(e(c)-e(b))
 //! otherwise, count 2:
-//!   g  = (e(a) + e(c)) / 2, rounded down
-//!   ea = 2g - e(c),  ec = e(c),  t = max(e(b), g),  n = g - t
-//!   a' = a·2^-ea,    b' = b·2^-t,    c' = c·2^-ec
-//!   d  = disc(a'·2^n, b', c'·2^n)                       b² - 4ac, of the scaled coefficients
+//!   ea = e(a),  ec = e(c),  t = max(e(b), (ea + ec) / 2 rounded down)
+//!   a' = a·2^-ea,  b' = b·2^-t,  c' = c·2^-ec
+//!   d  = disc(a·2^(ec-2t), b', c')                      (b² - 4ac)·2^(-2t)
 //!   r  = sqrt(d)
 //!   s  = b'.re * r.re + b'.im * r.im                    Re(conj(b')·r)
 //!   v  = if s >= 0 { add(b', r) } else { sub(b', r) }
@@ -193,8 +192,11 @@
 //! ar = -4.0 * a.re,  ai = 4.0 * a.im
 //! re: two_prod(b.re, b.re), then add (-b.im, b.im), (ar, c.re), (ai, c.im)
 //! im: two_prod(2.0 * b.re, b.im), then add (ar, c.im), (-ai, c.re)
-//! disc = (re.0 + re.1, im.0 + im.1)
+//! sum = im.0 + im.1,  plain = 2.0 * b.re * b.im - (a.re * c.im + a.im * c.re)
+//! disc = (re.0 + re.1, if sum == 0.0 && plain == 0.0 { plain } else { sum })
 //! ```
+//!
+//! `plain` only gives a zero its sign, which decides which root of a conjugate pair is `x1`.
 //!
 //! Roots that are not set are `(0, 0)`. The tests for zero are IEEE comparisons, so a part that is
 //! NaN counts as nonzero. The sign rule: `|b + r|² - |b - r|² = 4·Re(conj(b)·r)`, so the chosen `v`
@@ -236,10 +238,10 @@
 //!   `p + e = x·y` and `s + e = x + y` (`complex.split_f64_exact`, `complex.two_prod_f64_exact`,
 //!   `complex.two_sum_f64_exact`).
 //! - **Real coefficients give real roots.** Suppose `a`, `b`, `c` have imaginary parts `+0` or `-0`
-//!   and `a.re` is finite and not 0. Suppose also that `b'.re`, `(a'·2^n).re` and `(c'·2^n).re` are
-//!   finite, and 0 or of size from `2^-480` to `2^480`; `a'.re` is finite and not 0 and `c'.re`
-//!   finite; the computed `d` has a real part `D` with `0 ≤ D ≤ f64::MAX / 2`; and the computed `q`
-//!   has a finite real part. Then `count` is 2 and both roots have imaginary part `+0` or `-0`, so
+//!   and `a.re` is finite and not 0. Suppose also that the real parts of `b'`, `a·2^(ec-2t)` and
+//!   `c'` are finite and at most `2^980` in size; `a'.re` is finite and not 0; the computed `d` has
+//!   a finite real part `D` with `0 ≤ D ≤ f64::MAX / 2`; and the computed `q` has a finite real
+//!   part. Then `count` is 2 and both roots have imaginary part `+0` or `-0`, so
 //!   `x.im == 0.0` (`complex.cquadRoots_f64_real_im_zero`); the `f32` roots then do too
 //!   (`complex.cquadRoots_f32_im_zero`).
 //!   The theorem also takes as hypotheses that libm's `sqrt` is correctly rounded on finite
@@ -510,8 +512,9 @@ fn add_product_f64(t: (f64, f64), x: f64, y: f64) -> (f64, f64) {
     (s, t.1 + (e + f))
 }
 
-/// `b² - 4ac`, with the rounding error of each product and sum added back
-/// (`complex.disc_f64_eq`). The exact operations are in the module documentation.
+/// `b² - 4ac`, with the rounding error of each product and sum added back (`complex.disc_f64_eq`).
+/// A zero imaginary part gets the sign that the plain formula gives it: it decides which root of a
+/// conjugate pair comes first. The exact operations are in the module documentation.
 fn disc_f64(a: ComplexF64, b: ComplexF64, c: ComplexF64) -> ComplexF64 {
     let (ar, ai) = (-4.0 * a.re, 4.0 * a.im);
     let re = two_prod_f64(b.re, b.re);
@@ -521,9 +524,15 @@ fn disc_f64(a: ComplexF64, b: ComplexF64, c: ComplexF64) -> ComplexF64 {
     let im = two_prod_f64(2.0 * b.re, b.im);
     let im = add_product_f64(im, ar, c.im);
     let im = add_product_f64(im, -ai, c.re);
+    let sum = im.0 + im.1;
+    let plain = 2.0 * b.re * b.im - (a.re * c.im + a.im * c.re);
     ComplexF64 {
         re: re.0 + re.1,
-        im: im.0 + im.1,
+        im: if sum == 0.0 && plain == 0.0 {
+            plain
+        } else {
+            sum
+        },
     }
 }
 
@@ -553,14 +562,13 @@ pub fn quad_roots_f64(a: ComplexF64, b: ComplexF64, c: ComplexF64) -> QuadRootsF
             }
         }
     } else {
-        // `g = floor((ea + ec) / 2)`, and `ea` made `2g - ec`.
-        let g = exponent_f64(a).wrapping_add(ec) >> 1;
-        let ea = g.wrapping_add(g).wrapping_sub(ec);
+        let ea = exponent_f64(a);
+        let g = ea.wrapping_add(ec) >> 1;
         let t = if eb >= g { eb } else { g };
-        let n = g.wrapping_sub(t);
+        let ad = scale_exponent_f64(a, ec.wrapping_sub(t).wrapping_sub(t));
         let am = scale_exponent_f64(a, 0i32.wrapping_sub(ea));
         let b1 = scale_exponent_f64(b, 0i32.wrapping_sub(t));
-        let d = disc_f64(scale_exponent_f64(am, n), b1, scale_exponent_f64(cm, n));
+        let d = disc_f64(ad, b1, cm);
         let r = sqrt_f64(d);
         let s = b1.re * r.re + b1.im * r.im;
         let u = if s >= 0.0 {
@@ -1289,6 +1297,49 @@ mod tests {
     /// Real coefficients.
     fn real_roots_f64(a: f64, b: f64, c: f64) -> QuadRootsF64 {
         quad_roots_f64(c64(a, 0.0), c64(b, 0.0), c64(c, 0.0))
+    }
+
+    /// The roots of a conjugate pair come in the order that the plain formula `b*b - 4*(a*c)`
+    /// gives, for every sign of the coefficients and of their zero imaginary parts.
+    #[test]
+    fn order_of_conjugate_pairs() {
+        fn plain(a: ComplexF64, b: ComplexF64, c: ComplexF64) -> (ComplexF64, ComplexF64) {
+            let d = sub_f64(mul_f64(b, b), scale_f64(mul_f64(a, c), 4.0));
+            let r = sqrt_f64(d);
+            let s = b.re * r.re + b.im * r.im;
+            let t = if s >= 0.0 {
+                add_f64(b, r)
+            } else {
+                sub_f64(b, r)
+            };
+            let q = scale_f64(t, -0.5);
+            (div_f64(q, a), div_f64(c, q))
+        }
+        let mut pairs = 0;
+        for a in [0.7, 1.0, 3.3, 1e3] {
+            for c in [0.4, 1.0, 7.1, 2e-3] {
+                for p in [0.0, 0.1, 0.5, 0.9] {
+                    let b = p * libm::sqrt(4.0 * a * c);
+                    for signs in 0..32 {
+                        let sign = |bit: i32| if signs >> bit & 1 == 0 { 1.0 } else { -1.0 };
+                        let a = ComplexF64::new(sign(0) * a, sign(1) * 0.0);
+                        let b = ComplexF64::new(sign(2) * b, sign(3) * 0.0);
+                        let c = ComplexF64::new(sign(0) * c, sign(4) * 0.0);
+                        let (y1, y2) = plain(a, b, c);
+                        let r = quad_roots_f64(a, b, c);
+                        assert!(y1.im != 0.0 && y1.im * y2.im < 0.0);
+                        assert!(
+                            r.x1.im * y1.im > 0.0 && r.x2.im * y2.im > 0.0,
+                            "{a:?} {b:?} {c:?}"
+                        );
+                        let r = quad_roots_f32(narrow(a), narrow(b), narrow(c));
+                        assert!(r.x1.im as f64 * y1.im > 0.0 && r.x2.im as f64 * y2.im > 0.0);
+                        pairs += 1;
+                    }
+                }
+            }
+        }
+        assert_eq!(pairs, 2048);
     }
 
     /// W. Kahan's example, *On the Cost of Floating-Point Computation Without Extra-Precise

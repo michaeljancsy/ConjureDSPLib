@@ -33,8 +33,9 @@
 //! levels converted to `f64` (exactly), and rounds each finished pole, zero and gain to `f32`
 //! (`prototype.butterworth_f32_spec`, `prototype.chebyshev1_f32_spec`,
 //! `prototype.chebyshev2_f32_spec`, `prototype.elliptic_f32_spec`,
-//! `prototype.elliptic_selectivity_f32_spec`; that the conversions are exact and round to nearest,
-//! `castToFloat_real`, `castToFloat32_real`).
+//! `prototype.elliptic_selectivity_f32_spec`; that the first conversion is exact,
+//! `castToFloat_real`, and that the second rounds to nearest for values within `f32`'s range,
+//! `castToFloat32_real`).
 //!
 //! **Butterworth.** The low-pass with `|H(jω)|² = 1/(1 + ω^(2n))` (`ω` the frequency in radians per
 //! second), so `|H|² = 1/2`, about -3 dB, at 1 rad/s: the maximally flat low-pass (a standard
@@ -137,10 +138,11 @@
 //!     gain         = gain * -(-(1.0 / sh))
 //! ```
 //!
-//! Meant for `1 <= n <= 64` and `ripple_db` or `stop_db` finite and above 0.
-//! Far outside the typical levels (above about 3082 dB, where `expm1` overflows, or so close to 0
-//! that it rounds to 0), and for other values, the results may be 0, infinite or NaN (measured, not
-//! proved).
+//! Meant for `1 <= n <= 64` and `ripple_db` or `stop_db` finite and above 0. Far outside the
+//! typical levels (above about 3082 dB, where `expm1` overflows, or so close to 0 that it rounds to
+//! 0), and for other values, the results may be 0, infinite or NaN (measured, not proved). In `f32`
+//! the gain can be subnormal, with fewer digits, from 380 dB and 0 from 524 dB, as it is for type I
+//! of order 64 (measured, not proved).
 //!
 //! Proved in Lean, as above:
 //!

@@ -67,7 +67,9 @@ def addProduct_f64 (t : Float × Float) (x y : Float) : Float × Float :=
 /-- `b² - 4ac` with the rounding errors added back: for the real part the products `b.re * b.re`,
 `-b.im * b.im`, `(-4 * a.re) * c.re` and `(4 * a.im) * c.im`, for the imaginary part
 `(2 * b.re) * b.im`, `(-4 * a.re) * c.im` and `-(4 * a.im) * c.re`, added up by `addProduct_f64` in
-this order; each part is the sum of the two numbers. -/
+this order; each part is the sum of the two numbers. When the imaginary sum and the plain formula
+`(2 * b.re) * b.im - (a.re * c.im + a.im * c.re)` are both zeros (compare equal to 0), the imaginary
+part is the plain formula's zero, for its sign. -/
 def discr_f64 (a b c : ComplexF64) : ComplexF64 :=
   let ar := Float.ofBits 13839561654909534208 * a.re
   let ai := Float.ofBits 4616189618054758400 * a.im
@@ -75,7 +77,10 @@ def discr_f64 (a b c : ComplexF64) : ComplexF64 :=
     (-b.im) b.im) ar c.re) ai c.im
   let im := addProduct_f64 (addProduct_f64
     (twoProd_f64 (Float.ofBits 4611686018427387904 * b.re) b.im) ar c.im) (-ai) c.re
-  { re := re.1 + re.2, im := im.1 + im.2 }
+  let sum := im.1 + im.2
+  let plain := Float.ofBits 4611686018427387904 * b.re * b.im - (a.re * c.im + a.im * c.re)
+  { re := re.1 + re.2,
+    im := if sum == Float.ofBits 0 && plain == Float.ofBits 0 then plain else sum }
 
 /-! ## What the translated code computes -/
 
@@ -109,9 +114,25 @@ theorem add_product_f64_eq (t : Float × Float) (x y : Float) :
 theorem disc_f64_eq (a b c : ComplexF64) : disc_f64 a b c = ok (discr_f64 a b c) := by
   unfold disc_f64
   simp only [two_prod_f64_eq, add_product_f64_eq, bind_ok]
-  rfl
+  unfold discr_f64
+  dsimp only
+  generalize (addProduct_f64 _ _ _).1 + (addProduct_f64 _ _ _).2 = p
+  split_ifs <;> simp_all
 
 /-! ## Single operations without overflow -/
+
+/-- A number that compares equal to `+0` is a zero: finite, of value 0. -/
+theorem zero_of_beq_f64 (y : Float) (h : (y == Float.ofBits 0) = true) :
+    y.isFinite = true ∧ real_f64 y = 0 := by
+  change y.toModel.unpack.beq (Float.ofBits 0).toModel.unpack = true at h
+  rw [show (Float.ofBits 0).toModel.unpack = .zero .positive from unpack_zero_f64] at h
+  rw [real_f64_eq_unpacked]
+  unfold Float.isFinite Float.Model.isFinite
+  cases hu : y.toModel.unpack with
+  | zero s => exact ⟨rfl, Model.unpackedToReal_zero _⟩
+  | notANumber => rw [hu] at h; exact absurd h Bool.false_ne_true
+  | infinity s => rw [hu] at h; cases s <;> exact absurd h Bool.false_ne_true
+  | finite s m e hm => rw [hu] at h; cases s <;> exact absurd h Bool.false_ne_true
 
 theorem two_pow_1023_le_maxFinite_f64 : (2 : ℝ) ^ (1023 : ℤ) ≤ maxFinite_f64 := by
   refine le_trans (le_of_eq ?_) maxFinite_f64_ge
@@ -995,7 +1016,6 @@ theorem discr_f64_im_error (a b c : ComplexF64)
     (by rw [hL]; linarith only [z1, z2, hL0]) s2 p3
   obtain ⟨f, h⟩ := sumOf_total_f64 (by norm_num)
     (by rw [hL]; linarith only [z1, z2, z3, hL0]) s3
-  refine ⟨f, ?_⟩
   have eD : real_f64 (Float.ofBits 4611686018427387904 * b.re) * real_f64 b.im +
       real_f64 (Float.ofBits 13839561654909534208 * a.re) * real_f64 c.im +
       real_f64 (-(Float.ofBits 4616189618054758400 * a.im)) * real_f64 c.re = D := by
@@ -1013,7 +1033,18 @@ theorem discr_f64_im_error (a b c : ComplexF64)
       abs_neg, abs_neg, abs_mul 2, abs_mul 4, abs_mul 4, abs_two,
       abs_of_pos (by norm_num : (0 : ℝ) < 4)]
   rw [eD, eM] at h
-  exact h.trans (le_of_eq (by ring))
+  have h' := h.trans (le_of_eq (by ring :
+    _ = unitRoundoff_f64 * |D| + 34 * unitRoundoff_f64 ^ 2 * M))
+  -- Choosing the sign of a zero does not change the value.
+  unfold discr_f64
+  dsimp only
+  split_ifs with hz
+  · rw [Bool.and_eq_true] at hz
+    obtain ⟨-, s0⟩ := zero_of_beq_f64 _ hz.1
+    obtain ⟨q, q0⟩ := zero_of_beq_f64 _ hz.2
+    rw [s0] at h'
+    exact ⟨q, by rw [q0]; exact h'⟩
+  · exact ⟨f, h'⟩
 
 end conjure_dsp_lib.complex
 

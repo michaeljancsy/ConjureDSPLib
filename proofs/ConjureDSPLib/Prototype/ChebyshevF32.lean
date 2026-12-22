@@ -287,7 +287,8 @@ theorem chebyshev2_f32_spec (n : Std.Usize) (stop_db : Float32) (poles : Slice C
         simp only [ripple_factor_f64_eq, libm.math.asinh.asinh, libm.math.sinh.sinh,
           libm.math.cosh.cosh, lift, bind_ok, usize_toFloat_eq_castNat_f64]
         obtain ⟨⟨o, z, g⟩, ho, hov, hzv, hg⟩ := delay.exists_ok_of_spec
-          (chebyshev2_f32_loop_spec n poles zeros (chebyshev2A_f64 n.val (Float32.castToFloat stop_db))
+          (chebyshev2_f32_loop_spec n poles zeros
+            (chebyshev2A_f64 n.val (Float32.castToFloat stop_db))
             one_f64 pairs hpairs (by omega) (by omega))
         simp only at hov hzv hg
         erw [ho]

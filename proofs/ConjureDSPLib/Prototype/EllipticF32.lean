@@ -81,7 +81,8 @@ theorem elliptic_selectivity_f32_spec (n : Std.Usize) (ripple_db stop_db : Float
 
 /-- The loop over the pairs, from `0`: never fails; the first `n / 2` entries of `poles` become
 `ellipticPole_f64 n t i` and those of `zeros` `ellipticZero_f64 n t i`, converted, the rest are
-unchanged, and `g` is multiplied by `(re * re + im * im) / (w * w)` of each pole and zero `w`, in order. -/
+unchanged, and `g` is multiplied by `(re * re + im * im) / (w * w)` of each pole and zero `w`, in
+order. -/
 theorem elliptic_f32_loop_spec (n : Std.Usize) (poles : Slice ComplexF32) (zeros : Slice Float32)
     (t : elliptic.DegreeF64) (g : Float) (pairs : Std.Usize) (hp : pairs.val = n.val / 2)
     (hlen : pairs.val ≤ poles.length) (hzlen : pairs.val ≤ zeros.length) :

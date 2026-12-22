@@ -103,6 +103,17 @@ index, no arithmetic overflow on indices, and it terminates.
 | `mid_side::encode_f64`, `decode_f64` | `mid_side.decode_encode_f64_not_exact`, `mid_side.encode_decode_f64_not_exact` | `MidSide/BridgeF64.lean` | **Not exact in general.** With `twoPowNeg60_f64` the binary64 number of value `2^-60` (bits `0x3C30000000000000`): `enc_f64 1 twoPowNeg60_f64 = (half_f64, half_f64)` and decoding that gives `(1, 0)`; `dec_f64 1 twoPowNeg60_f64 = (1, 1)` and encoding that gives `(1, 0)`. |
 | `mid_side::encode_f64`, `decode_f64` | `mid_side.decode_encode_f64_error`, `mid_side.encode_decode_f64_error` (and `mid_side.roundTrip_error`, `mid_side.encodeDecode_error`, real numbers, in `MidSide/Basic.lean`) | `MidSide/BridgeF64.lean` | **Error of a round trip.** When `x` and `y` (`left` and `right`, or `mid` and `side`) are finite with `\|X\| + \|Y\| ≤ 2^1020`: each channel of the round trip is finite and within `4u·(\|X\| + \|Y\|) + 5η` of the input (`X`, `Y` the values of `x`, `y`, `u = 2⁻⁵³`, `η = 2⁻¹⁰⁷⁵`). |
 | `mid_side::encode_f32`, `decode_f32` | the `_f32` versions of the five rows above (`mid_side.decode_encode_f32_exact`, `encode_decode_f32_exact`, `decode_encode_f32_fixed`, `encode_decode_f32_fixed`, `decode_encode_f32_not_exact`, `encode_decode_f32_not_exact`, `decode_encode_f32_error`, `encode_decode_f32_error`) | `MidSide/BridgeF32.lean` | The same in binary32, with `2^-125` in place of `2^-1021`, whole multiples of `2^-23` in place of `2^-52` (the values of 24-bit audio read as `sample / 2^23`, worked out outside Lean, not proved), `twoPowNeg60_f32` (bits `0x21800000`), `2^124` in place of `2^1020`, `u = 2⁻²⁴` and `η = 2⁻¹⁵⁰`. |
+| `output_stage::pan_gains_f64` | `output_stage.pan_gains_f64_eq` | `OutputStage/SpecF64.lean` | Never fails, for any law and position `p`, and returns exactly `panGains_f64 law p`. With `c` the clamped position (`clampPan_f64 p`: `1` if `1 < p`, `-1` if `p < -1`, else `p`), `Balance` gives `(1 - c if 0 < c else 1, 1 + c if c < 0 else 1)`, and `ConstantPower` gives `(1, 0)` if `c ≤ -1`, `(0, 1)` if `1 ≤ c`, and otherwise `(libm.cosModel_f64 θ, libm.sinModel_f64 θ)` with `θ = (c + 1) * FRAC_PI_4`, each operation in binary64 in that order. |
+| `output_stage::process_f64` | `output_stage.process_f64_spec`, `output_stage.process_f64_ok` (and `output_stage.step_f64_after`; `linear_smoother.valueAfter_f64_add`, `LinearSmoother/SpecF64.lean`) | `OutputStage/SpecF64.lean` | Never fails, for any state and any two slices, empty or of different lengths. With `n` the shorter length, sample `j < n` of each channel is multiplied (factor on the left) by `((gain * g) * sign)` in binary64, with `gain`, the position and `sign` the smoothers' values after `j + 1` steps (`linear_smoother.valueAfter_f64`) and `g` the channel's gain from `panGains_f64`; the other samples are unchanged. The state left has the same law and each smoother `n` steps on. |
+| `output_stage::pan_gains_f64` | `output_stage.balance_f64_center`, `output_stage.balance_f64_right`, `output_stage.balance_f64_left`, `output_stage.balance_f64_nan` | `OutputStage/BridgeF64.lean` | **Balance values.** The gains are exactly `(1, 1)` at `p = +0`, at `p = -0` and at a NaN, `(0, 1)` for `p ≥ 1` and `(1, 0)` for `p ≤ -1`, infinities included. |
+| `output_stage::pan_gains_f64` | `output_stage.balance_f64_range`, `output_stage.balance_f64_mono` | `OutputStage/BridgeF64.lean` | **Balance range and direction.** For every `p` that is not NaN, infinities included, both balance gains are finite with values in `[0, 1]`. For `p ≤ q` (as floats, so neither is NaN), the left gain at `q` is at most the one at `p`, and the right gain at `p` at most the one at `q`. |
+| `output_stage::pan_gains_f64` | `output_stage.balance_f64_exact_right`, `output_stage.balance_f64_exact_left` | `OutputStage/BridgeF64.lean` | **No rounding in the outer halves.** For a finite `p` of value `P`: when `1/2 ≤ P ≤ 1`, the left balance gain has the value exactly `1 - P` and the right one is `1`; when `-1 ≤ P ≤ -1/2`, the right one has the value exactly `1 + P` and the left one is `1`. |
+| `output_stage::pan_gains_f64` | `output_stage.constantPower_f64_left`, `output_stage.constantPower_f64_right` | `OutputStage/BridgeF64.lean` | **Constant-power ends.** The gains are exactly `(1, 0)` for `p ≤ -1` and `(0, 1)` for `p ≥ 1`, infinities included. |
+| `output_stage::process_f64` | `output_stage.process_f64_transparent`, `output_stage.process_f64_polarity` (and `output_stage.neg_one_mul_f64`) | `OutputStage/BridgeF64.lean` | **At rest.** With `remaining = 0` in all four smoothers, the balance law, the gain at `1` and the position at `+0` or `-0`: the state is returned as it was; a channel of polarity `1` comes out unchanged, and in one of polarity `-1` each of the first `min(left.length, right.length)` samples becomes exactly its negation (as Lean `Float`s, so all NaNs count as equal). |
+| `output_stage::process_f64` | `output_stage.process_f64_lands`, `output_stage.set_target_f64_landedValue` (and `output_stage.weightsAt_f64_lands`) | `OutputStage/SpecF64.lean` | **Landing.** Every sample pair `j` with `remaining ≤ j + 1` in all four smoothers is multiplied by exactly the factors of the values they end on: a ramp's target, or the value itself where there is no ramp. After `linear_smoother::set_target_f64`, with any number of steps, that is the target given. |
+| `output_stage::process_f64` | `output_stage.process_f64_append` | `OutputStage/SpecF64.lean` | **Blocks join.** When the first call's two slices have the same length, one call followed by another from the state it left gives the same final state and, joined, the same samples as one call on the joined slices. |
+| `output_stage::pan_gains_f32`, `process_f32` | the `_f32` versions of the rows above (`output_stage.pan_gains_f32_eq`, `output_stage.process_f32_spec`, `output_stage.process_f32_ok`, `output_stage.balance_f32_center`, `output_stage.balance_f32_right`, `output_stage.balance_f32_left`, `output_stage.balance_f32_nan`, `output_stage.balance_f32_range`, `output_stage.balance_f32_mono`, `output_stage.balance_f32_exact_right`, `output_stage.balance_f32_exact_left`, `output_stage.constantPower_f32_left`, `output_stage.constantPower_f32_right`, `output_stage.process_f32_transparent`, `output_stage.process_f32_polarity`, `output_stage.process_f32_lands`, `output_stage.set_target_f32_landedValue`, `output_stage.process_f32_append`) | `OutputStage/SpecF32.lean`, `OutputStage/BridgeF32.lean` | The same in binary32, with `libm.cosModel_f32` and `libm.sinModel_f32` (libm's `cosf` and `sinf`) and `core.f32.consts.FRAC_PI_4`. |
+| (constant-power gains, exact arithmetic) | `output_stage.constantPower_real_sq_add_sq`, `output_stage.constantPower_real_left`, `output_stage.constantPower_real_right` | `OutputStage/Exact.lean` | On real numbers, with `θ = (c + 1)·π/4` and `c` the position clamped to `[-1, 1]`: `cos² θ + sin² θ = 1` for every position, and `(cos θ, sin θ)` is `(1, 0)` for `p ≤ -1` and `(0, 1)` for `p ≥ 1`. |
 | `clip::cubic_f64`, `tanh_f64`, `algebraic_f64`, `arctan_f64` | `clip.cubic_f64_eq`, `clip.tanh_f64_eq`, `clip.algebraic_f64_eq`, `clip.arctan_f64_eq` | `Clip/SpecF64.lean` | Never fail, and return exactly, each operation in binary64: `cubicOut_f64 v`: `-(2.0 / 3.0)` if `v <= -1`, `2.0 / 3.0` if `v >= 1`, and `v - ((v * v) * v) / 3` otherwise; `tanhOut_f64 v = libm.tanhModel_f64 v`; `algebraicOut_f64 v`: with `s = 1 + v * v`, `v / libm.sqrtModel_f64 s`, except that when `s == +∞` it is 1 if `v > 0` and -1 if not; `arctanOut_f64 v = (2 / PI) * libm.atanModel_f64 ((PI / 2) * v)`. The `libm.…Model_f64` are unknown functions standing for libm's (see "What is assumed, not proved"). |
 | `clip::process_cubic_f64`, `process_tanh_f64`, `process_algebraic_f64`, `process_arctan_f64` | `clip.process_cubic_f64_spec`, `clip.process_tanh_f64_spec`, `clip.process_algebraic_f64_spec`, `clip.process_arctan_f64_spec` (and `clip.mapLoop_spec`, `Clip/Basic.lean`) | `Clip/SpecF64.lean` | Never fail, for any gains and any slice, empty included. The new `buf` is `buf` with every sample `x` replaced by `post * f (pre * x)`, `f` the function of the row above. |
 | `clip::cubic_f64` | `clip.cubic_f64_of_one_le`, `clip.cubic_f64_of_le_neg_one` | `Clip/BridgeF64.lean` | **The limit.** Exactly the float `2.0 / 3.0` for every `v >= 1`, `+∞` included, and exactly `-(2.0 / 3.0)` for every `v <= -1`, `-∞` included. |
@@ -407,8 +418,8 @@ index, no arithmetic overflow on indices, and it terminates.
 For the SVF design functions (`low_pass` to `high_shelf`, and `design`), `svf_smoothed::*`,
 `biquad::CoeffsF64::band_pass`, `biquad::CoeffsF64::matched_*` and the `f32` ones, the design
 functions of `halfband`, `crossfade::equal_power_*`, `compressor::coeff_*`, `level_db_*`, `step_*`,
-`process_*`, `process_sidechain_*` and its `Params*::new`, `bypass::process_*`, the `tanh`,
-algebraic and `arctan` functions of `clip`, `limiter::coeff_*`, `complex::sqrt_*`,
+`process_*`, `process_sidechain_*` and its `Params*::new`, `bypass::process_*`, `output_stage::*`,
+the `tanh`, algebraic and `arctan` functions of `clip`, `limiter::coeff_*`, `complex::sqrt_*`,
 `complex::quad_roots_*`, `analog::extrema_*`, `analog::fractional_slope_*`,
 `analog::butterworth_low_shelf_*`, `analog::lp_to_bp_*`, `analog::band_edges_*`,
 `analog::q_from_edges_*`, `analog::octaves_from_q_*`, `analog::q_from_octaves_*`, the functions of
@@ -1104,6 +1115,9 @@ Also measured, not proved:
 - Aeneas translates the float comparison `delay > 0.0` in `delay::read_interp_with_input_*` to
   Lean's `Float` / `Float32` comparison `0 < delay`; this is trusted, like the rest of the
   translation. `delay.zero_lt_f64_iff` / `_f32` prove which floats pass Lean's comparison.
+  The comparisons of the position in `output_stage::pan_gains_*` are translated and trusted the
+  same way; `special.lt_iff_real_f64`, `output_stage.le_iff_real_f64` and the `_f32` ones
+  prove that for finite floats Lean's comparisons are those of their values.
 - The fused functions (`*_fma_*`, the `std` feature) do ask for it. For them the proofs assume
   that Rust's `f64::mul_add` / `f32::mul_add` computes IEEE 754's fused multiply-add, `a·b + c`
   rounded once to nearest, the operation of Lean's `Float.fma` / `Float32.fma` that Aeneas
@@ -1149,6 +1163,17 @@ Also measured, not proved:
   returns for a zero input: it can have the other sign (for example `left = -0.0`,
   `right = +0.0` comes back as `(+0.0, +0.0)`; follows from IEEE 754 rounding, not proved); and
   anything about NaN or infinite inputs.
+- For the output stage (`output_stage::*`), not proved: how close the squares of the computed
+  constant-power gains come to adding to 1, which depends on libm's `cos` and `sin` (at the
+  20,001 positions `k/10000` with `|k| ≤ 10000`, within `4e-16` in binary64 and `3e-7` in
+  binary32; measured, not proved); that in binary32, at the largest position below 1,
+  the constant-power `g_left` is a tiny negative number, above `-4.5e-8`, so the left channel's
+  polarity is inverted (measured, not proved); that a NaN position gives NaN constant-power gains,
+  because libm's `cos` and `sin` of NaN are NaN (a property of the code, not proved); that a NaN
+  gain or polarity gives NaN output, and that a glide of the position to an infinite target over
+  several steps makes it NaN until it lands (each follows from IEEE 754 rounding, not proved); and
+  anything about perceived position or loudness, or clicks (the tests measure the largest change
+  between neighboring output samples with and without a glide).
 - For the soft clippers (`clip::*`), not proved: anything about the values of `tanh_*` and
   `arctan_*`, and any bound or accuracy of `algebraic_*` (they depend on the values of libm's
   `tanh`, `atan` and `sqrt`, outside the model); and the harmonics M. Vicanek, "Waveshaper
@@ -1496,18 +1521,19 @@ Also measured, not proved:
   code computes; `BridgeF64.lean`/`BridgeF32.lean` relate one step to real numbers; `Block.lean`
   holds the whole-block argument on real numbers only, shared by both precisions, and
   `BlockF64.lean`/`BlockF32.lean` apply it to the Rust functions; `Exact.lean` (real numbers only,
-  `OnePole/`, `Smoother/`, `Crossfade/`, `MidSide/`, `Clip/`, `Compressor/`, `Limiter/`, `Complex/`,
-  `Analog/`, `Biquad/`, `FftReal/`, `Convolution/`, `FirDesign/`, `Kaiser/`, `Stft/`) proves what
-  the filter (or the matrix, the FFT, the FIR design, the short-time analysis, the compressor's
-  curve and detectors, the limiter, or the complex, analog-section, bilinear-transform or Kaiser
-  formulas) does in exact arithmetic; `Textbook.lean` (real numbers only) shows the code's form of a
-  filter equals the textbook formula; `Contraction.lean` (real numbers only) builds a `Contraction`
-  for biquads with complex poles, distinct real poles or a repeated real pole inside the unit
-  circle, or with poles close together when its `ρ < 1` (`Biquad/`), or for the SVF with complex
-  poles or from a biquad one (`Svf/`); `Basic.lean` holds facts that both precisions' files use: in
-  `Delay/`, about lists, natural numbers and Aeneas's `Result`, and `delay.delayed`, the delayed
-  signal as a function of the buffer and the input, which `Bypass/` also uses; in `MidSide/`, about
-  lists, values on a format's grid and the real-number rounding-error argument; in `Clip/`, about
+  `OnePole/`, `Smoother/`, `Crossfade/`, `MidSide/`, `OutputStage/`, `Clip/`, `Compressor/`,
+  `Limiter/`, `Complex/`, `Analog/`, `Biquad/`, `FftReal/`, `Convolution/`, `FirDesign/`, `Kaiser/`,
+  `Stft/`) proves what the filter (or the matrix, the panning, the FFT, the FIR design, the
+  short-time analysis, the compressor's curve and detectors, the limiter, or the complex,
+  analog-section, bilinear-transform or Kaiser formulas) does in exact arithmetic; `Textbook.lean`
+  (real numbers only) shows the code's form of a filter equals the textbook formula;
+  `Contraction.lean` (real numbers only) builds a `Contraction` for biquads with complex poles,
+  distinct real poles or a repeated real pole inside the unit circle, or with poles close together
+  when its `ρ < 1` (`Biquad/`), or for the SVF with complex poles or from a biquad one (`Svf/`);
+  `Basic.lean` holds facts that both precisions' files use: in `Delay/`, about lists, natural
+  numbers and Aeneas's `Result`, and `delay.delayed`, the delayed signal as a function of the buffer
+  and the input, which `Bypass/` also uses; in `MidSide/`, about lists, values on a format's grid
+  and the real-number rounding-error argument; in `OutputStage/`, about lists; in `Clip/`, about
   Aeneas's loops, Lean's float model (dividing, packing and comparing negated values), values on a
   format's grid and the cubic with each operation rounded, on real numbers; in `Complex/`, about
   Lean's float model (commuting, negating twice) and the real-number rounding-error arguments; in
@@ -1593,6 +1619,21 @@ Also measured, not proved:
   rounding-error argument of both round trips on real numbers, shared by both precisions) and
   `BridgeF64.lean`/`BridgeF32.lean` (exact round trips, the fixed-point case, the counterexamples
   and the error bounds).
+- `OutputStage/` has `SpecF64.lean`/`SpecF32.lean` (what the translated code computes, landing and
+  joined blocks included), `Exact.lean` (real numbers only: the constant-power law), `Basic.lean`
+  (the list facts of the block loop, shared by both precisions) and
+  `BridgeF64.lean`/`BridgeF32.lean` (the IEEE comparison `≤` of finite values of any sign, the exact
+  values, range and direction of the gains, and the stage at rest). It reuses the theorems of
+  `LinearSmoother/SpecF64.lean`, `complex.one_f64`, `complex.one_mul_f64` and
+  `complex.roundAt_real_f64` from `Complex/BridgeF64.lean`, `prototype.negOne_f64` and
+  `prototype.real_f64_negOne` from `Prototype/SpecF64.lean`, `smoother.coeff_f64_exact` from
+  `Smoother/BridgeF64.lean`, `mid_side.eq_of_real_f64_eq` and `mid_side.genericFormat_real_f64` from
+  `MidSide/BridgeF64.lean`, `delay.unpack_zero_of_real_eq_zero_f64` from `Delay/InterpInputF64.lean`
+  (and their `f32` versions), `clip.le_iff_unpack_f64` from `Clip/BridgeF64.lean`,
+  `compressor.lt_iff_unpack_f64` and `compressor.isFinite_unpack_f64` from
+  `Compressor/BridgeF64.lean` (and their `f32` versions), `special.lt_iff_real_f64`,
+  `special.lt_iff_real_f32` and `special.unpacked_lt_eq_not_le` from `Special/Basic.lean` and
+  `delay.exists_ok_of_spec` from `Delay/Basic.lean`.
 - `Clip/` has `SpecF64.lean`/`SpecF32.lean` (what the translated code computes), `Exact.lean` (real
   numbers only: the four curves), `Basic.lean` (shared by both precisions: a loop that replaces
   every sample, Lean's float model on negated values, and the rounding-error argument of the

@@ -327,6 +327,34 @@ structure limiter.StateF32 where
 structure noise.LcgState where
   s : Std.U32
 
+/-- [conjure_dsp_lib::output_stage::PanLaw]
+    Source: 'src/output_stage.rs', lines 125:0-131:1
+    Visibility: public -/
+@[discriminant isize]
+inductive output_stage.PanLaw where
+| Balance : output_stage.PanLaw
+| ConstantPower : output_stage.PanLaw
+
+/-- [conjure_dsp_lib::output_stage::OutputStateF64]
+    Source: 'src/output_stage.rs', lines 136:0-148:1
+    Visibility: public -/
+structure output_stage.OutputStateF64 where
+  law : output_stage.PanLaw
+  gain : linear_smoother.StateF64
+  pan : linear_smoother.StateF64
+  sign_left : linear_smoother.StateF64
+  sign_right : linear_smoother.StateF64
+
+/-- [conjure_dsp_lib::output_stage::OutputStateF32]
+    Source: 'src/output_stage.rs', lines 153:0-165:1
+    Visibility: public -/
+structure output_stage.OutputStateF32 where
+  law : output_stage.PanLaw
+  gain : linear_smoother.StateF32
+  pan : linear_smoother.StateF32
+  sign_left : linear_smoother.StateF32
+  sign_right : linear_smoother.StateF32
+
 /-- [conjure_dsp_lib::prototype::elliptic::DegreeF64]
     Source: 'src/prototype/elliptic.rs', lines 8:0-23:1 -/
 structure prototype.elliptic.DegreeF64 where

@@ -61,6 +61,7 @@ pub mod linear_smoother;
 pub mod mid_side;
 pub mod noise;
 pub mod one_pole;
+pub mod output_stage;
 pub mod prototype;
 pub mod smoother;
 pub mod special;

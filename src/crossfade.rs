@@ -37,8 +37,8 @@
 //! [`linear_smoother::step_f64`] and then one step of the curve, over the first
 //! `min(from.len(), to.len())` samples, writing the mix into `to`. Samples of `to` past the
 //! shorter length are left unchanged, and the fade does not advance for them
-//! (`crossfade.linear_f64_spec`, `crossfade.equal_power_f64_spec`). The `f32` functions are the same
-//! in `f32` (the `_f32` theorems).
+//! (`crossfade.linear_f64_spec`, `crossfade.equal_power_f64_spec`). The `f32` functions are the
+//! same in `f32` (the `_f32` theorems).
 //!
 //! Proved in Lean (`proofs/ConjureDSPLib/Crossfade/`), under the assumptions in
 //! `proofs/README.md`, with `F`, `A`, `B` the values of `f`, `from`, `to`, `u = 2^-53` and
@@ -54,8 +54,9 @@
 //!   `n - 1` (counting from 0) of the next block and every later one of it are `to`, in the same
 //!   sense, and after `set_target_f64(fade, 0.0, n)` they are `from`
 //!   (`crossfade.set_target_linear_f64_lands`, `crossfade.set_target_equal_power_f64_lands`). The
-//!   same holds across any number of blocks, until the next `set_target`
-//!   (`crossfade.linear_f64_lands`, `crossfade.equal_power_f64_lands`).
+//!   same holds across any number of blocks, until the next `set_target`, by applying
+//!   `crossfade.linear_f64_lands` or `crossfade.equal_power_f64_lands` to each block in turn (no
+//!   single theorem states it across blocks).
 //! - **Blocks join.** Two blocks one after the other give the same outputs and end in the same fade
 //!   state as one block of both, when the first block's two slices have the same length
 //!   (`crossfade.linear_f64_append`, `crossfade.equal_power_f64_append`).
@@ -73,8 +74,10 @@
 //!
 //! `f` is meant to be from 0 to 1 and is not clamped: outside that range the linear weights
 //! extrapolate and the equal-power weights follow `cos` and `sin` (a property of the code, not
-//! proved). A NaN `f` gives NaN (follows from IEEE 754 rounding, not proved). Strictly between the
-//! ends both inputs count, so an infinity or NaN in either reaches the output there.
+//! proved). On the linear curve a NaN `f` gives NaN, and for `0 < f < 1` an infinity or NaN in
+//! either input makes the output infinite or NaN (follows from IEEE 754 rounding, not proved). On
+//! the equal-power curve a NaN `f` gives NaN because libm's `cos` and `sin` of NaN are NaN (a
+//! property of the code, not proved).
 //!
 //! The linear curve is not computed as `from + f * (to - from)`, which has one multiplication
 //! fewer, because at `f = 1` that need not be `to` exactly, and `to - from` can overflow when the

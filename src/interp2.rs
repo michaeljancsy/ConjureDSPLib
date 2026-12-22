@@ -35,6 +35,11 @@
 //! rate and every tap doubled. These functions apply no gain of their own. How well `h` suppresses
 //! images above the original band is a property of the caller's filter; nothing about it is proved.
 //!
+//! **Delay.** A symmetric `h` of `N` taps delays every frequency by `(N - 1)/2` samples at the
+//! higher rate, in exact arithmetic (linear phase; `kaiser.symm_response_real`).
+//! [`halfband`](crate::halfband) also doubles the rate, with a delay that is small at low
+//! frequencies but varies with frequency, and halves it.
+//!
 //! **State.** The caller owns the last inputs, in the circular buffer `history`, and its write
 //! index `position`; pass the same ones every time, one pair per channel. `history` needs at least
 //! half of `h.len()` samples, rounded up, all zeros for silence before the first block. Processing

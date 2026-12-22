@@ -95,6 +95,8 @@ opaque asinModel_f32 : Float32 → Float32
 opaque expModel_f64 : Float → Float
 /-- libm's `expf` (binary32): an unknown function. -/
 opaque expModel_f32 : Float32 → Float32
+/-- libm's `log` (binary64): an unknown function. -/
+opaque logModel_f64 : Float → Float
 
 end libm
 
@@ -185,6 +187,10 @@ def libm.math.ilogb.ilogb (x : Float) : Result Std.I32 := ok (libm.ilogbModel_f6
 /-- [libm::math::ilogbf::ilogbf]: never fails; returns `libm.ilogbModel_f32 x`. -/
 @[rust_fun "libm::math::ilogbf::ilogbf"]
 def libm.math.ilogbf.ilogbf (x : Float32) : Result Std.I32 := ok (libm.ilogbModel_f32 x)
+
+/-- [libm::math::log::log]: never fails; returns `libm.logModel_f64 x`. -/
+@[rust_fun "libm::math::log::log"]
+def libm.math.log.log (x : Float) : Result Float := ok (libm.logModel_f64 x)
 
 /-- [libm::math::log10::log10]: never fails; returns `libm.log10Model_f64 x`. -/
 @[rust_fun "libm::math::log10::log10"]

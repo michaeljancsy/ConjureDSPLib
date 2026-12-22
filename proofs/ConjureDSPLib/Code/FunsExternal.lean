@@ -54,8 +54,40 @@ opaque cosModel_f32 : Float32 → Float32
 opaque sinModel_f64 : Float → Float
 /-- libm's `sinf` (binary32): an unknown function. -/
 opaque sinModel_f32 : Float32 → Float32
+/-- libm's `asinh` (binary64): an unknown function. -/
+opaque asinhModel_f64 : Float → Float
+/-- libm's `sinh` (binary64): an unknown function. -/
+opaque sinhModel_f64 : Float → Float
+/-- libm's `asinhf` (binary32): an unknown function. -/
+opaque asinhModel_f32 : Float32 → Float32
+/-- libm's `sinhf` (binary32): an unknown function. -/
+opaque sinhModel_f32 : Float32 → Float32
+/-- libm's `tanh` (binary64): an unknown function. -/
+opaque tanhModel_f64 : Float → Float
+/-- libm's `tanhf` (binary32): an unknown function. -/
+opaque tanhModel_f32 : Float32 → Float32
+/-- libm's `atan` (binary64): an unknown function. -/
+opaque atanModel_f64 : Float → Float
+/-- libm's `atanf` (binary32): an unknown function. -/
+opaque atanModel_f32 : Float32 → Float32
 
 end libm
+
+/-- [libm::math::asinh::asinh]: never fails; returns `libm.asinhModel_f64 x`. -/
+@[rust_fun "libm::math::asinh::asinh"]
+def libm.math.asinh.asinh (x : Float) : Result Float := ok (libm.asinhModel_f64 x)
+
+/-- [libm::math::asinhf::asinhf]: never fails; returns `libm.asinhModel_f32 x`. -/
+@[rust_fun "libm::math::asinhf::asinhf"]
+def libm.math.asinhf.asinhf (x : Float32) : Result Float32 := ok (libm.asinhModel_f32 x)
+
+/-- [libm::math::atan::atan]: never fails; returns `libm.atanModel_f64 x`. -/
+@[rust_fun "libm::math::atan::atan"]
+def libm.math.atan.atan (x : Float) : Result Float := ok (libm.atanModel_f64 x)
+
+/-- [libm::math::atanf::atanf]: never fails; returns `libm.atanModel_f32 x`. -/
+@[rust_fun "libm::math::atanf::atanf"]
+def libm.math.atanf.atanf (x : Float32) : Result Float32 := ok (libm.atanModel_f32 x)
 
 /-- [libm::math::ceil::ceilf]: never fails; returns `libm.ceilModel_f32 x`. -/
 @[rust_fun "libm::math::ceil::ceilf"]
@@ -115,6 +147,14 @@ def libm.math.sin.sin (x : Float) : Result Float := ok (libm.sinModel_f64 x)
 @[rust_fun "libm::math::sinf::sinf"]
 def libm.math.sinf.sinf (x : Float32) : Result Float32 := ok (libm.sinModel_f32 x)
 
+/-- [libm::math::sinh::sinh]: never fails; returns `libm.sinhModel_f64 x`. -/
+@[rust_fun "libm::math::sinh::sinh"]
+def libm.math.sinh.sinh (x : Float) : Result Float := ok (libm.sinhModel_f64 x)
+
+/-- [libm::math::sinhf::sinhf]: never fails; returns `libm.sinhModel_f32 x`. -/
+@[rust_fun "libm::math::sinhf::sinhf"]
+def libm.math.sinhf.sinhf (x : Float32) : Result Float32 := ok (libm.sinhModel_f32 x)
+
 /-- [libm::math::sqrt::sqrtf]: never fails; returns `libm.sqrtModel_f32 x`. -/
 @[rust_fun "libm::math::sqrt::sqrtf"]
 def libm.math.sqrt.sqrtf (x : Float32) : Result Float32 := ok (libm.sqrtModel_f32 x)
@@ -130,5 +170,13 @@ def libm.math.tan.tan (x : Float) : Result Float := ok (libm.tanModel_f64 x)
 /-- [libm::math::tanf::tanf]: never fails; returns `libm.tanModel_f32 x`. -/
 @[rust_fun "libm::math::tanf::tanf"]
 def libm.math.tanf.tanf (x : Float32) : Result Float32 := ok (libm.tanModel_f32 x)
+
+/-- [libm::math::tanh::tanh]: never fails; returns `libm.tanhModel_f64 x`. -/
+@[rust_fun "libm::math::tanh::tanh"]
+def libm.math.tanh.tanh (x : Float) : Result Float := ok (libm.tanhModel_f64 x)
+
+/-- [libm::math::tanhf::tanhf]: never fails; returns `libm.tanhModel_f32 x`. -/
+@[rust_fun "libm::math::tanhf::tanhf"]
+def libm.math.tanhf.tanhf (x : Float32) : Result Float32 := ok (libm.tanhModel_f32 x)
 
 end

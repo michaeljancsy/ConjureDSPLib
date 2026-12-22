@@ -8,12 +8,13 @@ public import ConjureDSPLib.FloatFacts
 1. `zipWith_set_step`, `getElem_zipWith_take_append`, `zipWith_take_min`, `drop_min_left`,
    `drop_min_right`: the list facts behind the block loops, which rewrite two slices together,
    sample by sample, over the shorter length.
-2. `genericFormat_int_mul_zpow`, `genericFormat_half`, `genericFormat_two_mul`: when a real
-   number lies on a format's grid (`genericFormat`), so that rounding it changes nothing: a whole
-   number times a power of two, within the format's precision and exponent range; half of a
-   value on the grid that is zero or at least `2^(emin + p)` in size (`emin` the exponent of the
-   smallest subnormal, `p` the precision), so that halving it does not underflow; and twice a
-   value on the grid.
+2. `genericFormat_int_mul_zpow`, `genericFormat_half`, `genericFormat_div_two_pow`,
+   `genericFormat_two_mul`: when a real number lies on a format's grid (`genericFormat`), so that
+   rounding it changes nothing: a whole number times a power of two, within the format's
+   precision and exponent range; half of a value on the grid that is zero or at least
+   `2^(emin + p)` in size (`emin` the exponent of the smallest subnormal, `p` the precision), so
+   that halving it does not underflow; a value on the grid divided by a power of two, when the
+   quotient is zero or at least `2^(emin + p - 1)` in size; and twice a value on the grid.
 3. `roundTrip_error`, `encodeDecode_error`: the rounding-error argument of the two round trips,
    on real numbers only, from the error bound of each rounding.
 -/
@@ -159,6 +160,35 @@ theorem genericFormat_half (fmt : FloatFormat) (x : ℝ)
     rw [hval]
     simp only [Flocq.toReal, bpow, Numerics.binaryRadix, Numerics.Radix.toReal]
     rw [zpow_sub₀ (by norm_num)]; push_cast; ring
+
+/-- A value on the grid divided by a power of two is on the grid, when the quotient is zero or at
+least `2^(emin + p - 1)` in size (the smallest normal value; `emin` and `p` as in
+`genericFormat_half`). -/
+theorem genericFormat_div_two_pow (fmt : FloatFormat) (x : ℝ) (bits : ℕ)
+    (hx : genericFormat Numerics.binaryRadix (Model.fexpOf fmt) x)
+    (hsize : x / 2 ^ bits = 0 ∨
+      (2 : ℝ) ^ (fmt.minSubnormalExponent + fmt.fracWidth) ≤ |x / 2 ^ bits|) :
+    genericFormat Numerics.binaryRadix (Model.fexpOf fmt) (x / 2 ^ bits) := by
+  induction bits with
+  | zero => simpa using hx
+  | succ b ih =>
+    have e : x / 2 ^ (b + 1) = x / 2 ^ b / 2 := by rw [pow_succ, div_div]
+    have e2 : |x / 2 ^ b / 2| = |x / 2 ^ b| / 2 := by
+      rw [abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
+    have h2 : (2 : ℝ) ^ (fmt.minSubnormalExponent + ((fmt.fracWidth : ℤ) + 1)) =
+        2 ^ (fmt.minSubnormalExponent + (fmt.fracWidth : ℤ)) * 2 := by
+      rw [← add_assoc, zpow_add_one₀ (by norm_num)]
+    have hp : (0 : ℝ) < 2 ^ (fmt.minSubnormalExponent + (fmt.fracWidth : ℤ)) :=
+      zpow_pos (by norm_num) _
+    have hs : x / 2 ^ b = 0 ∨
+        (2 : ℝ) ^ (fmt.minSubnormalExponent + ((fmt.fracWidth : ℤ) + 1)) ≤ |x / 2 ^ b| := by
+      rw [e, e2] at hsize
+      rcases hsize with h | h
+      · left; linarith
+      · right; rw [h2]; linarith
+    rw [e]
+    refine genericFormat_half _ _ (ih (hs.imp_right fun h => ?_)) hs
+    rw [h2] at h; linarith
 
 /-- Twice a value on the grid is on the grid (the grid has no largest exponent). -/
 theorem genericFormat_two_mul (fmt : FloatFormat) (x : ℝ)

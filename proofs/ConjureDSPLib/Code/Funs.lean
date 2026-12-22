@@ -7109,13 +7109,88 @@ def complex.QuadRootsF32.Insts.CoreCmpPartialEqQuadRootsF32 :
   eq := complex.QuadRootsF32.Insts.CoreCmpPartialEqQuadRootsF32.eq
 }
 
+/-- [conjure_dsp_lib::convolution::two_stage::{impl core::clone::Clone for conjure_dsp_lib::convolution::two_stage::TwoStageSizes}::clone]:
+    Source: 'src/convolution/two_stage.rs', lines 8:9-8:14
+    Visibility: public -/
+def convolution.two_stage.TwoStageSizes.Insts.CoreCloneClone.clone
+  (self : convolution.two_stage.TwoStageSizes) :
+  Result convolution.two_stage.TwoStageSizes
+  := do
+  ok self
+
+/-- Trait implementation: [conjure_dsp_lib::convolution::two_stage::{impl core::clone::Clone for conjure_dsp_lib::convolution::two_stage::TwoStageSizes}]
+    Source: 'src/convolution/two_stage.rs', lines 8:9-8:14 -/
+@[reducible]
+def convolution.two_stage.TwoStageSizes.Insts.CoreCloneClone : core.clone.Clone
+  convolution.two_stage.TwoStageSizes := {
+  clone := convolution.two_stage.TwoStageSizes.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [conjure_dsp_lib::convolution::two_stage::{impl core::marker::Copy for conjure_dsp_lib::convolution::two_stage::TwoStageSizes}]
+    Source: 'src/convolution/two_stage.rs', lines 8:16-8:20 -/
+@[reducible]
+def convolution.two_stage.TwoStageSizes.Insts.CoreMarkerCopy : core.marker.Copy
+  convolution.two_stage.TwoStageSizes := {
+  cloneInst := convolution.two_stage.TwoStageSizes.Insts.CoreCloneClone
+}
+
+/-- Trait implementation: [conjure_dsp_lib::convolution::two_stage::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::convolution::two_stage::TwoStageSizes}]
+    Source: 'src/convolution/two_stage.rs', lines 8:29-8:38 -/
+@[reducible]
+def convolution.two_stage.TwoStageSizes.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq convolution.two_stage.TwoStageSizes := {
+}
+
+/-- [conjure_dsp_lib::convolution::two_stage::{impl core::cmp::PartialEq<conjure_dsp_lib::convolution::two_stage::TwoStageSizes> for conjure_dsp_lib::convolution::two_stage::TwoStageSizes}::eq]:
+    Source: 'src/convolution/two_stage.rs', lines 8:29-8:38
+    Visibility: public -/
+def convolution.two_stage.TwoStageSizes.Insts.CoreCmpPartialEqTwoStageSizes.eq
+  (self : convolution.two_stage.TwoStageSizes)
+  (other : convolution.two_stage.TwoStageSizes) :
+  Result Bool
+  := do
+  if self.spectra = other.spectra
+  then
+    if self.buffer = other.buffer
+    then
+      if self.spectra_tail = other.spectra_tail
+      then
+        if self.buffer_tail = other.buffer_tail
+        then
+          if self.collect = other.collect
+          then ok (self.trig = other.trig)
+          else ok false
+        else ok false
+      else ok false
+    else ok false
+  else ok false
+
+/-- Trait implementation: [conjure_dsp_lib::convolution::two_stage::{impl core::cmp::PartialEq<conjure_dsp_lib::convolution::two_stage::TwoStageSizes> for conjure_dsp_lib::convolution::two_stage::TwoStageSizes}]
+    Source: 'src/convolution/two_stage.rs', lines 8:29-8:38 -/
+@[reducible]
+def convolution.two_stage.TwoStageSizes.Insts.CoreCmpPartialEqTwoStageSizes :
+  core.cmp.PartialEq convolution.two_stage.TwoStageSizes
+  convolution.two_stage.TwoStageSizes := {
+  eq :=
+    convolution.two_stage.TwoStageSizes.Insts.CoreCmpPartialEqTwoStageSizes.eq
+}
+
+/-- [conjure_dsp_lib::fft_real::trig_len]:
+    Source: 'src/fft_real.rs', lines 168:0-174:1
+    Visibility: public -/
+def fft_real.trig_len (n : Std.Usize) : Result Std.Usize := do
+  if n >= 16#usize
+  then let i ← n / 2#usize
+       i - 4#usize
+  else ok 0#usize
+
 /-- [conjure_dsp_lib::convolution::MAX_BLOCK]
-    Source: 'src/convolution.rs', lines 149:0-149:33 -/
+    Source: 'src/convolution.rs', lines 264:0-264:33 -/
 @[global_simps, irreducible]
 def convolution.MAX_BLOCK : Result Std.Usize := 1#usize <<< 29#i32
 
 /-- [conjure_dsp_lib::convolution::partitions]: loop body 0:
-    Source: 'src/convolution.rs', lines 155:4-157:5 -/
+    Source: 'src/convolution.rs', lines 270:4-272:5 -/
 @[rust_loop_body]
 def convolution.partitions_loop.body
   (block : Std.Usize) (size : Std.Usize) :
@@ -7131,7 +7206,7 @@ def convolution.partitions_loop.body
   else ok (done size)
 
 /-- [conjure_dsp_lib::convolution::partitions]: loop 0:
-    Source: 'src/convolution.rs', lines 155:4-157:5 -/
+    Source: 'src/convolution.rs', lines 270:4-272:5 -/
 @[rust_loop]
 def convolution.partitions_loop
   (block : Std.Usize) (size : Std.Usize) : Result Std.Usize := do
@@ -7140,7 +7215,7 @@ def convolution.partitions_loop
     size
 
 /-- [conjure_dsp_lib::convolution::partitions]:
-    Source: 'src/convolution.rs', lines 153:0-164:1 -/
+    Source: 'src/convolution.rs', lines 268:0-279:1 -/
 def convolution.partitions
   (block : Std.Usize) (len : Std.Usize) : Result Std.Usize := do
   let size ← convolution.partitions_loop block 1#usize
@@ -7153,26 +7228,103 @@ def convolution.partitions
        else ok 0#usize
   else ok 0#usize
 
-/-- [conjure_dsp_lib::convolution::previous_slot]:
-    Source: 'src/convolution.rs', lines 168:0-175:1 -/
-def convolution.previous_slot
-  (slot : Std.Usize) (parts : Std.Usize) : Result Std.Usize := do
-  let s ← slot % parts
-  if s = 0#usize
-  then parts - 1#usize
-  else s - 1#usize
-
-/-- [conjure_dsp_lib::fft_real::trig_len]:
-    Source: 'src/fft_real.rs', lines 168:0-174:1
+/-- [conjure_dsp_lib::convolution::two_stage::two_stage_sizes]:
+    Source: 'src/convolution/two_stage.rs', lines 32:0-61:1
     Visibility: public -/
-def fft_real.trig_len (n : Std.Usize) : Result Std.Usize := do
-  if n >= 16#usize
-  then let i ← n / 2#usize
-       i - 4#usize
-  else ok 0#usize
+def convolution.two_stage.two_stage_sizes
+  (block : Std.Usize) (ratio : Std.Usize) (len : Std.Usize) :
+  Result convolution.two_stage.TwoStageSizes
+  := do
+  if block = 0#usize
+  then
+    ok
+      {
+        spectra := 0#usize,
+        buffer := 0#usize,
+        spectra_tail := 0#usize,
+        buffer_tail := 0#usize,
+        collect := 0#usize,
+        trig := 0#usize
+      }
+  else
+    if ratio < 2#usize
+    then
+      ok
+        {
+          spectra := 0#usize,
+          buffer := 0#usize,
+          spectra_tail := 0#usize,
+          buffer_tail := 0#usize,
+          collect := 0#usize,
+          trig := 0#usize
+        }
+    else
+      let i ← convolution.MAX_BLOCK
+      let i1 ← i / block
+      if ratio > i1
+      then
+        ok
+          {
+            spectra := 0#usize,
+            buffer := 0#usize,
+            spectra_tail := 0#usize,
+            buffer_tail := 0#usize,
+            collect := 0#usize,
+            trig := 0#usize
+          }
+      else
+        let i2 ← core.num.Usize.MAX / 2#usize
+        if len > i2
+        then
+          ok
+            {
+              spectra := 0#usize,
+              buffer := 0#usize,
+              spectra_tail := 0#usize,
+              buffer_tail := 0#usize,
+              collect := 0#usize,
+              trig := 0#usize
+            }
+        else
+          let long ← block * ratio
+          let i3 ← 2#usize * long
+          let i4 ← convolution.partitions long i3
+          if i4 = 0#usize
+          then
+            ok
+              {
+                spectra := 0#usize,
+                buffer := 0#usize,
+                spectra_tail := 0#usize,
+                buffer_tail := 0#usize,
+                collect := 0#usize,
+                trig := 0#usize
+              }
+          else
+            let tail ←
+              if len > long
+              then
+                do
+                let i5 ← len - long
+                let i6 ← i5 - 1#usize
+                let i7 ← i6 / long
+                i7 + 1#usize
+              else ok 1#usize
+            let i5 ← 2#usize * block
+            let i6 ← tail * i3
+            let i7 ← fft_real.trig_len i3
+            ok
+              {
+                spectra := i3,
+                buffer := i5,
+                spectra_tail := i6,
+                buffer_tail := i3,
+                collect := long,
+                trig := i7
+              }
 
 /-- [conjure_dsp_lib::convolution::stream_partitions]:
-    Source: 'src/convolution.rs', lines 180:0-199:1 -/
+    Source: 'src/convolution.rs', lines 295:0-314:1 -/
 def convolution.stream_partitions
   (block : Std.Usize) (spectra : Std.Usize) (input : Std.Usize)
   (fdl : Std.Usize) (acc : Std.Usize) (time : Std.Usize) (scratch : Std.Usize)
@@ -7203,6 +7355,32 @@ def convolution.stream_partitions
               if trig < i
               then ok 0#usize
               else ok parts
+
+/-- [conjure_dsp_lib::convolution::two_stage::two_stage_ratio]:
+    Source: 'src/convolution/two_stage.rs', lines 66:0-100:1 -/
+def convolution.two_stage.two_stage_ratio
+  (block : Std.Usize) (spectra : Std.Usize) (spectra_tail : Std.Usize)
+  (input : Std.Usize) (fdl : Std.Usize) (collect : Std.Usize)
+  (input_tail : Std.Usize) (fdl_tail : Std.Usize) (acc : Std.Usize)
+  (time : Std.Usize) (acc_tail : Std.Usize) (time_tail : Std.Usize)
+  (scratch : Std.Usize) (trig : Std.Usize) :
+  Result Std.Usize
+  := do
+  let ratio ←
+    convolution.stream_partitions block spectra input fdl acc time scratch trig
+  if ratio < 2#usize
+  then ok 0#usize
+  else
+    let i ← ratio * block
+    if collect != i
+    then ok 0#usize
+    else
+      let tail ←
+        convolution.stream_partitions collect spectra_tail input_tail fdl_tail
+          acc_tail time_tail scratch trig
+      if tail = 0#usize
+      then ok 0#usize
+      else ok ratio
 
 /-- [conjure_dsp_lib::fft_real::rescale_f64]: loop body 0:
     Source: 'src/fft_real.rs', lines 487:4-490:5
@@ -7677,7 +7855,7 @@ def fft_real.forward_f64
                 ok (true, f2, scratch2)
 
 /-- [conjure_dsp_lib::convolution::load_partition_f64]: loop body 0:
-    Source: 'src/convolution.rs', lines 244:4-252:5 -/
+    Source: 'src/convolution.rs', lines 359:4-367:5 -/
 @[rust_loop_body]
 def convolution.load_partition_f64_loop.body
   (h : Slice Float) (start : Std.Usize) (block : Std.Usize)
@@ -7699,7 +7877,7 @@ def convolution.load_partition_f64_loop.body
   else ok (done time)
 
 /-- [conjure_dsp_lib::convolution::load_partition_f64]: loop 0:
-    Source: 'src/convolution.rs', lines 244:4-252:5 -/
+    Source: 'src/convolution.rs', lines 359:4-367:5 -/
 @[rust_loop]
 def convolution.load_partition_f64_loop
   (time : Slice Float) (h : Slice Float) (start : Std.Usize)
@@ -7712,7 +7890,7 @@ def convolution.load_partition_f64_loop
     (time, i)
 
 /-- [conjure_dsp_lib::convolution::load_partition_f64]:
-    Source: 'src/convolution.rs', lines 242:0-253:1 -/
+    Source: 'src/convolution.rs', lines 357:0-368:1 -/
 @[reducible]
 def convolution.load_partition_f64
   (time : Slice Float) (h : Slice Float) (start : Std.Usize)
@@ -7722,7 +7900,7 @@ def convolution.load_partition_f64
   convolution.load_partition_f64_loop time h start block 0#usize
 
 /-- [conjure_dsp_lib::convolution::set_filter_f64]: loop body 0:
-    Source: 'src/convolution.rs', lines 230:4-236:5
+    Source: 'src/convolution.rs', lines 345:4-351:5
     Visibility: public -/
 @[rust_loop_body]
 def convolution.set_filter_f64_loop.body
@@ -7751,7 +7929,7 @@ def convolution.set_filter_f64_loop.body
   else ok (done (spectra, time, scratch))
 
 /-- [conjure_dsp_lib::convolution::set_filter_f64]: loop 0:
-    Source: 'src/convolution.rs', lines 230:4-236:5
+    Source: 'src/convolution.rs', lines 345:4-351:5
     Visibility: public -/
 @[rust_loop]
 def convolution.set_filter_f64_loop
@@ -7767,7 +7945,7 @@ def convolution.set_filter_f64_loop
     (spectra, time, scratch, p)
 
 /-- [conjure_dsp_lib::convolution::set_filter_f64]:
-    Source: 'src/convolution.rs', lines 213:0-238:1
+    Source: 'src/convolution.rs', lines 328:0-353:1
     Visibility: public -/
 def convolution.set_filter_f64
   (h : Slice Float) (block : Std.Usize) (spectra : Slice Float)
@@ -7803,8 +7981,74 @@ def convolution.set_filter_f64
                 parts k 0#usize
             ok (true, spectra1, time1, scratch1)
 
+/-- [conjure_dsp_lib::convolution::two_stage::set_filter_two_stage_f64]:
+    Source: 'src/convolution/two_stage.rs', lines 113:0-149:1
+    Visibility: public -/
+def convolution.two_stage.set_filter_two_stage_f64
+  (h : Slice Float) (block : Std.Usize) (spectra : Slice Float)
+  (spectra_tail : Slice Float) (time : Slice Float) (time_tail : Slice Float)
+  (scratch : Slice Float) (trig : Slice Float) :
+  Result (Bool × (Slice Float) × (Slice Float) × (Slice Float) × (Slice
+    Float) × (Slice Float))
+  := do
+  let i := Slice.len spectra
+  let ratio ← convolution.partitions block i
+  if ratio < 2#usize
+  then ok (false, spectra, spectra_tail, time, time_tail, scratch)
+  else
+    let long ← ratio * block
+    let i1 := Slice.len spectra_tail
+    let tail ← convolution.partitions long i1
+    if tail = 0#usize
+    then ok (false, spectra, spectra_tail, time, time_tail, scratch)
+    else
+      let i2 := Slice.len time
+      let i3 ← 2#usize * block
+      if i2 != i3
+      then ok (false, spectra, spectra_tail, time, time_tail, scratch)
+      else
+        let i4 := Slice.len time_tail
+        let i5 ← 2#usize * long
+        if i4 != i5
+        then ok (false, spectra, spectra_tail, time, time_tail, scratch)
+        else
+          let i6 := Slice.len scratch
+          if i6 < i5
+          then ok (false, spectra, spectra_tail, time, time_tail, scratch)
+          else
+            let i7 := Slice.len trig
+            let i8 ← fft_real.trig_len i5
+            if i7 < i8
+            then ok (false, spectra, spectra_tail, time, time_tail, scratch)
+            else
+              let i9 := Slice.len h
+              let split ← if i9 < long
+                            then ok (Slice.len h)
+                            else ok long
+              let i10 := Slice.len h
+              let i11 ← i10 - split
+              let i12 ← tail * long
+              if i11 > i12
+              then ok (false, spectra, spectra_tail, time, time_tail, scratch)
+              else
+                let s ←
+                  core.slice.index.Slice.index
+                    (core.slice.index.SliceIndexRangeUsizeSlice Float) h
+                    { start := 0#usize, «end» := split }
+                let (_, spectra1, time1, scratch1) ←
+                  convolution.set_filter_f64 s block spectra time scratch trig
+                let i13 := Slice.len h
+                let s1 ←
+                  core.slice.index.Slice.index
+                    (core.slice.index.SliceIndexRangeUsizeSlice Float) h
+                    { start := split, «end» := i13 }
+                let (_, spectra_tail1, time_tail1, scratch2) ←
+                  convolution.set_filter_f64 s1 long spectra_tail time_tail
+                    scratch1 trig
+                ok (true, spectra1, spectra_tail1, time1, time_tail1, scratch2)
+
 /-- [conjure_dsp_lib::convolution::clear_f64]: loop body 0:
-    Source: 'src/convolution.rs', lines 266:4-269:5 -/
+    Source: 'src/convolution.rs', lines 381:4-384:5 -/
 @[rust_loop_body]
 def convolution.clear_f64_loop.body
   (x : Slice Float) (i : Std.Usize) :
@@ -7819,7 +8063,7 @@ def convolution.clear_f64_loop.body
   else ok (done x)
 
 /-- [conjure_dsp_lib::convolution::clear_f64]: loop 0:
-    Source: 'src/convolution.rs', lines 266:4-269:5 -/
+    Source: 'src/convolution.rs', lines 381:4-384:5 -/
 @[rust_loop]
 def convolution.clear_f64_loop
   (x : Slice Float) (i : Std.Usize) : Result (Slice Float) := do
@@ -7828,13 +8072,13 @@ def convolution.clear_f64_loop
     (x, i)
 
 /-- [conjure_dsp_lib::convolution::clear_f64]:
-    Source: 'src/convolution.rs', lines 264:0-270:1 -/
+    Source: 'src/convolution.rs', lines 379:0-385:1 -/
 @[reducible]
 def convolution.clear_f64 (x : Slice Float) : Result (Slice Float) := do
   convolution.clear_f64_loop x 0#usize
 
 /-- [conjure_dsp_lib::convolution::reset_f64]:
-    Source: 'src/convolution.rs', lines 257:0-261:1
+    Source: 'src/convolution.rs', lines 372:0-376:1
     Visibility: public -/
 def convolution.reset_f64
   (input : Slice Float) (fdl : Slice Float) (slot : Std.Usize) :
@@ -7844,42 +8088,22 @@ def convolution.reset_f64
   let fdl1 ← convolution.clear_f64 fdl
   ok (input1, fdl1, 0#usize)
 
-/-- [conjure_dsp_lib::convolution::copy_output_f64]: loop body 0:
-    Source: 'src/convolution.rs', lines 397:4-400:5 -/
-@[rust_loop_body]
-def convolution.copy_output_f64_loop.body
-  (time : Slice Float) (block : Std.Usize) (audio : Slice Float)
-  (i : Std.Usize) :
-  Result (ControlFlow ((Slice Float) × Std.Usize) (Slice Float))
+/-- [conjure_dsp_lib::convolution::two_stage::reset_two_stage_f64]:
+    Source: 'src/convolution/two_stage.rs', lines 155:0-169:1
+    Visibility: public -/
+def convolution.two_stage.reset_two_stage_f64
+  (input : Slice Float) (fdl : Slice Float) (slot : Std.Usize)
+  (collect : Slice Float) (input_tail : Slice Float) (fdl_tail : Slice Float)
+  (slot_tail : Std.Usize) (call : Std.Usize) :
+  Result ((Slice Float) × (Slice Float) × Std.Usize × (Slice Float) ×
+    (Slice Float) × (Slice Float) × Std.Usize × Std.Usize)
   := do
-  if i < block
-  then
-    let i1 ← block + i
-    let fl ← Slice.index_usize time i1
-    let s ← Slice.update audio i fl
-    let i2 ← i + 1#usize
-    ok (cont (s, i2))
-  else ok (done audio)
-
-/-- [conjure_dsp_lib::convolution::copy_output_f64]: loop 0:
-    Source: 'src/convolution.rs', lines 397:4-400:5 -/
-@[rust_loop]
-def convolution.copy_output_f64_loop
-  (audio : Slice Float) (time : Slice Float) (block : Std.Usize)
-  (i : Std.Usize) :
-  Result (Slice Float)
-  := do
-  loop
-    (fun (audio1, i1) => convolution.copy_output_f64_loop.body time block
-      audio1 i1)
-    (audio, i)
-
-/-- [conjure_dsp_lib::convolution::copy_output_f64]:
-    Source: 'src/convolution.rs', lines 394:0-401:1 -/
-def convolution.copy_output_f64
-  (audio : Slice Float) (time : Slice Float) : Result (Slice Float) := do
-  let block := Slice.len audio
-  convolution.copy_output_f64_loop audio time block 0#usize
+  let (input1, fdl1, slot1) ← convolution.reset_f64 input fdl slot
+  let collect1 ← convolution.clear_f64 collect
+  let (input_tail1, fdl_tail1, slot_tail1) ←
+    convolution.reset_f64 input_tail fdl_tail slot_tail
+  ok (input1, fdl1, slot1, collect1, input_tail1, fdl_tail1, slot_tail1,
+    0#usize)
 
 /-- [conjure_dsp_lib::fft_real::inverse_pass_1_2_f64]: loop body 0:
     Source: 'src/fft_real.rs', lines 464:4-478:5 -/
@@ -8251,7 +8475,7 @@ def fft_real.inverse_f64
                   ok (true, x3, scratch3)
 
 /-- [conjure_dsp_lib::convolution::add_product_f64]: loop body 0:
-    Source: 'src/convolution.rs', lines 382:4-390:5 -/
+    Source: 'src/convolution.rs', lines 497:4-505:5 -/
 @[rust_loop_body]
 def convolution.add_product_f64_loop.body
   (x : Slice Float) (h : Slice Float) (half : Std.Usize) (acc : Slice Float)
@@ -8278,7 +8502,7 @@ def convolution.add_product_f64_loop.body
   else ok (done acc)
 
 /-- [conjure_dsp_lib::convolution::add_product_f64]: loop 0:
-    Source: 'src/convolution.rs', lines 382:4-390:5 -/
+    Source: 'src/convolution.rs', lines 497:4-505:5 -/
 @[rust_loop]
 def convolution.add_product_f64_loop
   (acc : Slice Float) (x : Slice Float) (h : Slice Float) (half : Std.Usize)
@@ -8290,7 +8514,7 @@ def convolution.add_product_f64_loop
     (acc, i)
 
 /-- [conjure_dsp_lib::convolution::add_product_f64]:
-    Source: 'src/convolution.rs', lines 377:0-391:1 -/
+    Source: 'src/convolution.rs', lines 492:0-506:1 -/
 def convolution.add_product_f64
   (acc : Slice Float) (x : Slice Float) (h : Slice Float) :
   Result (Slice Float)
@@ -8308,7 +8532,7 @@ def convolution.add_product_f64
   convolution.add_product_f64_loop s x h half 1#usize
 
 /-- [conjure_dsp_lib::convolution::first_product_f64]: loop body 0:
-    Source: 'src/convolution.rs', lines 365:4-373:5 -/
+    Source: 'src/convolution.rs', lines 480:4-488:5 -/
 @[rust_loop_body]
 def convolution.first_product_f64_loop.body
   (x : Slice Float) (h : Slice Float) (half : Std.Usize) (acc : Slice Float)
@@ -8331,7 +8555,7 @@ def convolution.first_product_f64_loop.body
   else ok (done acc)
 
 /-- [conjure_dsp_lib::convolution::first_product_f64]: loop 0:
-    Source: 'src/convolution.rs', lines 365:4-373:5 -/
+    Source: 'src/convolution.rs', lines 480:4-488:5 -/
 @[rust_loop]
 def convolution.first_product_f64_loop
   (acc : Slice Float) (x : Slice Float) (h : Slice Float) (half : Std.Usize)
@@ -8344,7 +8568,7 @@ def convolution.first_product_f64_loop
     (acc, i)
 
 /-- [conjure_dsp_lib::convolution::first_product_f64]:
-    Source: 'src/convolution.rs', lines 360:0-374:1 -/
+    Source: 'src/convolution.rs', lines 475:0-489:1 -/
 def convolution.first_product_f64
   (acc : Slice Float) (x : Slice Float) (h : Slice Float) :
   Result (Slice Float)
@@ -8360,7 +8584,7 @@ def convolution.first_product_f64
   convolution.first_product_f64_loop s x h half 1#usize
 
 /-- [conjure_dsp_lib::convolution::apply_filter_f64]: loop body 0:
-    Source: 'src/convolution.rs', lines 351:4-355:5 -/
+    Source: 'src/convolution.rs', lines 466:4-470:5 -/
 @[rust_loop_body]
 def convolution.apply_filter_f64_loop.body
   (fdl : Slice Float) (spectra : Slice Float) (parts : Std.Usize)
@@ -8390,7 +8614,7 @@ def convolution.apply_filter_f64_loop.body
   else ok (done acc)
 
 /-- [conjure_dsp_lib::convolution::apply_filter_f64]: loop 0:
-    Source: 'src/convolution.rs', lines 351:4-355:5 -/
+    Source: 'src/convolution.rs', lines 466:4-470:5 -/
 @[rust_loop]
 def convolution.apply_filter_f64_loop
   (acc : Slice Float) (fdl : Slice Float) (spectra : Slice Float)
@@ -8403,7 +8627,7 @@ def convolution.apply_filter_f64_loop
     (acc, q, p)
 
 /-- [conjure_dsp_lib::convolution::apply_filter_f64]:
-    Source: 'src/convolution.rs', lines 337:0-357:1 -/
+    Source: 'src/convolution.rs', lines 452:0-472:1 -/
 def convolution.apply_filter_f64
   (acc : Slice Float) (time : Slice Float) (fdl : Slice Float)
   (spectra : Slice Float) (s : Std.Usize) (parts : Std.Usize)
@@ -8427,7 +8651,7 @@ def convolution.apply_filter_f64
   ok (acc2, time1, scratch1)
 
 /-- [conjure_dsp_lib::convolution::store_spectrum_f64]:
-    Source: 'src/convolution.rs', lines 329:0-332:1 -/
+    Source: 'src/convolution.rs', lines 444:0-447:1 -/
 def convolution.store_spectrum_f64
   (fdl : Slice Float) (input : Slice Float) (s : Std.Usize)
   (scratch : Slice Float) (trig : Slice Float) :
@@ -8446,7 +8670,7 @@ def convolution.store_spectrum_f64
   ok (fdl1, scratch1)
 
 /-- [conjure_dsp_lib::convolution::push_block_f64]: loop body 0:
-    Source: 'src/convolution.rs', lines 321:4-325:5 -/
+    Source: 'src/convolution.rs', lines 436:4-440:5 -/
 @[rust_loop_body]
 def convolution.push_block_f64_loop.body
   (audio : Slice Float) (block : Std.Usize) (input : Slice Float)
@@ -8465,7 +8689,7 @@ def convolution.push_block_f64_loop.body
   else ok (done input)
 
 /-- [conjure_dsp_lib::convolution::push_block_f64]: loop 0:
-    Source: 'src/convolution.rs', lines 321:4-325:5 -/
+    Source: 'src/convolution.rs', lines 436:4-440:5 -/
 @[rust_loop]
 def convolution.push_block_f64_loop
   (input : Slice Float) (audio : Slice Float) (block : Std.Usize)
@@ -8478,14 +8702,60 @@ def convolution.push_block_f64_loop
     (input, i)
 
 /-- [conjure_dsp_lib::convolution::push_block_f64]:
-    Source: 'src/convolution.rs', lines 318:0-326:1 -/
+    Source: 'src/convolution.rs', lines 433:0-441:1 -/
 def convolution.push_block_f64
   (input : Slice Float) (audio : Slice Float) : Result (Slice Float) := do
   let block := Slice.len audio
   convolution.push_block_f64_loop input audio block 0#usize
 
+/-- [conjure_dsp_lib::convolution::copy_output_f64]: loop body 0:
+    Source: 'src/convolution.rs', lines 512:4-515:5 -/
+@[rust_loop_body]
+def convolution.copy_output_f64_loop.body
+  (time : Slice Float) (block : Std.Usize) (audio : Slice Float)
+  (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float) × Std.Usize) (Slice Float))
+  := do
+  if i < block
+  then
+    let i1 ← block + i
+    let fl ← Slice.index_usize time i1
+    let s ← Slice.update audio i fl
+    let i2 ← i + 1#usize
+    ok (cont (s, i2))
+  else ok (done audio)
+
+/-- [conjure_dsp_lib::convolution::copy_output_f64]: loop 0:
+    Source: 'src/convolution.rs', lines 512:4-515:5 -/
+@[rust_loop]
+def convolution.copy_output_f64_loop
+  (audio : Slice Float) (time : Slice Float) (block : Std.Usize)
+  (i : Std.Usize) :
+  Result (Slice Float)
+  := do
+  loop
+    (fun (audio1, i1) => convolution.copy_output_f64_loop.body time block
+      audio1 i1)
+    (audio, i)
+
+/-- [conjure_dsp_lib::convolution::copy_output_f64]:
+    Source: 'src/convolution.rs', lines 509:0-516:1 -/
+def convolution.copy_output_f64
+  (audio : Slice Float) (time : Slice Float) : Result (Slice Float) := do
+  let block := Slice.len audio
+  convolution.copy_output_f64_loop audio time block 0#usize
+
+/-- [conjure_dsp_lib::convolution::previous_slot]:
+    Source: 'src/convolution.rs', lines 283:0-290:1 -/
+def convolution.previous_slot
+  (slot : Std.Usize) (parts : Std.Usize) : Result Std.Usize := do
+  let s ← slot % parts
+  if s = 0#usize
+  then parts - 1#usize
+  else s - 1#usize
+
 /-- [conjure_dsp_lib::convolution::process_f64]:
-    Source: 'src/convolution.rs', lines 285:0-315:1
+    Source: 'src/convolution.rs', lines 400:0-430:1
     Visibility: public -/
 def convolution.process_f64
   (audio : Slice Float) (spectra : Slice Float) (input : Slice Float)
@@ -8516,111 +8786,158 @@ def convolution.process_f64
     let audio1 ← convolution.copy_output_f64 audio time1
     ok (true, audio1, input1, fdl1, slot1, acc1, time1, scratch2)
 
-/-- [conjure_dsp_lib::convolution::crossfade_output_f64]: loop body 0:
-    Source: 'src/convolution.rs', lines 468:4-472:5 -/
+/-- [conjure_dsp_lib::convolution::two_stage::add_output_f64]: loop body 0:
+    Source: 'src/convolution/two_stage.rs', lines 265:4-269:5 -/
 @[rust_loop_body]
-def convolution.crossfade_output_f64_loop.body
-  (time : Slice Float) (time_new : Slice Float) (block : Std.Usize)
-  (audio : Slice Float) (i : Std.Usize) :
+def convolution.two_stage.add_output_f64_loop.body
+  (time : Slice Float) (block : Std.Usize) (audio : Slice Float)
+  (i : Std.Usize) :
   Result (ControlFlow ((Slice Float) × Std.Usize) (Slice Float))
   := do
   if i < block
   then
-    let i1 ← i + 1#usize
-    let fl ← lift (UScalar.toFloat i1)
-    let fl1 ← lift (UScalar.toFloat block)
-    let i2 ← block + i
-    let fl2 ← Slice.index_usize time i2
-    let fl3 ← Slice.index_usize time_new i2
-    let fl4 ← crossfade.linear_step_f64 (Float.div fl fl1) fl2 fl3
-    let s ← Slice.update audio i fl4
-    ok (cont (s, i1))
+    let tail ← Slice.index_usize audio i
+    let i1 ← block + i
+    let fl ← Slice.index_usize time i1
+    let s ← Slice.update audio i (Float.add fl tail)
+    let i2 ← i + 1#usize
+    ok (cont (s, i2))
   else ok (done audio)
 
-/-- [conjure_dsp_lib::convolution::crossfade_output_f64]: loop 0:
-    Source: 'src/convolution.rs', lines 468:4-472:5 -/
+/-- [conjure_dsp_lib::convolution::two_stage::add_output_f64]: loop 0:
+    Source: 'src/convolution/two_stage.rs', lines 265:4-269:5 -/
 @[rust_loop]
-def convolution.crossfade_output_f64_loop
-  (audio : Slice Float) (time : Slice Float) (time_new : Slice Float)
-  (block : Std.Usize) (i : Std.Usize) :
+def convolution.two_stage.add_output_f64_loop
+  (audio : Slice Float) (time : Slice Float) (block : Std.Usize)
+  (i : Std.Usize) :
   Result (Slice Float)
   := do
   loop
-    (fun (audio1, i1) => convolution.crossfade_output_f64_loop.body time
-      time_new block audio1 i1)
+    (fun (audio1, i1) => convolution.two_stage.add_output_f64_loop.body time
+      block audio1 i1)
     (audio, i)
 
-/-- [conjure_dsp_lib::convolution::crossfade_output_f64]:
-    Source: 'src/convolution.rs', lines 465:0-473:1 -/
-def convolution.crossfade_output_f64
-  (audio : Slice Float) (time : Slice Float) (time_new : Slice Float) :
-  Result (Slice Float)
-  := do
+/-- [conjure_dsp_lib::convolution::two_stage::add_output_f64]:
+    Source: 'src/convolution/two_stage.rs', lines 262:0-270:1 -/
+def convolution.two_stage.add_output_f64
+  (audio : Slice Float) (time : Slice Float) : Result (Slice Float) := do
   let block := Slice.len audio
-  convolution.crossfade_output_f64_loop audio time time_new block 0#usize
+  convolution.two_stage.add_output_f64_loop audio time block 0#usize
 
-/-- [conjure_dsp_lib::convolution::process_crossfade_f64]:
-    Source: 'src/convolution.rs', lines 416:0-462:1
+/-- [conjure_dsp_lib::convolution::two_stage::swap_block_f64]: loop body 0:
+    Source: 'src/convolution/two_stage.rs', lines 253:4-258:5 -/
+@[rust_loop_body]
+def convolution.two_stage.swap_block_f64_loop.body
+  (start : Std.Usize) (audio : Slice Float) (collect : Slice Float)
+  (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float) × (Slice Float) × Std.Usize) ((Slice
+    Float) × (Slice Float)))
+  := do
+  let i1 := Slice.len audio
+  if i < i1
+  then
+    let x ← Slice.index_usize audio i
+    let i2 ← start + i
+    let fl ← Slice.index_usize collect i2
+    let s ← Slice.update audio i fl
+    let s1 ← Slice.update collect i2 x
+    let i3 ← i + 1#usize
+    ok (cont (s, s1, i3))
+  else ok (done (audio, collect))
+
+/-- [conjure_dsp_lib::convolution::two_stage::swap_block_f64]: loop 0:
+    Source: 'src/convolution/two_stage.rs', lines 253:4-258:5 -/
+@[rust_loop]
+def convolution.two_stage.swap_block_f64_loop
+  (audio : Slice Float) (collect : Slice Float) (start : Std.Usize)
+  (i : Std.Usize) :
+  Result ((Slice Float) × (Slice Float))
+  := do
+  loop
+    (fun (audio1, collect1, i1) =>
+      convolution.two_stage.swap_block_f64_loop.body start audio1 collect1 i1)
+    (audio, collect, i)
+
+/-- [conjure_dsp_lib::convolution::two_stage::swap_block_f64]:
+    Source: 'src/convolution/two_stage.rs', lines 251:0-259:1 -/
+@[reducible]
+def convolution.two_stage.swap_block_f64
+  (audio : Slice Float) (collect : Slice Float) (start : Std.Usize) :
+  Result ((Slice Float) × (Slice Float))
+  := do
+  convolution.two_stage.swap_block_f64_loop audio collect start 0#usize
+
+/-- [conjure_dsp_lib::convolution::two_stage::process_two_stage_f64]:
+    Source: 'src/convolution/two_stage.rs', lines 187:0-247:1
     Visibility: public -/
-def convolution.process_crossfade_f64
-  (audio : Slice Float) (spectra_old : Slice Float) (spectra_new : Slice Float)
+def convolution.two_stage.process_two_stage_f64
+  (audio : Slice Float) (spectra : Slice Float) (spectra_tail : Slice Float)
   (input : Slice Float) (fdl : Slice Float) (slot : Std.Usize)
-  (acc : Slice Float) (acc_new : Slice Float) (time : Slice Float)
-  (time_new : Slice Float) (scratch : Slice Float) (trig : Slice Float) :
+  (collect : Slice Float) (input_tail : Slice Float) (fdl_tail : Slice Float)
+  (slot_tail : Std.Usize) (call : Std.Usize) (acc : Slice Float)
+  (time : Slice Float) (acc_tail : Slice Float) (time_tail : Slice Float)
+  (scratch : Slice Float) (trig : Slice Float) :
   Result (Bool × (Slice Float) × (Slice Float) × (Slice Float) × Std.Usize
-    × (Slice Float) × (Slice Float) × (Slice Float) × (Slice Float) ×
-    (Slice Float))
+    × (Slice Float) × (Slice Float) × (Slice Float) × Std.Usize ×
+    Std.Usize × (Slice Float) × (Slice Float) × (Slice Float) × (Slice
+    Float) × (Slice Float))
   := do
   let i := Slice.len audio
-  let i1 := Slice.len spectra_old
-  let i2 := Slice.len input
-  let i3 := Slice.len fdl
-  let i4 := Slice.len acc
-  let i5 := Slice.len time
-  let i6 := Slice.len scratch
-  let i7 := Slice.len trig
-  let parts ← convolution.stream_partitions i i1 i2 i3 i4 i5 i6 i7
-  if parts = 0#usize
+  let i1 := Slice.len spectra
+  let i2 := Slice.len spectra_tail
+  let i3 := Slice.len input
+  let i4 := Slice.len fdl
+  let i5 := Slice.len collect
+  let i6 := Slice.len input_tail
+  let i7 := Slice.len fdl_tail
+  let i8 := Slice.len acc
+  let i9 := Slice.len time
+  let i10 := Slice.len acc_tail
+  let i11 := Slice.len time_tail
+  let i12 := Slice.len scratch
+  let i13 := Slice.len trig
+  let ratio ←
+    convolution.two_stage.two_stage_ratio i i1 i2 i3 i4 i5 i6 i7 i8 i9 i10 i11
+      i12 i13
+  if ratio = 0#usize
   then
-    ok (false, audio, input, fdl, slot, acc, acc_new, time, time_new, scratch)
+    ok (false, audio, input, fdl, slot, collect, input_tail, fdl_tail,
+      slot_tail, call, acc, time, acc_tail, time_tail, scratch)
   else
-    let i8 := Slice.len spectra_new
-    let i9 := Slice.len fdl
-    if i8 != i9
-    then
-      ok (false, audio, input, fdl, slot, acc, acc_new, time, time_new,
-        scratch)
-    else
-      let i10 := Slice.len acc_new
-      let i11 := Slice.len input
-      if i10 != i11
+    let r ← call % ratio
+    let (collect1, input_tail1, fdl_tail1, slot_tail1, acc_tail1, time_tail1,
+      scratch1) ←
+      if r = 0#usize
       then
-        ok (false, audio, input, fdl, slot, acc, acc_new, time, time_new,
-          scratch)
+        do
+        let (_, collect2, input_tail2, fdl_tail2, slot_tail2, acc_tail2,
+          time_tail2, scratch2) ←
+          convolution.process_f64 collect spectra_tail input_tail fdl_tail
+            slot_tail acc_tail time_tail scratch trig
+        ok (collect2, input_tail2, fdl_tail2, slot_tail2, acc_tail2,
+          time_tail2, scratch2)
       else
-        let i12 := Slice.len time_new
-        let i13 := Slice.len input
-        if i12 != i13
-        then
-          ok (false, audio, input, fdl, slot, acc, acc_new, time, time_new,
-            scratch)
-        else
-          let input1 ← convolution.push_block_f64 input audio
-          let slot1 ← convolution.previous_slot slot parts
-          let (fdl1, scratch1) ←
-            convolution.store_spectrum_f64 fdl input1 slot1 scratch trig
-          let (acc1, time1, scratch2) ←
-            convolution.apply_filter_f64 acc time fdl1 spectra_old slot1 parts
-              scratch1 trig
-          let (acc_new1, time_new1, scratch3) ←
-            convolution.apply_filter_f64 acc_new time_new fdl1 spectra_new
-              slot1 parts scratch2 trig
-          let audio1 ← convolution.crossfade_output_f64 audio time1 time_new1
-          ok (true, audio1, input1, fdl1, slot1, acc1, acc_new1, time1,
-            time_new1, scratch3)
+        ok (collect, input_tail, fdl_tail, slot_tail, acc_tail, time_tail,
+          scratch)
+    let input1 ← convolution.push_block_f64 input audio
+    let i14 := Slice.len audio
+    let i15 ← r * i14
+    let (audio1, collect2) ←
+      convolution.two_stage.swap_block_f64 audio collect1 i15
+    let slot1 ← convolution.previous_slot slot ratio
+    let (fdl1, scratch2) ←
+      convolution.store_spectrum_f64 fdl input1 slot1 scratch1 trig
+    let (acc1, time1, scratch3) ←
+      convolution.apply_filter_f64 acc time fdl1 spectra slot1 ratio scratch2
+        trig
+    let audio2 ← convolution.two_stage.add_output_f64 audio1 time1
+    let i16 ← r + 1#usize
+    let call1 ← i16 % ratio
+    ok (true, audio2, input1, fdl1, slot1, collect2, input_tail1, fdl_tail1,
+      slot_tail1, call1, acc1, time1, acc_tail1, time_tail1, scratch3)
 
 /-- [conjure_dsp_lib::convolution::add_product_fma_f64]: loop body 0:
-    Source: 'src/convolution.rs', lines 562:4-570:5 -/
+    Source: 'src/convolution.rs', lines 678:4-686:5 -/
 @[rust_loop_body]
 def convolution.add_product_fma_f64_loop.body
   (x : Slice Float) (h : Slice Float) (half : Std.Usize) (acc : Slice Float)
@@ -8645,7 +8962,7 @@ def convolution.add_product_fma_f64_loop.body
   else ok (done acc)
 
 /-- [conjure_dsp_lib::convolution::add_product_fma_f64]: loop 0:
-    Source: 'src/convolution.rs', lines 562:4-570:5 -/
+    Source: 'src/convolution.rs', lines 678:4-686:5 -/
 @[rust_loop]
 def convolution.add_product_fma_f64_loop
   (acc : Slice Float) (x : Slice Float) (h : Slice Float) (half : Std.Usize)
@@ -8658,7 +8975,7 @@ def convolution.add_product_fma_f64_loop
     (acc, i)
 
 /-- [conjure_dsp_lib::convolution::add_product_fma_f64]:
-    Source: 'src/convolution.rs', lines 557:0-571:1 -/
+    Source: 'src/convolution.rs', lines 673:0-687:1 -/
 def convolution.add_product_fma_f64
   (acc : Slice Float) (x : Slice Float) (h : Slice Float) :
   Result (Slice Float)
@@ -8676,7 +8993,7 @@ def convolution.add_product_fma_f64
   convolution.add_product_fma_f64_loop s x h half 1#usize
 
 /-- [conjure_dsp_lib::convolution::first_product_fma_f64]: loop body 0:
-    Source: 'src/convolution.rs', lines 544:4-552:5 -/
+    Source: 'src/convolution.rs', lines 660:4-668:5 -/
 @[rust_loop_body]
 def convolution.first_product_fma_f64_loop.body
   (x : Slice Float) (h : Slice Float) (half : Std.Usize) (acc : Slice Float)
@@ -8699,7 +9016,7 @@ def convolution.first_product_fma_f64_loop.body
   else ok (done acc)
 
 /-- [conjure_dsp_lib::convolution::first_product_fma_f64]: loop 0:
-    Source: 'src/convolution.rs', lines 544:4-552:5 -/
+    Source: 'src/convolution.rs', lines 660:4-668:5 -/
 @[rust_loop]
 def convolution.first_product_fma_f64_loop
   (acc : Slice Float) (x : Slice Float) (h : Slice Float) (half : Std.Usize)
@@ -8712,7 +9029,7 @@ def convolution.first_product_fma_f64_loop
     (acc, i)
 
 /-- [conjure_dsp_lib::convolution::first_product_fma_f64]:
-    Source: 'src/convolution.rs', lines 539:0-553:1 -/
+    Source: 'src/convolution.rs', lines 655:0-669:1 -/
 def convolution.first_product_fma_f64
   (acc : Slice Float) (x : Slice Float) (h : Slice Float) :
   Result (Slice Float)
@@ -8728,7 +9045,7 @@ def convolution.first_product_fma_f64
   convolution.first_product_fma_f64_loop s x h half 1#usize
 
 /-- [conjure_dsp_lib::convolution::apply_filter_fma_f64]: loop body 0:
-    Source: 'src/convolution.rs', lines 529:4-533:5 -/
+    Source: 'src/convolution.rs', lines 645:4-649:5 -/
 @[rust_loop_body]
 def convolution.apply_filter_fma_f64_loop.body
   (fdl : Slice Float) (spectra : Slice Float) (parts : Std.Usize)
@@ -8758,7 +9075,7 @@ def convolution.apply_filter_fma_f64_loop.body
   else ok (done acc)
 
 /-- [conjure_dsp_lib::convolution::apply_filter_fma_f64]: loop 0:
-    Source: 'src/convolution.rs', lines 529:4-533:5 -/
+    Source: 'src/convolution.rs', lines 645:4-649:5 -/
 @[rust_loop]
 def convolution.apply_filter_fma_f64_loop
   (acc : Slice Float) (fdl : Slice Float) (spectra : Slice Float)
@@ -8771,7 +9088,7 @@ def convolution.apply_filter_fma_f64_loop
     (acc, q, p)
 
 /-- [conjure_dsp_lib::convolution::apply_filter_fma_f64]:
-    Source: 'src/convolution.rs', lines 515:0-535:1 -/
+    Source: 'src/convolution.rs', lines 631:0-651:1 -/
 def convolution.apply_filter_fma_f64
   (acc : Slice Float) (time : Slice Float) (fdl : Slice Float)
   (spectra : Slice Float) (s : Std.Usize) (parts : Std.Usize)
@@ -8795,7 +9112,7 @@ def convolution.apply_filter_fma_f64
   ok (acc2, time1, scratch1)
 
 /-- [conjure_dsp_lib::convolution::process_fma_f64]:
-    Source: 'src/convolution.rs', lines 480:0-510:1
+    Source: 'src/convolution.rs', lines 596:0-626:1
     Visibility: public -/
 def convolution.process_fma_f64
   (audio : Slice Float) (spectra : Slice Float) (input : Slice Float)
@@ -8826,65 +9143,74 @@ def convolution.process_fma_f64
     let audio1 ← convolution.copy_output_f64 audio time1
     ok (true, audio1, input1, fdl1, slot1, acc1, time1, scratch2)
 
-/-- [conjure_dsp_lib::convolution::process_crossfade_fma_f64]:
-    Source: 'src/convolution.rs', lines 577:0-623:1
+/-- [conjure_dsp_lib::convolution::two_stage::process_two_stage_fma_f64]:
+    Source: 'src/convolution/two_stage.rs', lines 276:0-336:1
     Visibility: public -/
-def convolution.process_crossfade_fma_f64
-  (audio : Slice Float) (spectra_old : Slice Float) (spectra_new : Slice Float)
+def convolution.two_stage.process_two_stage_fma_f64
+  (audio : Slice Float) (spectra : Slice Float) (spectra_tail : Slice Float)
   (input : Slice Float) (fdl : Slice Float) (slot : Std.Usize)
-  (acc : Slice Float) (acc_new : Slice Float) (time : Slice Float)
-  (time_new : Slice Float) (scratch : Slice Float) (trig : Slice Float) :
+  (collect : Slice Float) (input_tail : Slice Float) (fdl_tail : Slice Float)
+  (slot_tail : Std.Usize) (call : Std.Usize) (acc : Slice Float)
+  (time : Slice Float) (acc_tail : Slice Float) (time_tail : Slice Float)
+  (scratch : Slice Float) (trig : Slice Float) :
   Result (Bool × (Slice Float) × (Slice Float) × (Slice Float) × Std.Usize
-    × (Slice Float) × (Slice Float) × (Slice Float) × (Slice Float) ×
-    (Slice Float))
+    × (Slice Float) × (Slice Float) × (Slice Float) × Std.Usize ×
+    Std.Usize × (Slice Float) × (Slice Float) × (Slice Float) × (Slice
+    Float) × (Slice Float))
   := do
   let i := Slice.len audio
-  let i1 := Slice.len spectra_old
-  let i2 := Slice.len input
-  let i3 := Slice.len fdl
-  let i4 := Slice.len acc
-  let i5 := Slice.len time
-  let i6 := Slice.len scratch
-  let i7 := Slice.len trig
-  let parts ← convolution.stream_partitions i i1 i2 i3 i4 i5 i6 i7
-  if parts = 0#usize
+  let i1 := Slice.len spectra
+  let i2 := Slice.len spectra_tail
+  let i3 := Slice.len input
+  let i4 := Slice.len fdl
+  let i5 := Slice.len collect
+  let i6 := Slice.len input_tail
+  let i7 := Slice.len fdl_tail
+  let i8 := Slice.len acc
+  let i9 := Slice.len time
+  let i10 := Slice.len acc_tail
+  let i11 := Slice.len time_tail
+  let i12 := Slice.len scratch
+  let i13 := Slice.len trig
+  let ratio ←
+    convolution.two_stage.two_stage_ratio i i1 i2 i3 i4 i5 i6 i7 i8 i9 i10 i11
+      i12 i13
+  if ratio = 0#usize
   then
-    ok (false, audio, input, fdl, slot, acc, acc_new, time, time_new, scratch)
+    ok (false, audio, input, fdl, slot, collect, input_tail, fdl_tail,
+      slot_tail, call, acc, time, acc_tail, time_tail, scratch)
   else
-    let i8 := Slice.len spectra_new
-    let i9 := Slice.len fdl
-    if i8 != i9
-    then
-      ok (false, audio, input, fdl, slot, acc, acc_new, time, time_new,
-        scratch)
-    else
-      let i10 := Slice.len acc_new
-      let i11 := Slice.len input
-      if i10 != i11
+    let r ← call % ratio
+    let (collect1, input_tail1, fdl_tail1, slot_tail1, acc_tail1, time_tail1,
+      scratch1) ←
+      if r = 0#usize
       then
-        ok (false, audio, input, fdl, slot, acc, acc_new, time, time_new,
-          scratch)
+        do
+        let (_, collect2, input_tail2, fdl_tail2, slot_tail2, acc_tail2,
+          time_tail2, scratch2) ←
+          convolution.process_fma_f64 collect spectra_tail input_tail fdl_tail
+            slot_tail acc_tail time_tail scratch trig
+        ok (collect2, input_tail2, fdl_tail2, slot_tail2, acc_tail2,
+          time_tail2, scratch2)
       else
-        let i12 := Slice.len time_new
-        let i13 := Slice.len input
-        if i12 != i13
-        then
-          ok (false, audio, input, fdl, slot, acc, acc_new, time, time_new,
-            scratch)
-        else
-          let input1 ← convolution.push_block_f64 input audio
-          let slot1 ← convolution.previous_slot slot parts
-          let (fdl1, scratch1) ←
-            convolution.store_spectrum_f64 fdl input1 slot1 scratch trig
-          let (acc1, time1, scratch2) ←
-            convolution.apply_filter_fma_f64 acc time fdl1 spectra_old slot1
-              parts scratch1 trig
-          let (acc_new1, time_new1, scratch3) ←
-            convolution.apply_filter_fma_f64 acc_new time_new fdl1 spectra_new
-              slot1 parts scratch2 trig
-          let audio1 ← convolution.crossfade_output_f64 audio time1 time_new1
-          ok (true, audio1, input1, fdl1, slot1, acc1, acc_new1, time1,
-            time_new1, scratch3)
+        ok (collect, input_tail, fdl_tail, slot_tail, acc_tail, time_tail,
+          scratch)
+    let input1 ← convolution.push_block_f64 input audio
+    let i14 := Slice.len audio
+    let i15 ← r * i14
+    let (audio1, collect2) ←
+      convolution.two_stage.swap_block_f64 audio collect1 i15
+    let slot1 ← convolution.previous_slot slot ratio
+    let (fdl1, scratch2) ←
+      convolution.store_spectrum_f64 fdl input1 slot1 scratch1 trig
+    let (acc1, time1, scratch3) ←
+      convolution.apply_filter_fma_f64 acc time fdl1 spectra slot1 ratio
+        scratch2 trig
+    let audio2 ← convolution.two_stage.add_output_f64 audio1 time1
+    let i16 ← r + 1#usize
+    let call1 ← i16 % ratio
+    ok (true, audio2, input1, fdl1, slot1, collect2, input_tail1, fdl_tail1,
+      slot_tail1, call1, acc1, time1, acc_tail1, time_tail1, scratch3)
 
 /-- [conjure_dsp_lib::fft_real::rescale_f32]: loop body 0:
     Source: 'src/fft_real.rs', lines 780:4-783:5
@@ -9297,7 +9623,7 @@ def fft_real.forward_f32
                 ok (true, f2, scratch2)
 
 /-- [conjure_dsp_lib::convolution::load_partition_f32]: loop body 0:
-    Source: 'src/convolution.rs', lines 668:4-676:5 -/
+    Source: 'src/convolution.rs', lines 784:4-792:5 -/
 @[rust_loop_body]
 def convolution.load_partition_f32_loop.body
   (h : Slice Float32) (start : Std.Usize) (block : Std.Usize)
@@ -9320,7 +9646,7 @@ def convolution.load_partition_f32_loop.body
   else ok (done time)
 
 /-- [conjure_dsp_lib::convolution::load_partition_f32]: loop 0:
-    Source: 'src/convolution.rs', lines 668:4-676:5 -/
+    Source: 'src/convolution.rs', lines 784:4-792:5 -/
 @[rust_loop]
 def convolution.load_partition_f32_loop
   (time : Slice Float32) (h : Slice Float32) (start : Std.Usize)
@@ -9333,7 +9659,7 @@ def convolution.load_partition_f32_loop
     (time, i)
 
 /-- [conjure_dsp_lib::convolution::load_partition_f32]:
-    Source: 'src/convolution.rs', lines 666:0-677:1 -/
+    Source: 'src/convolution.rs', lines 782:0-793:1 -/
 @[reducible]
 def convolution.load_partition_f32
   (time : Slice Float32) (h : Slice Float32) (start : Std.Usize)
@@ -9343,7 +9669,7 @@ def convolution.load_partition_f32
   convolution.load_partition_f32_loop time h start block 0#usize
 
 /-- [conjure_dsp_lib::convolution::set_filter_f32]: loop body 0:
-    Source: 'src/convolution.rs', lines 654:4-660:5
+    Source: 'src/convolution.rs', lines 770:4-776:5
     Visibility: public -/
 @[rust_loop_body]
 def convolution.set_filter_f32_loop.body
@@ -9372,7 +9698,7 @@ def convolution.set_filter_f32_loop.body
   else ok (done (spectra, time, scratch))
 
 /-- [conjure_dsp_lib::convolution::set_filter_f32]: loop 0:
-    Source: 'src/convolution.rs', lines 654:4-660:5
+    Source: 'src/convolution.rs', lines 770:4-776:5
     Visibility: public -/
 @[rust_loop]
 def convolution.set_filter_f32_loop
@@ -9388,7 +9714,7 @@ def convolution.set_filter_f32_loop
     (spectra, time, scratch, p)
 
 /-- [conjure_dsp_lib::convolution::set_filter_f32]:
-    Source: 'src/convolution.rs', lines 637:0-662:1
+    Source: 'src/convolution.rs', lines 753:0-778:1
     Visibility: public -/
 def convolution.set_filter_f32
   (h : Slice Float32) (block : Std.Usize) (spectra : Slice Float32)
@@ -9424,8 +9750,75 @@ def convolution.set_filter_f32
                 parts k 0#usize
             ok (true, spectra1, time1, scratch1)
 
+/-- [conjure_dsp_lib::convolution::two_stage::set_filter_two_stage_f32]:
+    Source: 'src/convolution/two_stage.rs', lines 349:0-385:1
+    Visibility: public -/
+def convolution.two_stage.set_filter_two_stage_f32
+  (h : Slice Float32) (block : Std.Usize) (spectra : Slice Float32)
+  (spectra_tail : Slice Float32) (time : Slice Float32)
+  (time_tail : Slice Float32) (scratch : Slice Float32) (trig : Slice Float32)
+  :
+  Result (Bool × (Slice Float32) × (Slice Float32) × (Slice Float32) ×
+    (Slice Float32) × (Slice Float32))
+  := do
+  let i := Slice.len spectra
+  let ratio ← convolution.partitions block i
+  if ratio < 2#usize
+  then ok (false, spectra, spectra_tail, time, time_tail, scratch)
+  else
+    let long ← ratio * block
+    let i1 := Slice.len spectra_tail
+    let tail ← convolution.partitions long i1
+    if tail = 0#usize
+    then ok (false, spectra, spectra_tail, time, time_tail, scratch)
+    else
+      let i2 := Slice.len time
+      let i3 ← 2#usize * block
+      if i2 != i3
+      then ok (false, spectra, spectra_tail, time, time_tail, scratch)
+      else
+        let i4 := Slice.len time_tail
+        let i5 ← 2#usize * long
+        if i4 != i5
+        then ok (false, spectra, spectra_tail, time, time_tail, scratch)
+        else
+          let i6 := Slice.len scratch
+          if i6 < i5
+          then ok (false, spectra, spectra_tail, time, time_tail, scratch)
+          else
+            let i7 := Slice.len trig
+            let i8 ← fft_real.trig_len i5
+            if i7 < i8
+            then ok (false, spectra, spectra_tail, time, time_tail, scratch)
+            else
+              let i9 := Slice.len h
+              let split ← if i9 < long
+                            then ok (Slice.len h)
+                            else ok long
+              let i10 := Slice.len h
+              let i11 ← i10 - split
+              let i12 ← tail * long
+              if i11 > i12
+              then ok (false, spectra, spectra_tail, time, time_tail, scratch)
+              else
+                let s ←
+                  core.slice.index.Slice.index
+                    (core.slice.index.SliceIndexRangeUsizeSlice Float32) h
+                    { start := 0#usize, «end» := split }
+                let (_, spectra1, time1, scratch1) ←
+                  convolution.set_filter_f32 s block spectra time scratch trig
+                let i13 := Slice.len h
+                let s1 ←
+                  core.slice.index.Slice.index
+                    (core.slice.index.SliceIndexRangeUsizeSlice Float32) h
+                    { start := split, «end» := i13 }
+                let (_, spectra_tail1, time_tail1, scratch2) ←
+                  convolution.set_filter_f32 s1 long spectra_tail time_tail
+                    scratch1 trig
+                ok (true, spectra1, spectra_tail1, time1, time_tail1, scratch2)
+
 /-- [conjure_dsp_lib::convolution::clear_f32]: loop body 0:
-    Source: 'src/convolution.rs', lines 690:4-693:5 -/
+    Source: 'src/convolution.rs', lines 806:4-809:5 -/
 @[rust_loop_body]
 def convolution.clear_f32_loop.body
   (x : Slice Float32) (i : Std.Usize) :
@@ -9440,7 +9833,7 @@ def convolution.clear_f32_loop.body
   else ok (done x)
 
 /-- [conjure_dsp_lib::convolution::clear_f32]: loop 0:
-    Source: 'src/convolution.rs', lines 690:4-693:5 -/
+    Source: 'src/convolution.rs', lines 806:4-809:5 -/
 @[rust_loop]
 def convolution.clear_f32_loop
   (x : Slice Float32) (i : Std.Usize) : Result (Slice Float32) := do
@@ -9449,13 +9842,13 @@ def convolution.clear_f32_loop
     (x, i)
 
 /-- [conjure_dsp_lib::convolution::clear_f32]:
-    Source: 'src/convolution.rs', lines 688:0-694:1 -/
+    Source: 'src/convolution.rs', lines 804:0-810:1 -/
 @[reducible]
 def convolution.clear_f32 (x : Slice Float32) : Result (Slice Float32) := do
   convolution.clear_f32_loop x 0#usize
 
 /-- [conjure_dsp_lib::convolution::reset_f32]:
-    Source: 'src/convolution.rs', lines 681:0-685:1
+    Source: 'src/convolution.rs', lines 797:0-801:1
     Visibility: public -/
 def convolution.reset_f32
   (input : Slice Float32) (fdl : Slice Float32) (slot : Std.Usize) :
@@ -9465,42 +9858,22 @@ def convolution.reset_f32
   let fdl1 ← convolution.clear_f32 fdl
   ok (input1, fdl1, 0#usize)
 
-/-- [conjure_dsp_lib::convolution::copy_output_f32]: loop body 0:
-    Source: 'src/convolution.rs', lines 821:4-824:5 -/
-@[rust_loop_body]
-def convolution.copy_output_f32_loop.body
-  (time : Slice Float32) (block : Std.Usize) (audio : Slice Float32)
-  (i : Std.Usize) :
-  Result (ControlFlow ((Slice Float32) × Std.Usize) (Slice Float32))
+/-- [conjure_dsp_lib::convolution::two_stage::reset_two_stage_f32]:
+    Source: 'src/convolution/two_stage.rs', lines 391:0-405:1
+    Visibility: public -/
+def convolution.two_stage.reset_two_stage_f32
+  (input : Slice Float32) (fdl : Slice Float32) (slot : Std.Usize)
+  (collect : Slice Float32) (input_tail : Slice Float32)
+  (fdl_tail : Slice Float32) (slot_tail : Std.Usize) (call : Std.Usize) :
+  Result ((Slice Float32) × (Slice Float32) × Std.Usize × (Slice Float32) ×
+    (Slice Float32) × (Slice Float32) × Std.Usize × Std.Usize)
   := do
-  if i < block
-  then
-    let i1 ← block + i
-    let fl ← Slice.index_usize time i1
-    let s ← Slice.update audio i fl
-    let i2 ← i + 1#usize
-    ok (cont (s, i2))
-  else ok (done audio)
-
-/-- [conjure_dsp_lib::convolution::copy_output_f32]: loop 0:
-    Source: 'src/convolution.rs', lines 821:4-824:5 -/
-@[rust_loop]
-def convolution.copy_output_f32_loop
-  (audio : Slice Float32) (time : Slice Float32) (block : Std.Usize)
-  (i : Std.Usize) :
-  Result (Slice Float32)
-  := do
-  loop
-    (fun (audio1, i1) => convolution.copy_output_f32_loop.body time block
-      audio1 i1)
-    (audio, i)
-
-/-- [conjure_dsp_lib::convolution::copy_output_f32]:
-    Source: 'src/convolution.rs', lines 818:0-825:1 -/
-def convolution.copy_output_f32
-  (audio : Slice Float32) (time : Slice Float32) : Result (Slice Float32) := do
-  let block := Slice.len audio
-  convolution.copy_output_f32_loop audio time block 0#usize
+  let (input1, fdl1, slot1) ← convolution.reset_f32 input fdl slot
+  let collect1 ← convolution.clear_f32 collect
+  let (input_tail1, fdl_tail1, slot_tail1) ←
+    convolution.reset_f32 input_tail fdl_tail slot_tail
+  ok (input1, fdl1, slot1, collect1, input_tail1, fdl_tail1, slot_tail1,
+    0#usize)
 
 /-- [conjure_dsp_lib::fft_real::inverse_pass_1_2_f32]: loop body 0:
     Source: 'src/fft_real.rs', lines 757:4-771:5 -/
@@ -9872,7 +10245,7 @@ def fft_real.inverse_f32
                   ok (true, x3, scratch3)
 
 /-- [conjure_dsp_lib::convolution::add_product_f32]: loop body 0:
-    Source: 'src/convolution.rs', lines 806:4-814:5 -/
+    Source: 'src/convolution.rs', lines 922:4-930:5 -/
 @[rust_loop_body]
 def convolution.add_product_f32_loop.body
   (x : Slice Float32) (h : Slice Float32) (half : Std.Usize)
@@ -9899,7 +10272,7 @@ def convolution.add_product_f32_loop.body
   else ok (done acc)
 
 /-- [conjure_dsp_lib::convolution::add_product_f32]: loop 0:
-    Source: 'src/convolution.rs', lines 806:4-814:5 -/
+    Source: 'src/convolution.rs', lines 922:4-930:5 -/
 @[rust_loop]
 def convolution.add_product_f32_loop
   (acc : Slice Float32) (x : Slice Float32) (h : Slice Float32)
@@ -9911,7 +10284,7 @@ def convolution.add_product_f32_loop
     (acc, i)
 
 /-- [conjure_dsp_lib::convolution::add_product_f32]:
-    Source: 'src/convolution.rs', lines 801:0-815:1 -/
+    Source: 'src/convolution.rs', lines 917:0-931:1 -/
 def convolution.add_product_f32
   (acc : Slice Float32) (x : Slice Float32) (h : Slice Float32) :
   Result (Slice Float32)
@@ -9929,7 +10302,7 @@ def convolution.add_product_f32
   convolution.add_product_f32_loop s x h half 1#usize
 
 /-- [conjure_dsp_lib::convolution::first_product_f32]: loop body 0:
-    Source: 'src/convolution.rs', lines 789:4-797:5 -/
+    Source: 'src/convolution.rs', lines 905:4-913:5 -/
 @[rust_loop_body]
 def convolution.first_product_f32_loop.body
   (x : Slice Float32) (h : Slice Float32) (half : Std.Usize)
@@ -9953,7 +10326,7 @@ def convolution.first_product_f32_loop.body
   else ok (done acc)
 
 /-- [conjure_dsp_lib::convolution::first_product_f32]: loop 0:
-    Source: 'src/convolution.rs', lines 789:4-797:5 -/
+    Source: 'src/convolution.rs', lines 905:4-913:5 -/
 @[rust_loop]
 def convolution.first_product_f32_loop
   (acc : Slice Float32) (x : Slice Float32) (h : Slice Float32)
@@ -9966,7 +10339,7 @@ def convolution.first_product_f32_loop
     (acc, i)
 
 /-- [conjure_dsp_lib::convolution::first_product_f32]:
-    Source: 'src/convolution.rs', lines 784:0-798:1 -/
+    Source: 'src/convolution.rs', lines 900:0-914:1 -/
 def convolution.first_product_f32
   (acc : Slice Float32) (x : Slice Float32) (h : Slice Float32) :
   Result (Slice Float32)
@@ -9982,7 +10355,7 @@ def convolution.first_product_f32
   convolution.first_product_f32_loop s x h half 1#usize
 
 /-- [conjure_dsp_lib::convolution::apply_filter_f32]: loop body 0:
-    Source: 'src/convolution.rs', lines 775:4-779:5 -/
+    Source: 'src/convolution.rs', lines 891:4-895:5 -/
 @[rust_loop_body]
 def convolution.apply_filter_f32_loop.body
   (fdl : Slice Float32) (spectra : Slice Float32) (parts : Std.Usize)
@@ -10013,7 +10386,7 @@ def convolution.apply_filter_f32_loop.body
   else ok (done acc)
 
 /-- [conjure_dsp_lib::convolution::apply_filter_f32]: loop 0:
-    Source: 'src/convolution.rs', lines 775:4-779:5 -/
+    Source: 'src/convolution.rs', lines 891:4-895:5 -/
 @[rust_loop]
 def convolution.apply_filter_f32_loop
   (acc : Slice Float32) (fdl : Slice Float32) (spectra : Slice Float32)
@@ -10026,7 +10399,7 @@ def convolution.apply_filter_f32_loop
     (acc, q, p)
 
 /-- [conjure_dsp_lib::convolution::apply_filter_f32]:
-    Source: 'src/convolution.rs', lines 761:0-781:1 -/
+    Source: 'src/convolution.rs', lines 877:0-897:1 -/
 def convolution.apply_filter_f32
   (acc : Slice Float32) (time : Slice Float32) (fdl : Slice Float32)
   (spectra : Slice Float32) (s : Std.Usize) (parts : Std.Usize)
@@ -10050,7 +10423,7 @@ def convolution.apply_filter_f32
   ok (acc2, time1, scratch1)
 
 /-- [conjure_dsp_lib::convolution::store_spectrum_f32]:
-    Source: 'src/convolution.rs', lines 753:0-756:1 -/
+    Source: 'src/convolution.rs', lines 869:0-872:1 -/
 def convolution.store_spectrum_f32
   (fdl : Slice Float32) (input : Slice Float32) (s : Std.Usize)
   (scratch : Slice Float32) (trig : Slice Float32) :
@@ -10069,7 +10442,7 @@ def convolution.store_spectrum_f32
   ok (fdl1, scratch1)
 
 /-- [conjure_dsp_lib::convolution::push_block_f32]: loop body 0:
-    Source: 'src/convolution.rs', lines 745:4-749:5 -/
+    Source: 'src/convolution.rs', lines 861:4-865:5 -/
 @[rust_loop_body]
 def convolution.push_block_f32_loop.body
   (audio : Slice Float32) (block : Std.Usize) (input : Slice Float32)
@@ -10088,7 +10461,7 @@ def convolution.push_block_f32_loop.body
   else ok (done input)
 
 /-- [conjure_dsp_lib::convolution::push_block_f32]: loop 0:
-    Source: 'src/convolution.rs', lines 745:4-749:5 -/
+    Source: 'src/convolution.rs', lines 861:4-865:5 -/
 @[rust_loop]
 def convolution.push_block_f32_loop
   (input : Slice Float32) (audio : Slice Float32) (block : Std.Usize)
@@ -10101,7 +10474,7 @@ def convolution.push_block_f32_loop
     (input, i)
 
 /-- [conjure_dsp_lib::convolution::push_block_f32]:
-    Source: 'src/convolution.rs', lines 742:0-750:1 -/
+    Source: 'src/convolution.rs', lines 858:0-866:1 -/
 def convolution.push_block_f32
   (input : Slice Float32) (audio : Slice Float32) :
   Result (Slice Float32)
@@ -10109,8 +10482,45 @@ def convolution.push_block_f32
   let block := Slice.len audio
   convolution.push_block_f32_loop input audio block 0#usize
 
+/-- [conjure_dsp_lib::convolution::copy_output_f32]: loop body 0:
+    Source: 'src/convolution.rs', lines 937:4-940:5 -/
+@[rust_loop_body]
+def convolution.copy_output_f32_loop.body
+  (time : Slice Float32) (block : Std.Usize) (audio : Slice Float32)
+  (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float32) × Std.Usize) (Slice Float32))
+  := do
+  if i < block
+  then
+    let i1 ← block + i
+    let fl ← Slice.index_usize time i1
+    let s ← Slice.update audio i fl
+    let i2 ← i + 1#usize
+    ok (cont (s, i2))
+  else ok (done audio)
+
+/-- [conjure_dsp_lib::convolution::copy_output_f32]: loop 0:
+    Source: 'src/convolution.rs', lines 937:4-940:5 -/
+@[rust_loop]
+def convolution.copy_output_f32_loop
+  (audio : Slice Float32) (time : Slice Float32) (block : Std.Usize)
+  (i : Std.Usize) :
+  Result (Slice Float32)
+  := do
+  loop
+    (fun (audio1, i1) => convolution.copy_output_f32_loop.body time block
+      audio1 i1)
+    (audio, i)
+
+/-- [conjure_dsp_lib::convolution::copy_output_f32]:
+    Source: 'src/convolution.rs', lines 934:0-941:1 -/
+def convolution.copy_output_f32
+  (audio : Slice Float32) (time : Slice Float32) : Result (Slice Float32) := do
+  let block := Slice.len audio
+  convolution.copy_output_f32_loop audio time block 0#usize
+
 /-- [conjure_dsp_lib::convolution::process_f32]:
-    Source: 'src/convolution.rs', lines 709:0-739:1
+    Source: 'src/convolution.rs', lines 825:0-855:1
     Visibility: public -/
 def convolution.process_f32
   (audio : Slice Float32) (spectra : Slice Float32) (input : Slice Float32)
@@ -10141,8 +10551,600 @@ def convolution.process_f32
     let audio1 ← convolution.copy_output_f32 audio time1
     ok (true, audio1, input1, fdl1, slot1, acc1, time1, scratch2)
 
+/-- [conjure_dsp_lib::convolution::two_stage::add_output_f32]: loop body 0:
+    Source: 'src/convolution/two_stage.rs', lines 501:4-505:5 -/
+@[rust_loop_body]
+def convolution.two_stage.add_output_f32_loop.body
+  (time : Slice Float32) (block : Std.Usize) (audio : Slice Float32)
+  (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float32) × Std.Usize) (Slice Float32))
+  := do
+  if i < block
+  then
+    let tail ← Slice.index_usize audio i
+    let i1 ← block + i
+    let fl ← Slice.index_usize time i1
+    let s ← Slice.update audio i (Float32.add fl tail)
+    let i2 ← i + 1#usize
+    ok (cont (s, i2))
+  else ok (done audio)
+
+/-- [conjure_dsp_lib::convolution::two_stage::add_output_f32]: loop 0:
+    Source: 'src/convolution/two_stage.rs', lines 501:4-505:5 -/
+@[rust_loop]
+def convolution.two_stage.add_output_f32_loop
+  (audio : Slice Float32) (time : Slice Float32) (block : Std.Usize)
+  (i : Std.Usize) :
+  Result (Slice Float32)
+  := do
+  loop
+    (fun (audio1, i1) => convolution.two_stage.add_output_f32_loop.body time
+      block audio1 i1)
+    (audio, i)
+
+/-- [conjure_dsp_lib::convolution::two_stage::add_output_f32]:
+    Source: 'src/convolution/two_stage.rs', lines 498:0-506:1 -/
+def convolution.two_stage.add_output_f32
+  (audio : Slice Float32) (time : Slice Float32) : Result (Slice Float32) := do
+  let block := Slice.len audio
+  convolution.two_stage.add_output_f32_loop audio time block 0#usize
+
+/-- [conjure_dsp_lib::convolution::two_stage::swap_block_f32]: loop body 0:
+    Source: 'src/convolution/two_stage.rs', lines 489:4-494:5 -/
+@[rust_loop_body]
+def convolution.two_stage.swap_block_f32_loop.body
+  (start : Std.Usize) (audio : Slice Float32) (collect : Slice Float32)
+  (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float32) × (Slice Float32) × Std.Usize) ((Slice
+    Float32) × (Slice Float32)))
+  := do
+  let i1 := Slice.len audio
+  if i < i1
+  then
+    let x ← Slice.index_usize audio i
+    let i2 ← start + i
+    let fl ← Slice.index_usize collect i2
+    let s ← Slice.update audio i fl
+    let s1 ← Slice.update collect i2 x
+    let i3 ← i + 1#usize
+    ok (cont (s, s1, i3))
+  else ok (done (audio, collect))
+
+/-- [conjure_dsp_lib::convolution::two_stage::swap_block_f32]: loop 0:
+    Source: 'src/convolution/two_stage.rs', lines 489:4-494:5 -/
+@[rust_loop]
+def convolution.two_stage.swap_block_f32_loop
+  (audio : Slice Float32) (collect : Slice Float32) (start : Std.Usize)
+  (i : Std.Usize) :
+  Result ((Slice Float32) × (Slice Float32))
+  := do
+  loop
+    (fun (audio1, collect1, i1) =>
+      convolution.two_stage.swap_block_f32_loop.body start audio1 collect1 i1)
+    (audio, collect, i)
+
+/-- [conjure_dsp_lib::convolution::two_stage::swap_block_f32]:
+    Source: 'src/convolution/two_stage.rs', lines 487:0-495:1 -/
+@[reducible]
+def convolution.two_stage.swap_block_f32
+  (audio : Slice Float32) (collect : Slice Float32) (start : Std.Usize) :
+  Result ((Slice Float32) × (Slice Float32))
+  := do
+  convolution.two_stage.swap_block_f32_loop audio collect start 0#usize
+
+/-- [conjure_dsp_lib::convolution::two_stage::process_two_stage_f32]:
+    Source: 'src/convolution/two_stage.rs', lines 423:0-483:1
+    Visibility: public -/
+def convolution.two_stage.process_two_stage_f32
+  (audio : Slice Float32) (spectra : Slice Float32)
+  (spectra_tail : Slice Float32) (input : Slice Float32) (fdl : Slice Float32)
+  (slot : Std.Usize) (collect : Slice Float32) (input_tail : Slice Float32)
+  (fdl_tail : Slice Float32) (slot_tail : Std.Usize) (call : Std.Usize)
+  (acc : Slice Float32) (time : Slice Float32) (acc_tail : Slice Float32)
+  (time_tail : Slice Float32) (scratch : Slice Float32) (trig : Slice Float32)
+  :
+  Result (Bool × (Slice Float32) × (Slice Float32) × (Slice Float32) ×
+    Std.Usize × (Slice Float32) × (Slice Float32) × (Slice Float32) ×
+    Std.Usize × Std.Usize × (Slice Float32) × (Slice Float32) × (Slice
+    Float32) × (Slice Float32) × (Slice Float32))
+  := do
+  let i := Slice.len audio
+  let i1 := Slice.len spectra
+  let i2 := Slice.len spectra_tail
+  let i3 := Slice.len input
+  let i4 := Slice.len fdl
+  let i5 := Slice.len collect
+  let i6 := Slice.len input_tail
+  let i7 := Slice.len fdl_tail
+  let i8 := Slice.len acc
+  let i9 := Slice.len time
+  let i10 := Slice.len acc_tail
+  let i11 := Slice.len time_tail
+  let i12 := Slice.len scratch
+  let i13 := Slice.len trig
+  let ratio ←
+    convolution.two_stage.two_stage_ratio i i1 i2 i3 i4 i5 i6 i7 i8 i9 i10 i11
+      i12 i13
+  if ratio = 0#usize
+  then
+    ok (false, audio, input, fdl, slot, collect, input_tail, fdl_tail,
+      slot_tail, call, acc, time, acc_tail, time_tail, scratch)
+  else
+    let r ← call % ratio
+    let (collect1, input_tail1, fdl_tail1, slot_tail1, acc_tail1, time_tail1,
+      scratch1) ←
+      if r = 0#usize
+      then
+        do
+        let (_, collect2, input_tail2, fdl_tail2, slot_tail2, acc_tail2,
+          time_tail2, scratch2) ←
+          convolution.process_f32 collect spectra_tail input_tail fdl_tail
+            slot_tail acc_tail time_tail scratch trig
+        ok (collect2, input_tail2, fdl_tail2, slot_tail2, acc_tail2,
+          time_tail2, scratch2)
+      else
+        ok (collect, input_tail, fdl_tail, slot_tail, acc_tail, time_tail,
+          scratch)
+    let input1 ← convolution.push_block_f32 input audio
+    let i14 := Slice.len audio
+    let i15 ← r * i14
+    let (audio1, collect2) ←
+      convolution.two_stage.swap_block_f32 audio collect1 i15
+    let slot1 ← convolution.previous_slot slot ratio
+    let (fdl1, scratch2) ←
+      convolution.store_spectrum_f32 fdl input1 slot1 scratch1 trig
+    let (acc1, time1, scratch3) ←
+      convolution.apply_filter_f32 acc time fdl1 spectra slot1 ratio scratch2
+        trig
+    let audio2 ← convolution.two_stage.add_output_f32 audio1 time1
+    let i16 ← r + 1#usize
+    let call1 ← i16 % ratio
+    ok (true, audio2, input1, fdl1, slot1, collect2, input_tail1, fdl_tail1,
+      slot_tail1, call1, acc1, time1, acc_tail1, time_tail1, scratch3)
+
+/-- [conjure_dsp_lib::convolution::add_product_fma_f32]: loop body 0:
+    Source: 'src/convolution.rs', lines 1103:4-1111:5 -/
+@[rust_loop_body]
+def convolution.add_product_fma_f32_loop.body
+  (x : Slice Float32) (h : Slice Float32) (half : Std.Usize)
+  (acc : Slice Float32) (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float32) × Std.Usize) (Slice Float32))
+  := do
+  if i < half
+  then
+    let xr ← Slice.index_usize x i
+    let i1 ← half + i
+    let xs ← Slice.index_usize x i1
+    let hr ← Slice.index_usize h i
+    let hs ← Slice.index_usize h i1
+    let fl ← lift (std.f32.mul_add xr hr (Float32.neg (Float32.mul xs hs)))
+    let fl1 ← Slice.index_usize acc i
+    let acc1 ← Slice.update acc i (Float32.add fl1 fl)
+    let fl2 ← lift (std.f32.mul_add xr hs (Float32.mul xs hr))
+    let fl3 ← Slice.index_usize acc1 i1
+    let s ← Slice.update acc1 i1 (Float32.add fl3 fl2)
+    let i2 ← i + 1#usize
+    ok (cont (s, i2))
+  else ok (done acc)
+
+/-- [conjure_dsp_lib::convolution::add_product_fma_f32]: loop 0:
+    Source: 'src/convolution.rs', lines 1103:4-1111:5 -/
+@[rust_loop]
+def convolution.add_product_fma_f32_loop
+  (acc : Slice Float32) (x : Slice Float32) (h : Slice Float32)
+  (half : Std.Usize) (i : Std.Usize) :
+  Result (Slice Float32)
+  := do
+  loop
+    (fun (acc1, i1) => convolution.add_product_fma_f32_loop.body x h half acc1
+      i1)
+    (acc, i)
+
+/-- [conjure_dsp_lib::convolution::add_product_fma_f32]:
+    Source: 'src/convolution.rs', lines 1098:0-1112:1 -/
+def convolution.add_product_fma_f32
+  (acc : Slice Float32) (x : Slice Float32) (h : Slice Float32) :
+  Result (Slice Float32)
+  := do
+  let i := Slice.len acc
+  let half ← i / 2#usize
+  let fl ← Slice.index_usize x 0#usize
+  let fl1 ← Slice.index_usize h 0#usize
+  let fl2 ← Slice.index_usize acc 0#usize
+  let acc1 ← Slice.update acc 0#usize (Float32.add fl2 (Float32.mul fl fl1))
+  let fl3 ← Slice.index_usize x half
+  let fl4 ← Slice.index_usize h half
+  let fl5 ← Slice.index_usize acc1 half
+  let s ← Slice.update acc1 half (Float32.add fl5 (Float32.mul fl3 fl4))
+  convolution.add_product_fma_f32_loop s x h half 1#usize
+
+/-- [conjure_dsp_lib::convolution::first_product_fma_f32]: loop body 0:
+    Source: 'src/convolution.rs', lines 1085:4-1093:5 -/
+@[rust_loop_body]
+def convolution.first_product_fma_f32_loop.body
+  (x : Slice Float32) (h : Slice Float32) (half : Std.Usize)
+  (acc : Slice Float32) (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float32) × Std.Usize) (Slice Float32))
+  := do
+  if i < half
+  then
+    let xr ← Slice.index_usize x i
+    let i1 ← half + i
+    let xs ← Slice.index_usize x i1
+    let hr ← Slice.index_usize h i
+    let hs ← Slice.index_usize h i1
+    let fl ← lift (std.f32.mul_add xr hr (Float32.neg (Float32.mul xs hs)))
+    let acc1 ← Slice.update acc i fl
+    let fl1 ← lift (std.f32.mul_add xr hs (Float32.mul xs hr))
+    let s ← Slice.update acc1 i1 fl1
+    let i2 ← i + 1#usize
+    ok (cont (s, i2))
+  else ok (done acc)
+
+/-- [conjure_dsp_lib::convolution::first_product_fma_f32]: loop 0:
+    Source: 'src/convolution.rs', lines 1085:4-1093:5 -/
+@[rust_loop]
+def convolution.first_product_fma_f32_loop
+  (acc : Slice Float32) (x : Slice Float32) (h : Slice Float32)
+  (half : Std.Usize) (i : Std.Usize) :
+  Result (Slice Float32)
+  := do
+  loop
+    (fun (acc1, i1) => convolution.first_product_fma_f32_loop.body x h half
+      acc1 i1)
+    (acc, i)
+
+/-- [conjure_dsp_lib::convolution::first_product_fma_f32]:
+    Source: 'src/convolution.rs', lines 1080:0-1094:1 -/
+def convolution.first_product_fma_f32
+  (acc : Slice Float32) (x : Slice Float32) (h : Slice Float32) :
+  Result (Slice Float32)
+  := do
+  let i := Slice.len acc
+  let half ← i / 2#usize
+  let fl ← Slice.index_usize x 0#usize
+  let fl1 ← Slice.index_usize h 0#usize
+  let acc1 ← Slice.update acc 0#usize (Float32.mul fl fl1)
+  let fl2 ← Slice.index_usize x half
+  let fl3 ← Slice.index_usize h half
+  let s ← Slice.update acc1 half (Float32.mul fl2 fl3)
+  convolution.first_product_fma_f32_loop s x h half 1#usize
+
+/-- [conjure_dsp_lib::convolution::apply_filter_fma_f32]: loop body 0:
+    Source: 'src/convolution.rs', lines 1070:4-1074:5 -/
+@[rust_loop_body]
+def convolution.apply_filter_fma_f32_loop.body
+  (fdl : Slice Float32) (spectra : Slice Float32) (parts : Std.Usize)
+  (k : Std.Usize) (acc : Slice Float32) (q : Std.Usize) (p : Std.Usize) :
+  Result (ControlFlow ((Slice Float32) × Std.Usize × Std.Usize) (Slice
+    Float32))
+  := do
+  if p < parts
+  then
+    let i ← q + 1#usize
+    let q1 ← if i = parts
+               then ok 0#usize
+               else ok i
+    let i1 ← q1 * k
+    let i2 ← q1 + 1#usize
+    let i3 ← i2 * k
+    let s ←
+      core.slice.index.Slice.index (core.slice.index.SliceIndexRangeUsizeSlice
+        Float32) fdl { start := i1, «end» := i3 }
+    let i4 ← p * k
+    let i5 ← p + 1#usize
+    let i6 ← i5 * k
+    let s1 ←
+      core.slice.index.Slice.index (core.slice.index.SliceIndexRangeUsizeSlice
+        Float32) spectra { start := i4, «end» := i6 }
+    let acc1 ← convolution.add_product_fma_f32 acc s s1
+    ok (cont (acc1, q1, i5))
+  else ok (done acc)
+
+/-- [conjure_dsp_lib::convolution::apply_filter_fma_f32]: loop 0:
+    Source: 'src/convolution.rs', lines 1070:4-1074:5 -/
+@[rust_loop]
+def convolution.apply_filter_fma_f32_loop
+  (acc : Slice Float32) (fdl : Slice Float32) (spectra : Slice Float32)
+  (parts : Std.Usize) (k : Std.Usize) (q : Std.Usize) (p : Std.Usize) :
+  Result (Slice Float32)
+  := do
+  loop
+    (fun (acc1, q1, p1) => convolution.apply_filter_fma_f32_loop.body fdl
+      spectra parts k acc1 q1 p1)
+    (acc, q, p)
+
+/-- [conjure_dsp_lib::convolution::apply_filter_fma_f32]:
+    Source: 'src/convolution.rs', lines 1056:0-1076:1 -/
+def convolution.apply_filter_fma_f32
+  (acc : Slice Float32) (time : Slice Float32) (fdl : Slice Float32)
+  (spectra : Slice Float32) (s : Std.Usize) (parts : Std.Usize)
+  (scratch : Slice Float32) (trig : Slice Float32) :
+  Result ((Slice Float32) × (Slice Float32) × (Slice Float32))
+  := do
+  let k := Slice.len acc
+  let i ← s * k
+  let i1 ← s + 1#usize
+  let i2 ← i1 * k
+  let s1 ←
+    core.slice.index.Slice.index (core.slice.index.SliceIndexRangeUsizeSlice
+      Float32) fdl { start := i, «end» := i2 }
+  let s2 ←
+    core.slice.index.Slice.index (core.slice.index.SliceIndexRangeUsizeSlice
+      Float32) spectra { start := 0#usize, «end» := k }
+  let acc1 ← convolution.first_product_fma_f32 acc s1 s2
+  let acc2 ←
+    convolution.apply_filter_fma_f32_loop acc1 fdl spectra parts k s 1#usize
+  let (_, time1, scratch1) ← fft_real.inverse_f32 acc2 time scratch trig
+  ok (acc2, time1, scratch1)
+
+/-- [conjure_dsp_lib::convolution::process_fma_f32]:
+    Source: 'src/convolution.rs', lines 1021:0-1051:1
+    Visibility: public -/
+def convolution.process_fma_f32
+  (audio : Slice Float32) (spectra : Slice Float32) (input : Slice Float32)
+  (fdl : Slice Float32) (slot : Std.Usize) (acc : Slice Float32)
+  (time : Slice Float32) (scratch : Slice Float32) (trig : Slice Float32) :
+  Result (Bool × (Slice Float32) × (Slice Float32) × (Slice Float32) ×
+    Std.Usize × (Slice Float32) × (Slice Float32) × (Slice Float32))
+  := do
+  let i := Slice.len audio
+  let i1 := Slice.len spectra
+  let i2 := Slice.len input
+  let i3 := Slice.len fdl
+  let i4 := Slice.len acc
+  let i5 := Slice.len time
+  let i6 := Slice.len scratch
+  let i7 := Slice.len trig
+  let parts ← convolution.stream_partitions i i1 i2 i3 i4 i5 i6 i7
+  if parts = 0#usize
+  then ok (false, audio, input, fdl, slot, acc, time, scratch)
+  else
+    let input1 ← convolution.push_block_f32 input audio
+    let slot1 ← convolution.previous_slot slot parts
+    let (fdl1, scratch1) ←
+      convolution.store_spectrum_f32 fdl input1 slot1 scratch trig
+    let (acc1, time1, scratch2) ←
+      convolution.apply_filter_fma_f32 acc time fdl1 spectra slot1 parts
+        scratch1 trig
+    let audio1 ← convolution.copy_output_f32 audio time1
+    ok (true, audio1, input1, fdl1, slot1, acc1, time1, scratch2)
+
+/-- [conjure_dsp_lib::convolution::two_stage::process_two_stage_fma_f32]:
+    Source: 'src/convolution/two_stage.rs', lines 512:0-572:1
+    Visibility: public -/
+def convolution.two_stage.process_two_stage_fma_f32
+  (audio : Slice Float32) (spectra : Slice Float32)
+  (spectra_tail : Slice Float32) (input : Slice Float32) (fdl : Slice Float32)
+  (slot : Std.Usize) (collect : Slice Float32) (input_tail : Slice Float32)
+  (fdl_tail : Slice Float32) (slot_tail : Std.Usize) (call : Std.Usize)
+  (acc : Slice Float32) (time : Slice Float32) (acc_tail : Slice Float32)
+  (time_tail : Slice Float32) (scratch : Slice Float32) (trig : Slice Float32)
+  :
+  Result (Bool × (Slice Float32) × (Slice Float32) × (Slice Float32) ×
+    Std.Usize × (Slice Float32) × (Slice Float32) × (Slice Float32) ×
+    Std.Usize × Std.Usize × (Slice Float32) × (Slice Float32) × (Slice
+    Float32) × (Slice Float32) × (Slice Float32))
+  := do
+  let i := Slice.len audio
+  let i1 := Slice.len spectra
+  let i2 := Slice.len spectra_tail
+  let i3 := Slice.len input
+  let i4 := Slice.len fdl
+  let i5 := Slice.len collect
+  let i6 := Slice.len input_tail
+  let i7 := Slice.len fdl_tail
+  let i8 := Slice.len acc
+  let i9 := Slice.len time
+  let i10 := Slice.len acc_tail
+  let i11 := Slice.len time_tail
+  let i12 := Slice.len scratch
+  let i13 := Slice.len trig
+  let ratio ←
+    convolution.two_stage.two_stage_ratio i i1 i2 i3 i4 i5 i6 i7 i8 i9 i10 i11
+      i12 i13
+  if ratio = 0#usize
+  then
+    ok (false, audio, input, fdl, slot, collect, input_tail, fdl_tail,
+      slot_tail, call, acc, time, acc_tail, time_tail, scratch)
+  else
+    let r ← call % ratio
+    let (collect1, input_tail1, fdl_tail1, slot_tail1, acc_tail1, time_tail1,
+      scratch1) ←
+      if r = 0#usize
+      then
+        do
+        let (_, collect2, input_tail2, fdl_tail2, slot_tail2, acc_tail2,
+          time_tail2, scratch2) ←
+          convolution.process_fma_f32 collect spectra_tail input_tail fdl_tail
+            slot_tail acc_tail time_tail scratch trig
+        ok (collect2, input_tail2, fdl_tail2, slot_tail2, acc_tail2,
+          time_tail2, scratch2)
+      else
+        ok (collect, input_tail, fdl_tail, slot_tail, acc_tail, time_tail,
+          scratch)
+    let input1 ← convolution.push_block_f32 input audio
+    let i14 := Slice.len audio
+    let i15 ← r * i14
+    let (audio1, collect2) ←
+      convolution.two_stage.swap_block_f32 audio collect1 i15
+    let slot1 ← convolution.previous_slot slot ratio
+    let (fdl1, scratch2) ←
+      convolution.store_spectrum_f32 fdl input1 slot1 scratch1 trig
+    let (acc1, time1, scratch3) ←
+      convolution.apply_filter_fma_f32 acc time fdl1 spectra slot1 ratio
+        scratch2 trig
+    let audio2 ← convolution.two_stage.add_output_f32 audio1 time1
+    let i16 ← r + 1#usize
+    let call1 ← i16 % ratio
+    ok (true, audio2, input1, fdl1, slot1, collect2, input_tail1, fdl_tail1,
+      slot_tail1, call1, acc1, time1, acc_tail1, time_tail1, scratch3)
+
+/-- [conjure_dsp_lib::convolution::crossfade_output_f64]: loop body 0:
+    Source: 'src/convolution.rs', lines 584:4-588:5 -/
+@[rust_loop_body]
+def convolution.crossfade_output_f64_loop.body
+  (time : Slice Float) (time_new : Slice Float) (block : Std.Usize)
+  (audio : Slice Float) (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float) × Std.Usize) (Slice Float))
+  := do
+  if i < block
+  then
+    let i1 ← i + 1#usize
+    let fl ← lift (UScalar.toFloat i1)
+    let fl1 ← lift (UScalar.toFloat block)
+    let i2 ← block + i
+    let fl2 ← Slice.index_usize time i2
+    let fl3 ← Slice.index_usize time_new i2
+    let fl4 ← crossfade.linear_step_f64 (Float.div fl fl1) fl2 fl3
+    let s ← Slice.update audio i fl4
+    ok (cont (s, i1))
+  else ok (done audio)
+
+/-- [conjure_dsp_lib::convolution::crossfade_output_f64]: loop 0:
+    Source: 'src/convolution.rs', lines 584:4-588:5 -/
+@[rust_loop]
+def convolution.crossfade_output_f64_loop
+  (audio : Slice Float) (time : Slice Float) (time_new : Slice Float)
+  (block : Std.Usize) (i : Std.Usize) :
+  Result (Slice Float)
+  := do
+  loop
+    (fun (audio1, i1) => convolution.crossfade_output_f64_loop.body time
+      time_new block audio1 i1)
+    (audio, i)
+
+/-- [conjure_dsp_lib::convolution::crossfade_output_f64]:
+    Source: 'src/convolution.rs', lines 581:0-589:1 -/
+def convolution.crossfade_output_f64
+  (audio : Slice Float) (time : Slice Float) (time_new : Slice Float) :
+  Result (Slice Float)
+  := do
+  let block := Slice.len audio
+  convolution.crossfade_output_f64_loop audio time time_new block 0#usize
+
+/-- [conjure_dsp_lib::convolution::process_crossfade_f64]:
+    Source: 'src/convolution.rs', lines 532:0-578:1
+    Visibility: public -/
+def convolution.process_crossfade_f64
+  (audio : Slice Float) (spectra_old : Slice Float) (spectra_new : Slice Float)
+  (input : Slice Float) (fdl : Slice Float) (slot : Std.Usize)
+  (acc : Slice Float) (acc_new : Slice Float) (time : Slice Float)
+  (time_new : Slice Float) (scratch : Slice Float) (trig : Slice Float) :
+  Result (Bool × (Slice Float) × (Slice Float) × (Slice Float) × Std.Usize
+    × (Slice Float) × (Slice Float) × (Slice Float) × (Slice Float) ×
+    (Slice Float))
+  := do
+  let i := Slice.len audio
+  let i1 := Slice.len spectra_old
+  let i2 := Slice.len input
+  let i3 := Slice.len fdl
+  let i4 := Slice.len acc
+  let i5 := Slice.len time
+  let i6 := Slice.len scratch
+  let i7 := Slice.len trig
+  let parts ← convolution.stream_partitions i i1 i2 i3 i4 i5 i6 i7
+  if parts = 0#usize
+  then
+    ok (false, audio, input, fdl, slot, acc, acc_new, time, time_new, scratch)
+  else
+    let i8 := Slice.len spectra_new
+    let i9 := Slice.len fdl
+    if i8 != i9
+    then
+      ok (false, audio, input, fdl, slot, acc, acc_new, time, time_new,
+        scratch)
+    else
+      let i10 := Slice.len acc_new
+      let i11 := Slice.len input
+      if i10 != i11
+      then
+        ok (false, audio, input, fdl, slot, acc, acc_new, time, time_new,
+          scratch)
+      else
+        let i12 := Slice.len time_new
+        let i13 := Slice.len input
+        if i12 != i13
+        then
+          ok (false, audio, input, fdl, slot, acc, acc_new, time, time_new,
+            scratch)
+        else
+          let input1 ← convolution.push_block_f64 input audio
+          let slot1 ← convolution.previous_slot slot parts
+          let (fdl1, scratch1) ←
+            convolution.store_spectrum_f64 fdl input1 slot1 scratch trig
+          let (acc1, time1, scratch2) ←
+            convolution.apply_filter_f64 acc time fdl1 spectra_old slot1 parts
+              scratch1 trig
+          let (acc_new1, time_new1, scratch3) ←
+            convolution.apply_filter_f64 acc_new time_new fdl1 spectra_new
+              slot1 parts scratch2 trig
+          let audio1 ← convolution.crossfade_output_f64 audio time1 time_new1
+          ok (true, audio1, input1, fdl1, slot1, acc1, acc_new1, time1,
+            time_new1, scratch3)
+
+/-- [conjure_dsp_lib::convolution::process_crossfade_fma_f64]:
+    Source: 'src/convolution.rs', lines 693:0-739:1
+    Visibility: public -/
+def convolution.process_crossfade_fma_f64
+  (audio : Slice Float) (spectra_old : Slice Float) (spectra_new : Slice Float)
+  (input : Slice Float) (fdl : Slice Float) (slot : Std.Usize)
+  (acc : Slice Float) (acc_new : Slice Float) (time : Slice Float)
+  (time_new : Slice Float) (scratch : Slice Float) (trig : Slice Float) :
+  Result (Bool × (Slice Float) × (Slice Float) × (Slice Float) × Std.Usize
+    × (Slice Float) × (Slice Float) × (Slice Float) × (Slice Float) ×
+    (Slice Float))
+  := do
+  let i := Slice.len audio
+  let i1 := Slice.len spectra_old
+  let i2 := Slice.len input
+  let i3 := Slice.len fdl
+  let i4 := Slice.len acc
+  let i5 := Slice.len time
+  let i6 := Slice.len scratch
+  let i7 := Slice.len trig
+  let parts ← convolution.stream_partitions i i1 i2 i3 i4 i5 i6 i7
+  if parts = 0#usize
+  then
+    ok (false, audio, input, fdl, slot, acc, acc_new, time, time_new, scratch)
+  else
+    let i8 := Slice.len spectra_new
+    let i9 := Slice.len fdl
+    if i8 != i9
+    then
+      ok (false, audio, input, fdl, slot, acc, acc_new, time, time_new,
+        scratch)
+    else
+      let i10 := Slice.len acc_new
+      let i11 := Slice.len input
+      if i10 != i11
+      then
+        ok (false, audio, input, fdl, slot, acc, acc_new, time, time_new,
+          scratch)
+      else
+        let i12 := Slice.len time_new
+        let i13 := Slice.len input
+        if i12 != i13
+        then
+          ok (false, audio, input, fdl, slot, acc, acc_new, time, time_new,
+            scratch)
+        else
+          let input1 ← convolution.push_block_f64 input audio
+          let slot1 ← convolution.previous_slot slot parts
+          let (fdl1, scratch1) ←
+            convolution.store_spectrum_f64 fdl input1 slot1 scratch trig
+          let (acc1, time1, scratch2) ←
+            convolution.apply_filter_fma_f64 acc time fdl1 spectra_old slot1
+              parts scratch1 trig
+          let (acc_new1, time_new1, scratch3) ←
+            convolution.apply_filter_fma_f64 acc_new time_new fdl1 spectra_new
+              slot1 parts scratch2 trig
+          let audio1 ← convolution.crossfade_output_f64 audio time1 time_new1
+          ok (true, audio1, input1, fdl1, slot1, acc1, acc_new1, time1,
+            time_new1, scratch3)
+
 /-- [conjure_dsp_lib::convolution::crossfade_output_f32]: loop body 0:
-    Source: 'src/convolution.rs', lines 892:4-896:5 -/
+    Source: 'src/convolution.rs', lines 1009:4-1013:5 -/
 @[rust_loop_body]
 def convolution.crossfade_output_f32_loop.body
   (time : Slice Float32) (time_new : Slice Float32) (block : Std.Usize)
@@ -10163,7 +11165,7 @@ def convolution.crossfade_output_f32_loop.body
   else ok (done audio)
 
 /-- [conjure_dsp_lib::convolution::crossfade_output_f32]: loop 0:
-    Source: 'src/convolution.rs', lines 892:4-896:5 -/
+    Source: 'src/convolution.rs', lines 1009:4-1013:5 -/
 @[rust_loop]
 def convolution.crossfade_output_f32_loop
   (audio : Slice Float32) (time : Slice Float32) (time_new : Slice Float32)
@@ -10176,7 +11178,7 @@ def convolution.crossfade_output_f32_loop
     (audio, i)
 
 /-- [conjure_dsp_lib::convolution::crossfade_output_f32]:
-    Source: 'src/convolution.rs', lines 889:0-897:1 -/
+    Source: 'src/convolution.rs', lines 1006:0-1014:1 -/
 def convolution.crossfade_output_f32
   (audio : Slice Float32) (time : Slice Float32) (time_new : Slice Float32) :
   Result (Slice Float32)
@@ -10185,7 +11187,7 @@ def convolution.crossfade_output_f32
   convolution.crossfade_output_f32_loop audio time time_new block 0#usize
 
 /-- [conjure_dsp_lib::convolution::process_crossfade_f32]:
-    Source: 'src/convolution.rs', lines 840:0-886:1
+    Source: 'src/convolution.rs', lines 957:0-1003:1
     Visibility: public -/
 def convolution.process_crossfade_f32
   (audio : Slice Float32) (spectra_old : Slice Float32)
@@ -10245,216 +11247,8 @@ def convolution.process_crossfade_f32
           ok (true, audio1, input1, fdl1, slot1, acc1, acc_new1, time1,
             time_new1, scratch3)
 
-/-- [conjure_dsp_lib::convolution::add_product_fma_f32]: loop body 0:
-    Source: 'src/convolution.rs', lines 986:4-994:5 -/
-@[rust_loop_body]
-def convolution.add_product_fma_f32_loop.body
-  (x : Slice Float32) (h : Slice Float32) (half : Std.Usize)
-  (acc : Slice Float32) (i : Std.Usize) :
-  Result (ControlFlow ((Slice Float32) × Std.Usize) (Slice Float32))
-  := do
-  if i < half
-  then
-    let xr ← Slice.index_usize x i
-    let i1 ← half + i
-    let xs ← Slice.index_usize x i1
-    let hr ← Slice.index_usize h i
-    let hs ← Slice.index_usize h i1
-    let fl ← lift (std.f32.mul_add xr hr (Float32.neg (Float32.mul xs hs)))
-    let fl1 ← Slice.index_usize acc i
-    let acc1 ← Slice.update acc i (Float32.add fl1 fl)
-    let fl2 ← lift (std.f32.mul_add xr hs (Float32.mul xs hr))
-    let fl3 ← Slice.index_usize acc1 i1
-    let s ← Slice.update acc1 i1 (Float32.add fl3 fl2)
-    let i2 ← i + 1#usize
-    ok (cont (s, i2))
-  else ok (done acc)
-
-/-- [conjure_dsp_lib::convolution::add_product_fma_f32]: loop 0:
-    Source: 'src/convolution.rs', lines 986:4-994:5 -/
-@[rust_loop]
-def convolution.add_product_fma_f32_loop
-  (acc : Slice Float32) (x : Slice Float32) (h : Slice Float32)
-  (half : Std.Usize) (i : Std.Usize) :
-  Result (Slice Float32)
-  := do
-  loop
-    (fun (acc1, i1) => convolution.add_product_fma_f32_loop.body x h half acc1
-      i1)
-    (acc, i)
-
-/-- [conjure_dsp_lib::convolution::add_product_fma_f32]:
-    Source: 'src/convolution.rs', lines 981:0-995:1 -/
-def convolution.add_product_fma_f32
-  (acc : Slice Float32) (x : Slice Float32) (h : Slice Float32) :
-  Result (Slice Float32)
-  := do
-  let i := Slice.len acc
-  let half ← i / 2#usize
-  let fl ← Slice.index_usize x 0#usize
-  let fl1 ← Slice.index_usize h 0#usize
-  let fl2 ← Slice.index_usize acc 0#usize
-  let acc1 ← Slice.update acc 0#usize (Float32.add fl2 (Float32.mul fl fl1))
-  let fl3 ← Slice.index_usize x half
-  let fl4 ← Slice.index_usize h half
-  let fl5 ← Slice.index_usize acc1 half
-  let s ← Slice.update acc1 half (Float32.add fl5 (Float32.mul fl3 fl4))
-  convolution.add_product_fma_f32_loop s x h half 1#usize
-
-/-- [conjure_dsp_lib::convolution::first_product_fma_f32]: loop body 0:
-    Source: 'src/convolution.rs', lines 968:4-976:5 -/
-@[rust_loop_body]
-def convolution.first_product_fma_f32_loop.body
-  (x : Slice Float32) (h : Slice Float32) (half : Std.Usize)
-  (acc : Slice Float32) (i : Std.Usize) :
-  Result (ControlFlow ((Slice Float32) × Std.Usize) (Slice Float32))
-  := do
-  if i < half
-  then
-    let xr ← Slice.index_usize x i
-    let i1 ← half + i
-    let xs ← Slice.index_usize x i1
-    let hr ← Slice.index_usize h i
-    let hs ← Slice.index_usize h i1
-    let fl ← lift (std.f32.mul_add xr hr (Float32.neg (Float32.mul xs hs)))
-    let acc1 ← Slice.update acc i fl
-    let fl1 ← lift (std.f32.mul_add xr hs (Float32.mul xs hr))
-    let s ← Slice.update acc1 i1 fl1
-    let i2 ← i + 1#usize
-    ok (cont (s, i2))
-  else ok (done acc)
-
-/-- [conjure_dsp_lib::convolution::first_product_fma_f32]: loop 0:
-    Source: 'src/convolution.rs', lines 968:4-976:5 -/
-@[rust_loop]
-def convolution.first_product_fma_f32_loop
-  (acc : Slice Float32) (x : Slice Float32) (h : Slice Float32)
-  (half : Std.Usize) (i : Std.Usize) :
-  Result (Slice Float32)
-  := do
-  loop
-    (fun (acc1, i1) => convolution.first_product_fma_f32_loop.body x h half
-      acc1 i1)
-    (acc, i)
-
-/-- [conjure_dsp_lib::convolution::first_product_fma_f32]:
-    Source: 'src/convolution.rs', lines 963:0-977:1 -/
-def convolution.first_product_fma_f32
-  (acc : Slice Float32) (x : Slice Float32) (h : Slice Float32) :
-  Result (Slice Float32)
-  := do
-  let i := Slice.len acc
-  let half ← i / 2#usize
-  let fl ← Slice.index_usize x 0#usize
-  let fl1 ← Slice.index_usize h 0#usize
-  let acc1 ← Slice.update acc 0#usize (Float32.mul fl fl1)
-  let fl2 ← Slice.index_usize x half
-  let fl3 ← Slice.index_usize h half
-  let s ← Slice.update acc1 half (Float32.mul fl2 fl3)
-  convolution.first_product_fma_f32_loop s x h half 1#usize
-
-/-- [conjure_dsp_lib::convolution::apply_filter_fma_f32]: loop body 0:
-    Source: 'src/convolution.rs', lines 953:4-957:5 -/
-@[rust_loop_body]
-def convolution.apply_filter_fma_f32_loop.body
-  (fdl : Slice Float32) (spectra : Slice Float32) (parts : Std.Usize)
-  (k : Std.Usize) (acc : Slice Float32) (q : Std.Usize) (p : Std.Usize) :
-  Result (ControlFlow ((Slice Float32) × Std.Usize × Std.Usize) (Slice
-    Float32))
-  := do
-  if p < parts
-  then
-    let i ← q + 1#usize
-    let q1 ← if i = parts
-               then ok 0#usize
-               else ok i
-    let i1 ← q1 * k
-    let i2 ← q1 + 1#usize
-    let i3 ← i2 * k
-    let s ←
-      core.slice.index.Slice.index (core.slice.index.SliceIndexRangeUsizeSlice
-        Float32) fdl { start := i1, «end» := i3 }
-    let i4 ← p * k
-    let i5 ← p + 1#usize
-    let i6 ← i5 * k
-    let s1 ←
-      core.slice.index.Slice.index (core.slice.index.SliceIndexRangeUsizeSlice
-        Float32) spectra { start := i4, «end» := i6 }
-    let acc1 ← convolution.add_product_fma_f32 acc s s1
-    ok (cont (acc1, q1, i5))
-  else ok (done acc)
-
-/-- [conjure_dsp_lib::convolution::apply_filter_fma_f32]: loop 0:
-    Source: 'src/convolution.rs', lines 953:4-957:5 -/
-@[rust_loop]
-def convolution.apply_filter_fma_f32_loop
-  (acc : Slice Float32) (fdl : Slice Float32) (spectra : Slice Float32)
-  (parts : Std.Usize) (k : Std.Usize) (q : Std.Usize) (p : Std.Usize) :
-  Result (Slice Float32)
-  := do
-  loop
-    (fun (acc1, q1, p1) => convolution.apply_filter_fma_f32_loop.body fdl
-      spectra parts k acc1 q1 p1)
-    (acc, q, p)
-
-/-- [conjure_dsp_lib::convolution::apply_filter_fma_f32]:
-    Source: 'src/convolution.rs', lines 939:0-959:1 -/
-def convolution.apply_filter_fma_f32
-  (acc : Slice Float32) (time : Slice Float32) (fdl : Slice Float32)
-  (spectra : Slice Float32) (s : Std.Usize) (parts : Std.Usize)
-  (scratch : Slice Float32) (trig : Slice Float32) :
-  Result ((Slice Float32) × (Slice Float32) × (Slice Float32))
-  := do
-  let k := Slice.len acc
-  let i ← s * k
-  let i1 ← s + 1#usize
-  let i2 ← i1 * k
-  let s1 ←
-    core.slice.index.Slice.index (core.slice.index.SliceIndexRangeUsizeSlice
-      Float32) fdl { start := i, «end» := i2 }
-  let s2 ←
-    core.slice.index.Slice.index (core.slice.index.SliceIndexRangeUsizeSlice
-      Float32) spectra { start := 0#usize, «end» := k }
-  let acc1 ← convolution.first_product_fma_f32 acc s1 s2
-  let acc2 ←
-    convolution.apply_filter_fma_f32_loop acc1 fdl spectra parts k s 1#usize
-  let (_, time1, scratch1) ← fft_real.inverse_f32 acc2 time scratch trig
-  ok (acc2, time1, scratch1)
-
-/-- [conjure_dsp_lib::convolution::process_fma_f32]:
-    Source: 'src/convolution.rs', lines 904:0-934:1
-    Visibility: public -/
-def convolution.process_fma_f32
-  (audio : Slice Float32) (spectra : Slice Float32) (input : Slice Float32)
-  (fdl : Slice Float32) (slot : Std.Usize) (acc : Slice Float32)
-  (time : Slice Float32) (scratch : Slice Float32) (trig : Slice Float32) :
-  Result (Bool × (Slice Float32) × (Slice Float32) × (Slice Float32) ×
-    Std.Usize × (Slice Float32) × (Slice Float32) × (Slice Float32))
-  := do
-  let i := Slice.len audio
-  let i1 := Slice.len spectra
-  let i2 := Slice.len input
-  let i3 := Slice.len fdl
-  let i4 := Slice.len acc
-  let i5 := Slice.len time
-  let i6 := Slice.len scratch
-  let i7 := Slice.len trig
-  let parts ← convolution.stream_partitions i i1 i2 i3 i4 i5 i6 i7
-  if parts = 0#usize
-  then ok (false, audio, input, fdl, slot, acc, time, scratch)
-  else
-    let input1 ← convolution.push_block_f32 input audio
-    let slot1 ← convolution.previous_slot slot parts
-    let (fdl1, scratch1) ←
-      convolution.store_spectrum_f32 fdl input1 slot1 scratch trig
-    let (acc1, time1, scratch2) ←
-      convolution.apply_filter_fma_f32 acc time fdl1 spectra slot1 parts
-        scratch1 trig
-    let audio1 ← convolution.copy_output_f32 audio time1
-    ok (true, audio1, input1, fdl1, slot1, acc1, time1, scratch2)
-
 /-- [conjure_dsp_lib::convolution::process_crossfade_fma_f32]:
-    Source: 'src/convolution.rs', lines 1001:0-1047:1
+    Source: 'src/convolution.rs', lines 1118:0-1164:1
     Visibility: public -/
 def convolution.process_crossfade_fma_f32
   (audio : Slice Float32) (spectra_old : Slice Float32)
@@ -12967,7 +13761,7 @@ def one_pole.process_fma_f32
   one_pole.process_fma_f32_loop a state buf 0#usize
 
 /-- [conjure_dsp_lib::prototype::pair_angle_f64]:
-    Source: 'src/prototype.rs', lines 199:0-201:1 -/
+    Source: 'src/prototype.rs', lines 319:0-321:1 -/
 def prototype.pair_angle_f64
   (n : Std.Usize) (i : Std.Usize) : Result Float := do
   let i1 ← 2#usize * i
@@ -12978,7 +13772,7 @@ def prototype.pair_angle_f64
     (Float.ofBits 4611686018427387904) fl1))
 
 /-- [conjure_dsp_lib::prototype::pole_count]:
-    Source: 'src/prototype.rs', lines 193:0-195:1 -/
+    Source: 'src/prototype.rs', lines 313:0-315:1 -/
 def prototype.pole_count (n : Std.Usize) : Result Std.Usize := do
   let i ← n / 2#usize
   let i1 ← n % 2#usize
@@ -13051,7 +13845,7 @@ def prototype.butterworth.butterworth_f64
       else ok ((Float.ofBits 4607182418800017408), poles1)
 
 /-- [conjure_dsp_lib::prototype::pair_angle_f32]:
-    Source: 'src/prototype.rs', lines 205:0-207:1 -/
+    Source: 'src/prototype.rs', lines 325:0-327:1 -/
 def prototype.pair_angle_f32
   (n : Std.Usize) (i : Std.Usize) : Result Float32 := do
   let i1 ← 2#usize * i
@@ -13126,7 +13920,7 @@ def prototype.butterworth.butterworth_f32
       else ok ((Float32.ofBits 1065353216), poles1)
 
 /-- [conjure_dsp_lib::prototype::ripple_factor_f64]:
-    Source: 'src/prototype.rs', lines 212:0-214:1 -/
+    Source: 'src/prototype.rs', lines 332:0-334:1 -/
 def prototype.ripple_factor_f64 (db : Float) : Result Float := do
   let fl ←
     libm.math.expm1.expm1 (Float.div (Float.mul db core.f64.consts.LN_10)
@@ -13361,7 +14155,7 @@ def prototype.chebyshev.chebyshev2_f64
         else ok (g, poles1, zeros1)
 
 /-- [conjure_dsp_lib::prototype::ripple_factor_f32]:
-    Source: 'src/prototype.rs', lines 218:0-220:1 -/
+    Source: 'src/prototype.rs', lines 338:0-340:1 -/
 def prototype.ripple_factor_f32 (db : Float32) : Result Float32 := do
   let fl ←
     libm.math.expm1f.expm1f (Float32.div (Float32.mul db core.f32.consts.LN_10)
@@ -13591,6 +14385,1065 @@ def prototype.chebyshev.chebyshev2_f32
           ok (Float32.mul g (Float32.neg (Float32.neg (Float32.div
             (Float32.ofBits 1065353216) sh))), poles2, zeros1)
         else ok (g, poles1, zeros1)
+
+/-- [conjure_dsp_lib::prototype::elliptic::theta_sums_f64]: loop body 0:
+    Source: 'src/prototype/elliptic.rs', lines 37:4-50:5 -/
+@[rust_loop_body]
+def prototype.elliptic.theta_sums_f64_loop.body
+  (q2 : Float) (s2 : Float) (s3 : Float) (s4 : Float) (p2 : Float) (p3 : Float)
+  (r2 : Float) (r3 : Float) (m : Std.Usize) :
+  Result (ControlFlow (Float × Float × Float × Float × Float × Float ×
+    Float × Std.Usize) (Float × Float × Float))
+  := do
+  if m <= 32#usize
+  then
+    if p3 != (Float.ofBits 0)
+    then
+      let i ← m % 2#usize
+      let s41 ←
+        if i = 1#usize
+        then ok (Float.sub s4 (Float.mul p3 r3))
+        else ok (Float.add s4 (Float.mul p3 r3))
+      let m1 ← m + 1#usize
+      ok (cont (Float.add s2 (Float.mul p2 (Float.mul r2 q2)), Float.add s3
+        (Float.mul p3 r3), s41, Float.mul p2 (Float.mul r2 q2), Float.mul p3
+        r3, Float.mul r2 q2, Float.mul r3 q2, m1))
+    else ok (done (s2, s3, s4))
+  else ok (done (s2, s3, s4))
+
+/-- [conjure_dsp_lib::prototype::elliptic::theta_sums_f64]: loop 0:
+    Source: 'src/prototype/elliptic.rs', lines 37:4-50:5 -/
+@[rust_loop]
+def prototype.elliptic.theta_sums_f64_loop
+  (q2 : Float) (s2 : Float) (s3 : Float) (s4 : Float) (p2 : Float) (p3 : Float)
+  (r2 : Float) (r3 : Float) (m : Std.Usize) :
+  Result (Float × Float × Float)
+  := do
+  loop
+    (fun (s21, s31, s41, p21, p31, r21, r31, m1) =>
+      prototype.elliptic.theta_sums_f64_loop.body q2 s21 s31 s41 p21 p31 r21
+      r31 m1)
+    (s2, s3, s4, p2, p3, r2, r3, m)
+
+/-- [conjure_dsp_lib::prototype::elliptic::theta_sums_f64]:
+    Source: 'src/prototype/elliptic.rs', lines 27:0-52:1 -/
+@[reducible]
+def prototype.elliptic.theta_sums_f64
+  (q : Float) : Result (Float × Float × Float) := do
+  prototype.elliptic.theta_sums_f64_loop (Float.mul q q)
+    (Float.ofBits 4607182418800017408) (Float.ofBits 0) (Float.ofBits 0)
+    (Float.ofBits 4607182418800017408) (Float.ofBits 4607182418800017408)
+    (Float.ofBits 4607182418800017408) q 1#usize
+
+/-- [conjure_dsp_lib::special::agm_f64]: loop body 0:
+    Source: 'src/special.rs', lines 212:4-218:5
+    Visibility: public -/
+@[rust_loop_body]
+def special.agm_f64_loop.body
+  (a : Float) (b : Float) (i : Std.Usize) :
+  Result (ControlFlow (Float × Float × Std.Usize) Float)
+  := do
+  if i < 32#usize
+  then
+    if (Float.sub a b) <= (Float.mul core.f64.F64.EPSILON a)
+    then ok (done a)
+    else
+      let bn ← libm.math.sqrt.sqrt (Float.mul a b)
+      let i1 ← i + 1#usize
+      ok (cont (Float.mul (Float.ofBits 4602678819172646912) (Float.add a b),
+        bn, i1))
+  else ok (done a)
+
+/-- [conjure_dsp_lib::special::agm_f64]: loop 0:
+    Source: 'src/special.rs', lines 212:4-218:5
+    Visibility: public -/
+@[rust_loop]
+def special.agm_f64_loop
+  (a : Float) (b : Float) (i : Std.Usize) : Result Float := do
+  loop
+    (fun (a1, b1, i1) => special.agm_f64_loop.body a1 b1 i1)
+    (a, b, i)
+
+/-- [conjure_dsp_lib::special::agm_f64]:
+    Source: 'src/special.rs', lines 204:0-220:1
+    Visibility: public -/
+def special.agm_f64 (a : Float) (b : Float) : Result Float := do
+  if a == (Float.ofBits 0)
+  then ok (Float.ofBits 0)
+  else
+    if b == (Float.ofBits 0)
+    then ok (Float.ofBits 0)
+    else
+      let (a1, b1) ← if b > a
+                       then ok (b, a)
+                       else ok (a, b)
+      special.agm_f64_loop a1 b1 0#usize
+
+/-- [conjure_dsp_lib::special::ellipk_kp_f64]:
+    Source: 'src/special.rs', lines 248:0-250:1
+    Visibility: public -/
+def special.ellipk_kp_f64 (kp : Float) : Result Float := do
+  let fl ← special.agm_f64 (Float.ofBits 4607182418800017408) kp
+  ok (Float.div core.f64.consts.FRAC_PI_2 fl)
+
+/-- [conjure_dsp_lib::prototype::elliptic::degree_f64]:
+    Source: 'src/prototype/elliptic.rs', lines 56:0-81:1 -/
+def prototype.elliptic.degree_f64
+  (n : Std.Usize) (ripple_db : Float) (stop_db : Float) :
+  Result prototype.elliptic.DegreeF64
+  := do
+  let ep ← prototype.ripple_factor_f64 ripple_db
+  let es ← prototype.ripple_factor_f64 stop_db
+  let k1p ←
+    libm.math.sqrt.sqrt (Float.mul (Float.sub
+      (Float.ofBits 4607182418800017408) (Float.div ep es)) (Float.add
+      (Float.ofBits 4607182418800017408) (Float.div ep es)))
+  let kk1 ← special.ellipk_kp_f64 k1p
+  let kk1p ← special.ellipk_kp_f64 (Float.div ep es)
+  let fl ← lift (UScalar.toFloat n)
+  let q ←
+    libm.math.exp.exp (Float.neg (Float.mul core.f64.consts.PI (Float.div kk1p
+      (Float.mul fl kk1))))
+  let (s2, s3, s4) ← prototype.elliptic.theta_sums_f64 q
+  let fl1 ← libm.math.sqrt.sqrt q
+  ok
+    {
+      ep,
+      k1 := (Float.div ep es),
+      k1p,
+      kk1,
+      k :=
+        (Float.mul
+          (Float.mul
+          (Float.ofBits 4616189618054758400)
+          fl1)
+          (Float.mul
+          (Float.div
+          s2
+          (Float.add
+          (Float.ofBits 4607182418800017408)
+          (Float.mul
+          (Float.ofBits 4611686018427387904)
+          s3)))
+          (Float.div
+          s2
+          (Float.add
+          (Float.ofBits 4607182418800017408)
+          (Float.mul
+          (Float.ofBits 4611686018427387904)
+          s3))))),
+      kp :=
+        (Float.mul
+          (Float.div
+          (Float.add
+          (Float.ofBits 4607182418800017408)
+          (Float.mul
+          (Float.ofBits 4611686018427387904)
+          s4))
+          (Float.add
+          (Float.ofBits 4607182418800017408)
+          (Float.mul
+          (Float.ofBits 4611686018427387904)
+          s3)))
+          (Float.div
+          (Float.add
+          (Float.ofBits 4607182418800017408)
+          (Float.mul
+          (Float.ofBits 4611686018427387904)
+          s4))
+          (Float.add
+          (Float.ofBits 4607182418800017408)
+          (Float.mul
+          (Float.ofBits 4611686018427387904)
+          s3)))),
+      kk :=
+        (Float.mul
+          core.f64.consts.FRAC_PI_2
+          (Float.mul
+          (Float.add
+          (Float.ofBits 4607182418800017408)
+          (Float.mul
+          (Float.ofBits 4611686018427387904)
+          s3))
+          (Float.add
+          (Float.ofBits 4607182418800017408)
+          (Float.mul
+          (Float.ofBits 4611686018427387904)
+          s3))))
+    }
+
+/-- [conjure_dsp_lib::prototype::elliptic::landen_f64]: loop body 0:
+    Source: 'src/prototype/elliptic.rs', lines 95:4-102:5 -/
+@[rust_loop_body]
+def prototype.elliptic.landen_f64_loop.body
+  (phi : Float) (f : Float) (m : Float) (mp : Float) (j : Std.Usize) :
+  Result (ControlFlow (Float × Float × Float × Float × Std.Usize) (Float ×
+    Float))
+  := do
+  if j < 16#usize
+  then
+    if (Float.mul mp mp) <= (Float.mul (Float.ofBits 4602678819172646912)
+      core.f64.F64.EPSILON)
+    then ok (done (phi, f))
+    else
+      let fl ← libm.math.sin.sin phi
+      let fl1 ← libm.math.asin.asin (Float.mul m fl)
+      let fl2 ← libm.math.sqrt.sqrt m
+      let j1 ← j + 1#usize
+      ok (cont (Float.mul (Float.ofBits 4602678819172646912) (Float.add phi
+        fl1), Float.mul f (Float.div (Float.ofBits 4611686018427387904)
+        (Float.add (Float.ofBits 4607182418800017408) m)), Float.div (Float.mul
+        (Float.ofBits 4611686018427387904) fl2) (Float.add
+        (Float.ofBits 4607182418800017408) m), Float.mul (Float.div mp
+        (Float.add (Float.ofBits 4607182418800017408) m)) (Float.div mp
+        (Float.add (Float.ofBits 4607182418800017408) m)), j1))
+  else ok (done (phi, f))
+
+/-- [conjure_dsp_lib::prototype::elliptic::landen_f64]: loop 0:
+    Source: 'src/prototype/elliptic.rs', lines 95:4-102:5 -/
+@[rust_loop]
+def prototype.elliptic.landen_f64_loop
+  (phi : Float) (f : Float) (m : Float) (mp : Float) (j : Std.Usize) :
+  Result (Float × Float)
+  := do
+  loop
+    (fun (phi1, f1, m1, mp1, j1) => prototype.elliptic.landen_f64_loop.body
+      phi1 f1 m1 mp1 j1)
+    (phi, f, m, mp, j)
+
+/-- [conjure_dsp_lib::prototype::elliptic::landen_f64]:
+    Source: 'src/prototype/elliptic.rs', lines 87:0-104:1 -/
+def prototype.elliptic.landen_f64
+  (ep : Float) (k1 : Float) (k1p : Float) : Result Float := do
+  let phi ←
+    libm.math.atan.atan (Float.div (Float.ofBits 4607182418800017408) ep)
+  let (phi1, f) ←
+    prototype.elliptic.landen_f64_loop phi (Float.ofBits 4607182418800017408)
+      k1p k1 0#usize
+  let fl ← libm.math.tan.tan phi1
+  let fl1 ← libm.math.asinh.asinh fl
+  ok (Float.mul f fl1)
+
+/-- [conjure_dsp_lib::special::jacobi::amplitude_f64]: loop body 0:
+    Source: 'src/special/jacobi.rs', lines 83:4-86:5 -/
+@[rust_loop_body]
+def special.jacobi.amplitude_f64_loop.body
+  (a : Array Float 17#usize) (c : Array Float 17#usize) (phi : Float)
+  (n : Std.Usize) :
+  Result (ControlFlow (Float × Std.Usize) Float)
+  := do
+  if n > 0#usize
+  then
+    let fl ← Array.index_usize c n
+    let fl1 ← Array.index_usize a n
+    let fl2 ← libm.math.sin.sin phi
+    let fl3 ← libm.math.asin.asin (Float.mul (Float.div fl fl1) fl2)
+    let n1 ← n - 1#usize
+    ok (cont (Float.mul (Float.ofBits 4602678819172646912) (Float.add phi fl3),
+      n1))
+  else ok (done phi)
+
+/-- [conjure_dsp_lib::special::jacobi::amplitude_f64]: loop 0:
+    Source: 'src/special/jacobi.rs', lines 83:4-86:5 -/
+@[rust_loop]
+def special.jacobi.amplitude_f64_loop
+  (a : Array Float 17#usize) (c : Array Float 17#usize) (phi : Float)
+  (n : Std.Usize) :
+  Result Float
+  := do
+  loop
+    (fun (phi1, n1) => special.jacobi.amplitude_f64_loop.body a c phi1 n1)
+    (phi, n)
+
+/-- [conjure_dsp_lib::special::jacobi::amplitude_f64]:
+    Source: 'src/special/jacobi.rs', lines 80:0-88:1 -/
+@[reducible]
+def special.jacobi.amplitude_f64
+  (phi : Float) (n : Std.Usize) (a : Array Float 17#usize)
+  (c : Array Float 17#usize) :
+  Result Float
+  := do
+  special.jacobi.amplitude_f64_loop a c phi n
+
+/-- [conjure_dsp_lib::special::jacobi::scale_f64]: loop body 0:
+    Source: 'src/special/jacobi.rs', lines 40:4-49:5 -/
+@[rust_loop_body]
+def special.jacobi.scale_f64_loop.body
+  (a : Array Float 17#usize) (c : Array Float 17#usize) (an : Float)
+  (cn : Float) (b : Float) (two_n : Float) (n : Std.Usize) :
+  Result (ControlFlow ((Array Float 17#usize) × (Array Float 17#usize) ×
+    Float × Float × Float × Float × Std.Usize) ((Array Float 17#usize) ×
+    (Array Float 17#usize) × Float × Std.Usize))
+  := do
+  if n < 16#usize
+  then
+    if cn <= (Float.mul (Float.mul (Float.ofBits 4602678819172646912)
+      core.f64.F64.EPSILON) an)
+    then ok (done (a, c, two_n, n))
+    else
+      let b1 ← libm.math.sqrt.sqrt (Float.mul an b)
+      let n1 ← n + 1#usize
+      let a1 ←
+        Array.update a n1 (Float.mul (Float.ofBits 4602678819172646912)
+          (Float.add an b))
+      let a2 ←
+        Array.update c n1 (Float.mul (Float.ofBits 4602678819172646912)
+          (Float.sub an b))
+      ok (cont (a1, a2, Float.mul (Float.ofBits 4602678819172646912) (Float.add
+        an b), Float.mul (Float.ofBits 4602678819172646912) (Float.sub an b),
+        b1, Float.mul two_n (Float.ofBits 4611686018427387904), n1))
+  else ok (done (a, c, two_n, n))
+
+/-- [conjure_dsp_lib::special::jacobi::scale_f64]: loop 0:
+    Source: 'src/special/jacobi.rs', lines 40:4-49:5 -/
+@[rust_loop]
+def special.jacobi.scale_f64_loop
+  (a : Array Float 17#usize) (c : Array Float 17#usize) (an : Float)
+  (cn : Float) (b : Float) (two_n : Float) (n : Std.Usize) :
+  Result ((Array Float 17#usize) × (Array Float 17#usize) × Float ×
+    Std.Usize)
+  := do
+  loop
+    (fun (a1, c1, an1, cn1, b1, two_n1, n1) =>
+      special.jacobi.scale_f64_loop.body a1 c1 an1 cn1 b1 two_n1 n1)
+    (a, c, an, cn, b, two_n, n)
+
+/-- [conjure_dsp_lib::special::jacobi::scale_f64]:
+    Source: 'src/special/jacobi.rs', lines 29:0-51:1 -/
+def special.jacobi.scale_f64
+  (k : Float) (kp : Float) (a : Array Float 17#usize)
+  (c : Array Float 17#usize) :
+  Result ((Float × Std.Usize) × (Array Float 17#usize) × (Array Float
+    17#usize))
+  := do
+  let a1 ← Array.update a 0#usize (Float.ofBits 4607182418800017408)
+  let a2 ← Array.update c 0#usize k
+  let (a3, c1, two_n, n) ←
+    special.jacobi.scale_f64_loop a1 a2 (Float.ofBits 4607182418800017408) k kp
+      (Float.ofBits 4607182418800017408) 0#usize
+  ok ((two_n, n), a3, c1)
+
+/-- [conjure_dsp_lib::special::jacobi::jacobi_f64]:
+    Source: 'src/special/jacobi.rs', lines 172:0-190:1
+    Visibility: public -/
+def special.jacobi.jacobi_f64
+  (u : Float) (k : Float) (kp : Float) : Result special.jacobi.SnCnDnF64 := do
+  if kp == (Float.ofBits 0)
+  then
+    let fl ← libm.math.cosh.cosh u
+    let fl1 ← libm.math.tanh.tanh u
+    ok
+      {
+        sn := fl1,
+        cn := (Float.div (Float.ofBits 4607182418800017408) fl),
+        dn := (Float.div (Float.ofBits 4607182418800017408) fl)
+      }
+  else
+    let a := Array.repeat 17#usize (Float.ofBits 0)
+    let c := Array.repeat 17#usize (Float.ofBits 0)
+    let ((two_n, n), a1, c1) ← special.jacobi.scale_f64 k kp a c
+    let fl ← Array.index_usize a1 n
+    let phi ←
+      special.jacobi.amplitude_f64 (Float.mul (Float.mul two_n fl) u) n a1 c1
+    let sn ← libm.math.sin.sin phi
+    let cn ← libm.math.cos.cos phi
+    let dn ←
+      libm.math.sqrt.sqrt (Float.add (Float.mul kp kp) (Float.mul (Float.mul k
+        cn) (Float.mul k cn)))
+    ok { sn, cn, dn }
+
+/-- [conjure_dsp_lib::prototype::elliptic::elliptic_pair_f64]:
+    Source: 'src/prototype/elliptic.rs', lines 108:0-116:1 -/
+def prototype.elliptic.elliptic_pair_f64
+  (x : Float) (k : Float) (kp : Float) (o : special.jacobi.SnCnDnF64) :
+  Result (complex.ComplexF64 × Float)
+  := do
+  let v ← special.jacobi.jacobi_f64 x k kp
+  ok
+    ({
+       re :=
+         (Float.neg
+           (Float.div
+           (Float.mul
+           (Float.mul
+           v.cn
+           v.dn)
+           (Float.mul
+           o.sn
+           o.cn))
+           (Float.add
+           (Float.mul
+           o.cn
+           o.cn)
+           (Float.mul
+           (Float.mul
+           (Float.mul
+           k
+           v.sn)
+           o.sn)
+           (Float.mul
+           (Float.mul
+           k
+           v.sn)
+           o.sn))))),
+       im :=
+         (Float.div
+           (Float.mul
+           v.sn
+           o.dn)
+           (Float.add
+           (Float.mul
+           o.cn
+           o.cn)
+           (Float.mul
+           (Float.mul
+           (Float.mul
+           k
+           v.sn)
+           o.sn)
+           (Float.mul
+           (Float.mul
+           k
+           v.sn)
+           o.sn))))
+     }, Float.div (Float.ofBits 4607182418800017408) (Float.mul k v.sn))
+
+/-- [conjure_dsp_lib::prototype::elliptic::elliptic_selectivity_f64]:
+    Source: 'src/prototype/elliptic.rs', lines 123:0-128:1
+    Visibility: public -/
+def prototype.elliptic.elliptic_selectivity_f64
+  (n : Std.Usize) (ripple_db : Float) (stop_db : Float) : Result Float := do
+  if n = 0#usize
+  then ok (Float.ofBits 0)
+  else let df ← prototype.elliptic.degree_f64 n ripple_db stop_db
+       ok df.k
+
+/-- [conjure_dsp_lib::prototype::elliptic::elliptic_f64]: loop body 0:
+    Source: 'src/prototype/elliptic.rs', lines 166:4-173:5
+    Visibility: public -/
+@[rust_loop_body]
+def prototype.elliptic.elliptic_f64_loop.body
+  (n : Std.Usize) (pairs : Std.Usize) (fl : Float) (fl1 : Float) (fl2 : Float)
+  (nf : Float) (o : special.jacobi.SnCnDnF64)
+  (poles : Slice complex.ComplexF64) (zeros : Slice Float) (g : Float)
+  (i : Std.Usize) :
+  Result (ControlFlow ((Slice complex.ComplexF64) × (Slice Float) × Float ×
+    Std.Usize) ((Slice complex.ComplexF64) × (Slice Float) × Float))
+  := do
+  if i < pairs
+  then
+    let i1 ← 2#usize * i
+    let i2 ← i1 + 1#usize
+    let i3 ← n - i2
+    let fl3 ← lift (UScalar.toFloat i3)
+    let (p, w) ←
+      prototype.elliptic.elliptic_pair_f64 (Float.div (Float.mul fl2 fl3) nf)
+        fl fl1 o
+    let s ← Slice.update poles i p
+    let s1 ← Slice.update zeros i w
+    let i4 ← i + 1#usize
+    ok (cont (s, s1, Float.mul g (Float.div (Float.add (Float.mul p.re 
+      p.re) (Float.mul p.im p.im)) (Float.mul w w)), i4))
+  else ok (done (poles, zeros, g))
+
+/-- [conjure_dsp_lib::prototype::elliptic::elliptic_f64]: loop 0:
+    Source: 'src/prototype/elliptic.rs', lines 166:4-173:5
+    Visibility: public -/
+@[rust_loop]
+def prototype.elliptic.elliptic_f64_loop
+  (n : Std.Usize) (poles : Slice complex.ComplexF64) (zeros : Slice Float)
+  (pairs : Std.Usize) (fl : Float) (fl1 : Float) (fl2 : Float) (nf : Float)
+  (o : special.jacobi.SnCnDnF64) (g : Float) (i : Std.Usize) :
+  Result ((Slice complex.ComplexF64) × (Slice Float) × Float)
+  := do
+  loop
+    (fun (poles1, zeros1, g1, i1) => prototype.elliptic.elliptic_f64_loop.body
+      n pairs fl fl1 fl2 nf o poles1 zeros1 g1 i1)
+    (poles, zeros, g, i)
+
+/-- [conjure_dsp_lib::prototype::elliptic::elliptic_f64]:
+    Source: 'src/prototype/elliptic.rs', lines 144:0-180:1
+    Visibility: public -/
+def prototype.elliptic.elliptic_f64
+  (n : Std.Usize) (ripple_db : Float) (stop_db : Float)
+  (poles : Slice complex.ComplexF64) (zeros : Slice Float) :
+  Result (Float × (Slice complex.ComplexF64) × (Slice Float))
+  := do
+  let pairs ← n / 2#usize
+  if n = 0#usize
+  then ok ((Float.ofBits 0), poles, zeros)
+  else
+    let i := Slice.len poles
+    let i1 ← prototype.pole_count n
+    if i < i1
+    then ok ((Float.ofBits 0), poles, zeros)
+    else
+      let i2 := Slice.len zeros
+      if i2 < pairs
+      then ok ((Float.ofBits 0), poles, zeros)
+      else
+        let t ← prototype.elliptic.degree_f64 n ripple_db stop_db
+        let nf ← lift (UScalar.toFloat n)
+        let fl ← prototype.elliptic.landen_f64 t.ep t.k1 t.k1p
+        let o ←
+          special.jacobi.jacobi_f64 (Float.mul fl (Float.div t.kk (Float.mul nf
+            t.kk1))) t.kp t.k
+        let i3 ← n % 2#usize
+        let g ←
+          if i3 = 1#usize
+          then ok (Float.ofBits 4607182418800017408)
+          else
+            do
+            let fl1 ←
+              libm.math.sqrt.sqrt (Float.add (Float.ofBits 4607182418800017408)
+                (Float.mul t.ep t.ep))
+            ok (Float.div (Float.ofBits 4607182418800017408) fl1)
+        let (poles1, zeros1, g1) ←
+          prototype.elliptic.elliptic_f64_loop n poles zeros pairs t.k 
+            t.kp t.kk nf o g 0#usize
+        if i3 = 1#usize
+        then
+          let poles2 ←
+            Slice.update poles1 pairs
+              ({
+                 re := (Float.neg (Float.div o.sn o.cn)),
+                 im := (Float.ofBits 0)
+               } : complex.ComplexF64)
+          ok (Float.mul g1 (Float.neg (Float.neg (Float.div o.sn o.cn))),
+            poles2, zeros1)
+        else ok (g1, poles1, zeros1)
+
+/-- [conjure_dsp_lib::prototype::elliptic::theta_sums_f32]: loop body 0:
+    Source: 'src/prototype/elliptic.rs', lines 204:4-217:5 -/
+@[rust_loop_body]
+def prototype.elliptic.theta_sums_f32_loop.body
+  (q2 : Float32) (s2 : Float32) (s3 : Float32) (s4 : Float32) (p2 : Float32)
+  (p3 : Float32) (r2 : Float32) (r3 : Float32) (m : Std.Usize) :
+  Result (ControlFlow (Float32 × Float32 × Float32 × Float32 × Float32 ×
+    Float32 × Float32 × Std.Usize) (Float32 × Float32 × Float32))
+  := do
+  if m <= 32#usize
+  then
+    if p3 != (Float32.ofBits 0)
+    then
+      let i ← m % 2#usize
+      let s41 ←
+        if i = 1#usize
+        then ok (Float32.sub s4 (Float32.mul p3 r3))
+        else ok (Float32.add s4 (Float32.mul p3 r3))
+      let m1 ← m + 1#usize
+      ok (cont (Float32.add s2 (Float32.mul p2 (Float32.mul r2 q2)),
+        Float32.add s3 (Float32.mul p3 r3), s41, Float32.mul p2 (Float32.mul r2
+        q2), Float32.mul p3 r3, Float32.mul r2 q2, Float32.mul r3 q2, m1))
+    else ok (done (s2, s3, s4))
+  else ok (done (s2, s3, s4))
+
+/-- [conjure_dsp_lib::prototype::elliptic::theta_sums_f32]: loop 0:
+    Source: 'src/prototype/elliptic.rs', lines 204:4-217:5 -/
+@[rust_loop]
+def prototype.elliptic.theta_sums_f32_loop
+  (q2 : Float32) (s2 : Float32) (s3 : Float32) (s4 : Float32) (p2 : Float32)
+  (p3 : Float32) (r2 : Float32) (r3 : Float32) (m : Std.Usize) :
+  Result (Float32 × Float32 × Float32)
+  := do
+  loop
+    (fun (s21, s31, s41, p21, p31, r21, r31, m1) =>
+      prototype.elliptic.theta_sums_f32_loop.body q2 s21 s31 s41 p21 p31 r21
+      r31 m1)
+    (s2, s3, s4, p2, p3, r2, r3, m)
+
+/-- [conjure_dsp_lib::prototype::elliptic::theta_sums_f32]:
+    Source: 'src/prototype/elliptic.rs', lines 194:0-219:1 -/
+@[reducible]
+def prototype.elliptic.theta_sums_f32
+  (q : Float32) : Result (Float32 × Float32 × Float32) := do
+  prototype.elliptic.theta_sums_f32_loop (Float32.mul q q)
+    (Float32.ofBits 1065353216) (Float32.ofBits 0) (Float32.ofBits 0)
+    (Float32.ofBits 1065353216) (Float32.ofBits 1065353216)
+    (Float32.ofBits 1065353216) q 1#usize
+
+/-- [conjure_dsp_lib::special::agm_f32]: loop body 0:
+    Source: 'src/special.rs', lines 234:4-240:5
+    Visibility: public -/
+@[rust_loop_body]
+def special.agm_f32_loop.body
+  (a : Float32) (b : Float32) (i : Std.Usize) :
+  Result (ControlFlow (Float32 × Float32 × Std.Usize) Float32)
+  := do
+  if i < 32#usize
+  then
+    if (Float32.sub a b) <= (Float32.mul core.f32.F32.EPSILON a)
+    then ok (done a)
+    else
+      let bn ← libm.math.sqrt.sqrtf (Float32.mul a b)
+      let i1 ← i + 1#usize
+      ok (cont (Float32.mul (Float32.ofBits 1056964608) (Float32.add a b), bn,
+        i1))
+  else ok (done a)
+
+/-- [conjure_dsp_lib::special::agm_f32]: loop 0:
+    Source: 'src/special.rs', lines 234:4-240:5
+    Visibility: public -/
+@[rust_loop]
+def special.agm_f32_loop
+  (a : Float32) (b : Float32) (i : Std.Usize) : Result Float32 := do
+  loop
+    (fun (a1, b1, i1) => special.agm_f32_loop.body a1 b1 i1)
+    (a, b, i)
+
+/-- [conjure_dsp_lib::special::agm_f32]:
+    Source: 'src/special.rs', lines 226:0-242:1
+    Visibility: public -/
+def special.agm_f32 (a : Float32) (b : Float32) : Result Float32 := do
+  if a == (Float32.ofBits 0)
+  then ok (Float32.ofBits 0)
+  else
+    if b == (Float32.ofBits 0)
+    then ok (Float32.ofBits 0)
+    else
+      let (a1, b1) ← if b > a
+                       then ok (b, a)
+                       else ok (a, b)
+      special.agm_f32_loop a1 b1 0#usize
+
+/-- [conjure_dsp_lib::special::ellipk_kp_f32]:
+    Source: 'src/special.rs', lines 254:0-256:1
+    Visibility: public -/
+def special.ellipk_kp_f32 (kp : Float32) : Result Float32 := do
+  let fl ← special.agm_f32 (Float32.ofBits 1065353216) kp
+  ok (Float32.div core.f32.consts.FRAC_PI_2 fl)
+
+/-- [conjure_dsp_lib::prototype::elliptic::degree_f32]:
+    Source: 'src/prototype/elliptic.rs', lines 222:0-247:1 -/
+def prototype.elliptic.degree_f32
+  (n : Std.Usize) (ripple_db : Float32) (stop_db : Float32) :
+  Result prototype.elliptic.DegreeF32
+  := do
+  let ep ← prototype.ripple_factor_f32 ripple_db
+  let es ← prototype.ripple_factor_f32 stop_db
+  let k1p ←
+    libm.math.sqrt.sqrtf (Float32.mul (Float32.sub (Float32.ofBits 1065353216)
+      (Float32.div ep es)) (Float32.add (Float32.ofBits 1065353216)
+      (Float32.div ep es)))
+  let kk1 ← special.ellipk_kp_f32 k1p
+  let kk1p ← special.ellipk_kp_f32 (Float32.div ep es)
+  let fl ← lift (UScalar.toFloat32 n)
+  let q ←
+    libm.math.expf.expf (Float32.neg (Float32.mul core.f32.consts.PI
+      (Float32.div kk1p (Float32.mul fl kk1))))
+  let (s2, s3, s4) ← prototype.elliptic.theta_sums_f32 q
+  let fl1 ← libm.math.sqrt.sqrtf q
+  ok
+    {
+      ep,
+      k1 := (Float32.div ep es),
+      k1p,
+      kk1,
+      k :=
+        (Float32.mul
+          (Float32.mul
+          (Float32.ofBits 1082130432)
+          fl1)
+          (Float32.mul
+          (Float32.div
+          s2
+          (Float32.add
+          (Float32.ofBits 1065353216)
+          (Float32.mul
+          (Float32.ofBits 1073741824)
+          s3)))
+          (Float32.div
+          s2
+          (Float32.add
+          (Float32.ofBits 1065353216)
+          (Float32.mul
+          (Float32.ofBits 1073741824)
+          s3))))),
+      kp :=
+        (Float32.mul
+          (Float32.div
+          (Float32.add
+          (Float32.ofBits 1065353216)
+          (Float32.mul
+          (Float32.ofBits 1073741824)
+          s4))
+          (Float32.add
+          (Float32.ofBits 1065353216)
+          (Float32.mul
+          (Float32.ofBits 1073741824)
+          s3)))
+          (Float32.div
+          (Float32.add
+          (Float32.ofBits 1065353216)
+          (Float32.mul
+          (Float32.ofBits 1073741824)
+          s4))
+          (Float32.add
+          (Float32.ofBits 1065353216)
+          (Float32.mul
+          (Float32.ofBits 1073741824)
+          s3)))),
+      kk :=
+        (Float32.mul
+          core.f32.consts.FRAC_PI_2
+          (Float32.mul
+          (Float32.add
+          (Float32.ofBits 1065353216)
+          (Float32.mul
+          (Float32.ofBits 1073741824)
+          s3))
+          (Float32.add
+          (Float32.ofBits 1065353216)
+          (Float32.mul
+          (Float32.ofBits 1073741824)
+          s3))))
+    }
+
+/-- [conjure_dsp_lib::prototype::elliptic::landen_f32]: loop body 0:
+    Source: 'src/prototype/elliptic.rs', lines 259:4-266:5 -/
+@[rust_loop_body]
+def prototype.elliptic.landen_f32_loop.body
+  (phi : Float32) (f : Float32) (m : Float32) (mp : Float32) (j : Std.Usize) :
+  Result (ControlFlow (Float32 × Float32 × Float32 × Float32 × Std.Usize)
+    (Float32 × Float32))
+  := do
+  if j < 16#usize
+  then
+    if (Float32.mul mp mp) <= (Float32.mul (Float32.ofBits 1056964608)
+      core.f32.F32.EPSILON)
+    then ok (done (phi, f))
+    else
+      let fl ← libm.math.sinf.sinf phi
+      let fl1 ← libm.math.asinf.asinf (Float32.mul m fl)
+      let fl2 ← libm.math.sqrt.sqrtf m
+      let j1 ← j + 1#usize
+      ok (cont (Float32.mul (Float32.ofBits 1056964608) (Float32.add phi fl1),
+        Float32.mul f (Float32.div (Float32.ofBits 1073741824) (Float32.add
+        (Float32.ofBits 1065353216) m)), Float32.div (Float32.mul
+        (Float32.ofBits 1073741824) fl2) (Float32.add
+        (Float32.ofBits 1065353216) m), Float32.mul (Float32.div mp
+        (Float32.add (Float32.ofBits 1065353216) m)) (Float32.div mp
+        (Float32.add (Float32.ofBits 1065353216) m)), j1))
+  else ok (done (phi, f))
+
+/-- [conjure_dsp_lib::prototype::elliptic::landen_f32]: loop 0:
+    Source: 'src/prototype/elliptic.rs', lines 259:4-266:5 -/
+@[rust_loop]
+def prototype.elliptic.landen_f32_loop
+  (phi : Float32) (f : Float32) (m : Float32) (mp : Float32) (j : Std.Usize) :
+  Result (Float32 × Float32)
+  := do
+  loop
+    (fun (phi1, f1, m1, mp1, j1) => prototype.elliptic.landen_f32_loop.body
+      phi1 f1 m1 mp1 j1)
+    (phi, f, m, mp, j)
+
+/-- [conjure_dsp_lib::prototype::elliptic::landen_f32]:
+    Source: 'src/prototype/elliptic.rs', lines 251:0-268:1 -/
+def prototype.elliptic.landen_f32
+  (ep : Float32) (k1 : Float32) (k1p : Float32) : Result Float32 := do
+  let phi ←
+    libm.math.atanf.atanf (Float32.div (Float32.ofBits 1065353216) ep)
+  let (phi1, f) ←
+    prototype.elliptic.landen_f32_loop phi (Float32.ofBits 1065353216) k1p k1
+      0#usize
+  let fl ← libm.math.tanf.tanf phi1
+  let fl1 ← libm.math.asinhf.asinhf fl
+  ok (Float32.mul f fl1)
+
+/-- [conjure_dsp_lib::special::jacobi::amplitude_f32]: loop body 0:
+    Source: 'src/special/jacobi.rs', lines 94:4-97:5 -/
+@[rust_loop_body]
+def special.jacobi.amplitude_f32_loop.body
+  (a : Array Float32 17#usize) (c : Array Float32 17#usize) (phi : Float32)
+  (n : Std.Usize) :
+  Result (ControlFlow (Float32 × Std.Usize) Float32)
+  := do
+  if n > 0#usize
+  then
+    let fl ← Array.index_usize c n
+    let fl1 ← Array.index_usize a n
+    let fl2 ← libm.math.sinf.sinf phi
+    let fl3 ← libm.math.asinf.asinf (Float32.mul (Float32.div fl fl1) fl2)
+    let n1 ← n - 1#usize
+    ok (cont (Float32.mul (Float32.ofBits 1056964608) (Float32.add phi fl3),
+      n1))
+  else ok (done phi)
+
+/-- [conjure_dsp_lib::special::jacobi::amplitude_f32]: loop 0:
+    Source: 'src/special/jacobi.rs', lines 94:4-97:5 -/
+@[rust_loop]
+def special.jacobi.amplitude_f32_loop
+  (a : Array Float32 17#usize) (c : Array Float32 17#usize) (phi : Float32)
+  (n : Std.Usize) :
+  Result Float32
+  := do
+  loop
+    (fun (phi1, n1) => special.jacobi.amplitude_f32_loop.body a c phi1 n1)
+    (phi, n)
+
+/-- [conjure_dsp_lib::special::jacobi::amplitude_f32]:
+    Source: 'src/special/jacobi.rs', lines 91:0-99:1 -/
+@[reducible]
+def special.jacobi.amplitude_f32
+  (phi : Float32) (n : Std.Usize) (a : Array Float32 17#usize)
+  (c : Array Float32 17#usize) :
+  Result Float32
+  := do
+  special.jacobi.amplitude_f32_loop a c phi n
+
+/-- [conjure_dsp_lib::special::jacobi::scale_f32]: loop body 0:
+    Source: 'src/special/jacobi.rs', lines 66:4-75:5 -/
+@[rust_loop_body]
+def special.jacobi.scale_f32_loop.body
+  (a : Array Float32 17#usize) (c : Array Float32 17#usize) (an : Float32)
+  (cn : Float32) (b : Float32) (two_n : Float32) (n : Std.Usize) :
+  Result (ControlFlow ((Array Float32 17#usize) × (Array Float32 17#usize) ×
+    Float32 × Float32 × Float32 × Float32 × Std.Usize) ((Array Float32
+    17#usize) × (Array Float32 17#usize) × Float32 × Std.Usize))
+  := do
+  if n < 16#usize
+  then
+    if cn <= (Float32.mul (Float32.mul (Float32.ofBits 1056964608)
+      core.f32.F32.EPSILON) an)
+    then ok (done (a, c, two_n, n))
+    else
+      let b1 ← libm.math.sqrt.sqrtf (Float32.mul an b)
+      let n1 ← n + 1#usize
+      let a1 ←
+        Array.update a n1 (Float32.mul (Float32.ofBits 1056964608) (Float32.add
+          an b))
+      let a2 ←
+        Array.update c n1 (Float32.mul (Float32.ofBits 1056964608) (Float32.sub
+          an b))
+      ok (cont (a1, a2, Float32.mul (Float32.ofBits 1056964608) (Float32.add an
+        b), Float32.mul (Float32.ofBits 1056964608) (Float32.sub an b), b1,
+        Float32.mul two_n (Float32.ofBits 1073741824), n1))
+  else ok (done (a, c, two_n, n))
+
+/-- [conjure_dsp_lib::special::jacobi::scale_f32]: loop 0:
+    Source: 'src/special/jacobi.rs', lines 66:4-75:5 -/
+@[rust_loop]
+def special.jacobi.scale_f32_loop
+  (a : Array Float32 17#usize) (c : Array Float32 17#usize) (an : Float32)
+  (cn : Float32) (b : Float32) (two_n : Float32) (n : Std.Usize) :
+  Result ((Array Float32 17#usize) × (Array Float32 17#usize) × Float32 ×
+    Std.Usize)
+  := do
+  loop
+    (fun (a1, c1, an1, cn1, b1, two_n1, n1) =>
+      special.jacobi.scale_f32_loop.body a1 c1 an1 cn1 b1 two_n1 n1)
+    (a, c, an, cn, b, two_n, n)
+
+/-- [conjure_dsp_lib::special::jacobi::scale_f32]:
+    Source: 'src/special/jacobi.rs', lines 55:0-77:1 -/
+def special.jacobi.scale_f32
+  (k : Float32) (kp : Float32) (a : Array Float32 17#usize)
+  (c : Array Float32 17#usize) :
+  Result ((Float32 × Std.Usize) × (Array Float32 17#usize) × (Array Float32
+    17#usize))
+  := do
+  let a1 ← Array.update a 0#usize (Float32.ofBits 1065353216)
+  let a2 ← Array.update c 0#usize k
+  let (a3, c1, two_n, n) ←
+    special.jacobi.scale_f32_loop a1 a2 (Float32.ofBits 1065353216) k kp
+      (Float32.ofBits 1065353216) 0#usize
+  ok ((two_n, n), a3, c1)
+
+/-- [conjure_dsp_lib::special::jacobi::jacobi_f32]:
+    Source: 'src/special/jacobi.rs', lines 195:0-213:1
+    Visibility: public -/
+def special.jacobi.jacobi_f32
+  (u : Float32) (k : Float32) (kp : Float32) :
+  Result special.jacobi.SnCnDnF32
+  := do
+  if kp == (Float32.ofBits 0)
+  then
+    let fl ← libm.math.coshf.coshf u
+    let fl1 ← libm.math.tanhf.tanhf u
+    ok
+      {
+        sn := fl1,
+        cn := (Float32.div (Float32.ofBits 1065353216) fl),
+        dn := (Float32.div (Float32.ofBits 1065353216) fl)
+      }
+  else
+    let a := Array.repeat 17#usize (Float32.ofBits 0)
+    let c := Array.repeat 17#usize (Float32.ofBits 0)
+    let ((two_n, n), a1, c1) ← special.jacobi.scale_f32 k kp a c
+    let fl ← Array.index_usize a1 n
+    let phi ←
+      special.jacobi.amplitude_f32 (Float32.mul (Float32.mul two_n fl) u) n a1
+        c1
+    let sn ← libm.math.sinf.sinf phi
+    let cn ← libm.math.cosf.cosf phi
+    let dn ←
+      libm.math.sqrt.sqrtf (Float32.add (Float32.mul kp kp) (Float32.mul
+        (Float32.mul k cn) (Float32.mul k cn)))
+    ok { sn, cn, dn }
+
+/-- [conjure_dsp_lib::prototype::elliptic::elliptic_pair_f32]:
+    Source: 'src/prototype/elliptic.rs', lines 271:0-279:1 -/
+def prototype.elliptic.elliptic_pair_f32
+  (x : Float32) (k : Float32) (kp : Float32) (o : special.jacobi.SnCnDnF32) :
+  Result (complex.ComplexF32 × Float32)
+  := do
+  let v ← special.jacobi.jacobi_f32 x k kp
+  ok
+    ({
+       re :=
+         (Float32.neg
+           (Float32.div
+           (Float32.mul
+           (Float32.mul
+           v.cn
+           v.dn)
+           (Float32.mul
+           o.sn
+           o.cn))
+           (Float32.add
+           (Float32.mul
+           o.cn
+           o.cn)
+           (Float32.mul
+           (Float32.mul
+           (Float32.mul
+           k
+           v.sn)
+           o.sn)
+           (Float32.mul
+           (Float32.mul
+           k
+           v.sn)
+           o.sn))))),
+       im :=
+         (Float32.div
+           (Float32.mul
+           v.sn
+           o.dn)
+           (Float32.add
+           (Float32.mul
+           o.cn
+           o.cn)
+           (Float32.mul
+           (Float32.mul
+           (Float32.mul
+           k
+           v.sn)
+           o.sn)
+           (Float32.mul
+           (Float32.mul
+           k
+           v.sn)
+           o.sn))))
+     }, Float32.div (Float32.ofBits 1065353216) (Float32.mul k v.sn))
+
+/-- [conjure_dsp_lib::prototype::elliptic::elliptic_selectivity_f32]:
+    Source: 'src/prototype/elliptic.rs', lines 284:0-289:1
+    Visibility: public -/
+def prototype.elliptic.elliptic_selectivity_f32
+  (n : Std.Usize) (ripple_db : Float32) (stop_db : Float32) :
+  Result Float32
+  := do
+  if n = 0#usize
+  then ok (Float32.ofBits 0)
+  else let df ← prototype.elliptic.degree_f32 n ripple_db stop_db
+       ok df.k
+
+/-- [conjure_dsp_lib::prototype::elliptic::elliptic_f32]: loop body 0:
+    Source: 'src/prototype/elliptic.rs', lines 322:4-329:5
+    Visibility: public -/
+@[rust_loop_body]
+def prototype.elliptic.elliptic_f32_loop.body
+  (n : Std.Usize) (pairs : Std.Usize) (fl : Float32) (fl1 : Float32)
+  (fl2 : Float32) (nf : Float32) (o : special.jacobi.SnCnDnF32)
+  (poles : Slice complex.ComplexF32) (zeros : Slice Float32) (g : Float32)
+  (i : Std.Usize) :
+  Result (ControlFlow ((Slice complex.ComplexF32) × (Slice Float32) × Float32
+    × Std.Usize) ((Slice complex.ComplexF32) × (Slice Float32) × Float32))
+  := do
+  if i < pairs
+  then
+    let i1 ← 2#usize * i
+    let i2 ← i1 + 1#usize
+    let i3 ← n - i2
+    let fl3 ← lift (UScalar.toFloat32 i3)
+    let (p, w) ←
+      prototype.elliptic.elliptic_pair_f32 (Float32.div (Float32.mul fl2 fl3)
+        nf) fl fl1 o
+    let s ← Slice.update poles i p
+    let s1 ← Slice.update zeros i w
+    let i4 ← i + 1#usize
+    ok (cont (s, s1, Float32.mul g (Float32.div (Float32.add (Float32.mul 
+      p.re p.re) (Float32.mul p.im p.im)) (Float32.mul w w)), i4))
+  else ok (done (poles, zeros, g))
+
+/-- [conjure_dsp_lib::prototype::elliptic::elliptic_f32]: loop 0:
+    Source: 'src/prototype/elliptic.rs', lines 322:4-329:5
+    Visibility: public -/
+@[rust_loop]
+def prototype.elliptic.elliptic_f32_loop
+  (n : Std.Usize) (poles : Slice complex.ComplexF32) (zeros : Slice Float32)
+  (pairs : Std.Usize) (fl : Float32) (fl1 : Float32) (fl2 : Float32)
+  (nf : Float32) (o : special.jacobi.SnCnDnF32) (g : Float32) (i : Std.Usize) :
+  Result ((Slice complex.ComplexF32) × (Slice Float32) × Float32)
+  := do
+  loop
+    (fun (poles1, zeros1, g1, i1) => prototype.elliptic.elliptic_f32_loop.body
+      n pairs fl fl1 fl2 nf o poles1 zeros1 g1 i1)
+    (poles, zeros, g, i)
+
+/-- [conjure_dsp_lib::prototype::elliptic::elliptic_f32]:
+    Source: 'src/prototype/elliptic.rs', lines 300:0-336:1
+    Visibility: public -/
+def prototype.elliptic.elliptic_f32
+  (n : Std.Usize) (ripple_db : Float32) (stop_db : Float32)
+  (poles : Slice complex.ComplexF32) (zeros : Slice Float32) :
+  Result (Float32 × (Slice complex.ComplexF32) × (Slice Float32))
+  := do
+  let pairs ← n / 2#usize
+  if n = 0#usize
+  then ok ((Float32.ofBits 0), poles, zeros)
+  else
+    let i := Slice.len poles
+    let i1 ← prototype.pole_count n
+    if i < i1
+    then ok ((Float32.ofBits 0), poles, zeros)
+    else
+      let i2 := Slice.len zeros
+      if i2 < pairs
+      then ok ((Float32.ofBits 0), poles, zeros)
+      else
+        let t ← prototype.elliptic.degree_f32 n ripple_db stop_db
+        let nf ← lift (UScalar.toFloat32 n)
+        let fl ← prototype.elliptic.landen_f32 t.ep t.k1 t.k1p
+        let o ←
+          special.jacobi.jacobi_f32 (Float32.mul fl (Float32.div t.kk
+            (Float32.mul nf t.kk1))) t.kp t.k
+        let i3 ← n % 2#usize
+        let g ←
+          if i3 = 1#usize
+          then ok (Float32.ofBits 1065353216)
+          else
+            do
+            let fl1 ←
+              libm.math.sqrt.sqrtf (Float32.add (Float32.ofBits 1065353216)
+                (Float32.mul t.ep t.ep))
+            ok (Float32.div (Float32.ofBits 1065353216) fl1)
+        let (poles1, zeros1, g1) ←
+          prototype.elliptic.elliptic_f32_loop n poles zeros pairs t.k 
+            t.kp t.kk nf o g 0#usize
+        if i3 = 1#usize
+        then
+          let poles2 ←
+            Slice.update poles1 pairs
+              ({
+                 re := (Float32.neg (Float32.div o.sn o.cn)),
+                 im := (Float32.ofBits 0)
+               } : complex.ComplexF32)
+          ok (Float32.mul g1 (Float32.neg (Float32.neg (Float32.div o.sn
+            o.cn))), poles2, zeros1)
+        else ok (g1, poles1, zeros1)
 
 /-- [conjure_dsp_lib::smoother::step_f64]:
     Source: 'src/smoother.rs', lines 75:0-77:1
@@ -14094,265 +15947,6 @@ def special.jacobi.SnCnDnF32.Insts.CoreCmpPartialEqSnCnDnF32 :
   eq := special.jacobi.SnCnDnF32.Insts.CoreCmpPartialEqSnCnDnF32.eq
 }
 
-/-- [conjure_dsp_lib::special::jacobi::scale_f64]: loop body 0:
-    Source: 'src/special/jacobi.rs', lines 40:4-49:5 -/
-@[rust_loop_body]
-def special.jacobi.scale_f64_loop.body
-  (a : Array Float 17#usize) (c : Array Float 17#usize) (an : Float)
-  (cn : Float) (b : Float) (two_n : Float) (n : Std.Usize) :
-  Result (ControlFlow ((Array Float 17#usize) × (Array Float 17#usize) ×
-    Float × Float × Float × Float × Std.Usize) ((Array Float 17#usize) ×
-    (Array Float 17#usize) × Float × Std.Usize))
-  := do
-  if n < 16#usize
-  then
-    if cn <= (Float.mul (Float.mul (Float.ofBits 4602678819172646912)
-      core.f64.F64.EPSILON) an)
-    then ok (done (a, c, two_n, n))
-    else
-      let b1 ← libm.math.sqrt.sqrt (Float.mul an b)
-      let n1 ← n + 1#usize
-      let a1 ←
-        Array.update a n1 (Float.mul (Float.ofBits 4602678819172646912)
-          (Float.add an b))
-      let a2 ←
-        Array.update c n1 (Float.mul (Float.ofBits 4602678819172646912)
-          (Float.sub an b))
-      ok (cont (a1, a2, Float.mul (Float.ofBits 4602678819172646912) (Float.add
-        an b), Float.mul (Float.ofBits 4602678819172646912) (Float.sub an b),
-        b1, Float.mul two_n (Float.ofBits 4611686018427387904), n1))
-  else ok (done (a, c, two_n, n))
-
-/-- [conjure_dsp_lib::special::jacobi::scale_f64]: loop 0:
-    Source: 'src/special/jacobi.rs', lines 40:4-49:5 -/
-@[rust_loop]
-def special.jacobi.scale_f64_loop
-  (a : Array Float 17#usize) (c : Array Float 17#usize) (an : Float)
-  (cn : Float) (b : Float) (two_n : Float) (n : Std.Usize) :
-  Result ((Array Float 17#usize) × (Array Float 17#usize) × Float ×
-    Std.Usize)
-  := do
-  loop
-    (fun (a1, c1, an1, cn1, b1, two_n1, n1) =>
-      special.jacobi.scale_f64_loop.body a1 c1 an1 cn1 b1 two_n1 n1)
-    (a, c, an, cn, b, two_n, n)
-
-/-- [conjure_dsp_lib::special::jacobi::scale_f64]:
-    Source: 'src/special/jacobi.rs', lines 29:0-51:1 -/
-def special.jacobi.scale_f64
-  (k : Float) (kp : Float) (a : Array Float 17#usize)
-  (c : Array Float 17#usize) :
-  Result ((Float × Std.Usize) × (Array Float 17#usize) × (Array Float
-    17#usize))
-  := do
-  let a1 ← Array.update a 0#usize (Float.ofBits 4607182418800017408)
-  let a2 ← Array.update c 0#usize k
-  let (a3, c1, two_n, n) ←
-    special.jacobi.scale_f64_loop a1 a2 (Float.ofBits 4607182418800017408) k kp
-      (Float.ofBits 4607182418800017408) 0#usize
-  ok ((two_n, n), a3, c1)
-
-/-- [conjure_dsp_lib::special::jacobi::scale_f32]: loop body 0:
-    Source: 'src/special/jacobi.rs', lines 66:4-75:5 -/
-@[rust_loop_body]
-def special.jacobi.scale_f32_loop.body
-  (a : Array Float32 17#usize) (c : Array Float32 17#usize) (an : Float32)
-  (cn : Float32) (b : Float32) (two_n : Float32) (n : Std.Usize) :
-  Result (ControlFlow ((Array Float32 17#usize) × (Array Float32 17#usize) ×
-    Float32 × Float32 × Float32 × Float32 × Std.Usize) ((Array Float32
-    17#usize) × (Array Float32 17#usize) × Float32 × Std.Usize))
-  := do
-  if n < 16#usize
-  then
-    if cn <= (Float32.mul (Float32.mul (Float32.ofBits 1056964608)
-      core.f32.F32.EPSILON) an)
-    then ok (done (a, c, two_n, n))
-    else
-      let b1 ← libm.math.sqrt.sqrtf (Float32.mul an b)
-      let n1 ← n + 1#usize
-      let a1 ←
-        Array.update a n1 (Float32.mul (Float32.ofBits 1056964608) (Float32.add
-          an b))
-      let a2 ←
-        Array.update c n1 (Float32.mul (Float32.ofBits 1056964608) (Float32.sub
-          an b))
-      ok (cont (a1, a2, Float32.mul (Float32.ofBits 1056964608) (Float32.add an
-        b), Float32.mul (Float32.ofBits 1056964608) (Float32.sub an b), b1,
-        Float32.mul two_n (Float32.ofBits 1073741824), n1))
-  else ok (done (a, c, two_n, n))
-
-/-- [conjure_dsp_lib::special::jacobi::scale_f32]: loop 0:
-    Source: 'src/special/jacobi.rs', lines 66:4-75:5 -/
-@[rust_loop]
-def special.jacobi.scale_f32_loop
-  (a : Array Float32 17#usize) (c : Array Float32 17#usize) (an : Float32)
-  (cn : Float32) (b : Float32) (two_n : Float32) (n : Std.Usize) :
-  Result ((Array Float32 17#usize) × (Array Float32 17#usize) × Float32 ×
-    Std.Usize)
-  := do
-  loop
-    (fun (a1, c1, an1, cn1, b1, two_n1, n1) =>
-      special.jacobi.scale_f32_loop.body a1 c1 an1 cn1 b1 two_n1 n1)
-    (a, c, an, cn, b, two_n, n)
-
-/-- [conjure_dsp_lib::special::jacobi::scale_f32]:
-    Source: 'src/special/jacobi.rs', lines 55:0-77:1 -/
-def special.jacobi.scale_f32
-  (k : Float32) (kp : Float32) (a : Array Float32 17#usize)
-  (c : Array Float32 17#usize) :
-  Result ((Float32 × Std.Usize) × (Array Float32 17#usize) × (Array Float32
-    17#usize))
-  := do
-  let a1 ← Array.update a 0#usize (Float32.ofBits 1065353216)
-  let a2 ← Array.update c 0#usize k
-  let (a3, c1, two_n, n) ←
-    special.jacobi.scale_f32_loop a1 a2 (Float32.ofBits 1065353216) k kp
-      (Float32.ofBits 1065353216) 0#usize
-  ok ((two_n, n), a3, c1)
-
-/-- [conjure_dsp_lib::special::jacobi::amplitude_f64]: loop body 0:
-    Source: 'src/special/jacobi.rs', lines 83:4-86:5 -/
-@[rust_loop_body]
-def special.jacobi.amplitude_f64_loop.body
-  (a : Array Float 17#usize) (c : Array Float 17#usize) (phi : Float)
-  (n : Std.Usize) :
-  Result (ControlFlow (Float × Std.Usize) Float)
-  := do
-  if n > 0#usize
-  then
-    let fl ← Array.index_usize c n
-    let fl1 ← Array.index_usize a n
-    let fl2 ← libm.math.sin.sin phi
-    let fl3 ← libm.math.asin.asin (Float.mul (Float.div fl fl1) fl2)
-    let n1 ← n - 1#usize
-    ok (cont (Float.mul (Float.ofBits 4602678819172646912) (Float.add phi fl3),
-      n1))
-  else ok (done phi)
-
-/-- [conjure_dsp_lib::special::jacobi::amplitude_f64]: loop 0:
-    Source: 'src/special/jacobi.rs', lines 83:4-86:5 -/
-@[rust_loop]
-def special.jacobi.amplitude_f64_loop
-  (a : Array Float 17#usize) (c : Array Float 17#usize) (phi : Float)
-  (n : Std.Usize) :
-  Result Float
-  := do
-  loop
-    (fun (phi1, n1) => special.jacobi.amplitude_f64_loop.body a c phi1 n1)
-    (phi, n)
-
-/-- [conjure_dsp_lib::special::jacobi::amplitude_f64]:
-    Source: 'src/special/jacobi.rs', lines 80:0-88:1 -/
-@[reducible]
-def special.jacobi.amplitude_f64
-  (phi : Float) (n : Std.Usize) (a : Array Float 17#usize)
-  (c : Array Float 17#usize) :
-  Result Float
-  := do
-  special.jacobi.amplitude_f64_loop a c phi n
-
-/-- [conjure_dsp_lib::special::jacobi::amplitude_f32]: loop body 0:
-    Source: 'src/special/jacobi.rs', lines 94:4-97:5 -/
-@[rust_loop_body]
-def special.jacobi.amplitude_f32_loop.body
-  (a : Array Float32 17#usize) (c : Array Float32 17#usize) (phi : Float32)
-  (n : Std.Usize) :
-  Result (ControlFlow (Float32 × Std.Usize) Float32)
-  := do
-  if n > 0#usize
-  then
-    let fl ← Array.index_usize c n
-    let fl1 ← Array.index_usize a n
-    let fl2 ← libm.math.sinf.sinf phi
-    let fl3 ← libm.math.asinf.asinf (Float32.mul (Float32.div fl fl1) fl2)
-    let n1 ← n - 1#usize
-    ok (cont (Float32.mul (Float32.ofBits 1056964608) (Float32.add phi fl3),
-      n1))
-  else ok (done phi)
-
-/-- [conjure_dsp_lib::special::jacobi::amplitude_f32]: loop 0:
-    Source: 'src/special/jacobi.rs', lines 94:4-97:5 -/
-@[rust_loop]
-def special.jacobi.amplitude_f32_loop
-  (a : Array Float32 17#usize) (c : Array Float32 17#usize) (phi : Float32)
-  (n : Std.Usize) :
-  Result Float32
-  := do
-  loop
-    (fun (phi1, n1) => special.jacobi.amplitude_f32_loop.body a c phi1 n1)
-    (phi, n)
-
-/-- [conjure_dsp_lib::special::jacobi::amplitude_f32]:
-    Source: 'src/special/jacobi.rs', lines 91:0-99:1 -/
-@[reducible]
-def special.jacobi.amplitude_f32
-  (phi : Float32) (n : Std.Usize) (a : Array Float32 17#usize)
-  (c : Array Float32 17#usize) :
-  Result Float32
-  := do
-  special.jacobi.amplitude_f32_loop a c phi n
-
-/-- [conjure_dsp_lib::special::jacobi::jacobi_f64]:
-    Source: 'src/special/jacobi.rs', lines 172:0-190:1
-    Visibility: public -/
-def special.jacobi.jacobi_f64
-  (u : Float) (k : Float) (kp : Float) : Result special.jacobi.SnCnDnF64 := do
-  if kp == (Float.ofBits 0)
-  then
-    let fl ← libm.math.cosh.cosh u
-    let fl1 ← libm.math.tanh.tanh u
-    ok
-      {
-        sn := fl1,
-        cn := (Float.div (Float.ofBits 4607182418800017408) fl),
-        dn := (Float.div (Float.ofBits 4607182418800017408) fl)
-      }
-  else
-    let a := Array.repeat 17#usize (Float.ofBits 0)
-    let c := Array.repeat 17#usize (Float.ofBits 0)
-    let ((two_n, n), a1, c1) ← special.jacobi.scale_f64 k kp a c
-    let fl ← Array.index_usize a1 n
-    let phi ←
-      special.jacobi.amplitude_f64 (Float.mul (Float.mul two_n fl) u) n a1 c1
-    let sn ← libm.math.sin.sin phi
-    let cn ← libm.math.cos.cos phi
-    let dn ←
-      libm.math.sqrt.sqrt (Float.add (Float.mul kp kp) (Float.mul (Float.mul k
-        cn) (Float.mul k cn)))
-    ok { sn, cn, dn }
-
-/-- [conjure_dsp_lib::special::jacobi::jacobi_f32]:
-    Source: 'src/special/jacobi.rs', lines 195:0-213:1
-    Visibility: public -/
-def special.jacobi.jacobi_f32
-  (u : Float32) (k : Float32) (kp : Float32) :
-  Result special.jacobi.SnCnDnF32
-  := do
-  if kp == (Float32.ofBits 0)
-  then
-    let fl ← libm.math.coshf.coshf u
-    let fl1 ← libm.math.tanhf.tanhf u
-    ok
-      {
-        sn := fl1,
-        cn := (Float32.div (Float32.ofBits 1065353216) fl),
-        dn := (Float32.div (Float32.ofBits 1065353216) fl)
-      }
-  else
-    let a := Array.repeat 17#usize (Float32.ofBits 0)
-    let c := Array.repeat 17#usize (Float32.ofBits 0)
-    let ((two_n, n), a1, c1) ← special.jacobi.scale_f32 k kp a c
-    let fl ← Array.index_usize a1 n
-    let phi ←
-      special.jacobi.amplitude_f32 (Float32.mul (Float32.mul two_n fl) u) n a1
-        c1
-    let sn ← libm.math.sinf.sinf phi
-    let cn ← libm.math.cosf.cosf phi
-    let dn ←
-      libm.math.sqrt.sqrtf (Float32.add (Float32.mul kp kp) (Float32.mul
-        (Float32.mul k cn) (Float32.mul k cn)))
-    ok { sn, cn, dn }
-
 /-- [conjure_dsp_lib::special::bessel_i0_f64]: loop body 0:
     Source: 'src/special.rs', lines 168:4-173:5
     Visibility: public -/
@@ -14432,108 +16026,6 @@ def special.bessel_i0_f32 (x : Float32) : Result Float32 := do
   special.bessel_i0_f32_loop (Float32.mul (Float32.ofBits 1048576000)
     (Float32.mul x x)) (Float32.ofBits 1065353216) (Float32.ofBits 1065353216)
     1#usize
-
-/-- [conjure_dsp_lib::special::agm_f64]: loop body 0:
-    Source: 'src/special.rs', lines 212:4-218:5
-    Visibility: public -/
-@[rust_loop_body]
-def special.agm_f64_loop.body
-  (a : Float) (b : Float) (i : Std.Usize) :
-  Result (ControlFlow (Float × Float × Std.Usize) Float)
-  := do
-  if i < 32#usize
-  then
-    if (Float.sub a b) <= (Float.mul core.f64.F64.EPSILON a)
-    then ok (done a)
-    else
-      let bn ← libm.math.sqrt.sqrt (Float.mul a b)
-      let i1 ← i + 1#usize
-      ok (cont (Float.mul (Float.ofBits 4602678819172646912) (Float.add a b),
-        bn, i1))
-  else ok (done a)
-
-/-- [conjure_dsp_lib::special::agm_f64]: loop 0:
-    Source: 'src/special.rs', lines 212:4-218:5
-    Visibility: public -/
-@[rust_loop]
-def special.agm_f64_loop
-  (a : Float) (b : Float) (i : Std.Usize) : Result Float := do
-  loop
-    (fun (a1, b1, i1) => special.agm_f64_loop.body a1 b1 i1)
-    (a, b, i)
-
-/-- [conjure_dsp_lib::special::agm_f64]:
-    Source: 'src/special.rs', lines 204:0-220:1
-    Visibility: public -/
-def special.agm_f64 (a : Float) (b : Float) : Result Float := do
-  if a == (Float.ofBits 0)
-  then ok (Float.ofBits 0)
-  else
-    if b == (Float.ofBits 0)
-    then ok (Float.ofBits 0)
-    else
-      let (a1, b1) ← if b > a
-                       then ok (b, a)
-                       else ok (a, b)
-      special.agm_f64_loop a1 b1 0#usize
-
-/-- [conjure_dsp_lib::special::agm_f32]: loop body 0:
-    Source: 'src/special.rs', lines 234:4-240:5
-    Visibility: public -/
-@[rust_loop_body]
-def special.agm_f32_loop.body
-  (a : Float32) (b : Float32) (i : Std.Usize) :
-  Result (ControlFlow (Float32 × Float32 × Std.Usize) Float32)
-  := do
-  if i < 32#usize
-  then
-    if (Float32.sub a b) <= (Float32.mul core.f32.F32.EPSILON a)
-    then ok (done a)
-    else
-      let bn ← libm.math.sqrt.sqrtf (Float32.mul a b)
-      let i1 ← i + 1#usize
-      ok (cont (Float32.mul (Float32.ofBits 1056964608) (Float32.add a b), bn,
-        i1))
-  else ok (done a)
-
-/-- [conjure_dsp_lib::special::agm_f32]: loop 0:
-    Source: 'src/special.rs', lines 234:4-240:5
-    Visibility: public -/
-@[rust_loop]
-def special.agm_f32_loop
-  (a : Float32) (b : Float32) (i : Std.Usize) : Result Float32 := do
-  loop
-    (fun (a1, b1, i1) => special.agm_f32_loop.body a1 b1 i1)
-    (a, b, i)
-
-/-- [conjure_dsp_lib::special::agm_f32]:
-    Source: 'src/special.rs', lines 226:0-242:1
-    Visibility: public -/
-def special.agm_f32 (a : Float32) (b : Float32) : Result Float32 := do
-  if a == (Float32.ofBits 0)
-  then ok (Float32.ofBits 0)
-  else
-    if b == (Float32.ofBits 0)
-    then ok (Float32.ofBits 0)
-    else
-      let (a1, b1) ← if b > a
-                       then ok (b, a)
-                       else ok (a, b)
-      special.agm_f32_loop a1 b1 0#usize
-
-/-- [conjure_dsp_lib::special::ellipk_kp_f64]:
-    Source: 'src/special.rs', lines 248:0-250:1
-    Visibility: public -/
-def special.ellipk_kp_f64 (kp : Float) : Result Float := do
-  let fl ← special.agm_f64 (Float.ofBits 4607182418800017408) kp
-  ok (Float.div core.f64.consts.FRAC_PI_2 fl)
-
-/-- [conjure_dsp_lib::special::ellipk_kp_f32]:
-    Source: 'src/special.rs', lines 254:0-256:1
-    Visibility: public -/
-def special.ellipk_kp_f32 (kp : Float32) : Result Float32 := do
-  let fl ← special.agm_f32 (Float32.ofBits 1065353216) kp
-  ok (Float32.div core.f32.consts.FRAC_PI_2 fl)
 
 /-- [conjure_dsp_lib::special::ellipk_f64]:
     Source: 'src/special.rs', lines 261:0-263:1

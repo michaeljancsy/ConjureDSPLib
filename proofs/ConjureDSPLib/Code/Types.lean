@@ -242,11 +242,33 @@ structure bypass.BypassStateF32 where
   curve : bypass.Curve
   dry_position : Std.Usize
 
+/-- [conjure_dsp_lib::convolution::two_stage::TwoStageSizes]
+    Source: 'src/convolution/two_stage.rs', lines 9:0-22:1
+    Visibility: public -/
+structure convolution.two_stage.TwoStageSizes where
+  spectra : Std.Usize
+  buffer : Std.Usize
+  spectra_tail : Std.Usize
+  buffer_tail : Std.Usize
+  collect : Std.Usize
+  trig : Std.Usize
+
 /-- [conjure_dsp_lib::noise::LcgState]
     Source: 'src/noise.rs', lines 66:0-69:1
     Visibility: public -/
 structure noise.LcgState where
   s : Std.U32
+
+/-- [conjure_dsp_lib::prototype::elliptic::DegreeF64]
+    Source: 'src/prototype/elliptic.rs', lines 8:0-23:1 -/
+structure prototype.elliptic.DegreeF64 where
+  ep : Float
+  k1 : Float
+  k1p : Float
+  kk1 : Float
+  k : Float
+  kp : Float
+  kk : Float
 
 /-- [conjure_dsp_lib::special::jacobi::SnCnDnF64]
     Source: 'src/special/jacobi.rs', lines 6:0-13:1
@@ -255,6 +277,17 @@ structure special.jacobi.SnCnDnF64 where
   sn : Float
   cn : Float
   dn : Float
+
+/-- [conjure_dsp_lib::prototype::elliptic::DegreeF32]
+    Source: 'src/prototype/elliptic.rs', lines 183:0-191:1 -/
+structure prototype.elliptic.DegreeF32 where
+  ep : Float32
+  k1 : Float32
+  k1p : Float32
+  kk1 : Float32
+  k : Float32
+  kp : Float32
+  kk : Float32
 
 /-- [conjure_dsp_lib::special::jacobi::SnCnDnF32]
     Source: 'src/special/jacobi.rs', lines 17:0-24:1

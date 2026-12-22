@@ -89,6 +89,90 @@
 //! (a crossfade block: one forward and two inverse FFTs, and `2·P` products) (a property of the
 //! code, not proved).
 //!
+//! # Long filters: two stages
+//!
+//! A long filter costs fewer products of spectra per sample in long partitions (worked out outside
+//! Lean, not proved), but blocks as long would add delay. [`process_two_stage_f64`] filters blocks
+//! of `B` samples with no delay, with the filter's start in `R` partitions of `B` samples and the
+//! rest in `Q ≥ 1` partitions of `L = R·B`. `R` is a power of two, `R ≥ 2` and `R·B ≤ 2^29`; the
+//! filter has at most `L + Q·L` samples.
+//!
+//! ```
+//! use conjure_dsp_lib::{convolution::*, fft_real};
+//!
+//! const B: usize = 4; // samples in a block
+//! const N: TwoStageSizes = two_stage_sizes(B, 4, 50); // R = 4, a filter of 50 samples
+//!
+//! let mut trig = [0.0; N.trig];
+//! assert!(fft_real::init_trig_f64(&mut trig, N.buffer_tail));
+//! let (mut acc, mut time) = ([0.0; N.buffer], [0.0; N.buffer]);
+//! let (mut acc_tail, mut time_tail) = ([0.0; N.buffer_tail], [0.0; N.buffer_tail]);
+//! let mut scratch = [0.0; N.buffer_tail];
+//!
+//! let h: [f64; 50] = core::array::from_fn(|m| 1.0 / (m + 1) as f64);
+//! let (mut spectra, mut spectra_tail) = ([0.0; N.spectra], [0.0; N.spectra_tail]);
+//! assert!(set_filter_two_stage_f64(
+//!     &h, B, &mut spectra, &mut spectra_tail, &mut time, &mut time_tail, &mut scratch, &trig,
+//! ));
+//!
+//! let (mut input, mut fdl, mut slot) = ([0.0; N.buffer], [0.0; N.spectra], 0);
+//! let (mut input_tail, mut fdl_tail) = ([0.0; N.buffer_tail], [0.0; N.spectra_tail]);
+//! let (mut collect, mut slot_tail, mut call) = ([0.0; N.collect], 0, 0);
+//! reset_two_stage_f64(
+//!     &mut input, &mut fdl, &mut slot, &mut collect, &mut input_tail, &mut fdl_tail,
+//!     &mut slot_tail, &mut call,
+//! );
+//!
+//! let mut audio = [0.0; 16 * B];
+//! audio[2] = 1.0; // an impulse
+//! for block in audio.chunks_mut(B) {
+//!     assert!(process_two_stage_f64(
+//!         block, &spectra, &spectra_tail, &mut input, &mut fdl, &mut slot, &mut collect,
+//!         &mut input_tail, &mut fdl_tail, &mut slot_tail, &mut call, &mut acc, &mut time,
+//!         &mut acc_tail, &mut time_tail, &mut scratch, &trig,
+//!     ));
+//! }
+//! assert!((audio[2] - h[0]).abs() < 1e-14); // the filter, from the impulse on
+//! assert!((audio[51] - h[49]).abs() < 1e-14);
+//! ```
+//!
+//! The buffers, whose lengths [`two_stage_sizes`] computes, in numbers of `f64` or `f32`:
+//!
+//! | Buffer | Length | |
+//! |---|---|---|
+//! | `spectra`, `spectra_tail` | `R·2B`, `Q·2L` | the prepared filter |
+//! | `input`, `fdl`, and `slot: usize` | `2B`, `R·2B` | the first stage's state |
+//! | `input_tail`, `fdl_tail`, and `slot_tail: usize` | `2L`, `Q·2L` | the second stage's state |
+//! | `collect`, and `call: usize` | `L` | the state between the stages |
+//! | `acc`, `time` | `2B` each | work space |
+//! | `acc_tail`, `time_tail`, `scratch` | `2L` each | work space; `scratch` may be longer |
+//! | `trig` | [`fft_real::trig_len`]`(2L)` | both stages' FFT table; may be longer |
+//!
+//! That is `4·R·B + 4·Q·L + 6·B + 9·L + trig_len(2L)` numbers: 396028 for `B = 128`, `R = 8` and a
+//! filter of 96000 samples (`Q = 93`).
+//!
+//! **Preparing the filter** ([`set_filter_two_stage_f64`]): [`set_filter_f64`] of its first `L`
+//! samples, in partitions of `B`, and of the rest, in partitions of `L`.
+//!
+//! **Each block** ([`process_two_stage_f64`]), with `r = call mod R`:
+//!
+//! 1. When `r = 0`, `collect` holds the last `L` input samples (zeros before the first), and
+//!    [`process_f64`] filters it in place, as one block, with the rest of the filter.
+//! 2. Step 1 of [the uniform method](#the-steps), for the block.
+//! 3. The block changes places with samples `r·B, …, r·B + B - 1` of `collect`: the second stage's
+//!    output for this block comes out, and the input goes in for the next run.
+//! 4. Steps 2, 3 and 4 of the uniform method, for the first stage, give `y`, and output sample `i`
+//!    is `y[i]` plus the second stage's.
+//! 5. `call` becomes `(r + 1) mod R`.
+//!
+//! The second stage's input is `L` samples late, and its part of the filter starts at sample `L`,
+//! so its output is on time (`convolution.two_stage.process_two_stage_f64_calls`).
+//!
+//! A call with `r = 0` does all of the second stage's work, two FFTs of size `2L` and `Q` products
+//! of spectra, so it takes much longer than the others (expected, not measured). No function here
+//! spreads that work over the `R` calls, or exchanges the filter of a stream in two stages (a
+//! property of the code, not proved).
+//!
 //! # What is proved
 //!
 //! Proved in Lean (`proofs/ConjureDSPLib/Convolution/`), under the assumptions in
@@ -119,11 +203,33 @@
 //!   block's last sample `g` is exactly 1 (`convolution.fadeGain_f64_last`), so that sample is the
 //!   new filter's, whatever the old one's is, bit for bit, except that a NaN is only known to stay
 //!   NaN (`crossfade.linMix_f64_one`).
+//! - **Two stages.** The functions never fail, for any arguments
+//!   (`convolution.two_stage.set_filter_two_stage_f64_ok`,
+//!   `convolution.two_stage.reset_two_stage_f64_ok`,
+//!   `convolution.two_stage.process_two_stage_f64_ok`). For valid sizes they compute exactly the
+//!   steps above (`convolution.two_stage.set_filter_two_stage_f64_eq`,
+//!   `convolution.two_stage.reset_two_stage_f64_eq`,
+//!   `convolution.two_stage.process_two_stage_f64_eq`); for others they return `false` and write
+//!   nothing (`convolution.two_stage.set_filter_two_stage_f64_invalid`,
+//!   `convolution.two_stage.process_two_stage_f64_invalid`). [`two_stage_sizes`] gives the lengths
+//!   in the table above (`convolution.two_stage.two_stage_sizes_eq`), and zeros for sizes that are
+//!   not valid (`convolution.two_stage.two_stage_sizes_invalid`).
+//! - **The second stage is on time.** After any number of calls of [`process_two_stage_f64`] from
+//!   [`reset_two_stage_f64`], all with valid sizes and the same `B`, `R`, `Q`, filter and `trig`:
+//!   both delay lines hold the spectra of the input buffers of their last blocks, the second
+//!   stage's input being `L` samples late; `collect` holds the samples named above; and each output
+//!   sample is the sum of the two stages' outputs for its own time
+//!   (`convolution.two_stage.process_two_stage_f64_calls`).
+//! - **The sum is the convolution**, in exact arithmetic: with exact FFTs, from silence, that sum
+//!   is `y[n]`, at the time `n` of the sample's own input
+//!   (`convolution.two_stage.output_real_eq_convolution`).
 //!
 //! Not proved in Lean: any bound on the rounding error of the output. Against direct convolution,
-//! with pseudo-random filters of `N ≤ 64·B` samples and input, both in `[-1, 1)`, and `B ≤ 256`, the
-//! largest difference was below `2e-14·√N` in `f64` and `5e-7·√N` in `f32` (measured, not
-//! proved).
+//! with pseudo-random filters of `N ≤ 64·B` samples and input, both in `[-1, 1)`, and `B ≤ 256`,
+//! the largest difference was below `2e-14·√N` in `f64` and `5e-7·√N` in `f32` (measured, not
+//! proved). In two stages, with the same kinds of filter and input, `N` one of `L + 1`, `3·L` and
+//! `20·L + 7`, and `(B, R)` one of `(1, 2)`, `(8, 8)`, `(64, 8)` and `(128, 4)`, it was below
+//! `2e-14·√N` in `f64` and `1e-6·√N` in `f32` (measured, not proved).
 //!
 //! # Sources
 //!
@@ -139,18 +245,27 @@
 //! <https://ccrma.stanford.edu/~jos/sasp/Overlap_Save_Method.html>. Changing the filter: F. Wefers,
 //! *Partitioned Convolution Algorithms for Real-Time Auralization*, dissertation, RWTH Aachen
 //! University, 2014, doi:10.18154/RWTH-2015-02185; the one-block linear crossfade is this library's
-//! choice.
+//! choice. Two stages: W. G. Gardner, "Efficient convolution without input-output delay", *J. Audio
+//! Eng. Soc.* 43(3), 127–136, 1995; Wefers and Vorländer, §1 and §7.
 //!
 //! Call these through the module, as `convolution::process_f32`.
 
 use crate::{crossfade, fft_real};
+
+mod two_stage;
+pub use two_stage::{
+    process_two_stage_f32, process_two_stage_f64, reset_two_stage_f32, reset_two_stage_f64,
+    set_filter_two_stage_f32, set_filter_two_stage_f64, two_stage_sizes, TwoStageSizes,
+};
+#[cfg(feature = "std")]
+pub use two_stage::{process_two_stage_fma_f32, process_two_stage_fma_f64};
 
 /// The largest block length, so that the FFT size `2·MAX_BLOCK` is the largest `fft_real` accepts.
 const MAX_BLOCK: usize = 1 << 29;
 
 /// The number of partitions in a slice of `len` spectrum values, for blocks of `block` samples:
 /// `P` when `block = 2^b` with `b <= 29` and `len = P·2·block`, else `0`.
-fn partitions(block: usize, len: usize) -> usize {
+const fn partitions(block: usize, len: usize) -> usize {
     let mut size = 1;
     while size < block && size < MAX_BLOCK {
         size *= 2;
@@ -406,8 +521,9 @@ fn copy_output_f64(audio: &mut [f64], time: &[f64]) {
 /// `spectra_new`.
 ///
 /// With `y_old` and `y_new` the two outputs of steps 3 and 4, `audio[i]` becomes
-/// [`crossfade::linear_step_f64`]`(g, y_old[i], y_new[i])` with `g = ((i + 1) as f64) / (B as f64)`:
-/// `y_new[i]` when `g == 1.0`, otherwise `(1.0 - g) * y_old[i] + g * y_new[i]`.
+/// [`crossfade::linear_step_f64`]`(g, y_old[i], y_new[i])` with
+/// `g = ((i + 1) as f64) / (B as f64)`: `y_new[i]` when `g == 1.0`, otherwise
+/// `(1.0 - g) * y_old[i] + g * y_new[i]`.
 ///
 /// Returns `true`; or, when a size is wrong, returns `false` and writes nothing
 /// (`convolution.process_crossfade_f64_invalid`). The sizes are those of [`process_f64`], with
@@ -830,8 +946,9 @@ fn copy_output_f32(audio: &mut [f32], time: &[f32]) {
 /// `spectra_new`.
 ///
 /// With `y_old` and `y_new` the two outputs of steps 3 and 4, `audio[i]` becomes
-/// [`crossfade::linear_step_f32`]`(g, y_old[i], y_new[i])` with `g = ((i + 1) as f32) / (B as f32)`:
-/// `y_new[i]` when `g == 1.0`, otherwise `(1.0 - g) * y_old[i] + g * y_new[i]`.
+/// [`crossfade::linear_step_f32`]`(g, y_old[i], y_new[i])` with
+/// `g = ((i + 1) as f32) / (B as f32)`: `y_new[i]` when `g == 1.0`, otherwise
+/// `(1.0 - g) * y_old[i] + g * y_new[i]`.
 ///
 /// Returns `true`; or, when a size is wrong, returns `false` and writes nothing
 /// (`convolution.process_crossfade_f32_invalid`). The sizes are those of [`process_f32`], with

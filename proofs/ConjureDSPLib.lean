@@ -149,6 +149,9 @@ public import ConjureDSPLib.Prototype.ButterworthF32
 public import ConjureDSPLib.Prototype.ChebyshevExact
 public import ConjureDSPLib.Prototype.ChebyshevF64
 public import ConjureDSPLib.Prototype.ChebyshevF32
+public import ConjureDSPLib.Prototype.EllipticExact
+public import ConjureDSPLib.Prototype.EllipticF64
+public import ConjureDSPLib.Prototype.EllipticF32
 public import ConjureDSPLib.FftReal.Basic
 public import ConjureDSPLib.FftReal.Exact
 public import ConjureDSPLib.FftReal.Spec
@@ -168,6 +171,10 @@ public import ConjureDSPLib.Convolution.FmaF64
 public import ConjureDSPLib.Convolution.FmaF32
 public import ConjureDSPLib.Convolution.BridgeF64
 public import ConjureDSPLib.Convolution.BridgeF32
+public import ConjureDSPLib.Convolution.TwoStage
+public import ConjureDSPLib.Convolution.TwoStageF64
+public import ConjureDSPLib.Convolution.TwoStageF32
+public import ConjureDSPLib.Convolution.TwoStageExact
 public import ConjureDSPLib.FirDesign.Basic
 public import ConjureDSPLib.FirDesign.Exact
 public import ConjureDSPLib.FirDesign.SpecF64

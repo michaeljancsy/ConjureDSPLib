@@ -33,19 +33,25 @@ proves:
    `matchedB2_real_eq`.
 4. `hasDerivAt_norm_zTransfer_real_sq`: a condition for `|H(e^{jw})|²` to have zero slope at
    `w0`. Helpers: `hasDerivAt_phi1_real`, `hasDerivAt_phiForm_real`.
-5. The designs of section 4 meet their own conditions, given that the square roots' arguments are
-   not negative: `matchedLowPass_real_dc`, `matchedLowPass_real_cutoff`,
-   `matchedHighPass_real_dc`, `matchedHighPass_real_cutoff` (no such condition needed),
-   `matchedBandPass_real_dc`, `matchedBandPass_real_center`, `matchedPeak_real_match`;
-   `matchedPeak_real_flat`: at 0 dB the peaking EQ's numerator is its denominator.
+5. The arguments of the square roots are not negative: `matchedLowPassB1_real_nonneg`,
+   `matchedBandPass_real_nonneg`, `matchedPeak_real_nonneg`, from the inequalities of
+   `Biquad/MatchedRoots.lean`. Helpers: `matched_real_poles_scaled`, `cos_eq_phi1_real`,
+   `matchedExcess_real_eq`, `matchedDelta_real_mem`, `matchedBeta_real_eq`,
+   `matchedBeta_real_eq_poles`, `matchedBeta_real_nonneg`, `matchedPeakZeta_real_pos`,
+   `matchedPeakB_real_eq`. So the designs of section 4 meet their own conditions:
+   `matchedLowPass_real_dc`, `matchedLowPass_real_cutoff`, `matchedHighPass_real_dc`,
+   `matchedHighPass_real_cutoff`, `matchedBandPass_real_dc`, `matchedBandPass_real_center`,
+   `matchedPeak_real_match`; `matchedPeak_real_flat`: at 0 dB the peaking EQ's numerator is its
+   denominator.
 6. The simpler fits of section 5 have their analog prototype's magnitude at Nyquist and meet
    their conditions at DC: `matchedLowPassSimple_real_match`,
    `matchedHighPassSimple_real_match`, `matchedBandPassSimple_real_match`. Helper:
    `matchedNyquistRoot_real_pos`.
-7. The code's rearranged expressions equal the formulas above: `matchedS0_real_eq` (the poles),
-   `matchedLowPassCode_real_eq`, `matchedHighPassCode_real_eq`, `matchedBandPassCode_real_eq`,
-   `matchedPeakCode_real_eq`. Helpers: `matchedD_real_eq`, `matchedA1_real_eq_code`,
-   `matchedA2_real_eq_sq`, `matchedP_real_eq`, `matchedBeta_real_eq`.
+7. The code's rearranged expressions equal the formulas above: `matchedS0_real_eq` and
+   `matchedA1Code_real_eq` (the poles), `matchedLowPassCode_real_eq`,
+   `matchedHighPassCode_real_eq`, `matchedBandPassCode_real_eq`, `matchedPeakCode_real_eq`.
+   Helpers: `matchedD_real_eq`, `matchedExcessCode_real_eq`, `matchedM_real_eq_code`,
+   `matchedRCode_real_eq`, `matchedP_real_eq`, `matchedLowPassGapCode_real_eq`.
 -/
 
 @[expose] public section
@@ -1042,7 +1048,8 @@ theorem matchedBandPassSimple_real_match (w0 q : ℝ) (h0 : 0 < w0) (hq : 0 < q)
 
 The Rust code computes the formulas above rearranged, so that rounding hurts less at low cutoffs.
 The definitions below follow the code's expressions on real numbers, with `expm1(x)` as
-`e^x - 1` and `0.5·x` as `x/2`. -/
+`e^x - 1`, `0.5·x` as `x/2`, and the code's series `sin_rest(u)` and `sinh_rest(u)` as `u - sin u`
+and `sinh u - u` (`Biquad/MatchedRoots.lean` bounds the difference). -/
 
 /-- The code's `s0`, for `1 + a1 + a2`. -/
 noncomputable def matchedS0_real (w0 ζ : ℝ) : ℝ :=

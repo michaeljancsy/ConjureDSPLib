@@ -7,13 +7,35 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.EulerSineProd
 
+/-!
+# Inequalities and series for the magnitude-matched biquads
+
+Real and complex numbers only. For a frequency `x` in `(0, π)`, a damping ratio `ζ > 0` and
+`c = matchedC_real x ζ` (`cos(√(1 - ζ²)·x)` for `ζ ≤ 1`, `cosh(√(ζ² - 1)·x)` for `ζ > 1`), this
+file proves:
+
+1. `matchedGap_real_nonneg`: `cosh(ζx) - 1 + cos x - c ≥ 0`; `matched_cosh_mul_cos_le`:
+   `cosh(ζx)·cos x ≤ c`. Both sides' differences solve `F'' + (1 - ζ²)·F = g` with `g ≥ 0` and
+   start from 0 with slope 0 (`matched_nonneg_of_ode`). Helpers: `matchedC_real_ode`,
+   `matched_kernel`.
+2. `matched_lowPass_real_le`: the inequality behind the low-pass's `B1 ≥ 0`. In sines it is
+   `matched_sin_mul_le`, proved factor by factor (`matched_factor_le`) in Euler's product.
+3. `matchedHalfGap_real_eq`: the code's sum of non-negative terms is
+   `(cosh(ζx) - 1 + cos x - c)/2`, with `u - sin u` and `sinh u - u` for its two series.
+4. `matchedSinRest_real_close`, `matchedSinhRest_real_close`: the series are within `1e-18` of
+   those functions, relative to them, for `0 ≤ u ≤ 3.2`; `matchedHalfGap_real_close`: the sum with
+   the series is within `3e-18` of the exact one. Helpers: `matched_sinh_series`,
+   `matched_mul_close`, `matched_half_le_sin`.
+-/
+
 @[expose] public section
 
 namespace conjure_dsp_lib.biquad
 
 open Filter Topology
 
-/-- **A comparison principle.** -/
+/-- **A comparison principle**: if `F'' + κ·F ≥ 0` on `[0, X]` and `F(0) = F'(0) = 0`, then
+`F(X) ≥ 0`, given a `k ≥ 0` on `[0, X]` with `k'' = -κ·k`, `k(0) = 0` and `k'(0) > 0`. -/
 theorem matched_nonneg_of_ode {κ p X : ℝ} {F F' F'' k k' : ℝ → ℝ} (hX : 0 ≤ X) (hp : 0 < p)
     (hF : ∀ x, HasDerivAt F (F' x) x) (hF' : ∀ x, HasDerivAt F' (F'' x) x)
     (hF0 : F 0 = 0) (hF0' : F' 0 = 0)
@@ -144,7 +166,8 @@ theorem matched_cosh_mul_cos_le (x ζ : ℝ) (h0 : 0 ≤ x) (hπ : x < Real.pi) 
 
 /-! ## The low-pass's `B1`, by Euler's product for the sine -/
 
-/-- One factor. With `u = v²/(n²π²)` and `Z = 4ζ²`. -/
+/-- One factor of the products in `matched_sin_mul_le`, squared, with `u = ν²/n²` and
+`Z = 4ζ²`. -/
 theorem matched_factor_le (u Z : ℝ) (h0 : 0 ≤ u) (h1 : u ≤ 1 / 4) (hZ : 0 ≤ Z) :
     ((1 - 4 * u) * ((1 - u) ^ 2 + u * Z)) ^ 2 ≤
       ((1 - 4 * u + u * (1 - u) * Z) ^ 2 + 4 * u ^ 2 * Z) * (1 - u) ^ 2 := by
@@ -412,7 +435,8 @@ noncomputable def matchedSinSeries_real (u : ℝ) : ℝ :=
 /-- The code's `sinh_rest`. -/
 noncomputable def matchedSinhSeries_real (u : ℝ) : ℝ := u * u * u * matchedCubicRest_real (u * u)
 
-/-- The series against `sinh` on the complex plane. -/
+/-- `z + z³·R(z²)`, for the nested sum `R`, is within `2·|z|³¹/31!` of `sinh z`, for complex `z`
+with `|z| ≤ 16`. -/
 theorem matched_sinh_series (z : ℂ) (hz : ‖z‖ ≤ 16) (P : ℂ)
     (hP : P = (1 + z ^ 2 * (1 + z ^ 2 * (1 + z ^ 2 * (1 + z ^ 2 * (1 + z ^ 2 * (1 + z ^ 2 *
       (1 + z ^ 2 * (1 + z ^ 2 * (1 + z ^ 2 * (1 + z ^ 2 * (1 + z ^ 2 * (1 + z ^ 2 *

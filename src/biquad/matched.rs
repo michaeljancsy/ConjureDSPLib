@@ -8,7 +8,7 @@ use core::f64::consts::PI;
 /// `(a1, a2, s0, e, d)` for poles at the exponentials of the analog ones (eq. (12)), for the
 /// damping ratio `zeta` (Vicanek's `q`): `s0 = 1 + a1 + a2`, `e = e^(-zeta·w0) = √a2` and
 /// `d = 1 - a2`, each computed without cancellation. When rounding leaves the stored
-/// `1 + a1 + a2` at 0 or below, `a1` is moved one step up.
+/// `1 + a1 + a2` at 0 or below, `a1` is moved up by `2^-52`.
 fn poles(w0: f64, zeta: f64) -> (f64, f64, f64, f64, f64) {
     let e = libm::exp(-zeta * w0);
     let a2 = libm::exp(-2.0 * zeta * w0);
@@ -150,10 +150,10 @@ fn round_f32(c: CoeffsF64) -> CoeffsF32 {
 }
 
 impl CoeffsF64 {
-    /// Matched low-pass (Vicanek, section 4.1): in exact arithmetic, gain 1 at DC and gain
-    /// `q` at `freq_hz`. See the module
-    /// documentation for the method, the intended arguments and what is proved. Computed, each
-    /// operation in `f64` and left to right where no parentheses are shown, as
+    /// Matched low-pass (Vicanek, section 4.1): in exact arithmetic, gain 1 at DC and gain `q` at
+    /// `freq_hz`. See the module documentation for the method, the intended arguments and what is
+    /// proved. Computed, each operation in `f64` and left to right where no parentheses are shown,
+    /// as
     ///
     /// ```text
     /// w0 = 2.0 * PI * freq_hz / sample_rate_hz        zeta = 1.0 / (2.0 * q)
@@ -736,13 +736,14 @@ mod tests {
     /// `f64` coefficient is finite and the poles are inside the unit circle, for every design. The
     /// gain at the cutoff or center is within 2e-3 of the exact one, relative to it, at cutoffs of
     /// at least 1e-6 of the sample rate (1e-5 for the peaking EQ). The gain at DC is 1 within 1e-15
-    /// for the low-pass, and within 1e-4 for the peaking EQ at centers of at least 1e-6 of the rate.
+    /// for the low-pass, and within 1e-4 for the peaking EQ at centers of at least 1e-6 of the
+    /// rate.
     #[test]
     fn finite_stable_and_accurate_on_a_grid() {
         const DB: [f64; 9] = [-60.0, -20.0, -6.0, -0.1, 0.0, 0.1, 6.0, 20.0, 60.0];
         let low = (0..=950).map(|i| 1e-9 * libm::pow(10.0, i as f64 / 100.0));
         let high = (0..=90).map(|i| PI * (1.0 - libm::pow(10.0, -(i as f64) / 10.0)));
-        for w in low.chain(high).filter(|&w| w >= 1e-9 && w < PI) {
+        for w in low.chain(high).filter(|w| (1e-9..PI).contains(w)) {
             // With a rate of `π`, the design's `w0` is `2·f`.
             let (f, x) = (0.5 * w, w / (2.0 * PI));
             for j in 0..=40 {
@@ -774,9 +775,9 @@ mod tests {
     }
 
     /// Cutoffs from 1e-6 to 0.4999 of a 48 kHz rate, dense below 1e-4, and `Q` from 0.1 to 100: the
-    /// `f32` coefficients are finite, and the poles are inside the unit circle at every cutoff above
-    /// 4.9e-5 of the rate. Below that, rounding the coefficients to `f32` puts some on or outside
-    /// it, for every design.
+    /// `f32` coefficients are finite, and the poles are inside the unit circle at every cutoff
+    /// above 4.9e-5 of the rate. Below that, rounding the coefficients to `f32` puts some on or
+    /// outside it, for every design.
     #[test]
     fn f32_stable_above_a_cutoff() {
         const FS: f64 = 48000.0;
@@ -810,8 +811,8 @@ mod tests {
     }
 
     /// `b0`, `b1` and `b2` of the section-4 designs at 48 kHz, at low and high cutoffs and `Q`s,
-    /// within 1e-8 of the largest of the three plus 2e-16. The expected values are the paper's expressions
-    /// evaluated with 80 digits.
+    /// within 1e-8 of the largest of the three plus 2e-16. The expected values are the paper's
+    /// expressions evaluated with 80 digits.
     #[test]
     #[allow(clippy::excessive_precision)]
     fn accurate_at_extreme_settings() {

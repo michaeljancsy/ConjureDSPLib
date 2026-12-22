@@ -360,8 +360,8 @@ theorem fill_f64_spec (coeffs : Slice Float) (filled count : Std.Usize) (k q : F
 /-- **`design_f64` never fails**, for any arguments. It returns the count of `coeff_count_f64`; the
 first `min(count, coeffs.len())` entries of `coeffs` become `coeffOut_f64` with the order
 `2 * count + 1`, and the rest are unchanged. -/
-theorem design_f64_spec (coeffs : Slice Float) (attenuation_db tb : Float) :
-    design_f64 coeffs attenuation_db tb ⦃ fun r =>
+theorem design_f64_spec (attenuation_db tb : Float) (coeffs : Slice Float) :
+    design_f64 attenuation_db tb coeffs ⦃ fun r =>
       let p := nomeParams_f64 tb
       let count := countOf_f64 attenuation_db p.2
       let m := min count coeffs.val.length
@@ -398,8 +398,8 @@ theorem design_f64_spec (coeffs : Slice Float) (attenuation_db tb : Float) :
 
 /-- **`design_for_count_f64` never fails**, for any arguments: every entry of `coeffs` becomes
 `coeffOut_f64` with the order `2 * coeffs.len() + 1`. -/
-theorem design_for_count_f64_spec (coeffs : Slice Float) (tb : Float) :
-    design_for_count_f64 coeffs tb ⦃ fun r =>
+theorem design_for_count_f64_spec (tb : Float) (coeffs : Slice Float) :
+    design_for_count_f64 tb coeffs ⦃ fun r =>
       let p := nomeParams_f64 tb
       r.val = (List.range coeffs.val.length).map
         (coeffOut_f64 p.1 p.2 (orderOfCount_f64 coeffs.val.length)) ⦄ := by

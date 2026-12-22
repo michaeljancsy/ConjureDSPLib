@@ -39,6 +39,7 @@
 pub mod allpass1;
 pub mod analog;
 pub mod biquad;
+pub mod clip;
 pub mod complex;
 pub mod crossfade;
 pub mod delay;

@@ -66,6 +66,14 @@ opaque sinhModel_f64 : Float → Float
 opaque asinhModel_f32 : Float32 → Float32
 /-- libm's `sinhf` (binary32): an unknown function. -/
 opaque sinhModel_f32 : Float32 → Float32
+/-- libm's `tanh` (binary64): an unknown function. -/
+opaque tanhModel_f64 : Float → Float
+/-- libm's `tanhf` (binary32): an unknown function. -/
+opaque tanhModel_f32 : Float32 → Float32
+/-- libm's `atan` (binary64): an unknown function. -/
+opaque atanModel_f64 : Float → Float
+/-- libm's `atanf` (binary32): an unknown function. -/
+opaque atanModel_f32 : Float32 → Float32
 
 end libm
 
@@ -80,6 +88,14 @@ def libm.math.asinh.asinh (x : Float) : Result Float := ok (libm.asinhModel_f64 
 /-- [libm::math::asinhf::asinhf]: never fails; returns `libm.asinhModel_f32 x`. -/
 @[rust_fun "libm::math::asinhf::asinhf"]
 def libm.math.asinhf.asinhf (x : Float32) : Result Float32 := ok (libm.asinhModel_f32 x)
+
+/-- [libm::math::atan::atan]: never fails; returns `libm.atanModel_f64 x`. -/
+@[rust_fun "libm::math::atan::atan"]
+def libm.math.atan.atan (x : Float) : Result Float := ok (libm.atanModel_f64 x)
+
+/-- [libm::math::atanf::atanf]: never fails; returns `libm.atanModel_f32 x`. -/
+@[rust_fun "libm::math::atanf::atanf"]
+def libm.math.atanf.atanf (x : Float32) : Result Float32 := ok (libm.atanModel_f32 x)
 
 /-- [libm::math::cos::cos]: never fails; returns `libm.cosModel_f64 x`. -/
 @[rust_fun "libm::math::cos::cos"]
@@ -166,5 +182,13 @@ def libm.math.tan.tan (x : Float) : Result Float := ok (libm.tanModel_f64 x)
 /-- [libm::math::tanf::tanf]: never fails; returns `libm.tanModel_f32 x`. -/
 @[rust_fun "libm::math::tanf::tanf"]
 def libm.math.tanf.tanf (x : Float32) : Result Float32 := ok (libm.tanModel_f32 x)
+
+/-- [libm::math::tanh::tanh]: never fails; returns `libm.tanhModel_f64 x`. -/
+@[rust_fun "libm::math::tanh::tanh"]
+def libm.math.tanh.tanh (x : Float) : Result Float := ok (libm.tanhModel_f64 x)
+
+/-- [libm::math::tanhf::tanhf]: never fails; returns `libm.tanhModel_f32 x`. -/
+@[rust_fun "libm::math::tanhf::tanhf"]
+def libm.math.tanhf.tanhf (x : Float32) : Result Float32 := ok (libm.tanhModel_f32 x)
 
 end

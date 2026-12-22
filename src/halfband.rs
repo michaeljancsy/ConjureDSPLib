@@ -25,7 +25,7 @@
 //! use conjure_dsp_lib::halfband;
 //!
 //! let mut coeffs = [0.0; 8];
-//! halfband::design_for_count_f64(&mut coeffs, 0.04); // about 102 dB of stop-band attenuation
+//! halfband::design_for_count_f64(0.04, &mut coeffs); // about 102 dB of stop-band attenuation
 //!
 //! // One pair of state arrays per filter and per channel; zero is silence.
 //! let (mut up_x1, mut up_y1) = ([0.0; 8], [0.0; 8]);
@@ -279,7 +279,7 @@ fn fill_f64(coeffs: &mut [f64], filled: usize, count: usize, k: f64, q: f64) {
 /// filter of `count` coefficients, `n = 2.0 * (count as f64) + 1.0`. Each product and quotient
 /// there is taken from left to right, the angles as `((2 * j + 1) as f64) * c * PI / n` and `((2 *
 /// j) as f64) * c * PI / n`, and the powers of `q` by repeated squaring (`halfband.coeff_f64_eq`).
-pub fn design_f64(coeffs: &mut [f64], attenuation_db: f64, transition: f64) -> usize {
+pub fn design_f64(attenuation_db: f64, transition: f64, coeffs: &mut [f64]) -> usize {
     let (k, q) = transition_params_f64(transition);
     let count = count_from_nome_f64(attenuation_db, q);
     let filled = if count < coeffs.len() {
@@ -295,7 +295,7 @@ pub fn design_f64(coeffs: &mut [f64], attenuation_db: f64, transition: f64) -> u
 /// fraction of the higher sample rate), and fills `coeffs` with them
 /// (`halfband.design_for_count_f64_spec`). Its attenuation is
 /// `attenuation_f64(coeffs.len(), transition)`. The coefficients are computed as in [`design_f64`].
-pub fn design_for_count_f64(coeffs: &mut [f64], transition: f64) {
+pub fn design_for_count_f64(transition: f64, coeffs: &mut [f64]) {
     let (k, q) = transition_params_f64(transition);
     let count = coeffs.len();
     fill_f64(coeffs, count, count, k, q);
@@ -948,6 +948,7 @@ pub fn downsample_split_fma_f32(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::clip::cubic_f64;
 
     /// A small deterministic generator (xorshift64), so the "random" inputs are the same on every
     /// run and need no dependency.
@@ -968,7 +969,7 @@ mod tests {
     /// A design of up to 24 coefficients.
     fn design(count: usize, tb: f64) -> [f64; 24] {
         let mut c = [0.0; 24];
-        design_for_count_f64(&mut c[..count], tb);
+        design_for_count_f64(tb, &mut c[..count]);
         for a in &c[..count] {
             assert!((0.0..1.0).contains(a), "count {count}, tb {tb}: {a}");
         }
@@ -1282,16 +1283,16 @@ mod tests {
     #[test]
     fn design_fills_what_fits() {
         let mut full = [7.0; 10];
-        let count = design_f64(&mut full, 60.0, 0.05);
+        let count = design_f64(60.0, 0.05, &mut full);
         assert_eq!(count, coeff_count_f64(60.0, 0.05));
         assert_eq!(count, 5);
         assert_eq!(full[..count], design(count, 0.05)[..count]);
         assert_eq!(full[count..], [7.0; 5]);
         let mut short = [7.0; 3];
-        assert_eq!(design_f64(&mut short, 60.0, 0.05), count);
+        assert_eq!(design_f64(60.0, 0.05, &mut short), count);
         assert_eq!(short, full[..3]);
-        assert_eq!(design_f64(&mut [], 60.0, 0.05), count);
-        design_for_count_f64(&mut [], 0.05);
+        assert_eq!(design_f64(60.0, 0.05, &mut []), count);
+        design_for_count_f64(0.05, &mut []);
     }
 
     #[test]
@@ -1357,8 +1358,8 @@ mod tests {
         for a in odd {
             for tb in odd {
                 assert!(coeff_count_f64(a, tb) >= 1);
-                assert!(design_f64(&mut c, a, tb) >= 1);
-                design_for_count_f64(&mut c, tb);
+                assert!(design_f64(a, tb, &mut c) >= 1);
+                design_for_count_f64(tb, &mut c);
                 let _ = cell_group_delay_f64(a, tb);
             }
             let _ = attenuation_f64(usize::MAX, a);
@@ -1429,6 +1430,53 @@ mod tests {
         for (n, v) in y.iter().enumerate().skip(N / 2) {
             let want = libm::sin(2.0 * PI * f * (n as f64 - 0.5 * delay));
             assert!((v - want).abs() < 1e-3, "{v} against {want} at {n}");
+        }
+    }
+
+    /// The power, in dB relative to the harmonics below `fs/2`, of everything else in the clipped
+    /// sine: `sin(2π·bin·n/N)` with a gain of 10 through `clip::cubic_f64`, at the sample rate or
+    /// at twice the rate between the half-band filters. The signal has period `N`, so once the
+    /// filters have settled the other bins hold only aliased components and filter residue.
+    fn alias_db(bin: usize, oversampled: bool) -> f64 {
+        const N: usize = 256;
+        let coeffs = design(8, 0.0343747);
+        let coeffs = &coeffs[..8];
+        let (mut ux, mut uy, mut dx, mut dy) = ([0.0; 8], [0.0; 8], [0.0; 8], [0.0; 8]);
+        let mut last = [0.0; N];
+        for n in 0..8 * N {
+            let x = 10.0 * libm::sin(2.0 * PI * ((bin * n) % N) as f64 / N as f64);
+            last[n % N] = if oversampled {
+                let (a, b) = upsample_step_f64(coeffs, &mut ux, &mut uy, x);
+                let (a, b) = (cubic_f64(a), cubic_f64(b));
+                downsample_step_f64(coeffs, &mut dx, &mut dy, a, b)
+            } else {
+                cubic_f64(x)
+            };
+        }
+        let (mut harmonics, mut rest) = (0.0, 0.0);
+        for k in 0..=N / 2 {
+            let power = spectrum(&last, k as f64 / N as f64).0;
+            if k > 0 && k % bin == 0 {
+                harmonics += power;
+            } else {
+                rest += power;
+            }
+        }
+        10.0 * libm::log10(rest / harmonics)
+    }
+
+    /// Measured, not proved: aliased power in dB at the sample rate, then at twice the rate.
+    #[test]
+    fn clipping_at_twice_the_rate_aliases_less() {
+        for (bin, at_once, at_twice) in [
+            (5, -32.48, -59.42),
+            (11, -19.68, -42.42),
+            (23, -13.76, -23.32),
+            (37, -11.09, -18.33),
+        ] {
+            let (once, twice) = (alias_db(bin, false), alias_db(bin, true));
+            assert!((once - at_once).abs() < 0.01, "{bin}: {once}");
+            assert!((twice - at_twice).abs() < 0.01, "{bin}: {twice}");
         }
     }
 

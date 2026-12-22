@@ -2,6 +2,7 @@ module
 
 public import ConjureDSPLib.FirDesign.SpecF64
 public import ConjureDSPLib.FftReal.SpecF32
+public import ConjureDSPLib.Complex.SpecF32
 
 /-!
 # The window method in f32: what the translated Rust does

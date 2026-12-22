@@ -28,18 +28,21 @@ theorem mul_inv_n_f32_exact (t : Float32) (bits : ℕ) (hbits : bits ≤ 30) (hf
     have : 2 ^ bits ≤ 2 ^ 30 := Nat.pow_le_pow_right (by norm_num) hbits
     scalar_tac
   -- One element of a block of `n` copies of `t`, rescaled.
-  let x : Slice Float32 := ⟨List.replicate (2 ^ bits) t, by simpa using hU⟩
-  have hx : x.length = 2 ^ bits := by simp [x]
+  obtain ⟨x, hx⟩ : ∃ x : Slice Float32, x.val = List.replicate (2 ^ bits) t :=
+    ⟨Slice.from (List.replicate (2 ^ bits) t) (by simpa using hU), by simp⟩
+  have hl : x.length = 2 ^ bits := by simp only [Slice.length, hx, List.length_replicate]
   have hv : vals x.val 0 = t := by
-    rw [vals_eq _ _ (by simp [x])]; simp [x]
-  obtain ⟨r, hr, _, h⟩ := delay.exists_ok_of_spec (rescale_f32_exact x bits hbits hx)
-  obtain ⟨r', hr', h'⟩ := delay.exists_ok_of_spec (rescale_f32_eq x)
-  obtain rfl : r = r' := by rw [hr] at hr'; exact Result.ok.inj hr'
+    rw [hx, vals_eq _ _ (by simp), List.getElem_replicate]
+  obtain ⟨r, hr, h'⟩ := delay.exists_ok_of_spec (rescale_f32_eq x)
   have hrv : vals r.val 0 = t * rescaleFactor_f32 (2 ^ bits) := by
-    rw [h', vals_eq _ _ (by simp [x]), List.getElem_map, hx]; simp [x]
-  have := h 0 (by rw [hx]; positivity)
-  rw [hv, hrv] at this
-  exact this hf hs
+    have hr0 : r.val = List.replicate (2 ^ bits) (t * rescaleFactor_f32 (2 ^ bits)) := by
+      rw [h', hl, hx, List.map_replicate]
+    rw [hr0, vals_eq _ _ (by simp), List.getElem_replicate]
+  have h := rescale_f32_exact x bits hbits hl
+  rw [hr, WP.spec_ok] at h
+  have h0 := h.2 0 (by omega)
+  rw [hv, hrv] at h0
+  exact h0 hf hs
 
 end conjure_dsp_lib.fir_design
 

@@ -396,8 +396,8 @@ theorem store_spectrum_f64_spec (fdl input scratch trig : Slice Float) (s : Std.
   · rfl
 
 /-- Copying the output: never fails when `time` has `2·B` samples, and copies its second half. -/
-theorem copy_output_f64_spec (audio time : Slice Float) (ht : time.length = 2 * audio.length) :
-    copy_output_f64 audio time ⦃ r => r.length = audio.length ∧
+theorem copy_output_f64_spec (time audio : Slice Float) (ht : time.length = 2 * audio.length) :
+    copy_output_f64 time audio ⦃ r => r.length = audio.length ∧
       ∀ i < audio.length, vals r.val i = vals time.val (audio.length + i) ⦄ := by
   unfold copy_output_f64 copy_output_f64_loop
   have hmax : time.length ≤ Usize.max := by scalar_tac
@@ -428,9 +428,9 @@ theorem copy_output_f64_spec (audio time : Slice Float) (ht : time.length = 2 * 
 
 /-- Crossfading the output: never fails when both buffers have `2·B` samples, and computes
 the linear crossfade of their second halves. -/
-theorem crossfade_output_f64_spec (audio time time_new : Slice Float)
+theorem crossfade_output_f64_spec (time time_new audio : Slice Float)
     (ht : time.length = 2 * audio.length) (htn : time_new.length = 2 * audio.length) :
-    crossfade_output_f64 audio time time_new ⦃ r => r.length = audio.length ∧
+    crossfade_output_f64 time time_new audio ⦃ r => r.length = audio.length ∧
       ∀ i < audio.length, vals r.val i = crossfade.linMix_f64 (fadeGain_f64 audio.length i)
         (vals time.val (audio.length + i)) (vals time_new.val (audio.length + i)) ⦄ := by
   unfold crossfade_output_f64 crossfade_output_f64_loop
@@ -785,14 +785,14 @@ and buffers of the stated sizes (`K = 2·B`), `process_f64` never fails and retu
 `input` becomes `pushBlock` of the old one and the block; the delay line `fdl` changes only in slot
 `s`, which becomes the forward transform of the new `input`; and output sample `i` is `filterOut` of
 the new delay line and the filter's `spectra`. -/
-theorem process_f64_eq (audio spectra input fdl acc time scratch trig : Slice Float)
+theorem process_f64_eq (spectra input fdl acc time scratch trig audio : Slice Float)
     (slot : Std.Usize) (b P : ℕ) (hb : b ≤ 29) (hP : 0 < P) (ha : audio.length = 2 ^ b)
     (hf : fdl.length = P * (2 * 2 ^ b)) (hsp : spectra.length = fdl.length)
     (hin : input.length = 2 * 2 ^ b) (hac : acc.length = 2 * 2 ^ b)
     (hti : time.length = 2 * 2 ^ b) (hsc : 2 * 2 ^ b ≤ scratch.length)
     (htr : trigLen (2 * 2 ^ b) ≤ trig.length) :
-    process_f64 audio spectra input fdl slot acc time scratch trig
-      ⦃ done audio' input' fdl' slot' acc' time' scratch' => done = true ∧
+    process_f64 spectra input fdl slot acc time scratch trig audio
+      ⦃ done input' fdl' slot' acc' time' scratch' audio' => done = true ∧
         slot'.val = prevSlot slot.val P ∧
         input'.val = (List.range (2 * 2 ^ b)).map
           (pushBlock (2 ^ b) (vals input.val) (vals audio.val)) ∧
@@ -839,11 +839,11 @@ theorem process_f64_eq (audio spectra input fdl acc time scratch trig : Slice Fl
     rw [hov i (by omega), ha, htv i hi]
 
 /-- `process_f64` returns `false` and writes nothing when a size is not valid. -/
-theorem process_f64_invalid (audio spectra input fdl acc time scratch trig : Slice Float)
+theorem process_f64_invalid (spectra input fdl acc time scratch trig audio : Slice Float)
     (slot : Std.Usize) (h : ¬ ValidStream audio.length spectra.length input.length fdl.length
       acc.length time.length scratch.length trig.length) :
-    process_f64 audio spectra input fdl slot acc time scratch trig =
-      ok (false, audio, input, fdl, slot, acc, time, scratch) := by
+    process_f64 spectra input fdl slot acc time scratch trig audio =
+      ok (false, input, fdl, slot, acc, time, scratch, audio) := by
   unfold process_f64
   obtain ⟨P, hP, hPv⟩ := delay.exists_ok_of_spec (stream_partitions_spec (Slice.len audio)
     (Slice.len spectra) (Slice.len input) (Slice.len fdl) (Slice.len acc) (Slice.len time)
@@ -855,15 +855,15 @@ theorem process_f64_invalid (audio spectra input fdl acc time scratch trig : Sli
   simp only [hP, bind_ok, h0, ↓reduceIte]
 
 /-- **`process_f64` never fails**, for any arguments. -/
-theorem process_f64_ok (audio spectra input fdl acc time scratch trig : Slice Float)
+theorem process_f64_ok (spectra input fdl acc time scratch trig audio : Slice Float)
     (slot : Std.Usize) :
-    ∃ r, process_f64 audio spectra input fdl slot acc time scratch trig = ok r := by
+    ∃ r, process_f64 spectra input fdl slot acc time scratch trig audio = ok r := by
   by_cases h : ValidStream audio.length spectra.length input.length fdl.length acc.length
       time.length scratch.length trig.length
   · obtain ⟨⟨b, hb, hB⟩, ⟨P, hP, hf⟩, hsp, hi, ha, ht, hs, htr⟩ := h
     rw [hB] at hf hi ha ht hs htr
-    obtain ⟨r, hr, _⟩ := delay.exists_ok_of_spec (process_f64_eq audio spectra input fdl acc
-      time scratch trig slot b P hb hP hB hf hsp hi ha ht hs htr)
+    obtain ⟨r, hr, _⟩ := delay.exists_ok_of_spec (process_f64_eq spectra input fdl acc time
+      scratch trig audio slot b P hb hP hB hf hsp hi ha ht hs htr)
     exact ⟨r, hr⟩
   · exact ⟨_, process_f64_invalid _ _ _ _ _ _ _ _ _ h⟩
 
@@ -874,17 +874,17 @@ second filter `spectra_new` and work buffers `acc_new` and `time_new` of the sam
 `process_crossfade_f64` never fails and returns `true`; the new `input`, `fdl` and `slot` are
 those of `process_f64`, and output sample `i` is the linear crossfade of the two filters'
 outputs at position `fadeGain_f64 B i`. -/
-theorem process_crossfade_f64_eq (audio spectra_old spectra_new input fdl acc acc_new time
-    time_new scratch trig : Slice Float) (slot : Std.Usize) (b P : ℕ) (hb : b ≤ 29) (hP : 0 < P)
+theorem process_crossfade_f64_eq (spectra_old spectra_new input fdl acc acc_new time time_new
+    scratch trig audio : Slice Float) (slot : Std.Usize) (b P : ℕ) (hb : b ≤ 29) (hP : 0 < P)
     (ha : audio.length = 2 ^ b) (hf : fdl.length = P * (2 * 2 ^ b))
     (hso : spectra_old.length = fdl.length) (hsn : spectra_new.length = fdl.length)
     (hin : input.length = 2 * 2 ^ b) (hac : acc.length = 2 * 2 ^ b)
     (hacn : acc_new.length = 2 * 2 ^ b) (hti : time.length = 2 * 2 ^ b)
     (htin : time_new.length = 2 * 2 ^ b) (hsc : 2 * 2 ^ b ≤ scratch.length)
     (htr : trigLen (2 * 2 ^ b) ≤ trig.length) :
-    process_crossfade_f64 audio spectra_old spectra_new input fdl slot acc acc_new time time_new
-      scratch trig
-      ⦃ done audio' input' fdl' slot' acc' acc_new' time' time_new' scratch' => done = true ∧
+    process_crossfade_f64 spectra_old spectra_new input fdl slot acc acc_new time time_new scratch
+      trig audio
+      ⦃ done input' fdl' slot' acc' acc_new' time' time_new' scratch' audio' => done = true ∧
         slot'.val = prevSlot slot.val P ∧
         input'.val = (List.range (2 * 2 ^ b)).map
           (pushBlock (2 ^ b) (vals input.val) (vals audio.val)) ∧
@@ -939,15 +939,15 @@ theorem process_crossfade_f64_eq (audio spectra_old spectra_new input fdl acc ac
     rw [hov i (by omega), ha, htv i hi, htvn i hi]
 
 /-- `process_crossfade_f64` returns `false` and writes nothing when a size is not valid. -/
-theorem process_crossfade_f64_invalid (audio spectra_old spectra_new input fdl acc acc_new time
-    time_new scratch trig : Slice Float) (slot : Std.Usize)
+theorem process_crossfade_f64_invalid (spectra_old spectra_new input fdl acc acc_new time
+    time_new scratch trig audio : Slice Float) (slot : Std.Usize)
     (h : ¬ (ValidStream audio.length spectra_old.length input.length fdl.length acc.length
         time.length scratch.length trig.length ∧
       ValidStream audio.length spectra_new.length input.length fdl.length acc_new.length
         time_new.length scratch.length trig.length)) :
-    process_crossfade_f64 audio spectra_old spectra_new input fdl slot acc acc_new time time_new
-      scratch trig =
-      ok (false, audio, input, fdl, slot, acc, acc_new, time, time_new, scratch) := by
+    process_crossfade_f64 spectra_old spectra_new input fdl slot acc acc_new time time_new scratch
+      trig audio =
+      ok (false, input, fdl, slot, acc, acc_new, time, time_new, scratch, audio) := by
   unfold process_crossfade_f64
   obtain ⟨P, hP, hPv⟩ := delay.exists_ok_of_spec (stream_partitions_spec (Slice.len audio)
     (Slice.len spectra_old) (Slice.len input) (Slice.len fdl) (Slice.len acc) (Slice.len time)
@@ -977,18 +977,18 @@ theorem process_crossfade_f64_invalid (audio spectra_old spectra_new input fdl a
   · exact h0 (by scalar_tac)
 
 /-- **`process_crossfade_f64` never fails**, for any arguments. -/
-theorem process_crossfade_f64_ok (audio spectra_old spectra_new input fdl acc acc_new time
-    time_new scratch trig : Slice Float) (slot : Std.Usize) :
-    ∃ r, process_crossfade_f64 audio spectra_old spectra_new input fdl slot acc acc_new time
-      time_new scratch trig = ok r := by
+theorem process_crossfade_f64_ok (spectra_old spectra_new input fdl acc acc_new time
+    time_new scratch trig audio : Slice Float) (slot : Std.Usize) :
+    ∃ r, process_crossfade_f64 spectra_old spectra_new input fdl slot acc acc_new time time_new
+      scratch trig audio = ok r := by
   by_cases h : ValidStream audio.length spectra_old.length input.length fdl.length acc.length
       time.length scratch.length trig.length ∧
     ValidStream audio.length spectra_new.length input.length fdl.length acc_new.length
       time_new.length scratch.length trig.length
   · obtain ⟨⟨⟨b, hb, hB⟩, ⟨P, hP, hf⟩, hso, hi, ha, ht, hs, htr⟩, -, -, hsn, -, han, htn, -, -⟩ := h
     rw [hB] at hf hi ha ht hs htr han htn
-    obtain ⟨r, hr, _⟩ := delay.exists_ok_of_spec (process_crossfade_f64_eq audio spectra_old
-      spectra_new input fdl acc acc_new time time_new scratch trig slot b P hb hP hB hf hso hsn hi
+    obtain ⟨r, hr, _⟩ := delay.exists_ok_of_spec (process_crossfade_f64_eq spectra_old spectra_new
+      input fdl acc acc_new time time_new scratch trig audio slot b P hb hP hB hf hso hsn hi
       ha han ht htn hs htr)
     exact ⟨r, hr⟩
   · exact ⟨_, process_crossfade_f64_invalid _ _ _ _ _ _ _ _ _ _ _ _ h⟩
@@ -998,16 +998,16 @@ theorem process_crossfade_f64_ok (audio spectra_old spectra_new input fdl acc ac
 `spectra_new`, giving `out_new`, then the crossfade block's output sample `i` is
 the linear crossfade of `out_old[i]` and `out_new[i]` at position `fadeGain_f64 B i`, and it leaves
 the state (`input`, `fdl`, `slot`) either call leaves. -/
-theorem process_crossfade_f64_eq_process (audio spectra_old spectra_new input fdl acc acc_new
-    time time_new scratch trig out_old out_new inputo inputn fdlo fdln acco accn timeo timen
-    scratcho scratchn : Slice Float) (slot sloto slotn : Std.Usize)
-    (ho : process_f64 audio spectra_old input fdl slot acc time scratch trig =
-      ok (true, out_old, inputo, fdlo, sloto, acco, timeo, scratcho))
-    (hn : process_f64 audio spectra_new input fdl slot acc_new time_new scratch trig =
-      ok (true, out_new, inputn, fdln, slotn, accn, timen, scratchn)) :
-    process_crossfade_f64 audio spectra_old spectra_new input fdl slot acc acc_new time time_new
-      scratch trig
-      ⦃ done audio' input' fdl' slot' _ _ _ _ _ => done = true ∧
+theorem process_crossfade_f64_eq_process (spectra_old spectra_new input fdl acc acc_new
+    time time_new scratch trig audio inputo inputn fdlo fdln acco accn timeo timen
+    scratcho scratchn out_old out_new : Slice Float) (slot sloto slotn : Std.Usize)
+    (ho : process_f64 spectra_old input fdl slot acc time scratch trig audio =
+      ok (true, inputo, fdlo, sloto, acco, timeo, scratcho, out_old))
+    (hn : process_f64 spectra_new input fdl slot acc_new time_new scratch trig audio =
+      ok (true, inputn, fdln, slotn, accn, timen, scratchn, out_new)) :
+    process_crossfade_f64 spectra_old spectra_new input fdl slot acc acc_new time time_new scratch
+      trig audio
+      ⦃ done input' fdl' slot' _ _ _ _ _ audio' => done = true ∧
         audio'.val = (List.range audio.length).map (fun i =>
           crossfade.linMix_f64 (fadeGain_f64 audio.length i)
             (vals out_old.val i) (vals out_new.val i)) ∧
@@ -1026,17 +1026,18 @@ theorem process_crossfade_f64_eq_process (audio spectra_old spectra_new input fd
   obtain ⟨⟨b, hb, hB⟩, ⟨P, hP, hf⟩, hso, hi, ha, ht, hs, htr⟩ := vo
   obtain ⟨-, -, hsn, -, han, htn, -, -⟩ := vn
   rw [hB] at hf hi ha ht hs htr han htn
-  have eo := process_f64_eq audio spectra_old input fdl acc time scratch trig slot b P hb hP
+  have eo := process_f64_eq spectra_old input fdl acc time scratch trig audio slot b P hb hP
     hB hf hso hi ha ht hs htr
-  have en := process_f64_eq audio spectra_new input fdl acc_new time_new scratch trig slot b P
+  have en := process_f64_eq spectra_new input fdl acc_new time_new scratch trig audio slot b P
     hb hP hB hf hsn hi han htn hs htr
   rw [ho, WP.spec_ok] at eo
   rw [hn, WP.spec_ok] at en
   obtain ⟨-, o1, o2, o3, o4, -⟩ := eo
   obtain ⟨-, n1, n2, n3, n4, -⟩ := en
-  obtain ⟨⟨d, au, inp, fd, sl, r⟩, hr, hd, h1, h2, h3, h4, -⟩ := delay.exists_ok_of_spec
-    (process_crossfade_f64_eq audio spectra_old spectra_new input fdl acc acc_new time time_new
-      scratch trig slot b P hb hP hB hf hso hsn hi ha han ht htn hs htr)
+  obtain ⟨⟨d, inp, fd, sl, a, an, t, tn, sc, au⟩, hr, hd, h1, h2, h3, h4, -⟩ :=
+    delay.exists_ok_of_spec
+    (process_crossfade_f64_eq spectra_old spectra_new input fdl acc acc_new time time_new scratch
+      trig audio slot b P hb hP hB hf hso hsn hi ha han ht htn hs htr)
   rw [hr, WP.spec_ok]
   have s1 : sl = sloto := UScalar.eq_of_val_eq (h1.trans o1.symm)
   have s2 : sl = slotn := UScalar.eq_of_val_eq (h1.trans n1.symm)
@@ -1062,14 +1063,14 @@ theorem process_crossfade_f64_eq_process (audio spectra_old spectra_new input fd
 `j + 1` calls, and sample `i` of its output is `filterOut` of the spectra of `x` up to that block
 and the filter's. -/
 theorem process_f64_step (b P j : ℕ) (hP : 0 < P) (trig : Slice Float) (x : ℕ → Float)
-    {audio out spectra input input' fdl fdl' acc time scratch acc' time' scratch' : Slice Float}
+    {spectra input input' fdl fdl' acc time scratch audio acc' time' scratch' out : Slice Float}
     {slot slot' : Std.Usize} (hal : audio.length = 2 ^ b)
     (ha : ∀ i < 2 ^ b, vals audio.val i = x (j * 2 ^ b + i)) (hil : input.length = 2 * 2 ^ b)
     (hfl : fdl.length = P * (2 * 2 ^ b))
     (hst : StateAfter (fwd_f64 trig b) complex.zero_f64 (2 ^ b) P x j (vals input.val)
       (vals fdl.val) slot.val)
-    (hc : process_f64 audio spectra input fdl slot acc time scratch trig =
-      ok (true, out, input', fdl', slot', acc', time', scratch')) :
+    (hc : process_f64 spectra input fdl slot acc time scratch trig audio =
+      ok (true, input', fdl', slot', acc', time', scratch', out)) :
     (input'.length = 2 * 2 ^ b ∧ fdl'.length = P * (2 * 2 ^ b) ∧
       StateAfter (fwd_f64 trig b) complex.zero_f64 (2 ^ b) P x (j + 1) (vals input'.val)
         (vals fdl'.val) slot'.val) ∧
@@ -1137,14 +1138,14 @@ holds exactly the forward transform of the input buffer of the call `p` before t
 zeros when there was none. And sample `i` of the output of call `j` is `filterOut` of those
 spectra and the filter's. The filter may differ from call to call. -/
 theorem process_f64_calls (b P n : ℕ) (hP : 0 < P) (trig : Slice Float)
-    (audio out spectra input fdl acc time scratch acc' time' scratch' : ℕ → Slice Float)
+    (spectra input fdl acc time scratch audio acc' time' scratch' out : ℕ → Slice Float)
     (slot : ℕ → Std.Usize) (input₀ fdl₀ : Slice Float) (slot₀ : Std.Usize)
     (ha : ∀ j < n, (audio j).length = 2 ^ b) (hf : fdl₀.length = P * (2 * 2 ^ b))
     (hin : input₀.length = 2 * 2 ^ b)
     (h0 : reset_f64 input₀ fdl₀ slot₀ = ok (input 0, fdl 0, slot 0))
-    (hcall : ∀ j < n, process_f64 (audio j) (spectra j) (input j) (fdl j) (slot j) (acc j)
-      (time j) (scratch j) trig =
-        ok (true, out j, input (j + 1), fdl (j + 1), slot (j + 1), acc' j, time' j, scratch' j)) :
+    (hcall : ∀ j < n, process_f64 (spectra j) (input j) (fdl j) (slot j) (acc j) (time j)
+      (scratch j) trig (audio j) =
+        ok (true, input (j + 1), fdl (j + 1), slot (j + 1), acc' j, time' j, scratch' j, out j)) :
     (∀ j ≤ n, StateAfter (fwd_f64 trig b) complex.zero_f64 (2 ^ b) P
       (fun t => vals (audio (t / 2 ^ b)).val (t % 2 ^ b)) j (vals (input j).val) (vals (fdl j).val)
       (slot j).val) ∧

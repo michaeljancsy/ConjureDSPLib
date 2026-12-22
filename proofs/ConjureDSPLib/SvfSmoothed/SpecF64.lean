@@ -97,8 +97,8 @@ def smoothedStep_f64 (flt : svf.CoeffsF64 → svf.StateF64 → Float → Float �
   (r.1, { f' with filter := r.2 })
 
 /-- The Rust code before the filtering is exactly `controlNext_f64`, and cannot fail. -/
-theorem control_f64_eq (f : SmoothedSvfF64) (fs : Float) (P : Std.Usize) :
-    control_f64 f fs P = ok (controlNext_f64 fs P f) := by
+theorem control_f64_eq (fs : Float) (P : Std.Usize) (f : SmoothedSvfF64) :
+    control_f64 fs P f = ok (controlNext_f64 fs P f) := by
   have hsub : ∀ c : Std.Usize, c.val ≠ 0 → (c - 1#usize : Result Std.Usize) = ok (pred c) := by
     intro c hc
     obtain ⟨z, hz, hz'⟩ := delay.exists_ok_of_spec
@@ -126,15 +126,15 @@ theorem control_f64_eq (f : SmoothedSvfF64) (fs : Float) (P : Std.Usize) :
 
 /-- **One sample.** The Rust step never fails, and is exactly `smoothedStep_f64` with the filter
 step `svf.svfStep_f64`. -/
-theorem step_f64_eq (f : SmoothedSvfF64) (fs : Float) (P : Std.Usize) (x : Float) :
-    step_f64 f fs P x = ok (smoothedStep_f64 svf.svfStep_f64 fs P f x) := by
+theorem step_f64_eq (fs : Float) (P : Std.Usize) (f : SmoothedSvfF64) (x : Float) :
+    step_f64 fs P f x = ok (smoothedStep_f64 svf.svfStep_f64 fs P f x) := by
   simp only [step_f64, control_f64_eq, svf.step_f64_eq, bind_ok]
   rfl
 
 /-- **One sample, fused.** The Rust step never fails, and is exactly `smoothedStep_f64` with the
 fused filter step `svf.svfStep_fma_f64`. -/
-theorem step_fma_f64_eq (f : SmoothedSvfF64) (fs : Float) (P : Std.Usize) (x : Float) :
-    step_fma_f64 f fs P x = ok (smoothedStep_f64 svf.svfStep_fma_f64 fs P f x) := by
+theorem step_fma_f64_eq (fs : Float) (P : Std.Usize) (f : SmoothedSvfF64) (x : Float) :
+    step_fma_f64 fs P f x = ok (smoothedStep_f64 svf.svfStep_fma_f64 fs P f x) := by
   simp only [step_fma_f64, control_f64_eq, svf.step_fma_f64_eq, bind_ok]
   rfl
 
@@ -142,34 +142,34 @@ theorem step_fma_f64_eq (f : SmoothedSvfF64) (fs : Float) (P : Std.Usize) (x : F
 
 /-- **A block.** The Rust function never fails, and its final state and outputs are exactly those
 of `smoothedStep_f64` applied to each sample in turn (`biquad.df1Run`). -/
-theorem process_f64_spec (f : SmoothedSvfF64) (fs : Float) (P : Std.Usize) (buf : Slice Float) :
-    process_f64 f fs P buf ⦃ f' buf' =>
+theorem process_f64_spec (fs : Float) (P : Std.Usize) (f : SmoothedSvfF64) (buf : Slice Float) :
+    process_f64 fs P f buf ⦃ f' buf' =>
       f' = (df1Run (smoothedStep_f64 svf.svfStep_f64 fs P) f buf.val).1 ∧
       buf'.val = (df1Run (smoothedStep_f64 svf.svfStep_f64 fs P) f buf.val).2 ⦄ :=
-  blockLoop_spec (fun f x => step_f64 f fs P x) _ (fun f x => step_f64_eq f fs P x) f buf
+  blockLoop_spec (fun f x => step_f64 fs P f x) _ (fun f x => step_f64_eq fs P f x) f buf
 
 /-- **A block, fused**: the same, with the fused filter step. -/
-theorem process_fma_f64_spec (f : SmoothedSvfF64) (fs : Float) (P : Std.Usize)
+theorem process_fma_f64_spec (fs : Float) (P : Std.Usize) (f : SmoothedSvfF64)
     (buf : Slice Float) :
-    process_fma_f64 f fs P buf ⦃ f' buf' =>
+    process_fma_f64 fs P f buf ⦃ f' buf' =>
       f' = (df1Run (smoothedStep_f64 svf.svfStep_fma_f64 fs P) f buf.val).1 ∧
       buf'.val = (df1Run (smoothedStep_f64 svf.svfStep_fma_f64 fs P) f buf.val).2 ⦄ :=
-  blockLoop_spec (fun f x => step_fma_f64 f fs P x) _ (fun f x => step_fma_f64_eq f fs P x) f buf
+  blockLoop_spec (fun f x => step_fma_f64 fs P f x) _ (fun f x => step_fma_f64_eq fs P f x) f buf
 
 /-- **Two blocks join.** Let `buf` be `buf₁` followed by `buf₂`. `process_f64` on `buf₁`, then on
 `buf₂` from the state it left, never fails, and gives the final state and the outputs (joined) of
 one call on `buf`, all with the same sample rate and control period. -/
-theorem process_f64_append (f : SmoothedSvfF64) (fs : Float) (P : Std.Usize)
+theorem process_f64_append (fs : Float) (P : Std.Usize) (f : SmoothedSvfF64)
     (buf₁ buf₂ buf : Slice Float) (h : buf.val = buf₁.val ++ buf₂.val) :
-    process_f64 f fs P buf₁ ⦃ f₁ out₁ =>
-      process_f64 f₁ fs P buf₂ ⦃ f₂ out₂ =>
-        process_f64 f fs P buf ⦃ f' out =>
+    process_f64 fs P f buf₁ ⦃ f₁ out₁ =>
+      process_f64 fs P f₁ buf₂ ⦃ f₂ out₂ =>
+        process_f64 fs P f buf ⦃ f' out =>
           f₂ = f' ∧ out₁.val ++ out₂.val = out.val ⦄ ⦄ ⦄ := by
-  apply WP.spec_mono (process_f64_spec f fs P buf₁)
+  apply WP.spec_mono (process_f64_spec fs P f buf₁)
   rintro ⟨s₁, o₁⟩ ⟨hs₁, ho₁⟩
-  apply WP.spec_mono (process_f64_spec s₁ fs P buf₂)
+  apply WP.spec_mono (process_f64_spec fs P s₁ buf₂)
   rintro ⟨s₂, o₂⟩ ⟨hs₂, ho₂⟩
-  apply WP.spec_mono (process_f64_spec f fs P buf)
+  apply WP.spec_mono (process_f64_spec fs P f buf)
   rintro ⟨s, o⟩ ⟨hs, ho⟩
   rw [h, df1Run_append] at hs ho
   simp only [WP.uncurry'_pair]
@@ -177,17 +177,17 @@ theorem process_f64_append (f : SmoothedSvfF64) (fs : Float) (P : Std.Usize)
   exact ⟨rfl, rfl⟩
 
 /-- **Two blocks join, fused**: the same for `process_fma_f64`. -/
-theorem process_fma_f64_append (f : SmoothedSvfF64) (fs : Float) (P : Std.Usize)
+theorem process_fma_f64_append (fs : Float) (P : Std.Usize) (f : SmoothedSvfF64)
     (buf₁ buf₂ buf : Slice Float) (h : buf.val = buf₁.val ++ buf₂.val) :
-    process_fma_f64 f fs P buf₁ ⦃ f₁ out₁ =>
-      process_fma_f64 f₁ fs P buf₂ ⦃ f₂ out₂ =>
-        process_fma_f64 f fs P buf ⦃ f' out =>
+    process_fma_f64 fs P f buf₁ ⦃ f₁ out₁ =>
+      process_fma_f64 fs P f₁ buf₂ ⦃ f₂ out₂ =>
+        process_fma_f64 fs P f buf ⦃ f' out =>
           f₂ = f' ∧ out₁.val ++ out₂.val = out.val ⦄ ⦄ ⦄ := by
-  apply WP.spec_mono (process_fma_f64_spec f fs P buf₁)
+  apply WP.spec_mono (process_fma_f64_spec fs P f buf₁)
   rintro ⟨s₁, o₁⟩ ⟨hs₁, ho₁⟩
-  apply WP.spec_mono (process_fma_f64_spec s₁ fs P buf₂)
+  apply WP.spec_mono (process_fma_f64_spec fs P s₁ buf₂)
   rintro ⟨s₂, o₂⟩ ⟨hs₂, ho₂⟩
-  apply WP.spec_mono (process_fma_f64_spec f fs P buf)
+  apply WP.spec_mono (process_fma_f64_spec fs P f buf)
   rintro ⟨s, o⟩ ⟨hs, ho⟩
   rw [h, df1Run_append] at hs ho
   simp only [WP.uncurry'_pair]
@@ -251,26 +251,26 @@ theorem df1Run_smoothedStep_f64
 leaves, are those of running `svf.svfStep_f64` with the coefficients `coeffsAt_f64 fs P f n` at
 sample `n` (`biquad.df1RunVarying`); and the rest of the state it leaves is that of
 `controlAt_f64`, whatever the input. -/
-theorem process_f64_varying (f : SmoothedSvfF64) (fs : Float) (P : Std.Usize)
+theorem process_f64_varying (fs : Float) (P : Std.Usize) (f : SmoothedSvfF64)
     (buf : Slice Float) :
-    process_f64 f fs P buf ⦃ f' buf' =>
+    process_f64 fs P f buf ⦃ f' buf' =>
       let r := df1RunVarying svf.svfStep_f64
         ((List.range buf.length).map (coeffsAt_f64 fs P f)) f.filter buf.val
       f' = { controlAt_f64 fs P f buf.length with filter := r.1 } ∧ buf'.val = r.2 ⦄ := by
-  apply WP.spec_mono (process_f64_spec f fs P buf)
+  apply WP.spec_mono (process_f64_spec fs P f buf)
   rintro ⟨f', buf'⟩ ⟨hf, hb⟩
   rw [df1Run_smoothedStep_f64] at hf hb
   exact ⟨hf, hb⟩
 
 /-- **The coefficients used, fused**: the same for `process_fma_f64`, with `svf.svfStep_fma_f64`
 and the same coefficients. -/
-theorem process_fma_f64_varying (f : SmoothedSvfF64) (fs : Float) (P : Std.Usize)
+theorem process_fma_f64_varying (fs : Float) (P : Std.Usize) (f : SmoothedSvfF64)
     (buf : Slice Float) :
-    process_fma_f64 f fs P buf ⦃ f' buf' =>
+    process_fma_f64 fs P f buf ⦃ f' buf' =>
       let r := df1RunVarying svf.svfStep_fma_f64
         ((List.range buf.length).map (coeffsAt_f64 fs P f)) f.filter buf.val
       f' = { controlAt_f64 fs P f buf.length with filter := r.1 } ∧ buf'.val = r.2 ⦄ := by
-  apply WP.spec_mono (process_fma_f64_spec f fs P buf)
+  apply WP.spec_mono (process_fma_f64_spec fs P f buf)
   rintro ⟨f', buf'⟩ ⟨hf, hb⟩
   rw [df1Run_smoothedStep_f64] at hf hb
   exact ⟨hf, hb⟩
@@ -422,14 +422,14 @@ theorem coeffsAt_f64_after (fs : Float) (P : Std.Usize) (f : SmoothedSvfF64) (n 
 /-- When every sample of a block uses the coefficients `c`, `process_f64` is `svf.process_f64` with
 `c`: the same outputs and the same filter state. The countdown it leaves is that of
 `controlAt_f64`. -/
-theorem process_f64_eq_svf_of_const (f : SmoothedSvfF64) (fs : Float) (P : Std.Usize)
+theorem process_f64_eq_svf_of_const (fs : Float) (P : Std.Usize) (f : SmoothedSvfF64)
     (buf : Slice Float) (c : svf.CoeffsF64)
     (h : ∀ n < buf.length, coeffsAt_f64 fs P f n = c) :
-    process_f64 f fs P buf ⦃ f' buf' =>
+    process_f64 fs P f buf ⦃ f' buf' =>
       svf.process_f64 c f.filter buf = ok (f'.filter, buf') ∧
       f'.countdown = (controlAt_f64 fs P f buf.length).countdown ∧
       f'.coeffs = (controlAt_f64 fs P f buf.length).coeffs ⦄ := by
-  apply WP.spec_mono (process_f64_varying f fs P buf)
+  apply WP.spec_mono (process_f64_varying fs P f buf)
   rintro ⟨f', buf'⟩ ⟨hf, hb⟩
   rw [df1RunVarying_const _ c _ _ _ (by simp) (by simpa using h), svf.df1Run_svfStep_f64] at hf hb
   obtain ⟨⟨s, b⟩, hr, hb', hs'⟩ := delay.exists_ok_of_spec (svf.process_f64_spec c f.filter buf)
@@ -438,14 +438,14 @@ theorem process_f64_eq_svf_of_const (f : SmoothedSvfF64) (fs : Float) (P : Std.U
   exact congrArg ok (Prod.ext hs' ((Slice.eq_iff _ _).mpr (hb'.trans hb.symm)))
 
 /-- The same for the fused functions. -/
-theorem process_fma_f64_eq_svf_of_const (f : SmoothedSvfF64) (fs : Float) (P : Std.Usize)
+theorem process_fma_f64_eq_svf_of_const (fs : Float) (P : Std.Usize) (f : SmoothedSvfF64)
     (buf : Slice Float) (c : svf.CoeffsF64)
     (h : ∀ n < buf.length, coeffsAt_f64 fs P f n = c) :
-    process_fma_f64 f fs P buf ⦃ f' buf' =>
+    process_fma_f64 fs P f buf ⦃ f' buf' =>
       svf.process_fma_f64 c f.filter buf = ok (f'.filter, buf') ∧
       f'.countdown = (controlAt_f64 fs P f buf.length).countdown ∧
       f'.coeffs = (controlAt_f64 fs P f buf.length).coeffs ⦄ := by
-  apply WP.spec_mono (process_fma_f64_varying f fs P buf)
+  apply WP.spec_mono (process_fma_f64_varying fs P f buf)
   rintro ⟨f', buf'⟩ ⟨hf, hb⟩
   rw [df1RunVarying_const _ c _ _ _ (by simp) (by simpa using h),
     svf.df1Run_svfStep_fma_f64] at hf hb
@@ -477,12 +477,12 @@ theorem controlAt_f64_coeffs (fs : Float) (P : Std.Usize) (f : SmoothedSvfF64) (
 `process_f64` never fails, and its outputs and the filter state it leaves are those of
 `svf.process_f64` with the coefficients `f.coeffs`; it leaves those coefficients, and the countdown
 less the block's length. -/
-theorem process_f64_eq_svf (f : SmoothedSvfF64) (fs : Float) (P : Std.Usize) (buf : Slice Float)
+theorem process_f64_eq_svf (fs : Float) (P : Std.Usize) (f : SmoothedSvfF64) (buf : Slice Float)
     (h : buf.length ≤ f.countdown.val) :
-    process_f64 f fs P buf ⦃ f' buf' =>
+    process_f64 fs P f buf ⦃ f' buf' =>
       svf.process_f64 f.coeffs f.filter buf = ok (f'.filter, buf') ∧ f'.coeffs = f.coeffs ∧
       f'.countdown.val = f.countdown.val - buf.length ⦄ := by
-  apply WP.spec_mono (process_f64_eq_svf_of_const f fs P buf f.coeffs
+  apply WP.spec_mono (process_f64_eq_svf_of_const fs P f buf f.coeffs
     fun n hn => coeffsAt_f64_before fs P f n (by omega))
   rintro ⟨f', buf'⟩ ⟨h1, h2, h3⟩
   refine ⟨h1, ?_, by rw [h2, controlAt_f64_countdown_before fs P f _ h]⟩
@@ -496,18 +496,18 @@ theorem process_f64_eq_svf (f : SmoothedSvfF64) (fs : Float) (P : Std.Usize) (bu
 fails, and its outputs and the filter state it leaves are those of `svf.process_f64` with the
 coefficients `c` of the design at the smoothers' values after one step; it leaves the coefficients
 `c`, and as countdown the period less the block's length: 0, a redesign, after a whole period. -/
-theorem process_f64_eq_svf_of_redesign (f : SmoothedSvfF64) (fs : Float) (P : Std.Usize)
+theorem process_f64_eq_svf_of_redesign (fs : Float) (P : Std.Usize) (f : SmoothedSvfF64)
     (buf : Slice Float) (h0 : f.countdown.val = 0) (hne : buf.length ≠ 0)
     (h : buf.length ≤ max P.val 1) :
     ∃ c, svf.CoeffsF64.design f.shape (nextValue_f64 f.cutoff_hz) fs (nextValue_f64 f.q)
         (nextValue_f64 f.gain_db) = ok c ∧
-      process_f64 f fs P buf ⦃ f' buf' =>
+      process_f64 fs P f buf ⦃ f' buf' =>
         svf.process_f64 c f.filter buf = ok (f'.filter, buf') ∧ f'.coeffs = c ∧
         f'.countdown.val = max P.val 1 - buf.length ⦄ := by
   refine ⟨coeffsAt_f64 fs P f 0, ?_, ?_⟩
   · rw [design_eq_designOf_f64]
     simp [coeffsAt_f64, controlAt_f64, controlNext_f64, h0]
-  · apply WP.spec_mono (process_f64_eq_svf_of_const f fs P buf (coeffsAt_f64 fs P f 0)
+  · apply WP.spec_mono (process_f64_eq_svf_of_const fs P f buf (coeffsAt_f64 fs P f 0)
       fun n hn => coeffsAt_f64_after fs P f n h0 (by omega))
     rintro ⟨f', buf'⟩ ⟨h1, h2, h3⟩
     refine ⟨h1, ?_, by rw [h2, controlAt_f64_countdown_after fs P f _ h0 hne h]⟩
@@ -515,12 +515,12 @@ theorem process_f64_eq_svf_of_redesign (f : SmoothedSvfF64) (fs : Float) (P : St
 
 /-- **The plain fused filter up to the next redesign**: `process_f64_eq_svf` for the fused
 functions. -/
-theorem process_fma_f64_eq_svf (f : SmoothedSvfF64) (fs : Float) (P : Std.Usize)
+theorem process_fma_f64_eq_svf (fs : Float) (P : Std.Usize) (f : SmoothedSvfF64)
     (buf : Slice Float) (h : buf.length ≤ f.countdown.val) :
-    process_fma_f64 f fs P buf ⦃ f' buf' =>
+    process_fma_f64 fs P f buf ⦃ f' buf' =>
       svf.process_fma_f64 f.coeffs f.filter buf = ok (f'.filter, buf') ∧ f'.coeffs = f.coeffs ∧
       f'.countdown.val = f.countdown.val - buf.length ⦄ := by
-  apply WP.spec_mono (process_fma_f64_eq_svf_of_const f fs P buf f.coeffs
+  apply WP.spec_mono (process_fma_f64_eq_svf_of_const fs P f buf f.coeffs
     fun n hn => coeffsAt_f64_before fs P f n (by omega))
   rintro ⟨f', buf'⟩ ⟨h1, h2, h3⟩
   refine ⟨h1, ?_, by rw [h2, controlAt_f64_countdown_before fs P f _ h]⟩
@@ -531,18 +531,18 @@ theorem process_fma_f64_eq_svf (f : SmoothedSvfF64) (fs : Float) (P : Std.Usize)
 
 /-- **The plain fused filter from a redesign to the next**: `process_f64_eq_svf_of_redesign` for the
 fused functions. -/
-theorem process_fma_f64_eq_svf_of_redesign (f : SmoothedSvfF64) (fs : Float) (P : Std.Usize)
+theorem process_fma_f64_eq_svf_of_redesign (fs : Float) (P : Std.Usize) (f : SmoothedSvfF64)
     (buf : Slice Float) (h0 : f.countdown.val = 0) (hne : buf.length ≠ 0)
     (h : buf.length ≤ max P.val 1) :
     ∃ c, svf.CoeffsF64.design f.shape (nextValue_f64 f.cutoff_hz) fs (nextValue_f64 f.q)
         (nextValue_f64 f.gain_db) = ok c ∧
-      process_fma_f64 f fs P buf ⦃ f' buf' =>
+      process_fma_f64 fs P f buf ⦃ f' buf' =>
         svf.process_fma_f64 c f.filter buf = ok (f'.filter, buf') ∧ f'.coeffs = c ∧
         f'.countdown.val = max P.val 1 - buf.length ⦄ := by
   refine ⟨coeffsAt_f64 fs P f 0, ?_, ?_⟩
   · rw [design_eq_designOf_f64]
     simp [coeffsAt_f64, controlAt_f64, controlNext_f64, h0]
-  · apply WP.spec_mono (process_fma_f64_eq_svf_of_const f fs P buf (coeffsAt_f64 fs P f 0)
+  · apply WP.spec_mono (process_fma_f64_eq_svf_of_const fs P f buf (coeffsAt_f64 fs P f 0)
       fun n hn => coeffsAt_f64_after fs P f n h0 (by omega))
     rintro ⟨f', buf'⟩ ⟨h1, h2, h3⟩
     refine ⟨h1, ?_, by rw [h2, controlAt_f64_countdown_after fs P f _ h0 hne h]⟩

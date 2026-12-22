@@ -139,11 +139,11 @@ theorem unpack_mul_zero_f32 (z v : Float32) (σ : Float.Model.UnpackedFloat.Sign
 /-- **A zero level adds nothing, f32.** With `level` finite and of value 0 (`+0` or `-0`),
 `add_f32` never fails and leaves every sample `x` that is not `-0` (bits `0x80000000`)
 exactly as it was. -/
-theorem add_f32_zero_level (st : LcgState) (level : Float32) (buf : Slice Float32)
+theorem add_f32_zero_level (level : Float32) (st : LcgState) (buf : Slice Float32)
     (hl : level.isFinite = true) (h0 : real_f32 level = 0) :
-    add_f32 st level buf ⦃ fun r => ∀ (i : ℕ) (x : Float32), buf.val[i]? = some x →
+    add_f32 level st buf ⦃ fun r => ∀ (i : ℕ) (x : Float32), buf.val[i]? = some x →
       x.toBits ≠ 0x80000000 → r.2.val[i]? = some x ⦄ := by
-  apply WP.spec_mono (add_f32_spec st level buf)
+  apply WP.spec_mono (add_f32_spec level st buf)
   rintro ⟨st', b'⟩ ⟨-, hb⟩ i x hx hneg
   obtain ⟨σ, hσ⟩ := unpack_eq_zero_of_real_f32 level hl h0
   have hi : i < buf.val.length := by

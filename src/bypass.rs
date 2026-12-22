@@ -78,7 +78,7 @@
 //! // For each block:
 //! let mut dry = [0.0_f32; 64]; // your audio
 //! let mut wet = dry; // a copy, which your processor then works on
-//! bypass::process_f32(&mut state, &mut dry_buffer, LATENCY, &mut dry, &mut wet);
+//! bypass::process_f32(LATENCY, &mut state, &mut dry_buffer, &mut dry, &mut wet);
 //! // The output is in `wet`.
 //! ```
 //!
@@ -140,9 +140,9 @@ pub fn set_bypassed_f64(state: &mut BypassStateF64, bypassed: bool, fade_samples
 /// `crossfade::equal_power_step_f64(f, wet[i], dry[i])` on the equal-power curve. The other samples
 /// of both slices are left unchanged (`bypass.process_f64_spec`).
 pub fn process_f64(
+    latency: usize,
     state: &mut BypassStateF64,
     dry_buffer: &mut [f64],
-    latency: usize,
     dry: &mut [f64],
     wet: &mut [f64],
 ) {
@@ -200,9 +200,9 @@ pub fn set_bypassed_f32(state: &mut BypassStateF32, bypassed: bool, fade_samples
 
 /// Processes a block, in `f32`: the same as [`process_f64`] (`bypass.process_f32_spec`).
 pub fn process_f32(
+    latency: usize,
     state: &mut BypassStateF32,
     dry_buffer: &mut [f32],
-    latency: usize,
     dry: &mut [f32],
     wet: &mut [f32],
 ) {
@@ -325,9 +325,9 @@ mod tests {
                             let (mut dry, mut wet) = (x, a);
                             let (d0, d1) = dry.split_at_mut(at);
                             let (w0, w1) = wet.split_at_mut(at);
-                            $process(&mut s, &mut buffer, LATENCY, d0, w0);
+                            $process(LATENCY, &mut s, &mut buffer, d0, w0);
                             $set(&mut s, to, FADE);
-                            $process(&mut s, &mut buffer, LATENCY, d1, w1);
+                            $process(LATENCY, &mut s, &mut buffer, d1, w1);
                             for i in 0..N {
                                 if i < at || i + 1 >= at + FADE {
                                     assert_eq!(wet[i].to_bits(), a[i].to_bits(), "{at} {i}");
@@ -348,7 +348,7 @@ mod tests {
                     let mut s = state(Curve::EqualPower);
                     $set(&mut s, true, N);
                     let (mut dry, mut wet) = (x, x);
-                    $process(&mut s, &mut [0.0; 1], 0, &mut dry, &mut wet);
+                    $process(0, &mut s, &mut [0.0; 1], &mut dry, &mut wet);
                     // Sample N/2 - 1 is at position 1/2.
                     let root2 = core::f64::consts::SQRT_2 as $t;
                     assert!((wet[N / 2 - 1] / 0.5 - root2).abs() <= $tol);
@@ -369,9 +369,9 @@ mod tests {
                         let (mut dry, mut wet) = (x, delayed(&x, LATENCY));
                         let (d0, d1) = dry.split_at_mut(AT);
                         let (w0, w1) = wet.split_at_mut(AT);
-                        $process(&mut s, &mut buffer, latency, d0, w0);
+                        $process(latency, &mut s, &mut buffer, d0, w0);
                         $set(&mut s, true, 0);
-                        $process(&mut s, &mut buffer, latency, d1, w1);
+                        $process(latency, &mut s, &mut buffer, d1, w1);
                         assert!(wet.iter().all(|y| y.is_finite()));
                         wet.windows(2)
                             .fold(0.0 as $t, |m, w| m.max((w[1] - w[0]).abs()))
@@ -389,7 +389,7 @@ mod tests {
                             let mut s = state(curve);
                             $set(&mut s, true, 0);
                             let (mut dry, mut wet) = (x, [bad; N]);
-                            $process(&mut s, &mut [0.0; BUFFER], LATENCY, &mut dry, &mut wet);
+                            $process(LATENCY, &mut s, &mut [0.0; BUFFER], &mut dry, &mut wet);
                             assert_eq!(bits(wet), bits(delayed(&x, LATENCY)));
                             assert_eq!(bits(dry), bits(delayed(&x, LATENCY)));
                         }
@@ -404,7 +404,7 @@ mod tests {
                         for bad in [<$t>::NAN, <$t>::INFINITY, <$t>::NEG_INFINITY] {
                             let mut s = state(curve);
                             let (mut dry, mut wet) = ([bad; N], x);
-                            $process(&mut s, &mut [0.0; BUFFER], LATENCY, &mut dry, &mut wet);
+                            $process(LATENCY, &mut s, &mut [0.0; BUFFER], &mut dry, &mut wet);
                             assert_eq!(bits(wet), bits(x));
                         }
                     }
@@ -422,7 +422,7 @@ mod tests {
                             let mut buffer = [0.0; BUFFER];
                             $set(&mut s, true, fade);
                             let (mut dry, mut wet) = (x, y);
-                            $process(&mut s, &mut buffer, LATENCY, &mut dry, &mut wet);
+                            $process(LATENCY, &mut s, &mut buffer, &mut dry, &mut wet);
                             let a = delayed(&x, LATENCY);
                             assert_eq!(wet[first..], a[first..]);
                             for i in 0..first {
@@ -431,7 +431,7 @@ mod tests {
 
                             $set(&mut s, false, fade);
                             let (mut dry, mut wet) = (x, y);
-                            $process(&mut s, &mut buffer, LATENCY, &mut dry, &mut wet);
+                            $process(LATENCY, &mut s, &mut buffer, &mut dry, &mut wet);
                             assert_eq!(wet[first..], y[first..]);
                         }
                     }
@@ -443,11 +443,11 @@ mod tests {
                     let mut s = state(Curve::Linear);
                     $set(&mut s, true, 40);
                     let (mut dry, mut wet) = ([1.0; 10], [0.0; 10]);
-                    $process(&mut s, &mut [0.0; 1], 0, &mut dry, &mut wet);
+                    $process(0, &mut s, &mut [0.0; 1], &mut dry, &mut wet);
                     assert!((wet[9] - 0.25).abs() <= $tol);
                     $set(&mut s, false, 20);
                     let (mut dry, mut wet) = ([1.0; 20], [0.0; 20]);
-                    $process(&mut s, &mut [0.0; 1], 0, &mut dry, &mut wet);
+                    $process(0, &mut s, &mut [0.0; 1], &mut dry, &mut wet);
                     for (i, y) in wet.iter().enumerate() {
                         let expected = 0.25 * (19 - i) as $t / 20.0;
                         assert!((y - expected).abs() <= $tol, "{i}");
@@ -473,9 +473,9 @@ mod tests {
                         let (mut dry, mut wet) = (x, filtered);
                         let (d0, d1) = dry.split_at_mut(AT);
                         let (w0, w1) = wet.split_at_mut(AT);
-                        $process(&mut s, &mut [0.0; 1], 0, d0, w0);
+                        $process(0, &mut s, &mut [0.0; 1], d0, w0);
                         $set(&mut s, true, fade);
-                        $process(&mut s, &mut [0.0; 1], 0, d1, w1);
+                        $process(0, &mut s, &mut [0.0; 1], d1, w1);
                         assert!(wet.iter().all(|y| y.is_finite()));
                         wet.windows(2)
                             .fold(0.0 as $t, |m, w| m.max((w[1] - w[0]).abs()))
@@ -499,7 +499,7 @@ mod tests {
 
                         let (mut s, mut buffer) = (start, start_buffer);
                         let (mut dry, mut wet) = (x, y);
-                        $process(&mut s, &mut buffer, LATENCY, &mut dry, &mut wet);
+                        $process(LATENCY, &mut s, &mut buffer, &mut dry, &mut wet);
 
                         // `delay`, then `crossfade` from `wet` to the delayed dry signal.
                         let (mut p, mut b2, mut mix) = (3, start_buffer, x);
@@ -517,7 +517,7 @@ mod tests {
                             let (mut s2, mut b3) = (start, start_buffer);
                             let (mut dry2, mut wet2) = (x, y);
                             for (d, w) in dry2.chunks_mut(size).zip(wet2.chunks_mut(size)) {
-                                $process(&mut s2, &mut b3, LATENCY, d, w);
+                                $process(LATENCY, &mut s2, &mut b3, d, w);
                             }
                             assert_eq!((dry2, wet2, s2, b3), (dry, wet, s, buffer));
                         }
@@ -533,24 +533,24 @@ mod tests {
                         // Only the shared length is delayed and mixed.
                         let mut buffer = [0.0; BUFFER];
                         let (mut dry, mut wet) = ([1.0, 2.0, 3.0], [9.0]);
-                        $process(&mut s, &mut buffer, 1, &mut dry, &mut wet);
+                        $process(1, &mut s, &mut buffer, &mut dry, &mut wet);
                         assert_eq!((dry, wet), ([0.0, 2.0, 3.0], [0.0]));
                         assert_eq!(s.dry_position, 1);
                         let (mut dry, mut wet) = ([4.0], [7.0, 8.0, 9.0]);
-                        $process(&mut s, &mut buffer, 1, &mut dry, &mut wet);
+                        $process(1, &mut s, &mut buffer, &mut dry, &mut wet);
                         assert_eq!((dry, wet), ([1.0], [1.0, 8.0, 9.0]));
-                        $process(&mut s, &mut buffer, 1, &mut [], &mut wet);
-                        $process(&mut s, &mut buffer, 1, &mut dry, &mut []);
+                        $process(1, &mut s, &mut buffer, &mut [], &mut wet);
+                        $process(1, &mut s, &mut buffer, &mut dry, &mut []);
                         assert_eq!((dry, wet), ([1.0], [1.0, 8.0, 9.0]));
                         assert_eq!(s.dry_position, 2);
 
                         // An empty buffer gives no delay; a short one its longest delay.
                         s.dry_position = 7;
                         let (mut dry, mut wet) = ([1.0, 2.0, 3.0], [0.0; 3]);
-                        $process(&mut s, &mut [], 2, &mut dry, &mut wet);
+                        $process(2, &mut s, &mut [], &mut dry, &mut wet);
                         assert_eq!((wet, s.dry_position), ([1.0, 2.0, 3.0], 7));
                         let (mut dry, mut wet) = ([1.0, 2.0, 3.0], [0.0; 3]);
-                        $process(&mut s, &mut [0.0; 2], usize::MAX, &mut dry, &mut wet);
+                        $process(usize::MAX, &mut s, &mut [0.0; 2], &mut dry, &mut wet);
                         assert_eq!(wet, [0.0, 1.0, 2.0]);
                     }
                 }

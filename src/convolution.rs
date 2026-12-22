@@ -32,8 +32,8 @@
 //! audio[2] = 1.0; // an impulse
 //! for block in audio.chunks_mut(B) {
 //!     assert!(process_f64(
-//!         block, &spectra, &mut input, &mut fdl, &mut slot, &mut acc, &mut time, &mut scratch,
-//!         &trig,
+//!         &spectra, &mut input, &mut fdl, &mut slot, &mut acc, &mut time, &mut scratch, &trig,
+//!         block,
 //!     ));
 //! }
 //! assert!((audio[2] - h[0]).abs() < 1e-14); // the filter, from the impulse on
@@ -127,9 +127,9 @@
 //! audio[2] = 1.0; // an impulse
 //! for block in audio.chunks_mut(B) {
 //!     assert!(process_two_stage_f64(
-//!         block, &spectra, &spectra_tail, &mut input, &mut fdl, &mut slot, &mut collect,
-//!         &mut input_tail, &mut fdl_tail, &mut slot_tail, &mut call, &mut acc, &mut time,
-//!         &mut acc_tail, &mut time_tail, &mut scratch, &trig,
+//!         &spectra, &spectra_tail, &mut input, &mut fdl, &mut slot, &mut collect, &mut input_tail,
+//!         &mut fdl_tail, &mut slot_tail, &mut call, &mut acc, &mut time, &mut acc_tail,
+//!         &mut time_tail, &mut scratch, &trig, block,
 //!     ));
 //! }
 //! assert!((audio[2] - h[0]).abs() < 1e-14); // the filter, from the impulse on
@@ -398,7 +398,6 @@ fn clear_f64(x: &mut [f64]) {
 /// Any `slot` is used modulo `P`.
 #[allow(clippy::too_many_arguments)]
 pub fn process_f64(
-    audio: &mut [f64],
     spectra: &[f64],
     input: &mut [f64],
     fdl: &mut [f64],
@@ -407,6 +406,7 @@ pub fn process_f64(
     time: &mut [f64],
     scratch: &mut [f64],
     trig: &[f64],
+    audio: &mut [f64],
 ) -> bool {
     let parts = stream_partitions(
         audio.len(),
@@ -425,7 +425,7 @@ pub fn process_f64(
     *slot = previous_slot(*slot, parts);
     store_spectrum_f64(fdl, input, *slot, scratch, trig);
     apply_filter_f64(acc, time, fdl, spectra, *slot, parts, scratch, trig);
-    copy_output_f64(audio, time);
+    copy_output_f64(time, audio);
     true
 }
 
@@ -506,7 +506,7 @@ fn add_product_f64(acc: &mut [f64], x: &[f64], h: &[f64]) {
 }
 
 /// Step 4's end: copies the second half of `time` to `audio`.
-fn copy_output_f64(audio: &mut [f64], time: &[f64]) {
+fn copy_output_f64(time: &[f64], audio: &mut [f64]) {
     let block = audio.len();
     let mut i = 0;
     while i < block {
@@ -530,7 +530,6 @@ fn copy_output_f64(audio: &mut [f64], time: &[f64]) {
 /// `spectra_old` and `spectra_new` of `P·K` values each, and `acc_new` and `time_new` of `K`.
 #[allow(clippy::too_many_arguments)]
 pub fn process_crossfade_f64(
-    audio: &mut [f64],
     spectra_old: &[f64],
     spectra_new: &[f64],
     input: &mut [f64],
@@ -542,6 +541,7 @@ pub fn process_crossfade_f64(
     time_new: &mut [f64],
     scratch: &mut [f64],
     trig: &[f64],
+    audio: &mut [f64],
 ) -> bool {
     let parts = stream_partitions(
         audio.len(),
@@ -573,12 +573,12 @@ pub fn process_crossfade_f64(
         scratch,
         trig,
     );
-    crossfade_output_f64(audio, time, time_new);
+    crossfade_output_f64(time, time_new, audio);
     true
 }
 
 /// The crossfade from the second half of `time` to the second half of `time_new`, into `audio`.
-fn crossfade_output_f64(audio: &mut [f64], time: &[f64], time_new: &[f64]) {
+fn crossfade_output_f64(time: &[f64], time_new: &[f64], audio: &mut [f64]) {
     let block = audio.len();
     let mut i = 0;
     while i < block {
@@ -594,7 +594,6 @@ fn crossfade_output_f64(audio: &mut [f64], time: &[f64], time_new: &[f64]) {
 #[cfg(feature = "std")]
 #[allow(clippy::too_many_arguments)]
 pub fn process_fma_f64(
-    audio: &mut [f64],
     spectra: &[f64],
     input: &mut [f64],
     fdl: &mut [f64],
@@ -603,6 +602,7 @@ pub fn process_fma_f64(
     time: &mut [f64],
     scratch: &mut [f64],
     trig: &[f64],
+    audio: &mut [f64],
 ) -> bool {
     let parts = stream_partitions(
         audio.len(),
@@ -621,7 +621,7 @@ pub fn process_fma_f64(
     *slot = previous_slot(*slot, parts);
     store_spectrum_f64(fdl, input, *slot, scratch, trig);
     apply_filter_fma_f64(acc, time, fdl, spectra, *slot, parts, scratch, trig);
-    copy_output_f64(audio, time);
+    copy_output_f64(time, audio);
     true
 }
 
@@ -691,7 +691,6 @@ fn add_product_fma_f64(acc: &mut [f64], x: &[f64], h: &[f64]) {
 #[cfg(feature = "std")]
 #[allow(clippy::too_many_arguments)]
 pub fn process_crossfade_fma_f64(
-    audio: &mut [f64],
     spectra_old: &[f64],
     spectra_new: &[f64],
     input: &mut [f64],
@@ -703,6 +702,7 @@ pub fn process_crossfade_fma_f64(
     time_new: &mut [f64],
     scratch: &mut [f64],
     trig: &[f64],
+    audio: &mut [f64],
 ) -> bool {
     let parts = stream_partitions(
         audio.len(),
@@ -734,7 +734,7 @@ pub fn process_crossfade_fma_f64(
         scratch,
         trig,
     );
-    crossfade_output_f64(audio, time, time_new);
+    crossfade_output_f64(time, time_new, audio);
     true
 }
 
@@ -823,7 +823,6 @@ fn clear_f32(x: &mut [f32]) {
 /// Any `slot` is used modulo `P`.
 #[allow(clippy::too_many_arguments)]
 pub fn process_f32(
-    audio: &mut [f32],
     spectra: &[f32],
     input: &mut [f32],
     fdl: &mut [f32],
@@ -832,6 +831,7 @@ pub fn process_f32(
     time: &mut [f32],
     scratch: &mut [f32],
     trig: &[f32],
+    audio: &mut [f32],
 ) -> bool {
     let parts = stream_partitions(
         audio.len(),
@@ -850,7 +850,7 @@ pub fn process_f32(
     *slot = previous_slot(*slot, parts);
     store_spectrum_f32(fdl, input, *slot, scratch, trig);
     apply_filter_f32(acc, time, fdl, spectra, *slot, parts, scratch, trig);
-    copy_output_f32(audio, time);
+    copy_output_f32(time, audio);
     true
 }
 
@@ -931,7 +931,7 @@ fn add_product_f32(acc: &mut [f32], x: &[f32], h: &[f32]) {
 }
 
 /// Step 4's end: copies the second half of `time` to `audio`.
-fn copy_output_f32(audio: &mut [f32], time: &[f32]) {
+fn copy_output_f32(time: &[f32], audio: &mut [f32]) {
     let block = audio.len();
     let mut i = 0;
     while i < block {
@@ -955,7 +955,6 @@ fn copy_output_f32(audio: &mut [f32], time: &[f32]) {
 /// `spectra_old` and `spectra_new` of `P·K` values each, and `acc_new` and `time_new` of `K`.
 #[allow(clippy::too_many_arguments)]
 pub fn process_crossfade_f32(
-    audio: &mut [f32],
     spectra_old: &[f32],
     spectra_new: &[f32],
     input: &mut [f32],
@@ -967,6 +966,7 @@ pub fn process_crossfade_f32(
     time_new: &mut [f32],
     scratch: &mut [f32],
     trig: &[f32],
+    audio: &mut [f32],
 ) -> bool {
     let parts = stream_partitions(
         audio.len(),
@@ -998,12 +998,12 @@ pub fn process_crossfade_f32(
         scratch,
         trig,
     );
-    crossfade_output_f32(audio, time, time_new);
+    crossfade_output_f32(time, time_new, audio);
     true
 }
 
 /// The crossfade from the second half of `time` to the second half of `time_new`, into `audio`.
-fn crossfade_output_f32(audio: &mut [f32], time: &[f32], time_new: &[f32]) {
+fn crossfade_output_f32(time: &[f32], time_new: &[f32], audio: &mut [f32]) {
     let block = audio.len();
     let mut i = 0;
     while i < block {
@@ -1019,7 +1019,6 @@ fn crossfade_output_f32(audio: &mut [f32], time: &[f32], time_new: &[f32]) {
 #[cfg(feature = "std")]
 #[allow(clippy::too_many_arguments)]
 pub fn process_fma_f32(
-    audio: &mut [f32],
     spectra: &[f32],
     input: &mut [f32],
     fdl: &mut [f32],
@@ -1028,6 +1027,7 @@ pub fn process_fma_f32(
     time: &mut [f32],
     scratch: &mut [f32],
     trig: &[f32],
+    audio: &mut [f32],
 ) -> bool {
     let parts = stream_partitions(
         audio.len(),
@@ -1046,7 +1046,7 @@ pub fn process_fma_f32(
     *slot = previous_slot(*slot, parts);
     store_spectrum_f32(fdl, input, *slot, scratch, trig);
     apply_filter_fma_f32(acc, time, fdl, spectra, *slot, parts, scratch, trig);
-    copy_output_f32(audio, time);
+    copy_output_f32(time, audio);
     true
 }
 
@@ -1116,7 +1116,6 @@ fn add_product_fma_f32(acc: &mut [f32], x: &[f32], h: &[f32]) {
 #[cfg(feature = "std")]
 #[allow(clippy::too_many_arguments)]
 pub fn process_crossfade_fma_f32(
-    audio: &mut [f32],
     spectra_old: &[f32],
     spectra_new: &[f32],
     input: &mut [f32],
@@ -1128,6 +1127,7 @@ pub fn process_crossfade_fma_f32(
     time_new: &mut [f32],
     scratch: &mut [f32],
     trig: &[f32],
+    audio: &mut [f32],
 ) -> bool {
     let parts = stream_partitions(
         audio.len(),
@@ -1159,6 +1159,6 @@ pub fn process_crossfade_fma_f32(
         scratch,
         trig,
     );
-    crossfade_output_f32(audio, time, time_new);
+    crossfade_output_f32(time, time_new, audio);
     true
 }

@@ -242,6 +242,42 @@ structure bypass.BypassStateF32 where
   curve : bypass.Curve
   dry_position : Std.Usize
 
+/-- [conjure_dsp_lib::compressor::ParamsF64]
+    Source: 'src/compressor.rs', lines 110:0-123:1
+    Visibility: public -/
+structure compressor.ParamsF64 where
+  threshold_db : Float
+  ratio : Float
+  knee_db : Float
+  makeup_db : Float
+  alpha_a : Float
+  alpha_r : Float
+
+/-- [conjure_dsp_lib::compressor::StateF64]
+    Source: 'src/compressor.rs', lines 153:0-159:1
+    Visibility: public -/
+structure compressor.StateF64 where
+  y1 : Float
+  y_l : Float
+
+/-- [conjure_dsp_lib::compressor::ParamsF32]
+    Source: 'src/compressor.rs', lines 336:0-349:1
+    Visibility: public -/
+structure compressor.ParamsF32 where
+  threshold_db : Float32
+  ratio : Float32
+  knee_db : Float32
+  makeup_db : Float32
+  alpha_a : Float32
+  alpha_r : Float32
+
+/-- [conjure_dsp_lib::compressor::StateF32]
+    Source: 'src/compressor.rs', lines 379:0-385:1
+    Visibility: public -/
+structure compressor.StateF32 where
+  y1 : Float32
+  y_l : Float32
+
 /-- [conjure_dsp_lib::convolution::two_stage::TwoStageSizes]
     Source: 'src/convolution/two_stage.rs', lines 9:0-22:1
     Visibility: public -/

@@ -110,6 +110,12 @@ public import ConjureDSPLib.Delay.InterpF64
 public import ConjureDSPLib.Delay.InterpF32
 public import ConjureDSPLib.Delay.InterpInputF64
 public import ConjureDSPLib.Delay.InterpInputF32
+public import ConjureDSPLib.Compressor.SpecF64
+public import ConjureDSPLib.Compressor.SpecF32
+public import ConjureDSPLib.Compressor.Exact
+public import ConjureDSPLib.Compressor.Basic
+public import ConjureDSPLib.Compressor.BridgeF64
+public import ConjureDSPLib.Compressor.BridgeF32
 public import ConjureDSPLib.Interp2.Basic
 public import ConjureDSPLib.Interp2.Spec
 public import ConjureDSPLib.Interp2.SpecF64

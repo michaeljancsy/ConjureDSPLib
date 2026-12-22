@@ -124,8 +124,8 @@ theorem mix_equal_power_f64_spec (fade : StateF64) (d w : Slice Float) :
   `wet[j]` and the new `dry[j]` at the position `valueAfter_f64 state.fade (j + 1)`, and the other
   samples of `wet` are unchanged);
 - the curve is unchanged. -/
-structure ProcessedBlock_f64 (state : BypassStateF64) (buffer : Slice Float)
-    (latency : Std.Usize) (dry wet : Slice Float)
+structure ProcessedBlock_f64 (latency : Std.Usize) (state : BypassStateF64)
+    (buffer : Slice Float) (dry wet : Slice Float)
     (r : BypassStateF64 × Slice Float × Slice Float × Slice Float) : Prop where
   delay_eq : ∃ x y : Slice Float, x.val = dry.val.take (min dry.length wet.length) ∧
     delay.process_f64 buffer state.dry_position latency x = ok (r.2.1, r.1.dry_position, y) ∧
@@ -136,10 +136,10 @@ structure ProcessedBlock_f64 (state : BypassStateF64) (buffer : Slice Float)
 
 /-- **A block** never fails (given the model of libm), for any state, buffer, latency and slices,
 and gives `ProcessedBlock_f64`. -/
-theorem process_f64_spec (state : BypassStateF64) (buffer : Slice Float) (latency : Std.Usize)
+theorem process_f64_spec (latency : Std.Usize) (state : BypassStateF64) (buffer : Slice Float)
     (dry wet : Slice Float) :
-    process_f64 state buffer latency dry wet ⦃ fun r =>
-      ProcessedBlock_f64 state buffer latency dry wet r ⦄ := by
+    process_f64 latency state buffer dry wet ⦃ fun r =>
+      ProcessedBlock_f64 latency state buffer dry wet r ⦄ := by
   unfold process_f64
   simp only [delay.ite_ok, bind_ok]
   have hn : (if Slice.len dry < Slice.len wet then Slice.len dry else Slice.len wet).val =
@@ -175,9 +175,9 @@ theorem process_f64_spec (state : BypassStateF64) (buffer : Slice Float) (latenc
 
 /-- `process_f64` never fails (given the model of libm), for every state, buffer, latency and
 slices. -/
-theorem process_f64_ok (state : BypassStateF64) (buffer : Slice Float) (latency : Std.Usize)
-    (dry wet : Slice Float) : ∃ r, process_f64 state buffer latency dry wet = ok r := by
-  obtain ⟨r, hr, -⟩ := delay.exists_ok_of_spec (process_f64_spec state buffer latency dry wet)
+theorem process_f64_ok (latency : Std.Usize) (state : BypassStateF64) (buffer : Slice Float)
+    (dry wet : Slice Float) : ∃ r, process_f64 latency state buffer dry wet = ok r := by
+  obtain ⟨r, hr, -⟩ := delay.exists_ok_of_spec (process_f64_spec latency state buffer dry wet)
   exact ⟨r, hr⟩
 
 /-! ## The delay -/
@@ -187,7 +187,7 @@ buffer's length: the first `n` samples of `dry` become `delayed` and the others 
 buffer keeps its length, its position moves on by `n` mod `L` (not at all when `L = 0`), and read
 oldest first it is the last `L` samples of the old buffer, read the same way, followed by the first
 `n` samples of `dry`. -/
-def DelaysDry_f64 (state : BypassStateF64) (buffer : Slice Float) (latency : Std.Usize)
+def DelaysDry_f64 (latency : Std.Usize) (state : BypassStateF64) (buffer : Slice Float)
     (dry wet : Slice Float) (r : BypassStateF64 × Slice Float × Slice Float × Slice Float) :
     Prop :=
   r.2.2.1.length = dry.length ∧
@@ -205,8 +205,8 @@ def DelaysDry_f64 (state : BypassStateF64) (buffer : Slice Float) (latency : Std
 theorem ProcessedBlock_f64.delays {state : BypassStateF64} {buffer : Slice Float}
     {latency : Std.Usize} {dry wet : Slice Float}
     {r : BypassStateF64 × Slice Float × Slice Float × Slice Float}
-    (h : ProcessedBlock_f64 state buffer latency dry wet r) :
-    DelaysDry_f64 state buffer latency dry wet r := by
+    (h : ProcessedBlock_f64 latency state buffer dry wet r) :
+    DelaysDry_f64 latency state buffer dry wet r := by
   obtain ⟨x, y, hx, hd, hdry⟩ := h.delay_eq
   unfold DelaysDry_f64
   have hn : min dry.length wet.length ≤ dry.val.length := min_le_left _ _
@@ -242,11 +242,11 @@ theorem ProcessedBlock_f64.delays {state : BypassStateF64} {buffer : Slice Float
 
 /-- **The dry signal is delayed**, and the delay line keeps running whatever the fade: `process_f64`
 never fails, and its result satisfies `DelaysDry_f64`. -/
-theorem process_f64_delay (state : BypassStateF64) (buffer : Slice Float) (latency : Std.Usize)
+theorem process_f64_delay (latency : Std.Usize) (state : BypassStateF64) (buffer : Slice Float)
     (dry wet : Slice Float) :
-    process_f64 state buffer latency dry wet ⦃ fun r =>
-      DelaysDry_f64 state buffer latency dry wet r ⦄ :=
-  WP.spec_mono (process_f64_spec state buffer latency dry wet) fun _ h => h.delays
+    process_f64 latency state buffer dry wet ⦃ fun r =>
+      DelaysDry_f64 latency state buffer dry wet r ⦄ :=
+  WP.spec_mono (process_f64_spec latency state buffer dry wet) fun _ h => h.delays
 
 /-! ## Fully bypassed and fully processed -/
 
@@ -254,7 +254,7 @@ theorem process_f64_delay (state : BypassStateF64) (buffer : Slice Float) (laten
 theorem ProcessedBlock_f64.sample {state : BypassStateF64} {buffer : Slice Float}
     {latency : Std.Usize} {dry wet : Slice Float}
     {r : BypassStateF64 × Slice Float × Slice Float × Slice Float}
-    (h : ProcessedBlock_f64 state buffer latency dry wet r) (j : ℕ)
+    (h : ProcessedBlock_f64 latency state buffer dry wet r) (j : ℕ)
     (hj : j < min dry.length wet.length) :
     ∃ w d, wet.val[j]? = some w ∧
       delayed buffer.val state.dry_position.val latency.val dry.val j = some d ∧
@@ -272,7 +272,7 @@ theorem ProcessedBlock_f64.sample {state : BypassStateF64} {buffer : Slice Float
 theorem ProcessedBlock_f64.rest {state : BypassStateF64} {buffer : Slice Float}
     {latency : Std.Usize} {dry wet : Slice Float}
     {r : BypassStateF64 × Slice Float × Slice Float × Slice Float}
-    (h : ProcessedBlock_f64 state buffer latency dry wet r) (j : ℕ)
+    (h : ProcessedBlock_f64 latency state buffer dry wet r) (j : ℕ)
     (hj : min dry.length wet.length ≤ j) : r.2.2.2.val[j]? = wet.val[j]? := by
   have hl : r.2.2.1.length = dry.length := h.delays.1
   have hw : r.2.2.2.val.length = wet.val.length := h.mixed.length_eq
@@ -285,15 +285,15 @@ theorem ProcessedBlock_f64.rest {state : BypassStateF64} {buffer : Slice Float}
 (`j < min dry.length wet.length`), at the fade position `f = valueAfter_f64 state.fade (j + 1)`: if
 `f` is 1, output sample `j` is the delayed dry sample, whatever `wet` holds; if `f` is 0 or `-0`, it
 is `wet[j]`, whatever `dry` and the buffer hold. -/
-theorem process_f64_ends (state : BypassStateF64) (buffer : Slice Float) (latency : Std.Usize)
+theorem process_f64_ends (latency : Std.Usize) (state : BypassStateF64) (buffer : Slice Float)
     (dry wet : Slice Float) :
-    process_f64 state buffer latency dry wet ⦃ fun r =>
+    process_f64 latency state buffer dry wet ⦃ fun r =>
       ∀ j < min dry.length wet.length,
         (valueAfter_f64 state.fade (j + 1) = 1 → r.2.2.2.val[j]? =
           delayed buffer.val state.dry_position.val latency.val dry.val j) ∧
         (valueAfter_f64 state.fade (j + 1) = 0 ∨ valueAfter_f64 state.fade (j + 1) = -0 →
           r.2.2.2.val[j]? = wet.val[j]?) ⦄ := by
-  apply WP.spec_mono (process_f64_spec state buffer latency dry wet)
+  apply WP.spec_mono (process_f64_spec latency state buffer dry wet)
   intro r h j hj
   obtain ⟨w, d, hw, hd, hr⟩ := h.sample j hj
   refine ⟨fun h1 => by rw [hr, hd, h1, curveMix_f64_one], ?_⟩
@@ -305,17 +305,17 @@ theorem process_f64_ends (state : BypassStateF64) (buffer : Slice Float) (latenc
 the fade as it was. If the fade position is 1, every output sample processed is the delayed dry
 sample, whatever `wet` holds; if it is 0 or `-0`, the output is `wet`, whatever `dry` and the buffer
 hold. -/
-theorem process_f64_at_rest (state : BypassStateF64) (buffer : Slice Float) (latency : Std.Usize)
+theorem process_f64_at_rest (latency : Std.Usize) (state : BypassStateF64) (buffer : Slice Float)
     (dry wet : Slice Float) (h0 : state.fade.remaining.val = 0) :
-    process_f64 state buffer latency dry wet ⦃ fun r =>
+    process_f64 latency state buffer dry wet ⦃ fun r =>
       r.1.fade = state.fade ∧
       (state.fade.value = 1 → ∀ j < min dry.length wet.length, r.2.2.2.val[j]? =
         delayed buffer.val state.dry_position.val latency.val dry.val j) ∧
       (state.fade.value = 0 ∨ state.fade.value = -0 → r.2.2.2 = wet) ⦄ := by
   have hva : ∀ k, valueAfter_f64 state.fade k = state.fade.value := fun k => by
     simp [valueAfter_f64, h0]
-  obtain ⟨r, hr, h⟩ := delay.exists_ok_of_spec (process_f64_spec state buffer latency dry wet)
-  have he := process_f64_ends state buffer latency dry wet
+  obtain ⟨r, hr, h⟩ := delay.exists_ok_of_spec (process_f64_spec latency state buffer dry wet)
+  have he := process_f64_ends latency state buffer dry wet
   rw [hr] at he ⊢
   simp only [WP.spec_ok, hva] at he ⊢
   refine ⟨?_, fun h1 j hj => (he j hj).1 h1, fun h2 => (Slice.eq_iff _ _).mpr ?_⟩
@@ -342,9 +342,9 @@ theorem process_f64_at_rest (state : BypassStateF64) (buffer : Slice Float) (lat
 delayed dry sample, whatever `wet` holds; if it is heading for 0, every such sample is `wet[j]`.
 Either way the fade left is heading for the same value, with `remaining` reduced by the number of
 samples processed, so the statement applies to the next block in turn. -/
-theorem process_f64_lands (state : BypassStateF64) (buffer : Slice Float) (latency : Std.Usize)
+theorem process_f64_lands (latency : Std.Usize) (state : BypassStateF64) (buffer : Slice Float)
     (dry wet : Slice Float) :
-    process_f64 state buffer latency dry wet ⦃ fun r =>
+    process_f64 latency state buffer dry wet ⦃ fun r =>
       (∀ t, HeadingTo_f64 state.fade t → HeadingTo_f64 r.1.fade t ∧
         r.1.fade.remaining.val = state.fade.remaining.val - min dry.length wet.length) ∧
       (HeadingTo_f64 state.fade 1 → ∀ j < min dry.length wet.length,
@@ -352,8 +352,8 @@ theorem process_f64_lands (state : BypassStateF64) (buffer : Slice Float) (laten
           delayed buffer.val state.dry_position.val latency.val dry.val j) ∧
       (HeadingTo_f64 state.fade 0 → ∀ j < min dry.length wet.length,
         state.fade.remaining.val ≤ j + 1 → r.2.2.2.val[j]? = wet.val[j]?) ⦄ := by
-  obtain ⟨r, hr, h⟩ := delay.exists_ok_of_spec (process_f64_spec state buffer latency dry wet)
-  have he := process_f64_ends state buffer latency dry wet
+  obtain ⟨r, hr, h⟩ := delay.exists_ok_of_spec (process_f64_spec latency state buffer dry wet)
+  have he := process_f64_ends latency state buffer dry wet
   rw [hr] at he ⊢
   simp only [WP.spec_ok] at he ⊢
   have hm := h.mixed.remaining_eq
@@ -375,10 +375,10 @@ when `bypassed` is true, whatever `wet` holds, and `wet[j]` when it is false. Th
 heading for the same target, with `remaining` reduced by the number of samples processed, so
 `process_f64_lands` applies to the next block. -/
 theorem set_bypassed_process_f64_lands (state : BypassStateF64) (bypassed : Bool)
-    (fade_samples : Std.Usize) (buffer : Slice Float) (latency : Std.Usize)
+    (fade_samples : Std.Usize) (latency : Std.Usize) (buffer : Slice Float)
     (dry wet : Slice Float) :
     (do let s ← set_bypassed_f64 state bypassed fade_samples
-        process_f64 s buffer latency dry wet) ⦃ fun r =>
+        process_f64 latency s buffer dry wet) ⦃ fun r =>
       (∀ j < min dry.length wet.length, fade_samples.val ≤ j + 1 → r.2.2.2.val[j]? =
         if bypassed then delayed buffer.val state.dry_position.val latency.val dry.val j
         else wet.val[j]?) ∧
@@ -386,7 +386,7 @@ theorem set_bypassed_process_f64_lands (state : BypassStateF64) (bypassed : Bool
       r.1.fade.remaining.val = fade_samples.val - min dry.length wet.length ⦄ := by
   apply WP.spec_bind (set_bypassed_f64_headingTo state bypassed fade_samples)
   rintro s ⟨hs, hr, -, hp⟩
-  apply WP.spec_mono (process_f64_lands s buffer latency dry wet)
+  apply WP.spec_mono (process_f64_lands latency s buffer dry wet)
   rintro r ⟨h, h1, h0⟩
   obtain ⟨ha, hb⟩ := h _ hs
   rw [hr] at hb h1 h0
@@ -403,19 +403,19 @@ theorem set_bypassed_process_f64_lands (state : BypassStateF64) (bypassed : Bool
 `dry₂`, `wet₂` with the state and buffer the first call left, never fails, nor does one call on
 `dry`, `wet` (every call with the same `latency`); and the two calls end with the same state and
 buffer as the one, and their `dry` and `wet` samples, joined, are its. -/
-theorem process_f64_append (state : BypassStateF64) (buffer : Slice Float) (latency : Std.Usize)
+theorem process_f64_append (latency : Std.Usize) (state : BypassStateF64) (buffer : Slice Float)
     (dry₁ dry₂ dry wet₁ wet₂ wet : Slice Float) (hdry : dry.val = dry₁.val ++ dry₂.val)
     (hwet : wet.val = wet₁.val ++ wet₂.val) (hl : dry₁.length = wet₁.length) :
-    process_f64 state buffer latency dry₁ wet₁ ⦃ fun r₁ =>
-      process_f64 r₁.1 r₁.2.1 latency dry₂ wet₂ ⦃ fun r₂ =>
-        process_f64 state buffer latency dry wet ⦃ fun r =>
+    process_f64 latency state buffer dry₁ wet₁ ⦃ fun r₁ =>
+      process_f64 latency r₁.1 r₁.2.1 dry₂ wet₂ ⦃ fun r₂ =>
+        process_f64 latency state buffer dry wet ⦃ fun r =>
           r₂.1 = r.1 ∧ r₂.2.1 = r.2.1 ∧ r₁.2.2.1.val ++ r₂.2.2.1.val = r.2.2.1.val ∧
             r₁.2.2.2.val ++ r₂.2.2.2.val = r.2.2.2.val ⦄ ⦄ ⦄ := by
-  apply WP.spec_mono (process_f64_spec state buffer latency dry₁ wet₁)
+  apply WP.spec_mono (process_f64_spec latency state buffer dry₁ wet₁)
   intro r₁ h₁
-  apply WP.spec_mono (process_f64_spec r₁.1 r₁.2.1 latency dry₂ wet₂)
+  apply WP.spec_mono (process_f64_spec latency r₁.1 r₁.2.1 dry₂ wet₂)
   intro r₂ h₂
-  apply WP.spec_mono (process_f64_spec state buffer latency dry wet)
+  apply WP.spec_mono (process_f64_spec latency state buffer dry wet)
   intro r h
   obtain ⟨x₁, y₁, hx₁, hd₁, he₁⟩ := h₁.delay_eq
   obtain ⟨x₂, y₂, hx₂, hd₂, he₂⟩ := h₂.delay_eq

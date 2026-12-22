@@ -76,7 +76,8 @@
 //! `proofs/README.md` (libm's `cos` and `sin` are unknown functions there):
 //!
 //! - **Never panics**, given that libm's `cos` and `sin` never panic, for any arguments, any
-//!   state and any slice lengths, empty slices included (`output_stage.pan_gains_f64_eq`, `output_stage.process_f64_ok`).
+//!   state and any slice lengths, empty slices included
+//!   (`output_stage.pan_gains_f64_eq`, `output_stage.process_f64_ok`).
 //! - **Balance.** The gains are exactly `(1, 1)` at `p = ±0`, `(0, 1)` for `p >= 1` and `(1, 0)`
 //!   for `p <= -1`, infinities included (`output_stage.balance_f64_center`,
 //!   `output_stage.balance_f64_right`, `output_stage.balance_f64_left`). For every `p` that is not
@@ -112,7 +113,8 @@
 //!
 //! **NaN.** With `Balance`, a NaN position gives the gains `(1, 1)`
 //! (`output_stage.balance_f64_nan`). With `ConstantPower` it gives NaN gains, because
-//! libm's `cos` and `sin` of NaN are NaN (a property of the code, not proved). A NaN gain or polarity gives NaN output (follows from IEEE 754 rounding, not proved).
+//! libm's `cos` and `sin` of NaN are NaN (a property of the code, not proved). A NaN
+//! gain or polarity gives NaN output (follows from IEEE 754 rounding, not proved).
 //!
 //! Call these through the module, as `output_stage::process_f32`.
 

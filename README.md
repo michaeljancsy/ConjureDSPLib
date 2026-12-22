@@ -29,6 +29,9 @@ and `fft_real::trig_len`, integer code shared by both precisions.
   `f` from 0 (`from`) to 1 (`to`) taken from a `linear_smoother`, on the linear curve
   (`w_from = 1 - f`, `w_to = f`: `linear`, `linear_step`) or the equal-power curve
   (`w_from = cos(f·π/2)`, `w_to = sin(f·π/2)`: `equal_power`, `equal_power_step`).
+- `bypass`: switches between a processed signal and the unprocessed input, delayed by the
+  processor's latency, with a crossfade (`set_bypassed`, `process`); built from `delay`,
+  `linear_smoother` and `crossfade`.
 - `allpass1`: first-order all-pass filter, `y[n] = c·(x[n] - y[n-1]) + x[n-1]`, with a design
   function for `c` from a corner frequency (`coeff`).
 - `mid_side`: a stereo pair as mid (half the sum) and side (half the difference), and back
@@ -256,6 +259,7 @@ substitute for them.
 | `smoother` | The same; and, for a steady input, how far from it the state can be after `n` steps |
 | `linear_smoother` | After `set_target` with `n` steps, a block's step `n` and every later step return the target exactly (one step at a time or across several blocks, this follows from `linear_smoother.step_f64_spec` and `linear_smoother.process_f64_spec` with `linear_smoother.process_f64_lands`; no single theorem states it across blocks); each value before that is within a stated bound of the exact straight line |
 | `crossfade` | At `f = 0` the output is `from` and at `f = 1` it is `to`, whatever the other signal holds, infinity and NaN included (bit for bit, except that a NaN is only known to stay NaN); after `linear_smoother::set_target` to 1 (or 0) with `n` steps, output sample `n - 1` (counting from 0) and every later one in the block are `to` (or `from`, within the shorter of the two lengths), and so on across blocks until the next `set_target` (applying `crossfade.linear_f64_lands` or `crossfade.equal_power_f64_lands` to each block in turn; no single theorem states it across blocks); splitting a block changes nothing when the first part's two slices have the same length; the linear weights add to exactly 1 for `1/2 ≤ f ≤ 1`, and to 1 within half the unit roundoff for `0 ≤ f < 1/2`; for `0 ≤ f ≤ 1` and finite inputs not too large, the linear output is within a stated bound of exact arithmetic; in exact arithmetic, the linear weights keep the power factor `w_from² + 2·w_from·w_to·r + w_to²` at 1 for correlation `r = 1`, and the equal-power weights for `r = 0`; no error bound for the equal-power curve (libm modeled, see below) |
+| `bypass` | With `d` the smaller of the latency and the dry buffer's length less one (0 for an empty buffer), `n` the shorter of the two lengths and `f` the fade position (0 processed, 1 bypassed): where `f = 1` the output is the input `d` samples earlier, whatever the processed signal holds, infinity and NaN included, and where `f = 0` it is the processed signal (bit for bit, except that a NaN is only known to stay NaN); after `set_bypassed` with `fade_samples` samples, output sample `fade_samples - 1` (counting from 0) and every later one of the next block's first `n` are the delayed input (or the processed signal), and so on across blocks until the next `set_bypassed` (applying `bypass.process_f64_lands` to each block in turn; no single theorem states it across blocks); splitting a block changes nothing when the first part's two slices have the same length; when the processed signal is the input delayed by exactly the latency, the buffer is longer than the latency, the curve is linear, `f` starts at rest at a position from 0 to 1, each fade has at most 2^53 samples in `f64` (2^24 in `f32`) and the samples are finite and not too large, every output is within a stated bound of the delayed input, during a fade as well (libm modeled, see below) |
 | `allpass1` | Error bound for every output of a block of any length, against exact arithmetic; in exact arithmetic, the outputs stay bounded when `\|c\| < 1`; the design function computes exactly the stated operations (libm modeled, see below) |
 | `mid_side` | Decoding an encoded pair gives it back exactly (bit for bit, except that a zero may come back with the other sign) when the sum and difference are not rounded and are each 0 or at least `2^-1021` in size (`2^-125` in `f32`); encoding a decoded pair, when the sum and difference are not rounded and twice each input is at most the largest finite value. Both hold for whole multiples of `2^-52` (`2^-23` in `f32`) at most 1 in size. Not exact in general (an example is proved). For finite inputs not too large, each channel of either round trip is within a stated bound of the input. In exact arithmetic the two matrices are inverse to each other |
 | `clip` | The computed cubic is exactly `±2.0 / 3.0` from `±1` outward; for every `v` that is not NaN its size is at most `2.0 / 3.0 + 2^-53` in `f64` (reached for some `v`) and at most `2.0 / 3.0` in `f32`; for every finite `v` it is within `(13/12)·2^-53` (`(13/12)·2^-24` in `f32`) of the exact curve. The computed cubic (except at the two zeros, which both give `+0`) and algebraic curve are odd, bit for bit (a NaN is only known to stay NaN). In exact arithmetic: all four curves are odd, continuous and never decrease, have slope 1 at 0, and are at most `2/3` (cubic) or below 1 (the others) in size; and for `\|A\| ≤ 1` the cubic turns `A·sin θ` into `(A - A³/4)·sin θ + (A³/12)·sin 3θ` |
@@ -287,8 +291,8 @@ substitute for them.
 
 (†) Every public DSP function. For the SVF design functions, `svf_smoothed`, the bilinear transform
 (`biquad::CoeffsF64::bilinear*` and the `f32` ones), `biquad::CoeffsF64::band_pass` and the `f32`
-one, `allpass1::coeff_*`, `crossfade::equal_power_*`, the `tanh`, algebraic and `arctan` functions
-of `clip`, `complex::sqrt_*`, `complex::quad_roots_*`, `analog::extrema_*`,
+one, `allpass1::coeff_*`, `crossfade::equal_power_*`, `bypass::process_*`, the `tanh`, algebraic and
+`arctan` functions of `clip`, `complex::sqrt_*`, `complex::quad_roots_*`, `analog::extrema_*`,
 `analog::fractional_slope_*`, `analog::butterworth_low_shelf_*`, `analog::lp_to_bp_*`,
 `analog::band_edges_*`, `analog::q_from_edges_*`, `analog::octaves_from_q_*`,
 `analog::q_from_octaves_*`, `analog::cookbook`, `prototype`, `fft_real::init_trig_*`,
@@ -348,6 +352,10 @@ noted.
   `eqpMix` ones; `crossfade.linFrom_f64_exact`, `crossfade.linWeights_f64_sum`,
   `crossfade.linMix_f64_error`; in exact arithmetic, `crossfade.linear_real_mixPower`,
   `crossfade.equalPower_real_mixPower`.
+- `bypass`: `bypass.set_bypassed_f64_spec`, `bypass.process_f64_spec`, `bypass.process_f64_delay`,
+  `bypass.process_f64_ends`, `bypass.process_f64_at_rest`, `bypass.process_f64_lands`,
+  `bypass.set_bypassed_process_f64_lands`, `bypass.process_f64_append`,
+  `bypass.process_f64_no_shift`.
 - `allpass1`: `allpass1.coeff_f64_eq`, `allpass1.process_f64_spec`,
   `allpass1.process_f64_block_error`, `allpass1.process_f64_block_error_of_inputs`; in exact
   arithmetic, `allpass1.filt_real_abs_le_outBound`.
@@ -563,6 +571,8 @@ In brief; the full list is in
   proved; for the equal-power curve it is a property of the code, not proved). That the power factor
   in the table above is the power of a mix of two zero-mean signals of the same power is a standard
   result, not proved in Lean.
+- **Bypass.** Not proved: that a toggle makes no audible click, and anything about a `latency` that
+  is not the processor's.
 - **Mid/side.** That multiplying by `0.5` gives the same float as dividing by 2 is worked out
   outside Lean, not proved. A round trip of a zero input can return the other zero (for example
   `left = -0.0`, `right = +0.0` comes back as `(+0.0, +0.0)`; follows from IEEE 754 rounding, not

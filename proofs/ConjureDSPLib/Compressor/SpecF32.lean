@@ -38,7 +38,7 @@ def coeffOut_f32 (time_s sample_rate_hz : Float32) : Float32 :=
 def levelDb_f32 (x : Float32) : Float32 := 20 * libm.log10Model_f32 (if x < 0 then -x else x)
 
 /-- The static curve (eq. 4), with the tests in the code's order. -/
-def gainComputer_f32 (x_g T R W : Float32) : Float32 :=
+def gainComputer_f32 (T R W x_g : Float32) : Float32 :=
   if 2 * (x_g - T) < -W then x_g
   else if W < 2 * (x_g - T) then T + (x_g - T) / R
   else if 0 < W then
@@ -46,8 +46,8 @@ def gainComputer_f32 (x_g T R W : Float32) : Float32 :=
   else x_g
 
 /-- The gain reduction `x_g - y_g` (eq. 23), exactly 0 below the knee. -/
-def gainReduction_f32 (x_g T R W : Float32) : Float32 :=
-  if 2 * (x_g - T) < -W then 0 else x_g - gainComputer_f32 x_g T R W
+def gainReduction_f32 (T R W x_g : Float32) : Float32 :=
+  if 2 * (x_g - T) < -W then 0 else x_g - gainComputer_f32 T R W x_g
 
 /-- One step of the one-pole smoother (eq. 5): `α * y + (1 - α) * x`. -/
 def onePole_f32 (α y x : Float32) : Float32 := α * y + (1 - α) * x
@@ -71,7 +71,7 @@ def gain_f32 (M y_l : Float32) : Float32 := libm.exp10Model_f32 ((-y_l + M) / 20
 
 /-- The gain reduction the curve asks for, for the side-chain sample `side`. -/
 def reduction_f32 (p : ParamsF32) (side : Float32) : Float32 :=
-  gainReduction_f32 (levelDb_f32 side) p.threshold_db p.ratio p.knee_db
+  gainReduction_f32 p.threshold_db p.ratio p.knee_db (levelDb_f32 side)
 
 /-- One sample of the side chain: the gain, and the new state. -/
 def gainStep_f32 (p : ParamsF32) (s : StateF32) (side : Float32) : Float32 × StateF32 :=
@@ -131,9 +131,9 @@ theorem level_db_f32_eq (x : Float32) : level_db_f32 x = ok (levelDb_f32 x) := b
   simp only [delay.ite_ok, libm.math.log10f.log10f, bind_ok]
 
 /-- `gain_computer_f32` never fails, and is exactly `gainComputer_f32`. -/
-theorem gain_computer_f32_eq (x_g threshold_db ratio knee_db : Float32) :
-    gain_computer_f32 x_g threshold_db ratio knee_db =
-      ok (gainComputer_f32 x_g threshold_db ratio knee_db) := by
+theorem gain_computer_f32_eq (threshold_db ratio knee_db x_g : Float32) :
+    gain_computer_f32 threshold_db ratio knee_db x_g =
+      ok (gainComputer_f32 threshold_db ratio knee_db x_g) := by
   unfold gain_computer_f32 gainComputer_f32
   change (if 2 * (x_g - threshold_db) < -knee_db then ok x_g
     else if knee_db < 2 * (x_g - threshold_db) then
@@ -145,19 +145,19 @@ theorem gain_computer_f32_eq (x_g threshold_db ratio knee_db : Float32) :
   split_ifs <;> rfl
 
 /-- `gain_reduction_f32` never fails, and is exactly `gainReduction_f32`. -/
-theorem gain_reduction_f32_eq (x_g threshold_db ratio knee_db : Float32) :
-    gain_reduction_f32 x_g threshold_db ratio knee_db =
-      ok (gainReduction_f32 x_g threshold_db ratio knee_db) := by
+theorem gain_reduction_f32_eq (threshold_db ratio knee_db x_g : Float32) :
+    gain_reduction_f32 threshold_db ratio knee_db x_g =
+      ok (gainReduction_f32 threshold_db ratio knee_db x_g) := by
   unfold gain_reduction_f32 gainReduction_f32
   simp only [gain_computer_f32_eq, bind_ok]
   change (if 2 * (x_g - threshold_db) < -knee_db then ok 0
-    else ok (x_g - gainComputer_f32 x_g threshold_db ratio knee_db)) = _
+    else ok (x_g - gainComputer_f32 threshold_db ratio knee_db x_g)) = _
   split_ifs <;> rfl
 
 /-- `detector_step_f32` never fails; the new state is `detectorStep_f32`, and it returns its
 `y_l`. -/
-theorem detector_step_f32_eq (state : StateF32) (x_l alpha_a alpha_r : Float32) :
-    detector_step_f32 state x_l alpha_a alpha_r =
+theorem detector_step_f32_eq (alpha_a alpha_r : Float32) (state : StateF32) (x_l : Float32) :
+    detector_step_f32 alpha_a alpha_r state x_l =
       ok ((detectorStep_f32 alpha_a alpha_r state x_l).y_l,
         detectorStep_f32 alpha_a alpha_r state x_l) := by
   unfold detector_step_f32
@@ -170,8 +170,8 @@ theorem detector_step_f32_eq (state : StateF32) (x_l alpha_a alpha_r : Float32) 
 
 /-- `detector_branching_step_f32` never fails; the new state is `branchingStep_f32`, and it returns
 its `y_l`. -/
-theorem detector_branching_step_f32_eq (state : StateF32) (x_l alpha_a alpha_r : Float32) :
-    detector_branching_step_f32 state x_l alpha_a alpha_r =
+theorem detector_branching_step_f32_eq (alpha_a alpha_r : Float32) (state : StateF32) (x_l : Float32) :
+    detector_branching_step_f32 alpha_a alpha_r state x_l =
       ok ((branchingStep_f32 alpha_a alpha_r state x_l).y_l,
         branchingStep_f32 alpha_a alpha_r state x_l) := by
   unfold detector_branching_step_f32 branchingStep_f32

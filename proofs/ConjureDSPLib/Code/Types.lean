@@ -149,7 +149,7 @@ structure complex.QuadRootsF32 where
   x2 : complex.ComplexF32
 
 /-- [conjure_dsp_lib::biquad::CoeffsF64]
-    Source: 'src/biquad.rs', lines 176:0-187:1
+    Source: 'src/biquad.rs', lines 352:0-363:1
     Visibility: public -/
 structure biquad.CoeffsF64 where
   b0 : Float
@@ -158,15 +158,8 @@ structure biquad.CoeffsF64 where
   a1 : Float
   a2 : Float
 
-/-- [conjure_dsp_lib::biquad::StateF64]
-    Source: 'src/biquad.rs', lines 252:0-257:1
-    Visibility: public -/
-structure biquad.StateF64 where
-  s1 : Float
-  s2 : Float
-
 /-- [conjure_dsp_lib::biquad::CoeffsF32]
-    Source: 'src/biquad.rs', lines 281:0-292:1
+    Source: 'src/biquad.rs', lines 457:0-468:1
     Visibility: public -/
 structure biquad.CoeffsF32 where
   b0 : Float32
@@ -175,15 +168,22 @@ structure biquad.CoeffsF32 where
   a1 : Float32
   a2 : Float32
 
+/-- [conjure_dsp_lib::biquad::StateF64]
+    Source: 'src/biquad.rs', lines 428:0-433:1
+    Visibility: public -/
+structure biquad.StateF64 where
+  s1 : Float
+  s2 : Float
+
 /-- [conjure_dsp_lib::biquad::StateF32]
-    Source: 'src/biquad.rs', lines 340:0-345:1
+    Source: 'src/biquad.rs', lines 516:0-521:1
     Visibility: public -/
 structure biquad.StateF32 where
   s1 : Float32
   s2 : Float32
 
 /-- [conjure_dsp_lib::biquad::Df1StateF64]
-    Source: 'src/biquad.rs', lines 439:0-448:1
+    Source: 'src/biquad.rs', lines 615:0-624:1
     Visibility: public -/
 structure biquad.Df1StateF64 where
   x1 : Float
@@ -192,7 +192,7 @@ structure biquad.Df1StateF64 where
   y2 : Float
 
 /-- [conjure_dsp_lib::biquad::Df1StateF32]
-    Source: 'src/biquad.rs', lines 503:0-512:1
+    Source: 'src/biquad.rs', lines 679:0-688:1
     Visibility: public -/
 structure biquad.Df1StateF32 where
   x1 : Float32
@@ -200,41 +200,13 @@ structure biquad.Df1StateF32 where
   y1 : Float32
   y2 : Float32
 
-/-- [conjure_dsp_lib::compressor::ParamsF64]
-    Source: 'src/compressor.rs', lines 101:0-114:1
+/-- [conjure_dsp_lib::bypass::Curve]
+    Source: 'src/bypass.rs', lines 92:0-100:1
     Visibility: public -/
-structure compressor.ParamsF64 where
-  threshold_db : Float
-  ratio : Float
-  knee_db : Float
-  makeup_db : Float
-  alpha_a : Float
-  alpha_r : Float
-
-/-- [conjure_dsp_lib::compressor::StateF64]
-    Source: 'src/compressor.rs', lines 144:0-150:1
-    Visibility: public -/
-structure compressor.StateF64 where
-  y1 : Float
-  y_l : Float
-
-/-- [conjure_dsp_lib::compressor::ParamsF32]
-    Source: 'src/compressor.rs', lines 308:0-321:1
-    Visibility: public -/
-structure compressor.ParamsF32 where
-  threshold_db : Float32
-  ratio : Float32
-  knee_db : Float32
-  makeup_db : Float32
-  alpha_a : Float32
-  alpha_r : Float32
-
-/-- [conjure_dsp_lib::compressor::StateF32]
-    Source: 'src/compressor.rs', lines 351:0-357:1
-    Visibility: public -/
-structure compressor.StateF32 where
-  y1 : Float32
-  y_l : Float32
+@[discriminant isize]
+inductive bypass.Curve where
+| Linear : bypass.Curve
+| EqualPower : bypass.Curve
 
 /-- [conjure_dsp_lib::linear_smoother::StateF64]
     Source: 'src/linear_smoother.rs', lines 54:0-63:1
@@ -245,6 +217,14 @@ structure linear_smoother.StateF64 where
   remaining : Std.Usize
   target : Float
 
+/-- [conjure_dsp_lib::bypass::BypassStateF64]
+    Source: 'src/bypass.rs', lines 105:0-112:1
+    Visibility: public -/
+structure bypass.BypassStateF64 where
+  fade : linear_smoother.StateF64
+  curve : bypass.Curve
+  dry_position : Std.Usize
+
 /-- [conjure_dsp_lib::linear_smoother::StateF32]
     Source: 'src/linear_smoother.rs', lines 68:0-77:1
     Visibility: public -/
@@ -254,14 +234,121 @@ structure linear_smoother.StateF32 where
   remaining : Std.Usize
   target : Float32
 
+/-- [conjure_dsp_lib::bypass::BypassStateF32]
+    Source: 'src/bypass.rs', lines 117:0-124:1
+    Visibility: public -/
+structure bypass.BypassStateF32 where
+  fade : linear_smoother.StateF32
+  curve : bypass.Curve
+  dry_position : Std.Usize
+
+/-- [conjure_dsp_lib::compressor::ParamsF64]
+    Source: 'src/compressor.rs', lines 110:0-123:1
+    Visibility: public -/
+structure compressor.ParamsF64 where
+  threshold_db : Float
+  ratio : Float
+  knee_db : Float
+  makeup_db : Float
+  alpha_a : Float
+  alpha_r : Float
+
+/-- [conjure_dsp_lib::compressor::StateF64]
+    Source: 'src/compressor.rs', lines 153:0-159:1
+    Visibility: public -/
+structure compressor.StateF64 where
+  y1 : Float
+  y_l : Float
+
+/-- [conjure_dsp_lib::compressor::ParamsF32]
+    Source: 'src/compressor.rs', lines 336:0-349:1
+    Visibility: public -/
+structure compressor.ParamsF32 where
+  threshold_db : Float32
+  ratio : Float32
+  knee_db : Float32
+  makeup_db : Float32
+  alpha_a : Float32
+  alpha_r : Float32
+
+/-- [conjure_dsp_lib::compressor::StateF32]
+    Source: 'src/compressor.rs', lines 379:0-385:1
+    Visibility: public -/
+structure compressor.StateF32 where
+  y1 : Float32
+  y_l : Float32
+
+/-- [conjure_dsp_lib::convolution::two_stage::TwoStageSizes]
+    Source: 'src/convolution/two_stage.rs', lines 9:0-22:1
+    Visibility: public -/
+structure convolution.two_stage.TwoStageSizes where
+  spectra : Std.Usize
+  buffer : Std.Usize
+  spectra_tail : Std.Usize
+  buffer_tail : Std.Usize
+  collect : Std.Usize
+  trig : Std.Usize
+
 /-- [conjure_dsp_lib::noise::LcgState]
     Source: 'src/noise.rs', lines 66:0-69:1
     Visibility: public -/
 structure noise.LcgState where
   s : Std.U32
 
+/-- [conjure_dsp_lib::prototype::elliptic::DegreeF64]
+    Source: 'src/prototype/elliptic.rs', lines 8:0-23:1 -/
+structure prototype.elliptic.DegreeF64 where
+  ep : Float
+  k1 : Float
+  k1p : Float
+  kk1 : Float
+  k : Float
+  kp : Float
+  kk : Float
+
+/-- [conjure_dsp_lib::special::jacobi::SnCnDnF64]
+    Source: 'src/special/jacobi.rs', lines 6:0-13:1
+    Visibility: public -/
+structure special.jacobi.SnCnDnF64 where
+  sn : Float
+  cn : Float
+  dn : Float
+
+/-- [conjure_dsp_lib::prototype::elliptic::DegreeF32]
+    Source: 'src/prototype/elliptic.rs', lines 183:0-191:1 -/
+structure prototype.elliptic.DegreeF32 where
+  ep : Float32
+  k1 : Float32
+  k1p : Float32
+  kk1 : Float32
+  k : Float32
+  kp : Float32
+  kk : Float32
+
+/-- [conjure_dsp_lib::special::jacobi::SnCnDnF32]
+    Source: 'src/special/jacobi.rs', lines 17:0-24:1
+    Visibility: public -/
+structure special.jacobi.SnCnDnF32 where
+  sn : Float32
+  cn : Float32
+  dn : Float32
+
+/-- [conjure_dsp_lib::svf::Shape]
+    Source: 'src/svf.rs', lines 79:0-96:1
+    Visibility: public -/
+@[discriminant isize]
+inductive svf.Shape where
+| LowPass : svf.Shape
+| HighPass : svf.Shape
+| BandPass : svf.Shape
+| Notch : svf.Shape
+| AllPass : svf.Shape
+| Bell : svf.Shape
+| LowShelf : svf.Shape
+| HighShelf : svf.Shape
+
 /-- [conjure_dsp_lib::svf::CoeffsF64]
-    Source: 'src/svf.rs', lines 77:0-91:1
+    Source: 'src/svf.rs', lines 100:0-114:1
     Visibility: public -/
 structure svf.CoeffsF64 where
   g : Float
@@ -272,14 +359,14 @@ structure svf.CoeffsF64 where
   m_lp : Float
 
 /-- [conjure_dsp_lib::svf::StateF64]
-    Source: 'src/svf.rs', lines 188:0-193:1
+    Source: 'src/svf.rs', lines 227:0-232:1
     Visibility: public -/
 structure svf.StateF64 where
   s1 : Float
   s2 : Float
 
 /-- [conjure_dsp_lib::svf::CoeffsF32]
-    Source: 'src/svf.rs', lines 220:0-234:1
+    Source: 'src/svf.rs', lines 259:0-273:1
     Visibility: public -/
 structure svf.CoeffsF32 where
   g : Float32
@@ -290,10 +377,34 @@ structure svf.CoeffsF32 where
   m_lp : Float32
 
 /-- [conjure_dsp_lib::svf::StateF32]
-    Source: 'src/svf.rs', lines 331:0-336:1
+    Source: 'src/svf.rs', lines 386:0-391:1
     Visibility: public -/
 structure svf.StateF32 where
   s1 : Float32
   s2 : Float32
+
+/-- [conjure_dsp_lib::svf_smoothed::SmoothedSvfF64]
+    Source: 'src/svf_smoothed.rs', lines 106:0-122:1
+    Visibility: public -/
+structure svf_smoothed.SmoothedSvfF64 where
+  shape : svf.Shape
+  cutoff_hz : linear_smoother.StateF64
+  q : linear_smoother.StateF64
+  gain_db : linear_smoother.StateF64
+  coeffs : svf.CoeffsF64
+  filter : svf.StateF64
+  countdown : Std.Usize
+
+/-- [conjure_dsp_lib::svf_smoothed::SmoothedSvfF32]
+    Source: 'src/svf_smoothed.rs', lines 224:0-240:1
+    Visibility: public -/
+structure svf_smoothed.SmoothedSvfF32 where
+  shape : svf.Shape
+  cutoff_hz : linear_smoother.StateF32
+  q : linear_smoother.StateF32
+  gain_db : linear_smoother.StateF32
+  coeffs : svf.CoeffsF32
+  filter : svf.StateF32
+  countdown : Std.Usize
 
 end conjure_dsp_lib

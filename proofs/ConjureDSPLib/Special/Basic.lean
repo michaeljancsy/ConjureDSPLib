@@ -14,7 +14,8 @@ public import Mathlib.Analysis.Real.Pi.Bounds
 1. Lean's float model: `unpacked_mul_neg_neg` (multiplying two negated values is multiplying the
    values, for every value), `unpack_canonical` (the finite values Lean's model reads from
    bits are in canonical form) and `unpacked_le_iff` (for canonical values at least 0, Lean's
-   IEEE comparison `≤` is the order of their real values), and IEEE `<` between any two values:
+   IEEE comparison `≤` is the order of their real values), `unpacked_lt_iff` (the same for `<`,
+   for canonical values of either sign), and IEEE `<` between any two values:
    `unpacked_not_lt_of_lt`, `unpacked_eq_of_not_lt` (neither below the other: the same value, two
    zeros, or a NaN) and `unpacked_lt_eq_not_le`.
 2. The series on real numbers: `besselI0_real` (DLMF 10.25.2 with `ν = 0`, Mathlib's `tsum`), the
@@ -30,9 +31,10 @@ public import Mathlib.Analysis.Real.Pi.Bounds
    `abs_sub_besselI0_le_of_small` (the same when `x²/4 ≤ 1/2` and the loop stops after one term)
    and the size of `i0Bound` (`five_mul_le_i0Bound`, `i0Bound_mono`, `i0Bound_le`).
 4. Values and comparisons of binary numbers: `real_f64_of_unpack`, `real_f32_of_unpack` (the
-   value of a positive finite number read from its unpacked form) and `le_iff_real_f64`,
-   `le_iff_real_f32`, `lt_iff_real_f64`, `lt_iff_real_f32` (for finite numbers of value at least
-   0, the IEEE comparisons `≤` and `<` are the order of their values).
+   value of a positive finite number read from its unpacked form), `le_iff_real_f64`,
+   `le_iff_real_f32` (for finite numbers of value at least 0, the IEEE comparison `≤` is the order
+   of their values) and `lt_iff_real_f64`, `lt_iff_real_f32` (the same for `<`, for finite numbers
+   of either sign).
 -/
 
 @[expose] public section
@@ -133,6 +135,78 @@ theorem val_lt_of_exp_lt (p : ℕ) (emin : ℤ) (m₁ m₂ : ℕ) (e₁ e₂ : �
         · norm_num
         · omega
     _ ≤ m₂ * 2 ^ e₂ := mul_le_mul_of_nonneg_right hm₂ (zpow_pos (by norm_num) e₂).le
+
+/-- The real value of a finite value of Lean's unpacked model: `±m·2^e`. -/
+theorem unpackedToReal_finite (s : UnpackedFloat.Sign) (m : ℕ) (e : ℤ) (hm : 0 < m) :
+    Model.unpackedToReal (.finite s m e hm) =
+      match s with
+      | .negative => -((m : ℝ) * 2 ^ e)
+      | .positive => (m : ℝ) * 2 ^ e := by
+  rw [Model.unpackedToReal_finite, Formats.Flocq.bpow_binaryRadix]
+  cases s <;> simp [Model.modelSignBit]
+
+/-- The comparison of two positive canonical values, exponents first and then mantissas, says
+"less than" exactly when the first value is below the second. -/
+theorem compare_exp_mantissa_lt_iff (p : ℕ) (emin : ℤ) (m₁ m₂ : ℕ) (e₁ e₂ : ℤ)
+    (hx : m₁ < 2 ^ (p + 1) ∧ emin ≤ e₁ ∧ (emin < e₁ → 2 ^ p ≤ m₁))
+    (hy : m₂ < 2 ^ (p + 1) ∧ emin ≤ e₂ ∧ (emin < e₂ → 2 ^ p ≤ m₂)) :
+    (compare e₁ e₂).then (compare m₁ m₂) = .lt ↔ (m₁ : ℝ) * 2 ^ e₁ < (m₂ : ℝ) * 2 ^ e₂ := by
+  obtain ⟨hx1, hx2, hx3⟩ := hx
+  obtain ⟨hy1, hy2, hy3⟩ := hy
+  rcases lt_trichotomy e₁ e₂ with he | he | he
+  · have hlt := val_lt_of_exp_lt p emin m₁ m₂ e₁ e₂ hx1 hx2 hy3 he
+    simp only [compare_lt_iff_lt.mpr he, Ordering.lt_then, true_iff]
+    exact hlt
+  · subst he
+    simp only [show compare e₁ e₁ = .eq from compare_eq_iff_eq.mpr rfl, Ordering.eq_then]
+    have hz : (0 : ℝ) < 2 ^ e₁ := zpow_pos (by norm_num) e₁
+    rw [mul_lt_mul_iff_left₀ hz, Nat.cast_lt, compare_lt_iff_lt]
+  · have hlt := val_lt_of_exp_lt p emin m₂ m₁ e₂ e₁ hy1 hy2 hx3 he
+    simp only [compare_gt_iff_gt.mpr he, Ordering.gt_then, reduceCtorEq, false_iff, not_lt]
+    exact hlt.le
+
+/-- **Lean's `<` on finite values.** For two canonical values (finite or zero), of either sign,
+Lean's IEEE comparison `UnpackedFloat.lt` holds exactly when the first real value is below the
+second. -/
+theorem unpacked_lt_iff (p : ℕ) (emin : ℤ) (x y : UnpackedFloat)
+    (hx : Canonical p emin x) (hy : Canonical p emin y) :
+    UnpackedFloat.lt x y = true ↔ Model.unpackedToReal x < Model.unpackedToReal y := by
+  have hpos : ∀ (m : ℕ) (e : ℤ), 0 < m → (0 : ℝ) < m * 2 ^ e := fun m e hm =>
+    mul_pos (by exact_mod_cast hm) (zpow_pos (by norm_num) e)
+  cases x with
+  | infinity s => exact absurd hx (by simp [Canonical])
+  | notANumber => exact absurd hx (by simp [Canonical])
+  | zero s₁ =>
+    cases y with
+    | infinity s => exact absurd hy (by simp [Canonical])
+    | notANumber => exact absurd hy (by simp [Canonical])
+    | zero s₂ => simp [UnpackedFloat.lt, UnpackedFloat.compare, Model.unpackedToReal_zero]
+    | finite s₂ m₂ e₂ hm₂ =>
+      rw [unpackedToReal_finite, Model.unpackedToReal_zero]
+      have := hpos m₂ e₂ hm₂
+      cases s₂ <;> simp only [UnpackedFloat.lt, UnpackedFloat.compare]
+      · simp only [Option.some_beq_some, beq_iff_eq, reduceCtorEq, false_iff]; linarith
+      · simp only [beq_self_eq_true, true_iff]; linarith
+  | finite s₁ m₁ e₁ hm₁ =>
+    have h1 := hpos m₁ e₁ hm₁
+    cases y with
+    | infinity s => exact absurd hy (by simp [Canonical])
+    | notANumber => exact absurd hy (by simp [Canonical])
+    | zero s₂ =>
+      rw [unpackedToReal_finite, Model.unpackedToReal_zero]
+      cases s₁ <;> simp only [UnpackedFloat.lt, UnpackedFloat.compare]
+      · simp only [beq_self_eq_true, true_iff]; linarith
+      · simp only [Option.some_beq_some, beq_iff_eq, reduceCtorEq, false_iff]; linarith
+    | finite s₂ m₂ e₂ hm₂ =>
+      have h2 := hpos m₂ e₂ hm₂
+      rw [unpackedToReal_finite, unpackedToReal_finite]
+      cases s₁ <;> cases s₂ <;> simp only [UnpackedFloat.lt, UnpackedFloat.compare,
+        Option.some_beq_some, beq_iff_eq]
+      · rw [Ordering.swap_then, Int.compare_swap, Nat.compare_swap,
+          compare_exp_mantissa_lt_iff p emin m₂ m₁ e₂ e₁ hy hx, neg_lt_neg_iff]
+      · simp only [true_iff]; linarith
+      · simp only [reduceCtorEq, false_iff]; linarith
+      · exact compare_exp_mantissa_lt_iff p emin m₁ m₂ e₁ e₂ hx hy
 
 /-- **Lean's `≤` on values at least 0.** For two canonical values (finite or zero) whose real
 values are at least 0, Lean's IEEE comparison `UnpackedFloat.le` holds exactly when the first
@@ -873,19 +947,16 @@ theorem le_iff_real_f64 (a b : Float) (ha : a.isFinite = true) (hb : b.isFinite 
   rw [decide_eq_true_iff]
   exact unpacked_le_iff _ _ _ _ hca hcb ha0 hb0
 
-/-- The same for `<`: for finite binary64 numbers of value at least 0, it is the order of their
-values. -/
-theorem lt_iff_real_f64 (a b : Float) (ha : a.isFinite = true) (hb : b.isFinite = true)
-    (ha0 : 0 ≤ real_f64 a) (hb0 : 0 ≤ real_f64 b) : a < b ↔ real_f64 a < real_f64 b := by
-  have hn : ∀ x : Float, x.isFinite = true → x.toModel.unpack.isNaN = false := fun x hx => by
-    have hx' : x.toModel.unpack.isFinite = true := hx
-    revert hx'
-    cases x.toModel.unpack <;> simp [UnpackedFloat.isFinite, UnpackedFloat.isNaN]
-  rw [← not_le, ← le_iff_real_f64 b a hb ha hb0 ha0]
-  change UnpackedFloat.lt a.toModel.unpack b.toModel.unpack = true ↔
-    ¬ UnpackedFloat.le b.toModel.unpack a.toModel.unpack = true
-  rw [unpacked_lt_eq_not_le _ _ (hn a ha) (hn b hb)]
-  simp
+/-- For finite binary64 numbers, of either sign, the IEEE comparison `a < b` holds exactly when the
+value of `a` is below that of `b`. -/
+theorem lt_iff_real_f64 (a b : Float) (ha : a.isFinite = true) (hb : b.isFinite = true) :
+    a < b ↔ real_f64 a < real_f64 b := by
+  have hca := unpack_canonical Float.Model.Format.binary64 a.toModel.toBits.toBitVec ha
+  have hcb := unpack_canonical Float.Model.Format.binary64 b.toModel.toBits.toBitVec hb
+  rw [real_f64_eq_unpack, real_f64_eq_unpack]
+  show decide (a.toModel.unpack.lt b.toModel.unpack = true) = true ↔ _
+  rw [decide_eq_true_iff]
+  exact unpacked_lt_iff _ _ _ _ hca hcb
 
 /-- The real value of a positive finite binary32 number read from its unpacked form. -/
 theorem real_f32_of_unpack {d : Float32} {m : ℕ} {e : ℤ} {h : 0 < m}
@@ -904,19 +975,16 @@ theorem le_iff_real_f32 (a b : Float32) (ha : a.isFinite = true) (hb : b.isFinit
   rw [decide_eq_true_iff]
   exact unpacked_le_iff _ _ _ _ hca hcb ha0 hb0
 
-/-- The same for `<`: for finite binary32 numbers of value at least 0, it is the order of their
-values. -/
-theorem lt_iff_real_f32 (a b : Float32) (ha : a.isFinite = true) (hb : b.isFinite = true)
-    (ha0 : 0 ≤ real_f32 a) (hb0 : 0 ≤ real_f32 b) : a < b ↔ real_f32 a < real_f32 b := by
-  have hn : ∀ x : Float32, x.isFinite = true → x.toModel.unpack.isNaN = false := fun x hx => by
-    have hx' : x.toModel.unpack.isFinite = true := hx
-    revert hx'
-    cases x.toModel.unpack <;> simp [UnpackedFloat.isFinite, UnpackedFloat.isNaN]
-  rw [← not_le, ← le_iff_real_f32 b a hb ha hb0 ha0]
-  change UnpackedFloat.lt a.toModel.unpack b.toModel.unpack = true ↔
-    ¬ UnpackedFloat.le b.toModel.unpack a.toModel.unpack = true
-  rw [unpacked_lt_eq_not_le _ _ (hn a ha) (hn b hb)]
-  simp
+/-- For finite binary32 numbers, of either sign, the IEEE comparison `a < b` holds exactly when the
+value of `a` is below that of `b`. -/
+theorem lt_iff_real_f32 (a b : Float32) (ha : a.isFinite = true) (hb : b.isFinite = true) :
+    a < b ↔ real_f32 a < real_f32 b := by
+  have hca := unpack_canonical Float.Model.Format.binary32 a.toModel.toBits.toBitVec ha
+  have hcb := unpack_canonical Float.Model.Format.binary32 b.toModel.toBits.toBitVec hb
+  rw [real_f32_eq_unpack, real_f32_eq_unpack]
+  show decide (a.toModel.unpack.lt b.toModel.unpack = true) = true ↔ _
+  rw [decide_eq_true_iff]
+  exact unpacked_lt_iff _ _ _ _ hca hcb
 
 end conjure_dsp_lib.special
 

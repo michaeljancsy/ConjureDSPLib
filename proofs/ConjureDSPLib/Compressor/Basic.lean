@@ -1,100 +1,20 @@
 module
 
-public import ConjureDSPLib.Special.Basic
 public import ConjureDSPLib.Compressor.Exact
 
 /-!
 # The compressor: facts shared by both precisions
 
-1. `unpacked_lt_iff`: for canonical values of Lean's float model, of either sign, the IEEE
-   comparison `<` is the order of their real values.
-2. The rounding-error argument for the decoupled detector (eq. 17), on real numbers:
-   `detectorRun_real` (the detector run over a list of inputs), `poleErr` (a bound on the rounding
-   error of one one-pole step, `poleErr_of_roundings`), `peakErr` and `detectorErr` (the bounds for
-   a whole run, kept by one step: `peakErr_step`, `detectorErr_step`), and `detectorErr_le` (a
-   simpler bound).
+The rounding-error argument for the decoupled detector (eq. 17), on real numbers:
+`detectorRun_real` (the detector run over a list of inputs), `poleErr` (a bound on the rounding
+error of one one-pole step, `poleErr_of_roundings`), `peakErr` and `detectorErr` (the bounds for a
+whole run, kept by one step: `peakErr_step`, `detectorErr_step`), and `detectorErr_le` (a simpler
+bound).
 -/
 
 @[expose] public section
 
 namespace conjure_dsp_lib.compressor
-
-open Float.Model (UnpackedFloat)
-open FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
-
-/-! ## Comparing floats -/
-
-/-- The real value of a finite value of Lean's unpacked model: `±m·2^e`. -/
-theorem unpackedToReal_finite (s : UnpackedFloat.Sign) (m : ℕ) (e : ℤ) (hm : 0 < m) :
-    Model.unpackedToReal (.finite s m e hm) =
-      match s with
-      | .negative => -((m : ℝ) * 2 ^ e)
-      | .positive => (m : ℝ) * 2 ^ e := by
-  rw [Model.unpackedToReal_finite, Formats.Flocq.bpow_binaryRadix]
-  cases s <;> simp [Model.modelSignBit]
-
-/-- The comparison of two positive canonical values, exponents first and then mantissas, says
-"less than" exactly when the first value is below the second. -/
-theorem compare_exp_mantissa_lt_iff (p : ℕ) (emin : ℤ) (m₁ m₂ : ℕ) (e₁ e₂ : ℤ)
-    (hx : m₁ < 2 ^ (p + 1) ∧ emin ≤ e₁ ∧ (emin < e₁ → 2 ^ p ≤ m₁))
-    (hy : m₂ < 2 ^ (p + 1) ∧ emin ≤ e₂ ∧ (emin < e₂ → 2 ^ p ≤ m₂)) :
-    (compare e₁ e₂).then (compare m₁ m₂) = .lt ↔ (m₁ : ℝ) * 2 ^ e₁ < (m₂ : ℝ) * 2 ^ e₂ := by
-  obtain ⟨hx1, hx2, hx3⟩ := hx
-  obtain ⟨hy1, hy2, hy3⟩ := hy
-  rcases lt_trichotomy e₁ e₂ with he | he | he
-  · have hlt := special.val_lt_of_exp_lt p emin m₁ m₂ e₁ e₂ hx1 hx2 hy3 he
-    simp only [compare_lt_iff_lt.mpr he, Ordering.lt_then, true_iff]
-    exact hlt
-  · subst he
-    simp only [show compare e₁ e₁ = .eq from compare_eq_iff_eq.mpr rfl, Ordering.eq_then]
-    have hz : (0 : ℝ) < 2 ^ e₁ := zpow_pos (by norm_num) e₁
-    rw [mul_lt_mul_iff_left₀ hz, Nat.cast_lt, compare_lt_iff_lt]
-  · have hlt := special.val_lt_of_exp_lt p emin m₂ m₁ e₂ e₁ hy1 hy2 hx3 he
-    simp only [compare_gt_iff_gt.mpr he, Ordering.gt_then, reduceCtorEq, false_iff, not_lt]
-    exact hlt.le
-
-/-- **Lean's `<` on finite values.** For two canonical values (finite or zero), of either sign,
-Lean's IEEE comparison `UnpackedFloat.lt` holds exactly when the first real value is below the
-second. -/
-theorem unpacked_lt_iff (p : ℕ) (emin : ℤ) (x y : UnpackedFloat)
-    (hx : special.Canonical p emin x) (hy : special.Canonical p emin y) :
-    UnpackedFloat.lt x y = true ↔ Model.unpackedToReal x < Model.unpackedToReal y := by
-  have hpos : ∀ (m : ℕ) (e : ℤ), 0 < m → (0 : ℝ) < m * 2 ^ e := fun m e hm =>
-    mul_pos (by exact_mod_cast hm) (zpow_pos (by norm_num) e)
-  cases x with
-  | infinity s => exact absurd hx (by simp [special.Canonical])
-  | notANumber => exact absurd hx (by simp [special.Canonical])
-  | zero s₁ =>
-    cases y with
-    | infinity s => exact absurd hy (by simp [special.Canonical])
-    | notANumber => exact absurd hy (by simp [special.Canonical])
-    | zero s₂ => simp [UnpackedFloat.lt, UnpackedFloat.compare, Model.unpackedToReal_zero]
-    | finite s₂ m₂ e₂ hm₂ =>
-      rw [unpackedToReal_finite, Model.unpackedToReal_zero]
-      have := hpos m₂ e₂ hm₂
-      cases s₂ <;> simp only [UnpackedFloat.lt, UnpackedFloat.compare]
-      · simp only [Option.some_beq_some, beq_iff_eq, reduceCtorEq, false_iff]; linarith
-      · simp only [beq_self_eq_true, true_iff]; linarith
-  | finite s₁ m₁ e₁ hm₁ =>
-    have h1 := hpos m₁ e₁ hm₁
-    cases y with
-    | infinity s => exact absurd hy (by simp [special.Canonical])
-    | notANumber => exact absurd hy (by simp [special.Canonical])
-    | zero s₂ =>
-      rw [unpackedToReal_finite, Model.unpackedToReal_zero]
-      cases s₁ <;> simp only [UnpackedFloat.lt, UnpackedFloat.compare]
-      · simp only [beq_self_eq_true, true_iff]; linarith
-      · simp only [Option.some_beq_some, beq_iff_eq, reduceCtorEq, false_iff]; linarith
-    | finite s₂ m₂ e₂ hm₂ =>
-      have h2 := hpos m₂ e₂ hm₂
-      rw [unpackedToReal_finite, unpackedToReal_finite]
-      cases s₁ <;> cases s₂ <;> simp only [UnpackedFloat.lt, UnpackedFloat.compare,
-        Option.some_beq_some, beq_iff_eq]
-      · rw [Ordering.swap_then, Int.compare_swap, Nat.compare_swap,
-          compare_exp_mantissa_lt_iff p emin m₂ m₁ e₂ e₁ hy hx, neg_lt_neg_iff]
-      · simp only [true_iff]; linarith
-      · simp only [reduceCtorEq, false_iff]; linarith
-      · exact compare_exp_mantissa_lt_iff p emin m₁ m₂ e₁ e₂ hx hy
 
 /-! ## The detector's rounding error, on real numbers -/
 

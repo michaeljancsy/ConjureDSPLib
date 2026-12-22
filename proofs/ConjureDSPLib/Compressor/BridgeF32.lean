@@ -17,11 +17,10 @@ About the formulas of `SpecF32.lean`, which are what the Rust code computes. Thi
    returns `-∞` for it.
 2. `gainComputer_f32_limiter`: with the ratio `+∞`, above the knee, the curve returns exactly the
    threshold.
-3. `lt_iff_real_f32`: for finite floats, `<` is the order of their values.
-4. `onePole_f32_error`: one one-pole step is within `poleErr` of exact arithmetic.
+3. `onePole_f32_error`: one one-pole step is within `poleErr` of exact arithmetic.
    `detectorStep_f32_nonneg`, `branchingStep_f32_nonneg`: one step of either detector keeps a
    state at least 0, and `le_peak_f32`: `y1` is at least the input.
-5. `detectorRun_f32_error`: over a run of any length, the decoupled detector is within
+4. `detectorRun_f32_error`: over a run of any length, the decoupled detector is within
    `detectorErr` of the same detector in exact arithmetic; `detectorRun_f32_error_example`: a
    numerical example.
 -/
@@ -37,14 +36,14 @@ namespace conjure_dsp_lib.compressor
 
 /-- **Below the knee the curve returns its input**, for every input level, infinite ones and NaN
 included, whenever the code's test `2 * (x_g - T) < -W` holds. -/
-theorem gainComputer_f32_below (x_g T R W : Float32) (h : 2 * (x_g - T) < -W) :
-    gainComputer_f32 x_g T R W = x_g := by
+theorem gainComputer_f32_below (T R W x_g : Float32) (h : 2 * (x_g - T) < -W) :
+    gainComputer_f32 T R W x_g = x_g := by
   simp only [gainComputer_f32, h, ↓reduceIte]
 
 /-- **Below the knee the gain reduction is exactly 0**, for every input level, infinite ones and
 NaN included, whenever the code's test `2 * (x_g - T) < -W` holds. -/
-theorem gainReduction_f32_below (x_g T R W : Float32) (h : 2 * (x_g - T) < -W) :
-    gainReduction_f32 x_g T R W = 0 := by
+theorem gainReduction_f32_below (T R W x_g : Float32) (h : 2 * (x_g - T) < -W) :
+    gainReduction_f32 T R W x_g = 0 := by
   simp only [gainReduction_f32, h, ↓reduceIte]
 
 /-- A float is finite exactly when its unpacked form is. -/
@@ -99,7 +98,7 @@ theorem gainReduction_f32_silence (x T R W : Float32) (hT : T.isFinite = true)
     (hW : W.isFinite = true)
     (hlog : (libm.log10Model_f32 (if x < 0 then -x else x)).toModel.unpack =
       .infinity .negative) :
-    gainReduction_f32 (levelDb_f32 x) T R W = 0 :=
+    gainReduction_f32 T R W (levelDb_f32 x) = 0 :=
   gainReduction_f32_below _ _ _ _ (below_of_negInf_f32 _ T W
     (pos_mul_negInf_f32 20 _ (5 * 2 ^ 21) (-19) (by decide) rfl hlog) hT hW)
 
@@ -127,23 +126,14 @@ theorem div_inf_f32 (d R : Float32) (hd : d.isFinite = true)
 /-- **An infinite ratio holds the output at the threshold.** With the ratio `+∞`, above the knee
 (the code's first test fails and its second holds), with `x_g - T` finite as computed, the curve
 returns exactly the threshold, unless the threshold is `-0` (bits `0x80000000`). -/
-theorem gainComputer_f32_limiter (x_g T R W : Float32) (hR : R.toModel.unpack = .infinity .positive)
+theorem gainComputer_f32_limiter (T R W x_g : Float32) (hR : R.toModel.unpack = .infinity .positive)
     (hd : (x_g - T).isFinite = true) (hT : T.toBits ≠ 0x80000000)
-    (h1 : ¬ 2 * (x_g - T) < -W) (h2 : W < 2 * (x_g - T)) : gainComputer_f32 x_g T R W = T := by
+    (h1 : ¬ 2 * (x_g - T) < -W) (h2 : W < 2 * (x_g - T)) : gainComputer_f32 T R W x_g = T := by
   simp only [gainComputer_f32, h1, h2, ↓reduceIte]
   obtain ⟨s, hs⟩ := div_inf_f32 _ R hd hR
   exact add_zero_of_ne_negZero_f32 T _ s hs hT
 
 /-! ## The detectors: signs -/
-
-/-- For finite binary32 numbers, the IEEE comparison `a < b` holds exactly when the value of `a`
-is below that of `b`. -/
-theorem lt_iff_real_f32 (a b : Float32) (ha : a.isFinite = true) (hb : b.isFinite = true) :
-    a < b ↔ real_f32 a < real_f32 b := by
-  have hca := special.unpack_canonical Format.binary32 a.toModel.toBits.toBitVec ha
-  have hcb := special.unpack_canonical Format.binary32 b.toModel.toBits.toBitVec hb
-  rw [lt_iff_unpack_f32, real_f32_eq_unpack, real_f32_eq_unpack]
-  exact unpacked_lt_iff _ _ _ _ hca hcb
 
 /-- The stored `1 - α`, for a finite `α` with a value in `[0, 1]`: finite, with a value in
 `[0, 1]`. -/
@@ -231,9 +221,9 @@ theorem real_peak_f32 (αR y1 x : Float32) (hx : x.isFinite = true)
       real_f32 (peak_f32 αR y1 x) = max (real_f32 x) (real_f32 (onePole_f32 αR y1 x)) := by
   unfold peak_f32
   split_ifs with h
-  · rw [lt_iff_real_f32 _ _ hf hx] at h
+  · rw [special.lt_iff_real_f32 _ _ hf hx] at h
     exact ⟨hx, (max_eq_left h.le).symm⟩
-  · rw [lt_iff_real_f32 _ _ hf hx, not_lt] at h
+  · rw [special.lt_iff_real_f32 _ _ hf hx, not_lt] at h
     exact ⟨hf, (max_eq_right h).symm⟩
 
 /-- **`y1` is at least the input**, exactly, for finite numbers and no overflow. -/

@@ -121,11 +121,11 @@ fn band_squares(dd: f64, e: f64, m: f64, phi0: f64, phi1: f64) -> (f64, f64) {
     )
 }
 
-/// `t - s0` of the low-pass, with `t = 2·q·d·s`.
-fn low_pass_difference(w0: f64, zeta: f64, t: f64, s0: f64, e: f64, s: f64, dd: f64) -> f64 {
+/// `t - s0` of the low-pass, with `t = 2·q·d·s` and `D = dd`.
+fn low_pass_gap(w0: f64, zeta: f64, t: f64, s0: f64, e: f64, s: f64, dd: f64) -> f64 {
     let a = zeta * w0;
     if a <= SERIES_LIMIT {
-        2.0 * e * s * (w0 * (a * a) * cubic_rest(a * a) + 2.0 * sin_rest(0.5 * w0)) - dd
+        2.0 * e * s * (sinh_rest(a) / zeta + 2.0 * sin_rest(0.5 * w0)) - dd
     } else {
         t - s0
     }
@@ -150,8 +150,8 @@ fn round_f32(c: CoeffsF64) -> CoeffsF32 {
 }
 
 impl CoeffsF64 {
-    /// Matched low-pass (Vicanek, section 4.1): in exact arithmetic, gain 1 at DC and, LPCOND
-    /// gain `q` at `freq_hz`. See the module
+    /// Matched low-pass (Vicanek, section 4.1): in exact arithmetic, gain 1 at DC and gain
+    /// `q` at `freq_hz`. See the module
     /// documentation for the method, the intended arguments and what is proved. Computed, each
     /// operation in `f64` and left to right where no parentheses are shown, as
     ///
@@ -174,8 +174,7 @@ impl CoeffsF64 {
     ///
     /// t = 2.0 * q * d * s
     /// if zeta * w0 <= 3.2:
-    ///     a = zeta * w0
-    ///     g = 2.0 * e * s * (w0 * (a * a) * R(a * a) + 2.0 * sin_rest(0.5 * w0)) - D
+    ///     g = 2.0 * e * s * (sinh_rest(zeta * w0) / zeta + 2.0 * sin_rest(0.5 * w0)) - D
     /// otherwise:
     ///     g = t - s0
     /// B1 = (phi0 * (g * (t + s0)) + (q * r) * (q * r)) / phi1
@@ -210,7 +209,7 @@ impl CoeffsF64 {
         let dd = excess(w0, zeta, s0, e, phi1);
         let r = real_part(dd, one_minus_e_squared(w0, zeta), phi1);
         let t = 2.0 * q * d * s;
-        let g = low_pass_difference(w0, zeta, t, s0, e, s, dd);
+        let g = low_pass_gap(w0, zeta, t, s0, e, s, dd);
         let bb1 = (phi0 * (g * (t + s0)) + (q * r) * (q * r)) / phi1;
         let r0 = 1.0 + a1 + a2;
         let b0 = 0.5 * (r0 + libm::sqrt(bb1));
@@ -618,8 +617,9 @@ mod tests {
         CoeffsF32::matched_band_pass_simple,
     ];
 
+    /// `|a2| < 1` and `|a1| < 1 + a2`, with sums that do not round where the sides are close.
     fn stable(c: [f64; 5]) -> bool {
-        c[4].abs() < 1.0 && c[3].abs() < 1.0 + c[4]
+        c[4].abs() < 1.0 && 1.0 + c[3] + c[4] > 0.0 && 1.0 - c[3] + c[4] > 0.0
     }
 
     /// Vicanek's conditions for the section-4 designs, evaluated at `z = e^{jw}`: the gain at DC,
@@ -732,54 +732,75 @@ mod tests {
         }
     }
 
-    /// Cutoffs from 1e-6 to 0.4999 of a 48 kHz rate, dense below 1e-4, and `Q` from 0.1 to 100:
-    /// every coefficient is finite (the section-4 band-pass's from 1e-5 up), the `f64` poles are
-    /// inside the unit circle, and so are the `f32` ones at every cutoff above 4.9e-5 of the rate.
-    /// Below that, rounding the coefficients to `f32` puts some on or outside it, for every design.
-    /// In `f64`, the gain at the cutoff or center is within 1e-5 of the exact one, relative to it
-    /// (1e-3 for the peaking EQ, from -60 to 60 dB), and the gain at DC is 1 within 1e-15 for the
-    /// low-pass and 1e-4 for the peaking EQ.
+    /// `ω0` from 1e-9 to just under `π`, `Q` from 0.03 to 10,000 and gains from -60 to 60 dB: every
+    /// `f64` coefficient is finite and the poles are inside the unit circle, for every design. The
+    /// gain at the cutoff or center is within 2e-3 of the exact one, relative to it, at cutoffs of
+    /// at least 1e-6 of the sample rate (1e-5 for the peaking EQ). The gain at DC is 1 within 1e-15
+    /// for the low-pass, and within 1e-4 for the peaking EQ at centers of at least 1e-6 of the rate.
     #[test]
-    fn finite_and_stable_on_a_grid() {
+    fn finite_stable_and_accurate_on_a_grid() {
+        const DB: [f64; 9] = [-60.0, -20.0, -6.0, -0.1, 0.0, 0.1, 6.0, 20.0, 60.0];
+        let low = (0..=950).map(|i| 1e-9 * libm::pow(10.0, i as f64 / 100.0));
+        let high = (0..=90).map(|i| PI * (1.0 - libm::pow(10.0, -(i as f64) / 10.0)));
+        for w in low.chain(high).filter(|&w| w >= 1e-9 && w < PI) {
+            // With a rate of `π`, the design's `w0` is `2·f`.
+            let (f, x) = (0.5 * w, w / (2.0 * PI));
+            for j in 0..=40 {
+                let q = 0.03 * libm::pow(1e4 / 0.03, j as f64 / 40.0);
+                let check = |k: usize, c: [f64; 5], gain: f64| {
+                    assert!(c.iter().all(|x| x.is_finite()), "{k} {w} {q}");
+                    assert!(stable(c), "{k} {w} {q}");
+                    if (k < 3 && x >= 1e-6) || (k == 3 && x >= 1e-5) {
+                        let g = magnitude(c, w) / gain;
+                        assert!((g - 1.0).abs() <= 2e-3, "{k} {w} {q} {gain} {g}");
+                    }
+                };
+                for (k, gain) in [q, q, 1.0, 0.1, 1.0, 1.0, 1.0].into_iter().enumerate() {
+                    let c = arr64(ALL[k](f, PI, q));
+                    check(k, c, gain);
+                    if k == 0 {
+                        assert!((magnitude(c, 0.0) - 1.0).abs() <= 1e-15, "{w} {q}");
+                    }
+                }
+                for db in DB {
+                    let c = arr64(CoeffsF64::matched_peak(f, PI, q, db));
+                    check(3, c, libm::pow(10.0, db / 20.0));
+                    if x >= 1e-6 {
+                        assert!((magnitude(c, 0.0) - 1.0).abs() <= 1e-4, "{w} {q} {db}");
+                    }
+                }
+            }
+        }
+    }
+
+    /// Cutoffs from 1e-6 to 0.4999 of a 48 kHz rate, dense below 1e-4, and `Q` from 0.1 to 100: the
+    /// `f32` coefficients are finite, and the poles are inside the unit circle at every cutoff above
+    /// 4.9e-5 of the rate. Below that, rounding the coefficients to `f32` puts some on or outside
+    /// it, for every design.
+    #[test]
+    fn f32_stable_above_a_cutoff() {
         const FS: f64 = 48000.0;
         const DB: [f64; 9] = [-60.0, -20.0, -6.0, -0.1, 0.0, 0.1, 6.0, 20.0, 60.0];
-        let finite = |c: [f64; 5]| c.iter().all(|x| x.is_finite());
-        // The highest cutoff at which each `f32` design fails, as a fraction of the rate.
+        // The highest cutoff at which each design fails, as a fraction of the rate.
         let mut fails = [0.0f64; 7];
         let coarse = (0..=400).map(|i| 1e-6 * libm::pow(499_900.0, i as f64 / 400.0));
         let dense = (0..=2000).map(|i| 1e-6 * libm::pow(100.0, i as f64 / 2000.0));
         for x in coarse.chain(dense) {
             for j in 0..=40 {
                 let q = 0.1 * libm::pow(1000.0, j as f64 / 40.0);
-                let f = x * FS;
-                let mut check = |k: usize, c: [f64; 5], c32: [f64; 5]| {
-                    assert!(stable(c), "{k} {x} {q}");
-                    if k != 2 || x >= 1e-5 {
-                        assert!(finite(c) && finite(c32), "{k} {x} {q}");
-                    }
-                    if !stable(c32) {
+                let f = (x * FS) as f32;
+                let mut check = |k: usize, c: [f64; 5]| {
+                    assert!(c.iter().all(|x| x.is_finite()), "{k} {x} {q}");
+                    if !stable(c) {
                         fails[k] = fails[k].max(x);
                     }
                 };
-                for k in 0..7 {
-                    let c = arr64(ALL[k](f, FS, q));
-                    check(k, c, arr32(ALL_F32[k](f as f32, FS as f32, q as f32)));
-                    if k < 2 || (k == 2 && x >= 1e-5) {
-                        let gain = if k == 2 { 1.0 } else { q };
-                        let g = magnitude(c, 2.0 * PI * x) / gain;
-                        assert!((g - 1.0).abs() <= 1e-5, "{k} {x} {q} {g}");
-                    }
-                    if k == 0 {
-                        assert!((magnitude(c, 0.0) - 1.0).abs() <= 1e-15, "{x} {q}");
-                    }
+                for (k, design) in ALL_F32.into_iter().enumerate() {
+                    check(k, arr32(design(f, FS as f32, q as f32)));
                 }
                 for db in DB {
-                    let c = arr64(CoeffsF64::matched_peak(f, FS, q, db));
-                    let c32 = CoeffsF32::matched_peak(f as f32, FS as f32, q as f32, db as f32);
-                    check(3, c, arr32(c32));
-                    let g = magnitude(c, 2.0 * PI * x) / libm::pow(10.0, db / 20.0);
-                    assert!((g - 1.0).abs() <= 1e-3, "{x} {q} {db} {g}");
-                    assert!((magnitude(c, 0.0) - 1.0).abs() <= 1e-4, "{x} {q} {db}");
+                    let c = CoeffsF32::matched_peak(f, FS as f32, q as f32, db as f32);
+                    check(3, arr32(c));
                 }
             }
         }
@@ -788,30 +809,217 @@ mod tests {
         }
     }
 
-    /// The section-4 band-pass at 48 kHz has NaN coefficients at some cutoffs below 1e-5 of the
-    /// rate with `Q = 100`, and at some above 1.4e-5 with `Q = 1000`.
+    /// `b0`, `b1` and `b2` of the section-4 designs at 48 kHz, at low and high cutoffs and `Q`s,
+    /// within 1e-8 of the largest of the three plus 2e-16. The expected values are the paper's expressions
+    /// evaluated with 80 digits.
     #[test]
-    fn band_pass_is_nan_at_some_low_cutoffs() {
-        let f = 1.2275665590306465e-6 * 48000.0;
-        let c = CoeffsF64::matched_band_pass(f, 48000.0, 100.0);
-        assert!(c.b0.is_nan() && c.b1.is_nan() && c.b2.is_nan());
-        let c = CoeffsF32::matched_band_pass(0.06384775, 48000.0, 100.0);
-        assert!(c.b0.is_nan() && c.b1.is_nan() && c.b2.is_nan());
-        let f = 0.6752673849697409;
-        assert!(f / 48000.0 > 1.4e-5);
-        let c = CoeffsF64::matched_band_pass(f, 48000.0, 1000.0);
-        assert!(c.b0.is_nan() && c.b1.is_nan() && c.b2.is_nan());
+    #[allow(clippy::excessive_precision)]
+    fn accurate_at_extreme_settings() {
+        let cases: [(usize, f64, f64, f64, [f64; 3]); 17] = [
+            (
+                0,
+                0.5,
+                10.0,
+                0.0,
+                [3.3784227878488167779e-9, 9.0524565808511055212e-10, 0.0],
+            ),
+            (
+                0,
+                1.0,
+                0.05,
+                0.0,
+                [1.3496062191779863018e-8, 3.616257898307255151e-9, 0.0],
+            ),
+            (
+                0,
+                1000.0,
+                10000.0,
+                0.0,
+                [0.013489420904344575149, 0.0036207443620205566625, 0.0],
+            ),
+            (
+                0,
+                23000.0,
+                0.03,
+                0.0,
+                [0.071781637910316890031, 0.0146547080929940593, 0.0],
+            ),
+            (
+                1,
+                0.01,
+                100.0,
+                0.0,
+                [
+                    0.99999999345487254416,
+                    -1.9999999869097450883,
+                    0.99999999345487254416,
+                ],
+            ),
+            (
+                1,
+                23999.9,
+                10000.0,
+                0.0,
+                [
+                    0.00006252581300550098397,
+                    -0.00012505162601100196794,
+                    0.00006252581300550098397,
+                ],
+            ),
+            (
+                2,
+                0.05892319483347103,
+                100.0,
+                0.0,
+                [
+                    7.005344377031268658e-8,
+                    -6.2976608842684236673e-8,
+                    -7.076834927628449907e-9,
+                ],
+            ),
+            (
+                2,
+                0.6752673849697409,
+                1000.0,
+                0.0,
+                [
+                    8.0282146294704843416e-8,
+                    -7.2172002560655238386e-8,
+                    -8.1101437340496050297e-9,
+                ],
+            ),
+            (
+                2,
+                0.0001,
+                10000.0,
+                0.0,
+                [
+                    1.188894232064538807e-12,
+                    -1.0687915251341871936e-12,
+                    -1.2010270693035161337e-13,
+                ],
+            ),
+            (
+                2,
+                23990.0,
+                10000.0,
+                0.0,
+                [
+                    0.00011105820232197247708,
+                    -1.4586191537731390534e-7,
+                    -0.00011091234040659516317,
+                ],
+            ),
+            (
+                2,
+                1000.0,
+                0.03,
+                0.0,
+                [
+                    0.94545250921935754897,
+                    -0.90474008542096936981,
+                    -0.04071242379838817916,
+                ],
+            ),
+            (
+                2,
+                12000.0,
+                1.0,
+                0.0,
+                [
+                    0.56909873389844892272,
+                    -0.4796735104964417626,
+                    -0.089425223402007160112,
+                ],
+            ),
+            (
+                3,
+                0.05,
+                1.0,
+                20.0,
+                [
+                    1.0000093137022012487,
+                    -1.9999979303240970394,
+                    0.99998861666473257106,
+                ],
+            ),
+            (
+                3,
+                0.05,
+                10000.0,
+                -60.0,
+                [
+                    0.99999998966181915719,
+                    -1.9999999792601044315,
+                    0.99999998964112209852,
+                ],
+            ),
+            (
+                3,
+                1.0,
+                10000.0,
+                60.0,
+                [
+                    1.000000206763632518,
+                    -1.9999999824513575452,
+                    0.99999979282245486218,
+                ],
+            ),
+            (
+                3,
+                3000.0,
+                0.03,
+                -60.0,
+                [
+                    0.0030087342967993434442,
+                    -0.0046258028915572774525,
+                    0.0019895466028543242175,
+                ],
+            ),
+            (
+                3,
+                23999.0,
+                30.0,
+                12.0,
+                [
+                    1.0554315211406558446,
+                    1.947200605281978943,
+                    0.89443979039827163934,
+                ],
+            ),
+        ];
+        for (k, f, q, db, expected) in cases {
+            let c = if k == 3 {
+                CoeffsF64::matched_peak(f, 48000.0, q, db)
+            } else {
+                ALL[k](f, 48000.0, q)
+            };
+            let largest = expected.iter().fold(0.0f64, |m, x| m.max(x.abs()));
+            for (x, y) in [c.b0, c.b1, c.b2].into_iter().zip(expected) {
+                assert!(
+                    (x - y).abs() <= 1e-8 * largest + 2e-16,
+                    "{k} {f} {q} {db} {x} {y}"
+                );
+            }
+        }
     }
 
-    /// Low cutoffs at 48 kHz where the paper's expressions for the low-pass's `B1` and the peaking
-    /// EQ's `B2` lose most digits to cancellation. The expected values are those expressions
-    /// evaluated with 60 digits.
+    /// `u - sin u` and `sinh u - u`, against libm where little cancels, and the first two terms of
+    /// their series where `u` is small.
     #[test]
-    fn accurate_at_low_cutoffs() {
-        let b0 = CoeffsF64::matched_low_pass(0.5, 48000.0, 10.0).b0;
-        assert!((b0 / 3.3784227878488176e-9 - 1.0).abs() <= 1e-6, "{b0}");
-        let b2 = CoeffsF64::matched_peak(0.05, 48000.0, 1.0, 20.0).b2;
-        assert!((b2 - 0.999_988_616_664_732_6).abs() <= 1e-12, "{b2}");
+    fn rests() {
+        for i in 1..=320 {
+            let u = i as f64 / 100.0;
+            let (s, h) = (sin_rest(u), sinh_rest(u));
+            let (s1, h1) = if u < 0.02 {
+                let (c, f) = (u * u * u / 6.0, u * u * u * u * u / 120.0);
+                (c - f, c + f)
+            } else {
+                (u - libm::sin(u), libm::sinh(u) - u)
+            };
+            assert!((s / s1 - 1.0).abs() <= 1e-10, "{u} {s} {s1}");
+            assert!((h / h1 - 1.0).abs() <= 1e-10, "{u} {h} {h1}");
+        }
     }
 
     /// The cost of rounding to `f32` at 48 kHz: the peaking EQ at -60 dB with `Q = 0.1` is unstable

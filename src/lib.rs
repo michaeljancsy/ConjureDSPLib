@@ -11,8 +11,7 @@
 //! run the program's panic handler, which can allocate, lock and make system calls; that the
 //! functions never panic is proved of the translated code (`proofs/README.md`). None of this is
 //! otherwise proved in Lean. The crate's one dependency is `libm` (pinned exactly, default
-//! features off), for `tan`, `pow` and `sqrt` in filter design, `ilogb` and `scalbn` in complex
-//! division, and `cos` in the FFT's table.
+//! features off), for math functions such as `tan` and `pow`.
 //!
 //! The optional `std` feature adds fused multiply-add versions of the one-pole, smoother,
 //! first-order all-pass, biquad and SVF (`step_fma_f64`, `process_fma_f64` and the `f32` ones, and
@@ -40,6 +39,7 @@ pub mod biquad;
 pub mod complex;
 pub mod delay;
 pub mod fft_real;
+pub mod fir_design;
 pub mod gain;
 pub mod linear_smoother;
 pub mod mid_side;

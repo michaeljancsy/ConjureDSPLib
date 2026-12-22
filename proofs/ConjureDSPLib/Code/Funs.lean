@@ -6989,6 +6989,398 @@ def fft_real.rescale_f32 (x : Slice Float32) : Result (Slice Float32) := do
       fl))
   fft_real.rescale_f32_loop x n m 0#usize
 
+/-- [conjure_dsp_lib::fir_design::hann_periodic_f64]: loop body 0:
+    Source: 'src/fir_design.rs', lines 108:4-111:5
+    Visibility: public -/
+@[rust_loop_body]
+def fir_design.hann_periodic_f64_loop.body
+  (n : Std.Usize) (window : Slice Float) (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float) × Std.Usize) (Slice Float))
+  := do
+  if i < n
+  then
+    let fl ← lift (UScalar.toFloat i)
+    let fl1 ← lift (UScalar.toFloat n)
+    let fl2 ←
+      libm.math.cos.cos (Float.div (Float.mul core.f64.consts.TAU fl) fl1)
+    let s ←
+      Slice.update window i (Float.sub (Float.ofBits 4602678819172646912)
+        (Float.mul (Float.ofBits 4602678819172646912) fl2))
+    let i1 ← i + 1#usize
+    ok (cont (s, i1))
+  else ok (done window)
+
+/-- [conjure_dsp_lib::fir_design::hann_periodic_f64]: loop 0:
+    Source: 'src/fir_design.rs', lines 108:4-111:5
+    Visibility: public -/
+@[rust_loop]
+def fir_design.hann_periodic_f64_loop
+  (window : Slice Float) (n : Std.Usize) (i : Std.Usize) :
+  Result (Slice Float)
+  := do
+  loop
+    (fun (window1, i1) => fir_design.hann_periodic_f64_loop.body n window1 i1)
+    (window, i)
+
+/-- [conjure_dsp_lib::fir_design::hann_periodic_f64]:
+    Source: 'src/fir_design.rs', lines 105:0-112:1
+    Visibility: public -/
+def fir_design.hann_periodic_f64
+  (window : Slice Float) : Result (Slice Float) := do
+  let n := Slice.len window
+  fir_design.hann_periodic_f64_loop window n 0#usize
+
+/-- [conjure_dsp_lib::fir_design::swap_halves_f64]: loop body 0:
+    Source: 'src/fir_design.rs', lines 174:4-179:5 -/
+@[rust_loop_body]
+def fir_design.swap_halves_f64_loop.body
+  (half : Std.Usize) (t : Slice Float) (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float) × Std.Usize) (Slice Float))
+  := do
+  if i < half
+  then
+    let low ← Slice.index_usize t i
+    let i1 ← i + half
+    let fl ← Slice.index_usize t i1
+    let t1 ← Slice.update t i fl
+    let s ← Slice.update t1 i1 low
+    let i2 ← i + 1#usize
+    ok (cont (s, i2))
+  else ok (done t)
+
+/-- [conjure_dsp_lib::fir_design::swap_halves_f64]: loop 0:
+    Source: 'src/fir_design.rs', lines 174:4-179:5 -/
+@[rust_loop]
+def fir_design.swap_halves_f64_loop
+  (t : Slice Float) (half : Std.Usize) (i : Std.Usize) :
+  Result (Slice Float)
+  := do
+  loop
+    (fun (t1, i1) => fir_design.swap_halves_f64_loop.body half t1 i1)
+    (t, i)
+
+/-- [conjure_dsp_lib::fir_design::swap_halves_f64]:
+    Source: 'src/fir_design.rs', lines 171:0-180:1 -/
+def fir_design.swap_halves_f64 (t : Slice Float) : Result (Slice Float) := do
+  let i := Slice.len t
+  let half ← i / 2#usize
+  fir_design.swap_halves_f64_loop t half 0#usize
+
+/-- [conjure_dsp_lib::fir_design::kernel_from_spectrum_f64]: loop body 0:
+    Source: 'src/fir_design.rs', lines 163:4-166:5 -/
+@[rust_loop_body]
+def fir_design.kernel_from_spectrum_f64_loop.body
+  (window : Slice Float) (n : Std.Usize) (inv_n : Float) (kernel : Slice Float)
+  (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float) × Std.Usize) (Slice Float))
+  := do
+  if i < n
+  then
+    let fl ← Slice.index_usize kernel i
+    let fl1 ← Slice.index_usize window i
+    let s ← Slice.update kernel i (Float.mul (Float.mul fl inv_n) fl1)
+    let i1 ← i + 1#usize
+    ok (cont (s, i1))
+  else ok (done kernel)
+
+/-- [conjure_dsp_lib::fir_design::kernel_from_spectrum_f64]: loop 0:
+    Source: 'src/fir_design.rs', lines 163:4-166:5 -/
+@[rust_loop]
+def fir_design.kernel_from_spectrum_f64_loop
+  (window : Slice Float) (kernel : Slice Float) (n : Std.Usize) (inv_n : Float)
+  (i : Std.Usize) :
+  Result (Slice Float)
+  := do
+  loop
+    (fun (kernel1, i1) => fir_design.kernel_from_spectrum_f64_loop.body window
+      n inv_n kernel1 i1)
+    (kernel, i)
+
+/-- [conjure_dsp_lib::fir_design::kernel_from_spectrum_f64]:
+    Source: 'src/fir_design.rs', lines 149:0-168:1 -/
+def fir_design.kernel_from_spectrum_f64
+  (spectrum : Slice Float) (window : Slice Float) (kernel : Slice Float)
+  (scratch : Slice Float) (trig : Slice Float) :
+  Result (Bool × (Slice Float) × (Slice Float))
+  := do
+  let (b, kernel1, scratch1) ←
+    fft_real.inverse_f64 spectrum kernel scratch trig
+  if b
+  then
+    let kernel2 ← fir_design.swap_halves_f64 kernel1
+    let n := Slice.len kernel2
+    let fl ← lift (UScalar.toFloat n)
+    let kernel3 ←
+      fir_design.kernel_from_spectrum_f64_loop window kernel2 n (Float.div
+        (Float.ofBits 4607182418800017408) fl) 0#usize
+    ok (true, kernel3, scratch1)
+  else ok (false, kernel1, scratch1)
+
+/-- [conjure_dsp_lib::fir_design::linear_phase_f64]: loop body 0:
+    Source: 'src/fir_design.rs', lines 139:4-142:5
+    Visibility: public -/
+@[rust_loop_body]
+def fir_design.linear_phase_f64_loop.body
+  (amplitude : Slice Float) (n : Std.Usize) (half : Std.Usize)
+  (spectrum : Slice Float) (k : Std.Usize) :
+  Result (ControlFlow ((Slice Float) × Std.Usize) (Slice Float))
+  := do
+  if k < n
+  then
+    let fl ←
+      if k <= half
+      then Slice.index_usize amplitude k
+      else ok (Float.ofBits 0)
+    let s ← Slice.update spectrum k fl
+    let k1 ← k + 1#usize
+    ok (cont (s, k1))
+  else ok (done spectrum)
+
+/-- [conjure_dsp_lib::fir_design::linear_phase_f64]: loop 0:
+    Source: 'src/fir_design.rs', lines 139:4-142:5
+    Visibility: public -/
+@[rust_loop]
+def fir_design.linear_phase_f64_loop
+  (amplitude : Slice Float) (spectrum : Slice Float) (n : Std.Usize)
+  (half : Std.Usize) (k : Std.Usize) :
+  Result (Slice Float)
+  := do
+  loop
+    (fun (spectrum1, k1) => fir_design.linear_phase_f64_loop.body amplitude n
+      half spectrum1 k1)
+    (spectrum, k)
+
+/-- [conjure_dsp_lib::fir_design::linear_phase_f64]:
+    Source: 'src/fir_design.rs', lines 125:0-144:1
+    Visibility: public -/
+def fir_design.linear_phase_f64
+  (amplitude : Slice Float) (window : Slice Float) (kernel : Slice Float)
+  (spectrum : Slice Float) (scratch : Slice Float) (trig : Slice Float) :
+  Result (Bool × (Slice Float) × (Slice Float) × (Slice Float))
+  := do
+  let n := Slice.len kernel
+  let half ← n / 2#usize
+  if n < 2#usize
+  then ok (false, kernel, spectrum, scratch)
+  else
+    let i := Slice.len amplitude
+    let i1 ← half + 1#usize
+    if i != i1
+    then ok (false, kernel, spectrum, scratch)
+    else
+      let i2 := Slice.len window
+      if i2 != n
+      then ok (false, kernel, spectrum, scratch)
+      else
+        let i3 := Slice.len spectrum
+        if i3 != n
+        then ok (false, kernel, spectrum, scratch)
+        else
+          let spectrum1 ←
+            fir_design.linear_phase_f64_loop amplitude spectrum n half 0#usize
+          let (b, kernel1, scratch1) ←
+            fir_design.kernel_from_spectrum_f64 spectrum1 window kernel scratch
+              trig
+          ok (b, kernel1, spectrum1, scratch1)
+
+/-- [conjure_dsp_lib::fir_design::hann_periodic_f32]: loop body 0:
+    Source: 'src/fir_design.rs', lines 188:4-191:5
+    Visibility: public -/
+@[rust_loop_body]
+def fir_design.hann_periodic_f32_loop.body
+  (n : Std.Usize) (window : Slice Float32) (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float32) × Std.Usize) (Slice Float32))
+  := do
+  if i < n
+  then
+    let fl ← lift (UScalar.toFloat i)
+    let fl1 ← lift (UScalar.toFloat n)
+    let fl2 ←
+      libm.math.cos.cos (Float.div (Float.mul core.f64.consts.TAU fl) fl1)
+    let fl3 ←
+      lift (Float.castToFloat32 (Float.sub (Float.ofBits 4602678819172646912)
+        (Float.mul (Float.ofBits 4602678819172646912) fl2)))
+    let s ← Slice.update window i fl3
+    let i1 ← i + 1#usize
+    ok (cont (s, i1))
+  else ok (done window)
+
+/-- [conjure_dsp_lib::fir_design::hann_periodic_f32]: loop 0:
+    Source: 'src/fir_design.rs', lines 188:4-191:5
+    Visibility: public -/
+@[rust_loop]
+def fir_design.hann_periodic_f32_loop
+  (window : Slice Float32) (n : Std.Usize) (i : Std.Usize) :
+  Result (Slice Float32)
+  := do
+  loop
+    (fun (window1, i1) => fir_design.hann_periodic_f32_loop.body n window1 i1)
+    (window, i)
+
+/-- [conjure_dsp_lib::fir_design::hann_periodic_f32]:
+    Source: 'src/fir_design.rs', lines 185:0-192:1
+    Visibility: public -/
+def fir_design.hann_periodic_f32
+  (window : Slice Float32) : Result (Slice Float32) := do
+  let n := Slice.len window
+  fir_design.hann_periodic_f32_loop window n 0#usize
+
+/-- [conjure_dsp_lib::fir_design::swap_halves_f32]: loop body 0:
+    Source: 'src/fir_design.rs', lines 254:4-259:5 -/
+@[rust_loop_body]
+def fir_design.swap_halves_f32_loop.body
+  (half : Std.Usize) (t : Slice Float32) (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float32) × Std.Usize) (Slice Float32))
+  := do
+  if i < half
+  then
+    let low ← Slice.index_usize t i
+    let i1 ← i + half
+    let fl ← Slice.index_usize t i1
+    let t1 ← Slice.update t i fl
+    let s ← Slice.update t1 i1 low
+    let i2 ← i + 1#usize
+    ok (cont (s, i2))
+  else ok (done t)
+
+/-- [conjure_dsp_lib::fir_design::swap_halves_f32]: loop 0:
+    Source: 'src/fir_design.rs', lines 254:4-259:5 -/
+@[rust_loop]
+def fir_design.swap_halves_f32_loop
+  (t : Slice Float32) (half : Std.Usize) (i : Std.Usize) :
+  Result (Slice Float32)
+  := do
+  loop
+    (fun (t1, i1) => fir_design.swap_halves_f32_loop.body half t1 i1)
+    (t, i)
+
+/-- [conjure_dsp_lib::fir_design::swap_halves_f32]:
+    Source: 'src/fir_design.rs', lines 251:0-260:1 -/
+def fir_design.swap_halves_f32
+  (t : Slice Float32) : Result (Slice Float32) := do
+  let i := Slice.len t
+  let half ← i / 2#usize
+  fir_design.swap_halves_f32_loop t half 0#usize
+
+/-- [conjure_dsp_lib::fir_design::kernel_from_spectrum_f32]: loop body 0:
+    Source: 'src/fir_design.rs', lines 243:4-246:5 -/
+@[rust_loop_body]
+def fir_design.kernel_from_spectrum_f32_loop.body
+  (window : Slice Float32) (n : Std.Usize) (inv_n : Float32)
+  (kernel : Slice Float32) (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float32) × Std.Usize) (Slice Float32))
+  := do
+  if i < n
+  then
+    let fl ← Slice.index_usize kernel i
+    let fl1 ← Slice.index_usize window i
+    let s ← Slice.update kernel i (Float32.mul (Float32.mul fl inv_n) fl1)
+    let i1 ← i + 1#usize
+    ok (cont (s, i1))
+  else ok (done kernel)
+
+/-- [conjure_dsp_lib::fir_design::kernel_from_spectrum_f32]: loop 0:
+    Source: 'src/fir_design.rs', lines 243:4-246:5 -/
+@[rust_loop]
+def fir_design.kernel_from_spectrum_f32_loop
+  (window : Slice Float32) (kernel : Slice Float32) (n : Std.Usize)
+  (inv_n : Float32) (i : Std.Usize) :
+  Result (Slice Float32)
+  := do
+  loop
+    (fun (kernel1, i1) => fir_design.kernel_from_spectrum_f32_loop.body window
+      n inv_n kernel1 i1)
+    (kernel, i)
+
+/-- [conjure_dsp_lib::fir_design::kernel_from_spectrum_f32]:
+    Source: 'src/fir_design.rs', lines 229:0-248:1 -/
+def fir_design.kernel_from_spectrum_f32
+  (spectrum : Slice Float32) (window : Slice Float32) (kernel : Slice Float32)
+  (scratch : Slice Float32) (trig : Slice Float32) :
+  Result (Bool × (Slice Float32) × (Slice Float32))
+  := do
+  let (b, kernel1, scratch1) ←
+    fft_real.inverse_f32 spectrum kernel scratch trig
+  if b
+  then
+    let kernel2 ← fir_design.swap_halves_f32 kernel1
+    let n := Slice.len kernel2
+    let fl ← lift (UScalar.toFloat n)
+    let inv_n ←
+      lift (Float.castToFloat32 (Float.div (Float.ofBits 4607182418800017408)
+        fl))
+    let kernel3 ←
+      fir_design.kernel_from_spectrum_f32_loop window kernel2 n inv_n 0#usize
+    ok (true, kernel3, scratch1)
+  else ok (false, kernel1, scratch1)
+
+/-- [conjure_dsp_lib::fir_design::linear_phase_f32]: loop body 0:
+    Source: 'src/fir_design.rs', lines 219:4-222:5
+    Visibility: public -/
+@[rust_loop_body]
+def fir_design.linear_phase_f32_loop.body
+  (amplitude : Slice Float32) (n : Std.Usize) (half : Std.Usize)
+  (spectrum : Slice Float32) (k : Std.Usize) :
+  Result (ControlFlow ((Slice Float32) × Std.Usize) (Slice Float32))
+  := do
+  if k < n
+  then
+    let fl ←
+      if k <= half
+      then Slice.index_usize amplitude k
+      else ok (Float32.ofBits 0)
+    let s ← Slice.update spectrum k fl
+    let k1 ← k + 1#usize
+    ok (cont (s, k1))
+  else ok (done spectrum)
+
+/-- [conjure_dsp_lib::fir_design::linear_phase_f32]: loop 0:
+    Source: 'src/fir_design.rs', lines 219:4-222:5
+    Visibility: public -/
+@[rust_loop]
+def fir_design.linear_phase_f32_loop
+  (amplitude : Slice Float32) (spectrum : Slice Float32) (n : Std.Usize)
+  (half : Std.Usize) (k : Std.Usize) :
+  Result (Slice Float32)
+  := do
+  loop
+    (fun (spectrum1, k1) => fir_design.linear_phase_f32_loop.body amplitude n
+      half spectrum1 k1)
+    (spectrum, k)
+
+/-- [conjure_dsp_lib::fir_design::linear_phase_f32]:
+    Source: 'src/fir_design.rs', lines 205:0-224:1
+    Visibility: public -/
+def fir_design.linear_phase_f32
+  (amplitude : Slice Float32) (window : Slice Float32) (kernel : Slice Float32)
+  (spectrum : Slice Float32) (scratch : Slice Float32) (trig : Slice Float32) :
+  Result (Bool × (Slice Float32) × (Slice Float32) × (Slice Float32))
+  := do
+  let n := Slice.len kernel
+  let half ← n / 2#usize
+  if n < 2#usize
+  then ok (false, kernel, spectrum, scratch)
+  else
+    let i := Slice.len amplitude
+    let i1 ← half + 1#usize
+    if i != i1
+    then ok (false, kernel, spectrum, scratch)
+    else
+      let i2 := Slice.len window
+      if i2 != n
+      then ok (false, kernel, spectrum, scratch)
+      else
+        let i3 := Slice.len spectrum
+        if i3 != n
+        then ok (false, kernel, spectrum, scratch)
+        else
+          let spectrum1 ←
+            fir_design.linear_phase_f32_loop amplitude spectrum n half 0#usize
+          let (b, kernel1, scratch1) ←
+            fir_design.kernel_from_spectrum_f32 spectrum1 window kernel scratch
+              trig
+          ok (b, kernel1, spectrum1, scratch1)
+
 /-- [conjure_dsp_lib::gain::apply_f64]:
     Source: 'src/gain.rs', lines 6:0-8:1
     Visibility: public -/

@@ -23,10 +23,9 @@ std = []
 all-features = true
 
 [dependencies]
-# Pure-Rust math (tan, pow, sqrt) for designing filter coefficients, ilogb and scalbn for complex
-# division, and cos for the FFT's table. Pinned exactly; default features off, so libm uses its
-# portable Rust code rather than CPU-specific instructions. That it gives the same results on every
-# platform is not proved (32-bit x86 without SSE2, for one, rounds differently).
+# Pure-Rust math functions. Pinned exactly; default features off, so libm uses its portable Rust
+# code rather than CPU-specific instructions. That it gives the same results on every platform is
+# not proved (32-bit x86 without SSE2, for one, rounds differently).
 libm = { version = "=0.2.16", default-features = false }
 
 [lints.rust]

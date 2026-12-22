@@ -257,6 +257,100 @@ def inverse (q two : α) (trig : ℕ → α) (bits : ℕ) (f : ℕ → α) : ℕ
   | b + 3 => inversePass12 two (b + 3)
       (blocks 8 (inverse8 q two) (inversePasses two trig b f b))
 
+/-! ### The outputs of a block, one by one -/
+
+theorem directBlock_zero (t : ℕ → α) {h : ℕ} (s : ℕ → α) :
+    directBlock t h s 0 =
+      s 0 + s (2 * h) := by
+  unfold directBlock; split_ifs <;> first | omega | rfl
+
+theorem directBlock_h (t : ℕ → α) {h : ℕ} (s : ℕ → α) (hh : 0 < h) :
+    directBlock t h s h =
+      s h := by
+  unfold directBlock; split_ifs <;> first | omega | rfl
+
+theorem directBlock_two_h (t : ℕ → α) {h : ℕ} (s : ℕ → α) (hh : 0 < h) :
+    directBlock t h s (2 * h) =
+      s 0 - s (2 * h) := by
+  unfold directBlock; split_ifs <;> first | omega | rfl
+
+theorem directBlock_three_h (t : ℕ → α) {h : ℕ} (s : ℕ → α) (hh : 0 < h) :
+    directBlock t h s (3 * h) =
+      s (3 * h) := by
+  unfold directBlock; split_ifs <;> first | omega | rfl
+
+theorem directBlock_lo (t : ℕ → α) {h : ℕ} (s : ℕ → α) {i : ℕ} (hi : 0 < i) (hi2 : i < h) :
+    directBlock t h s i =
+      s i + (s (2 * h + i) * t i - s (3 * h + i) * t (h - i)) := by
+  unfold directBlock; split_ifs <;> first | omega | rfl
+
+theorem directBlock_two_h_sub (t : ℕ → α) {h : ℕ} (s : ℕ → α) {i : ℕ} (hi : 0 < i) (hi2 : i < h) :
+    directBlock t h s (2 * h - i) =
+      s i - (s (2 * h + i) * t i - s (3 * h + i) * t (h - i)) := by
+  unfold directBlock
+  rw [show 2 * h - (2 * h - i) = i by omega]
+  split_ifs <;> first | omega | rfl
+
+theorem directBlock_two_h_add (t : ℕ → α) {h : ℕ} (s : ℕ → α) {i : ℕ} (hi : 0 < i) (hi2 : i < h) :
+    directBlock t h s (2 * h + i) =
+      (s (2 * h + i) * t (h - i) + s (3 * h + i) * t i) + s (h + i) := by
+  unfold directBlock
+  rw [show 2 * h + i - 2 * h = i by omega]
+  split_ifs <;> first | omega | rfl
+
+theorem directBlock_four_h_sub (t : ℕ → α) {h : ℕ} (s : ℕ → α) {i : ℕ} (hi : 0 < i) (hi2 : i < h) :
+    directBlock t h s (4 * h - i) =
+      (s (2 * h + i) * t (h - i) + s (3 * h + i) * t i) - s (h + i) := by
+  unfold directBlock
+  rw [show 4 * h - (4 * h - i) = i by omega]
+  split_ifs <;> first | omega | rfl
+
+theorem inverseBlock_zero (two : α) (t : ℕ → α) {h : ℕ} (s : ℕ → α) :
+    inverseBlock two t h s 0 =
+      s 0 + s (2 * h) := by
+  unfold inverseBlock; split_ifs <;> first | omega | rfl
+
+theorem inverseBlock_h (two : α) (t : ℕ → α) {h : ℕ} (s : ℕ → α) (hh : 0 < h) :
+    inverseBlock two t h s h =
+      s h * two := by
+  unfold inverseBlock; split_ifs <;> first | omega | rfl
+
+theorem inverseBlock_two_h (two : α) (t : ℕ → α) {h : ℕ} (s : ℕ → α) (hh : 0 < h) :
+    inverseBlock two t h s (2 * h) =
+      s 0 - s (2 * h) := by
+  unfold inverseBlock; split_ifs <;> first | omega | rfl
+
+theorem inverseBlock_three_h (two : α) (t : ℕ → α) {h : ℕ} (s : ℕ → α) (hh : 0 < h) :
+    inverseBlock two t h s (3 * h) =
+      s (3 * h) * two := by
+  unfold inverseBlock; split_ifs <;> first | omega | rfl
+
+theorem inverseBlock_lo (two : α) (t : ℕ → α) {h : ℕ} (s : ℕ → α) {i : ℕ} (hi : 0 < i) (hi2 : i < h) :
+    inverseBlock two t h s i =
+      s i + s (2 * h - i) := by
+  unfold inverseBlock; split_ifs <;> first | omega | rfl
+
+theorem inverseBlock_h_add (two : α) (t : ℕ → α) {h : ℕ} (s : ℕ → α) {i : ℕ} (hi : 0 < i) (hi2 : i < h) :
+    inverseBlock two t h s (h + i) =
+      s (2 * h + i) - s (4 * h - i) := by
+  unfold inverseBlock
+  rw [show h + i - h = i by omega]
+  split_ifs <;> first | omega | rfl
+
+theorem inverseBlock_two_h_add (two : α) (t : ℕ → α) {h : ℕ} (s : ℕ → α) {i : ℕ} (hi : 0 < i) (hi2 : i < h) :
+    inverseBlock two t h s (2 * h + i) =
+      (s i - s (2 * h - i)) * t i + (s (2 * h + i) + s (4 * h - i)) * t (h - i) := by
+  unfold inverseBlock
+  rw [show 2 * h + i - 2 * h = i by omega]
+  split_ifs <;> first | omega | rfl
+
+theorem inverseBlock_three_h_add (two : α) (t : ℕ → α) {h : ℕ} (s : ℕ → α) {i : ℕ} (hi : 0 < i) (hi2 : i < h) :
+    inverseBlock two t h s (3 * h + i) =
+      (s (2 * h + i) + s (4 * h - i)) * t i - (s i - s (2 * h - i)) * t (h - i) := by
+  unfold inverseBlock
+  rw [show 3 * h + i - 3 * h = i by omega]
+  split_ifs <;> first | omega | rfl
+
 /-! ## Only the first `n` values matter -/
 
 theorem block_lt {m n k r : ℕ} (hm : m ∣ n) (hk : k < n) (hr : r < m) : m * (k / m) + r < n := by
@@ -308,11 +402,18 @@ theorem inverseBlock_congr (two : α) (t : ℕ → α) (h : ℕ) (s s' : ℕ →
 
 end Passes
 
-/-! ## Lists -/
+/-! ## Lists and slices -/
+
+/-- A list as a function of the index (some fixed value past its end). -/
+def vals {α : Type} [Inhabited α] (l : List α) (k : ℕ) : α := l[k]!
+
+theorem vals_eq {α : Type} [Inhabited α] (l : List α) (k : ℕ) (h : k < l.length) :
+    vals l k = l[k] := getElem!_pos l k h
 
 /-- Reading a list after one write. -/
-theorem getElem!_set {α : Type} [Inhabited α] (l : List α) (i k : ℕ) (a : α) (hi : i < l.length) :
-    (l.set i a)[k]! = if k = i then a else l[k]! := by
+theorem vals_set {α : Type} [Inhabited α] (l : List α) (i k : ℕ) (a : α) (hi : i < l.length) :
+    vals (l.set i a) k = if k = i then a else vals l k := by
+  unfold vals
   split_ifs with h
   · subst h; simp [hi]
   · rw [List.getElem!_eq_getElem?_getD, List.getElem?_set_ne (Ne.symm h),
@@ -321,16 +422,167 @@ theorem getElem!_set {α : Type} [Inhabited α] (l : List α) (i k : ℕ) (a : �
 /-- A list whose first `n` values are those of `g` and whose others are those of `l` is
 `g 0, …, g (n - 1)` followed by the rest of `l`. -/
 theorem eq_map_range_append {α : Type} [Inhabited α] (l' l : List α) (n : ℕ) (g : ℕ → α)
-    (hl : l'.length = l.length) (hn : n ≤ l.length) (h1 : ∀ k < n, l'[k]! = g k)
-    (h2 : ∀ k, n ≤ k → l'[k]! = l[k]!) : l' = (List.range n).map g ++ l.drop n := by
+    (hl : l'.length = l.length) (hn : n ≤ l.length) (h1 : ∀ k < n, vals l' k = g k)
+    (h2 : ∀ k, n ≤ k → vals l' k = vals l k) : l' = (List.range n).map g ++ l.drop n := by
   apply List.ext_getElem (by simp; omega)
   intro k hk hk'
-  rw [← getElem!_pos l' k hk]
+  rw [← vals_eq l' k hk]
   rcases Nat.lt_or_ge k n with h | h
   · rw [h1 k h, List.getElem_append_left (by simpa using h)]
     simp
-  · rw [h2 k h, List.getElem_append_right (by simpa using h), getElem!_pos l k (by omega)]
+  · rw [h2 k h, List.getElem_append_right (by simpa using h), vals_eq l k (by omega)]
     simp [Nat.add_sub_cancel' h]
+
+/-- The buffer positions a forward block at `b` with `nbr = 2h` has written after the butterflies
+`1, …, i - 1`. -/
+def DirectDone (b h i k : ℕ) : Prop :=
+  (b < k ∧ k < b + i) ∨ (b + 2 * h < k + i ∧ k < b + 2 * h + i ∧ k ≠ b + 2 * h) ∨
+    (b + 4 * h < k + i ∧ k < b + 4 * h)
+
+instance (b h i k : ℕ) : Decidable (DirectDone b h i k) := by unfold DirectDone; infer_instance
+
+theorem directDone_one (b h k : ℕ) : ¬ DirectDone b h 1 k := by unfold DirectDone; omega
+
+theorem directDone_succ {b h i : ℕ} (hi : 0 < i) (hi2 : i < h) (k : ℕ) :
+    DirectDone b h (i + 1) k ↔ DirectDone b h i k ∨ k = b + i ∨ k = b + (2 * h - i) ∨
+      k = b + (2 * h + i) ∨ k = b + (4 * h - i) := by unfold DirectDone; omega
+
+theorem directDone_h (b h k : ℕ) (hh : 0 < h) : DirectDone b h h k ↔
+    (b ≤ k ∧ k < b + 4 * h) ∧ k ≠ b ∧ k ≠ b + h ∧ k ≠ b + 2 * h ∧ k ≠ b + 3 * h := by
+  unfold DirectDone; omega
+
+/-- The buffer positions an inverse block at `b` with `nbr = 2h` has written after the butterflies
+`1, …, i - 1`. -/
+def InverseDone (b h i k : ℕ) : Prop :=
+  (b < k ∧ k < b + i) ∨ (b + h < k ∧ k < b + h + i) ∨
+    (b + 2 * h < k ∧ k < b + 2 * h + i) ∨ (b + 3 * h < k ∧ k < b + 3 * h + i)
+
+instance (b h i k : ℕ) : Decidable (InverseDone b h i k) := by unfold InverseDone; infer_instance
+
+theorem inverseDone_one (b h k : ℕ) : ¬ InverseDone b h 1 k := by unfold InverseDone; omega
+
+theorem inverseDone_succ {b h i : ℕ} (hi : 0 < i) (hi2 : i < h) (k : ℕ) :
+    InverseDone b h (i + 1) k ↔ InverseDone b h i k ∨ k = b + i ∨ k = b + (h + i) ∨
+      k = b + (2 * h + i) ∨ k = b + (3 * h + i) := by unfold InverseDone; omega
+
+theorem inverseDone_h (b h k : ℕ) (hh : 0 < h) : InverseDone b h h k ↔
+    (b ≤ k ∧ k < b + 4 * h) ∧ k ≠ b ∧ k ≠ b + h ∧ k ≠ b + 2 * h ∧ k ≠ b + 3 * h := by
+  unfold InverseDone; omega
+
+/-- Four writes add their positions to those already holding the outputs `O`. -/
+theorem four_writes {α : Type} {O old : ℕ → α} {D D' : ℕ → Prop} [DecidablePred D]
+    [DecidablePred D'] {p1 p2 p3 p4 : ℕ} {w1 w2 w3 w4 : α} (h1 : w1 = O p1) (h2 : w2 = O p2)
+    (h3 : w3 = O p3) (h4 : w4 = O p4)
+    (hD : ∀ k, D' k ↔ D k ∨ k = p1 ∨ k = p2 ∨ k = p3 ∨ k = p4) (k : ℕ) :
+    (if k = p4 then w4 else if k = p3 then w3 else if k = p2 then w2 else if k = p1 then w1
+      else if D k then O k else old k) = if D' k then O k else old k := by
+  have := hD k
+  split_ifs <;> simp_all
+
+/-- The block loops: with the blocks before `b` done, doing the block at `b` too. -/
+theorem blocks_step {α : Type} {m b : ℕ} (hb : m ∣ b) (h0 : 0 < m) (B : (ℕ → α) → ℕ → α)
+    (s old : ℕ → α) (k : ℕ) :
+    (if b ≤ k ∧ k < b + m then B (fun r => s (b + r)) (k - b)
+      else if k < b then blocks m B s k else old k) =
+    if k < b + m then blocks m B s k else old k := by
+  obtain ⟨c, rfl⟩ := hb
+  by_cases h : m * c ≤ k ∧ k < m * c + m
+  · obtain ⟨r, rfl⟩ : ∃ r, k = m * c + r := ⟨k - m * c, by omega⟩
+    have hr : r < m := by omega
+    rw [ite_eq_left h, ite_eq_left h.2, blocks, Nat.mul_add_div h0, Nat.div_eq_of_lt hr,
+      Nat.add_zero, Nat.mul_add_mod, Nat.mod_eq_of_lt hr, Nat.add_sub_cancel_left]
+  · rw [ite_eq_right h]
+    congr 1
+    simp only [eq_iff_iff]
+    omega
+
+/-- The same for the inverse's last passes, whose block at `b` writes the bit-reversed indices of
+`b, …, b + 3`. -/
+theorem blocks_step_rev {α : Type} {b bits : ℕ} (hb : 4 ∣ b) (hn : b + 4 ≤ 2 ^ bits)
+    (B : (ℕ → α) → ℕ → α) (s old : ℕ → α) (k : ℕ) :
+    (if k = rev bits (b + 3) then B (fun r => s (b + r)) 3
+      else if k = rev bits (b + 2) then B (fun r => s (b + r)) 2
+      else if k = rev bits (b + 1) then B (fun r => s (b + r)) 1
+      else if k = rev bits b then B (fun r => s (b + r)) 0
+      else if k < 2 ^ bits ∧ rev bits k < b then blocks 4 B s (rev bits k) else old k) =
+    if k < 2 ^ bits ∧ rev bits k < b + 4 then blocks 4 B s (rev bits k) else old k := by
+  have key : ∀ j < 2 ^ bits, (k = rev bits j ↔ k < 2 ^ bits ∧ rev bits k = j) := fun j hj =>
+    ⟨fun h => by rw [h]; exact ⟨rev_lt _ _, rev_rev _ _ hj⟩,
+      fun ⟨h1, h2⟩ => by rw [← h2, rev_rev _ _ h1]⟩
+  simp only [key (b + 3) (by omega), key (b + 2) (by omega), key (b + 1) (by omega),
+    key b (by omega)]
+  by_cases hk : k < 2 ^ bits
+  · simp only [hk, true_and]
+    rw [← blocks_step hb (by norm_num) B s (fun _ => old k) (rev bits k)]
+    generalize rev bits k = r
+    by_cases h : b ≤ r ∧ r < b + 4
+    · obtain ⟨i, rfl⟩ : ∃ i, r = b + i := ⟨r - b, by omega⟩
+      have hi : i < 4 := by omega
+      clear h key
+      interval_cases i <;> simp
+    · rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega),
+        ite_eq_right (by omega), ite_eq_right h]
+  · simp [hk]
+
+theorem next_block_le {m b n : ℕ} (hb : m ∣ b) (hn : m ∣ n) (h : b < n) : b + m ≤ n := by
+  obtain ⟨c, rfl⟩ := hb
+  obtain ⟨d, rfl⟩ := hn
+  rw [← Nat.mul_succ]
+  exact Nat.mul_le_mul_left _ (Nat.lt_of_mul_lt_mul_left h)
+
+/-- A block's outputs `0`, `h`, `2h` and `3h`, written first, and the others make up the whole
+block. -/
+theorem block_ends {α : Type} {b h : ℕ} (O old : ℕ → α) (hh : 0 < h) {w0 w1 w2 w3 : α}
+    (h0 : O 0 = w0) (h1 : O h = w1) (h2 : O (2 * h) = w2) (h3 : O (3 * h) = w3) (k : ℕ) :
+    (if (b ≤ k ∧ k < b + 4 * h) ∧ k ≠ b ∧ k ≠ b + h ∧ k ≠ b + 2 * h ∧ k ≠ b + 3 * h
+      then O (k - b)
+      else if k = b + 3 * h then w3 else if k = b + h then w1 else if k = b + 2 * h then w2
+        else if k = b then w0 else old k) =
+    if b ≤ k ∧ k < b + 4 * h then O (k - b) else old k := by
+  subst h0 h1 h2 h3
+  by_cases k0 : k = b
+  · subst k0
+    rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega),
+      ite_eq_right (by omega), ite_eq_left rfl, ite_eq_left (by omega), Nat.sub_self]
+  by_cases k1 : k = b + h
+  · subst k1
+    rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left rfl, ite_eq_left (by omega),
+      Nat.add_sub_cancel_left]
+  by_cases k2 : k = b + 2 * h
+  · subst k2
+    rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega),
+      ite_eq_left rfl, ite_eq_left (by omega), Nat.add_sub_cancel_left]
+  by_cases k3 : k = b + 3 * h
+  · subst k3
+    rw [ite_eq_right (by omega), ite_eq_left rfl, ite_eq_left (by omega), Nat.add_sub_cancel_left]
+  simp [k0, k1, k2, k3]
+
+theorem eq_map_range {α : Type} [Inhabited α] {l : List α} {n : ℕ} {g : ℕ → α}
+    (hl : l.length = n) (h : ∀ k < n, vals l k = g k) : l = (List.range n).map g := by
+  have := eq_map_range_append l l n g rfl hl.ge h fun _ _ => rfl
+  rwa [List.drop_eq_nil_of_le hl.le, List.append_nil] at this
+
+theorem drop_eq_drop {α : Type} [Inhabited α] {l l' : List α} {n : ℕ} (hl : l.length = l'.length)
+    (h : ∀ k, n ≤ k → vals l k = vals l' k) : l.drop n = l'.drop n := by
+  apply List.ext_getElem (by simp [hl])
+  intro k hk hk'
+  simp only [List.length_drop] at hk hk'
+  rw [List.getElem_drop, List.getElem_drop, ← vals_eq, ← vals_eq, h _ (by omega)]
+
+/-- Reading a slice in range, in terms of `vals`. -/
+theorem index_spec {α : Type} [Inhabited α] (s : Slice α) (i : Std.Usize)
+    (h : i.val < s.length) : Slice.index_usize s i ⦃ v => v = vals s.val i.val ⦄ := by
+  step as ⟨v, hv⟩
+  rw [hv, vals_eq]
+
+/-- Writing to a slice in range, in terms of `vals`. -/
+theorem update_spec {α : Type} [Inhabited α] (s : Slice α) (i : Std.Usize) (a : α)
+    (h : i.val < s.length) : Slice.update s i a ⦃ s' => s'.length = s.length ∧
+      vals s'.val = fun k => if k = i.val then a else vals s.val k ⦄ := by
+  step as ⟨s', hs'⟩
+  refine ⟨by simp [hs'], ?_⟩
+  funext k
+  rw [hs', Slice.set_val_eq, vals_set _ _ _ _ h]
 
 end conjure_dsp_lib.fft_real
 

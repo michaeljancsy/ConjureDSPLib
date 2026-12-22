@@ -396,31 +396,14 @@ include ht
 theorem inverseBlock_directBlock (s : ℕ → ℝ) :
     ∀ r < 4 * h, inverseBlock 2 t h (directBlock t h s) r = 2 * s r := by
   intro r hr
-  have d0 : directBlock t h s 0 = s 0 + s (2 * h) := by simp [directBlock]
-  have dh : 0 < h → directBlock t h s h = s h := fun _ => by
-    unfold directBlock; split_ifs <;> first | omega | rfl
-  have d2 : 0 < h → directBlock t h s (2 * h) = s 0 - s (2 * h) := fun _ => by
-    unfold directBlock; split_ifs <;> first | omega | rfl
-  have d3 : 0 < h → directBlock t h s (3 * h) = s (3 * h) := fun _ => by
-    unfold directBlock; split_ifs <;> first | omega | rfl
-  have dA : ∀ i, 0 < i → i < h → directBlock t h s i =
-      s i + (s (2 * h + i) * t i - s (3 * h + i) * t (h - i)) := fun i _ _ => by
-    unfold directBlock; split_ifs <;> first | omega | rfl
-  have dB : ∀ i, 0 < i → i < h → directBlock t h s (2 * h - i) =
-      s i - (s (2 * h + i) * t i - s (3 * h + i) * t (h - i)) := fun i _ _ => by
-    unfold directBlock
-    rw [show 2 * h - (2 * h - i) = i by omega]
-    split_ifs <;> first | omega | rfl
-  have dC : ∀ i, 0 < i → i < h → directBlock t h s (2 * h + i) =
-      (s (2 * h + i) * t (h - i) + s (3 * h + i) * t i) + s (h + i) := fun i _ _ => by
-    unfold directBlock
-    rw [show 2 * h + i - 2 * h = i by omega]
-    split_ifs <;> first | omega | rfl
-  have dD : ∀ i, 0 < i → i < h → directBlock t h s (4 * h - i) =
-      (s (2 * h + i) * t (h - i) + s (3 * h + i) * t i) - s (h + i) := fun i _ _ => by
-    unfold directBlock
-    rw [show 4 * h - (4 * h - i) = i by omega]
-    split_ifs <;> first | omega | rfl
+  have d0 := directBlock_zero t (h := h) s
+  have dh := directBlock_h t (h := h) s
+  have d2 := directBlock_two_h t (h := h) s
+  have d3 := directBlock_three_h t (h := h) s
+  have dA := fun i => directBlock_lo t (h := h) s (i := i)
+  have dB := fun i => directBlock_two_h_sub t (h := h) s (i := i)
+  have dC := fun i => directBlock_two_h_add t (h := h) s (i := i)
+  have dD := fun i => directBlock_four_h_sub t (h := h) s (i := i)
   unfold inverseBlock
   split_ifs with h1 h2 h3 h4 h5 h6 h7
   · rw [d0, d2 (by omega), h1]; ring
@@ -444,30 +427,14 @@ theorem inverseBlock_directBlock (s : ℕ → ℝ) :
 theorem directBlock_inverseBlock (s : ℕ → ℝ) :
     ∀ r < 4 * h, directBlock t h (inverseBlock 2 t h s) r = 2 * s r := by
   intro r hr
-  have d0 : inverseBlock 2 t h s 0 = s 0 + s (2 * h) := by simp [inverseBlock]
-  have dh : 0 < h → inverseBlock 2 t h s h = s h * 2 := fun _ => by
-    unfold inverseBlock; split_ifs <;> first | omega | rfl
-  have d2 : 0 < h → inverseBlock 2 t h s (2 * h) = s 0 - s (2 * h) := fun _ => by
-    unfold inverseBlock; split_ifs <;> first | omega | rfl
-  have d3 : 0 < h → inverseBlock 2 t h s (3 * h) = s (3 * h) * 2 := fun _ => by
-    unfold inverseBlock; split_ifs <;> first | omega | rfl
-  have dA : ∀ i, 0 < i → i < h → inverseBlock 2 t h s i = s i + s (2 * h - i) := fun i _ _ => by
-    unfold inverseBlock; split_ifs <;> first | omega | rfl
-  have dB : ∀ i, 0 < i → i < h → inverseBlock 2 t h s (h + i) =
-      s (2 * h + i) - s (4 * h - i) := fun i _ _ => by
-    unfold inverseBlock
-    rw [show h + i - h = i by omega]
-    split_ifs <;> first | omega | rfl
-  have dC : ∀ i, 0 < i → i < h → inverseBlock 2 t h s (2 * h + i) =
-      (s i - s (2 * h - i)) * t i + (s (2 * h + i) + s (4 * h - i)) * t (h - i) := fun i _ _ => by
-    unfold inverseBlock
-    rw [show 2 * h + i - 2 * h = i by omega]
-    split_ifs <;> first | omega | rfl
-  have dD : ∀ i, 0 < i → i < h → inverseBlock 2 t h s (3 * h + i) =
-      (s (2 * h + i) + s (4 * h - i)) * t i - (s i - s (2 * h - i)) * t (h - i) := fun i _ _ => by
-    unfold inverseBlock
-    rw [show 3 * h + i - 3 * h = i by omega]
-    split_ifs <;> first | omega | rfl
+  have d0 := inverseBlock_zero 2 t (h := h) s
+  have dh := inverseBlock_h 2 t (h := h) s
+  have d2 := inverseBlock_two_h 2 t (h := h) s
+  have d3 := inverseBlock_three_h 2 t (h := h) s
+  have dA := fun i => inverseBlock_lo 2 t (h := h) s (i := i)
+  have dB := fun i => inverseBlock_h_add 2 t (h := h) s (i := i)
+  have dC := fun i => inverseBlock_two_h_add 2 t (h := h) s (i := i)
+  have dD := fun i => inverseBlock_three_h_add 2 t (h := h) s (i := i)
   unfold directBlock
   split_ifs with h1 h2 h3 h4 h5 h6 h7
   · rw [d0, d2 (by omega), h1]; ring

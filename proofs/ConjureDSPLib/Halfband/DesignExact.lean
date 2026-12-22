@@ -321,8 +321,8 @@ theorem cot_real_lt {n c c' : ℕ} (hc : 1 ≤ c) (h : c < c') (hn : 2 * c' < n)
   exact one_div_lt_one_div_of_lt (Real.tan_pos_of_pos_of_lt_pi_div_two h1 (h2.trans h3))
     (Real.tan_lt_tan_of_nonneg_of_lt_pi_div_two h1.le h3 h2)
 
-/-- **Every coefficient lies in `(0, 1)`** in exact arithmetic, for `0 < tb < 1/2`, any number `N` of
-steps, any order `n` and `1 ≤ c < n/2`. -/
+/-- **Every coefficient lies in `(0, 1)`** in exact arithmetic, for `0 < tb < 1/2`, any number `N`
+of steps, any order `n` and `1 ≤ c < n/2`. -/
 theorem coeff_real_mem_Ioo {tb : ℝ} (h0 : 0 < tb) (h1 : tb < 1 / 2) (N : ℕ) {n c : ℕ} (hc : 1 ≤ c)
     (hn : 2 * c < n) : coeff_real tb N n c ∈ Set.Ioo 0 1 := by
   obtain ⟨hs0, hs1⟩ := sin_transition_mem_Ioo h0 h1

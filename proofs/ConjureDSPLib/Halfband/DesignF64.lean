@@ -33,7 +33,7 @@ open conjure_dsp_lib.mid_side (half_f64)
 open conjure_dsp_lib.complex (zero_f64 one_f64)
 open conjure_dsp_lib.special (agmVal_f64 agm_f64_eq AgmStops_f64 jacobiA_f64 jacobiB_f64
   Holds_f64)
-open core.f64.consts (PI)
+open core.f64.consts (LN_10 LN_2 PI)
 
 namespace conjure_dsp_lib.halfband
 
@@ -127,29 +127,122 @@ theorem modulus_f64_eq (L : Float) : modulus_f64 L = ok (modulusOf_f64 L) := by
 
 /-! ## The count and the attenuation -/
 
-/-- The order asked for, in binary64, before it is converted to an integer: with
-`p = pow(10, -attenuation_db / 10)`, `kd = p / (1 - p)`, `kdp = sqrt((1 - kd) * (1 + kd))` and `L`
-the logarithm of the nome, `ceil(-PI * agm(1, kdp) / agm(1, kd) / L)`. -/
+/-- The order of a filter of `count` coefficients, as computed in binary64: `2 * count + 1`. -/
+def orderOfCount_f64 (count : ℕ) : Float := 2 * castNat_f64 count + 1
+
+/-- The attenuation in dB of `count` coefficients, in binary64, from the logarithm `L` of the nome:
+with `Ld = (2 * count + 1) * L`, `-10 / LN_10 * (2 * LN_2 + 0.5 * Ld)` if `Ld < -80`, and otherwise,
+with `kd = modulus(Ld)`, `-10 * log10(kd / (1 + kd))`. -/
+def attenuationOf_f64 (count : ℕ) (L : Float) : Float :=
+  let Ld := orderOfCount_f64 count * L
+  if Ld < Float.neg 80 then Float.neg 10 / LN_10 * (2 * LN_2 + half_f64 * Ld)
+  else Float.neg 10 * libm.log10Model_f64 (modulusOf_f64 Ld / (1 + modulusOf_f64 Ld))
+
+/-- The Rust `attenuation_from_log_nome_f64` never fails and returns exactly
+`attenuationOf_f64`. -/
+theorem attenuation_from_log_nome_f64_eq (count : Std.Usize) (L : Float) :
+    attenuation_from_log_nome_f64 count L = ok (attenuationOf_f64 count.val L) := by
+  unfold attenuation_from_log_nome_f64 attenuationOf_f64
+  simp only [modulus_f64_eq, libm.math.log10.log10, lift, bind_ok, usize_toFloat_eq_castNat_f64]
+  exact (apply_ite ok _ _ _).symm
+
+/-- **`attenuation_f64` never fails** and returns `attenuationOf_f64` of the count and the logarithm
+of the nome. -/
+theorem attenuation_f64_eq (count : Std.Usize) (tb : Float) :
+    attenuation_f64 count tb = ok (attenuationOf_f64 count.val (logNome_f64 tb)) := by
+  unfold attenuation_f64
+  rw [log_nome_f64_eq, bind_ok, attenuation_from_log_nome_f64_eq]
+
+/-- The order asked for, in binary64, before it is rounded up, from the logarithm `L` of the nome:
+`Ld / L`, where `Ld = -2 * (attenuation_db * LN_10 / 10 + 2 * LN_2)` if `attenuation_db > 170`, and
+otherwise, with `p = pow(10, -attenuation_db / 10)`, `kd = p / (1 - p)` and
+`kdp = sqrt((1 - kd) * (1 + kd))`, `Ld = -PI * agm(1, kdp) / agm(1, kd)`. -/
 def orderOf_f64 (attenuation_db L : Float) : Float :=
   let p := libm.powModel_f64 10 (-attenuation_db / 10)
   let kd := p / (1 - p)
   let kdp := libm.sqrtModel_f64 ((1 - kd) * (1 + kd))
-  libm.ceilModel_f64 (Float.neg PI * agmVal_f64 1 kdp / agmVal_f64 1 kd / L)
+  (if attenuation_db > 170 then Float.neg 2 * (attenuation_db * LN_10 / 10 + 2 * LN_2)
+    else Float.neg PI * agmVal_f64 1 kdp / agmVal_f64 1 kd) / L
 
-/-- The coefficient count: the order as Rust's `as usize` converts it, divided by 2, or 1 if that
-is 0. -/
+/-- The Rust `order_f64` never fails and returns exactly `orderOf_f64`. -/
+theorem order_f64_eq (attenuation_db L : Float) :
+    order_f64 attenuation_db L = ok (orderOf_f64 attenuation_db L) := by
+  unfold order_f64 orderOf_f64
+  simp only [libm.math.pow.pow, libm.math.sqrt.sqrt, agm_f64_eq, bind_ok]
+  split
+  · rename_i h
+    rw [bind_ok, ite_eq_left (show attenuation_db > 170 from h)]
+    rfl
+  · rename_i h
+    rw [bind_ok, ite_eq_right (show ¬ attenuation_db > 170 from h)]
+    rfl
+
+/-- The first estimate of the coefficient count: the order rounded up, as Rust's `as usize` converts
+it, divided by 2, or 1 if that is 0. -/
+def countEstimate_f64 (attenuation_db L : Float) : ℕ :=
+  max 1 ((Float.toUScalar .Usize (libm.ceilModel_f64 (orderOf_f64 attenuation_db L))).val / 2)
+
+/-- The coefficient count: with `c = countEstimate_f64`, `c - 1` if `c > 1` and the attenuation of
+`c - 1` coefficients is at least `attenuation_db`; otherwise `c + 1` if that of `c` is below it, and
+`c` if not. -/
 def countOf_f64 (attenuation_db L : Float) : ℕ :=
-  max 1 ((Float.toUScalar .Usize (orderOf_f64 attenuation_db L)).val / 2)
+  let c := countEstimate_f64 attenuation_db L
+  if 1 < c ∧ attenuationOf_f64 (c - 1) L ≥ attenuation_db then c - 1
+  else if attenuationOf_f64 c L < attenuation_db then c + 1
+  else c
+
+/-- The count is at least 1. -/
+theorem one_le_countOf_f64 (attenuation_db L : Float) : 1 ≤ countOf_f64 attenuation_db L := by
+  have h : 1 ≤ countEstimate_f64 attenuation_db L := le_max_left _ _
+  unfold countOf_f64
+  dsimp only
+  split_ifs <;> omega
 
 theorem count_from_log_nome_f64_spec (attenuation_db L : Float) :
     count_from_log_nome_f64 attenuation_db L ⦃ fun r => r.val = countOf_f64 attenuation_db L ⦄ := by
   unfold count_from_log_nome_f64
-  simp only [libm.math.pow.pow, libm.math.sqrt.sqrt, agm_f64_eq, libm.math.ceil.ceil, lift, bind_ok]
+  simp only [order_f64_eq, libm.math.ceil.ceil, lift, bind_ok]
   step as ⟨count, hcount⟩
-  have hc : count.val = (Float.toUScalar .Usize (orderOf_f64 attenuation_db L)).val / 2 := hcount
+  have he : ∃ c : Std.Usize, (if count = 0#usize then ok 1#usize else ok count) = ok c ∧
+      c.val = countEstimate_f64 attenuation_db L ∧ c.val < Std.Usize.max := by
+    unfold countEstimate_f64
+    rw [← hcount]
+    split
+    · exact ⟨1#usize, rfl, by scalar_tac, by scalar_tac⟩
+    · exact ⟨count, rfl, by scalar_tac, by scalar_tac⟩
+  obtain ⟨c, hc, hv, hmax⟩ := he
+  rw [hc, bind_ok]
   unfold countOf_f64
-  rw [← hc]
-  split <;> simp only [WP.spec_ok] <;> scalar_tac
+  rw [← hv]
+  dsimp only
+  have hrest : (if attenuationOf_f64 c.val L < attenuation_db then c + 1#usize else ok c)
+      ⦃ fun r => r.val =
+        if attenuationOf_f64 c.val L < attenuation_db then c.val + 1 else c.val ⦄ := by
+    split
+    · step as ⟨r, hr⟩
+      exact hr
+    · simp only [WP.spec_ok]
+  simp only [attenuation_from_log_nome_f64_eq, bind_ok]
+  split
+  · rename_i h1
+    have h1' : 1 < c.val := by scalar_tac
+    step as ⟨i, hi⟩
+    have hi' : i.val = c.val - 1 := by omega
+    rw [← hi']
+    split
+    · rename_i h2
+      rw [ite_eq_left ⟨h1', h2⟩]
+      simp only [WP.spec_ok]
+    · rename_i h2
+      have h3 : ¬ (1 < c.val ∧ attenuationOf_f64 i.val L ≥ attenuation_db) := fun h => h2 h.2
+      rw [ite_eq_right h3]
+      exact hrest
+  · rename_i h1
+    have h1' : ¬ 1 < c.val := by scalar_tac
+    have h3 : ¬ (1 < c.val ∧ attenuationOf_f64 (c.val - 1) L ≥ attenuation_db) :=
+      fun h => h1' h.1
+    rw [ite_eq_right h3]
+    exact hrest
 
 /-- **`coeff_count_f64` never fails** and returns `countOf_f64` of the attenuation and the logarithm
 of the nome. -/
@@ -159,24 +252,6 @@ theorem coeff_count_f64_eq (attenuation_db tb : Float) :
   unfold coeff_count_f64
   rw [log_nome_f64_eq, bind_ok]
   exact count_from_log_nome_f64_spec _ _
-
-/-- The order of a filter of `count` coefficients, as computed in binary64: `2 * count + 1`. -/
-def orderOfCount_f64 (count : ℕ) : Float := 2 * castNat_f64 count + 1
-
-/-- The attenuation in dB of `count` coefficients, in binary64: with
-`kd = modulus((2 * count + 1) * L)`, `-10 * log10(kd / (1 + kd))`. -/
-def attenuationOf_f64 (count : ℕ) (L : Float) : Float :=
-  let kd := modulusOf_f64 (orderOfCount_f64 count * L)
-  Float.neg 10 * libm.log10Model_f64 (kd / (1 + kd))
-
-/-- **`attenuation_f64` never fails** and returns `attenuationOf_f64` of the count and the logarithm
-of the nome. -/
-theorem attenuation_f64_eq (count : Std.Usize) (tb : Float) :
-    attenuation_f64 count tb = ok (attenuationOf_f64 count.val (logNome_f64 tb)) := by
-  unfold attenuation_f64
-  simp only [log_nome_f64_eq, modulus_f64_eq, libm.math.log10.log10, lift, bind_ok,
-    usize_toFloat_eq_castNat_f64]
-  rfl
 
 /-- The group delay formula of one cell, in binary64:
 `2 * (1 - a * a) / (a * a + 2 * a * cos(2 * (2 * PI * f_fs)) + 1)`. -/

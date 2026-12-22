@@ -36,9 +36,10 @@
 //! Want To Public License, Version 2. HIIR cites R. A. Valenzuela and A. G. Constantinides,
 //! "Digital signal processing schemes for efficient interpolation and decimation", *IEE Proceedings
 //! G*, vol. 130, no. 6, pp. 225–235, December 1983, <https://doi.org/10.1049/ip-g-1.1983.0044>.
-//! The designer designs the same filters by different formulas: HIIR computes the nome from a series
-//! cut off after four terms and the coefficients from theta series, and this module both from the
-//! arithmetic-geometric mean. So its coefficients differ from HIIR's, most for narrow transitions.
+//! The designer designs the same filters by different formulas: HIIR computes the nome from a
+//! series cut off after four terms and the coefficients from theta series, and this module both
+//! from the arithmetic-geometric mean. So its coefficients differ from HIIR's,
+//! most for narrow transitions.
 //!
 //! ```
 //! use conjure_dsp_lib::halfband;
@@ -120,7 +121,7 @@
 //! The designer is `f64` only; for `f32` processing, round its coefficients with `as f32`. The
 //! *transition* `tb` is the width of the transition band as a fraction of `fs`, centered on `fs/4`,
 //! and the attenuation is in dB; they are meant for `0 < tb < 1/2` and an attenuation above 0.
-//! Outside those ranges results may be infinite or NaN. Nothing is checked at run time.
+//! Outside those ranges the results are meaningless. Nothing is checked at run time.
 //!
 //! ```text
 //! a_0 = 1,  b_0 = sin(π·tb),   a_{j+1} = (a_j + b_j)/2,  b_{j+1} = √(a_j·b_j),   up to a_N ≈ b_N
@@ -135,7 +136,9 @@
 //! `modulus(L)` is the modulus `k` whose nome is `e^L`, `L = -π·M(1, √(1 - k²))/M(1, k)`. The code
 //! doubles `L` until it is at most -40, where `k` is `4·e^(L/2)` up to rounding, and undoes each
 //! doubling by `k ← 2·√k/(1 + k)`. [`coeff_count_f64`] solves `attenuation = 10·log10(1 + 1/kd)`
-//! for `n` and rounds it up to an odd number.
+//! for `n` and rounds it up to an odd number. When `kd` is far below the rounding of 1, both use
+//! `log(kd) = log(4) + n·log_q/2` and `attenuation = -10·log10(kd)`, so that no number becomes too
+//! small for an `f64`.
 //!
 //! **Where the formulas come from.** `t_0` is `cn/sn` at `2K·c/n`, for the modulus `cos(π·tb)` with
 //! `K` its quarter period, by the descending Landen transformation (F. W. J. Olver et al. (eds.),
@@ -148,14 +151,15 @@
 //! **Proved in exact arithmetic**, for `0 < tb < 1/2`:
 //!
 //! - every coefficient is in `(0, 1)`, and each is larger than the one before, for any number of
-//!   steps `N` (`halfband.coeff_real_mem_Ioo`, `halfband.coeff_real_strictMonoOn`), so every pole is
-//!   inside the unit circle (`halfband.design_real_pole_norm_lt_one`);
+//!   steps `N` (`halfband.coeff_real_mem_Ioo`, `halfband.coeff_real_strictMonoOn`), so every pole
+//!   is inside the unit circle (`halfband.design_real_pole_norm_lt_one`);
 //! - `log_q < 0` (`halfband.logNome_real_neg`), and `e^log_q` is the nome
 //!   `exp(-π·M(1, k')/M(1, k))` of HIIR's `k`, with `k' = √(1 - k²)`
 //!   (`halfband.logNome_real_eq_hiir`);
-//! - one step `t_j → t_{j-1}` is the Landen transformation of `cn/sn`
-//!   (`halfband.descend_real_landen`), and `1/(t + √(1 + t²))²` is `(1 - cn)/(1 + cn)` for
-//!   `t = cn/sn` (`halfband.coeffOf_real_eq`);
+//! - one step `t_j → t_{j-1}` is the Landen transformation of `cn/sn`, when `a_{j-1}`, `b_{j-1}`
+//!   and `sn` are above 0 and `dn ≥ 0` (`halfband.descend_real_landen`), and `1/(t + √(1 + t²))²`
+//!   is `(1 - cn)/(1 + cn)` for `t = cn/sn`, when `sn > 0` and `cn ≥ 0`
+//!   (`halfband.coeffOf_real_eq`);
 //! - undoing a doubling is exact: the logarithm of the nome of `2·√k/(1 + k)` is half that of `k`,
 //!   for `0 < k < 1` (`halfband.modulusLogNome_real_landen`).
 //!
@@ -180,7 +184,7 @@
 //! Call these through the module, as `halfband::upsample_f32`.
 
 use crate::special::agm_f64;
-use core::f64::consts::PI;
+use core::f64::consts::{LN_10, LN_2, PI};
 
 /// The most steps [`agm_table_f64`] takes.
 const MAX_STEPS: usize = 16;
@@ -194,20 +198,47 @@ fn log_nome_f64(transition: f64) -> f64 {
     -2.0 * PI * agm_f64(1.0, kp) / agm_f64(1.0, k)
 }
 
+/// The order for an attenuation, before it is rounded up to an integer, from the logarithm of the
+/// nome; see [`coeff_count_f64`].
+fn order_f64(attenuation_db: f64, log_q: f64) -> f64 {
+    let log_qd = if attenuation_db > 170.0 {
+        -2.0 * (attenuation_db * LN_10 / 10.0 + 2.0 * LN_2)
+    } else {
+        let p = libm::pow(10.0, -attenuation_db / 10.0);
+        let kd = p / (1.0 - p);
+        let kdp = libm::sqrt((1.0 - kd) * (1.0 + kd));
+        -PI * agm_f64(1.0, kdp) / agm_f64(1.0, kd)
+    };
+    log_qd / log_q
+}
+
 /// The coefficient count for an attenuation, from the logarithm of the nome; see
 /// [`coeff_count_f64`].
 fn count_from_log_nome_f64(attenuation_db: f64, log_q: f64) -> usize {
-    let p = libm::pow(10.0, -attenuation_db / 10.0);
-    let kd = p / (1.0 - p);
-    let kdp = libm::sqrt((1.0 - kd) * (1.0 + kd));
-    let log_qd = -PI * agm_f64(1.0, kdp) / agm_f64(1.0, kd);
-    let order = libm::ceil(log_qd / log_q) as usize;
+    let order = libm::ceil(order_f64(attenuation_db, log_q)) as usize;
     // The order is made odd (one more if it is even), at least 3, and is `2 * count + 1`.
-    let count = order / 2;
+    let mut count = order / 2;
     if count == 0 {
-        1
+        count = 1;
+    }
+    // Rounding can put the order just above or below an odd number.
+    if count > 1 && attenuation_from_log_nome_f64(count - 1, log_q) >= attenuation_db {
+        count - 1
+    } else if attenuation_from_log_nome_f64(count, log_q) < attenuation_db {
+        count + 1
     } else {
         count
+    }
+}
+
+/// The designed attenuation from the logarithm of the nome; see [`attenuation_f64`].
+fn attenuation_from_log_nome_f64(coeff_count: usize, log_q: f64) -> f64 {
+    let log_qd = (2.0 * coeff_count as f64 + 1.0) * log_q;
+    if log_qd < -80.0 {
+        -10.0 / LN_10 * (2.0 * LN_2 + 0.5 * log_qd)
+    } else {
+        let kd = modulus_f64(log_qd);
+        -10.0 * libm::log10(kd / (1.0 + kd))
     }
 }
 
@@ -287,12 +318,19 @@ fn coeff_f64(index: usize, order: f64, steps: usize, a: &[f64; 17], b: &[f64; 17
 /// The number of coefficients designed for a stop-band attenuation of at least `attenuation_db`
 /// with a transition band of width `transition` (a fraction of the higher sample rate); at least 1.
 ///
-/// With `log_q` the logarithm of the nome (see the [module documentation](self#design)),
-/// `p = libm::pow(10.0, -attenuation_db / 10.0)`, `kd = p / (1.0 - p)`, `kdp = libm::sqrt((1.0 -
-/// kd) * (1.0 + kd))` and `log_qd = -PI * agm_f64(1.0, kdp) / agm_f64(1.0, kd)`, the order is
-/// `libm::ceil(log_qd / log_q) as usize` (Rust's conversion: a negative number or a NaN gives 0,
-/// and one too large `usize::MAX`), and the count is that order divided by 2, rounded down, or 1 if
-/// that is 0 (`halfband.coeff_count_f64_eq`).
+/// With `log_q` the logarithm of the nome (see the [module documentation](self#design)), the order
+/// is `libm::ceil(log_qd / log_q) as usize` (Rust's conversion: a negative number or a NaN gives 0,
+/// and one too large `usize::MAX`), where
+///
+/// - for `attenuation_db > 170.0`,
+///   `log_qd = -2.0 * (attenuation_db * LN_10 / 10.0 + 2.0 * LN_2)`;
+/// - otherwise, with `p = libm::pow(10.0, -attenuation_db / 10.0)`, `kd = p / (1.0 - p)` and
+///   `kdp = libm::sqrt((1.0 - kd) * (1.0 + kd))`,
+///   `log_qd = -PI * agm_f64(1.0, kdp) / agm_f64(1.0, kd)`.
+///
+/// The count `c` is that order divided by 2, rounded down, or 1 if that is 0; then `c - 1` if
+/// `c > 1` and [`attenuation_f64`] of `c - 1` is at least `attenuation_db`, and otherwise `c + 1`
+/// if that of `c` is below it (`halfband.coeff_count_f64_eq`).
 pub fn coeff_count_f64(attenuation_db: f64, transition: f64) -> usize {
     count_from_log_nome_f64(attenuation_db, log_nome_f64(transition))
 }
@@ -301,13 +339,11 @@ pub fn coeff_count_f64(attenuation_db: f64, transition: f64) -> usize {
 /// transition band of width `transition` (a fraction of the higher sample rate).
 ///
 /// With `log_q` the logarithm of the nome and `modulus` the function of the [module
-/// documentation](self#design), and `kd = modulus((2.0 * (coeff_count as f64) + 1.0) * log_q)`,
-/// returns `-10.0 * libm::log10(kd / (1.0 + kd))` (`halfband.attenuation_f64_eq`). Where `kd` is
-/// too small for an `f64`, above about 3230 dB, that is `+∞` (measured, not proved).
+/// documentation](self#design), and `log_qd = (2.0 * (coeff_count as f64) + 1.0) * log_q`, returns
+/// `-10.0 / LN_10 * (2.0 * LN_2 + 0.5 * log_qd)` if `log_qd < -80.0`, and otherwise, with
+/// `kd = modulus(log_qd)`, `-10.0 * libm::log10(kd / (1.0 + kd))` (`halfband.attenuation_f64_eq`).
 pub fn attenuation_f64(coeff_count: usize, transition: f64) -> f64 {
-    let order = 2.0 * coeff_count as f64 + 1.0;
-    let kd = modulus_f64(order * log_nome_f64(transition));
-    -10.0 * libm::log10(kd / (1.0 + kd))
+    attenuation_from_log_nome_f64(coeff_count, log_nome_f64(transition))
 }
 
 /// Fills the first `filled` entries of `coeffs` with those of a filter of `count` coefficients.
@@ -1168,8 +1204,8 @@ mod tests {
         ];
         for (tb, attenuation, want) in designs {
             // HIIR takes `4·√q` for the modulus `kd` with nome `q`, which is larger by a factor of
-            // about `1 + 4q`, `q = kd²/16`. For 0.45 its nome is less accurate: it subtracts a number
-            // near 1 from 1.
+            // about `1 + 4q`, `q = kd²/16`. For 0.45 its nome is less accurate: it subtracts a
+            // number near 1 from 1.
             let tol = if tb == 0.45 { 1e-11 } else { 1e-13 };
             let kd = libm::pow(10.0, -attenuation / 10.0);
             let above = attenuation_f64(want.len(), tb) - attenuation;
@@ -1287,11 +1323,19 @@ mod tests {
             (1e-06, 30, 86.98068162428817),
             (0.01, 40, 352.1559973693554),
             (1e-09, 64, 125.85134751736108),
+            (0.1, 192, 3247.848248275127),
+            (0.1, 193, 3264.751463070911),
+            (0.45, 58, 3281.7818026787195),
+            (0.0343747, 300, 3560.937397286387),
+            (0.001, 1000, 5992.393973900963),
+            (1e-09, 3000, 6128.5806135074035),
+            (0.4999, 64, 10584.647496946545),
+            (0.3, 100000, 3154594.3094052295),
         ] {
             close(attenuation_f64(count, tb), attenuation, 2e-15);
+            assert_eq!(coeff_count_f64(attenuation - 1e-9, tb), count);
+            assert_eq!(coeff_count_f64(attenuation + 1e-9, tb), count + 1);
         }
-        assert!((3200.0..3230.0).contains(&attenuation_f64(57, 0.45)));
-        assert_eq!(attenuation_f64(58, 0.45), f64::INFINITY);
     }
 
     /// The modulus with a given nome, `(θ2/θ3)²` by mpmath with 300-bit precision.
@@ -1410,7 +1454,8 @@ mod tests {
 
     /// `|H|` at the frequency `1/4 + d` (a fraction of the higher rate), from the coefficients.
     /// With `φ = 4πd`, `z⁻² = -e^(-jφ)`, and a cell is
-    /// `((a - 1) + v + j·sin φ)/((1 - a) + a·v + j·a·sin φ)` with `v = 2·sin²(φ/2)`, which does not cancel for `a` near 1 and small `d`.
+    /// `((a - 1) + v + j·sin φ)/((1 - a) + a·v + j·a·sin φ)` with `v = 2·sin²(φ/2)`,
+    /// which does not cancel for `a` near 1 and small `d`.
     fn magnitude(coeffs: &[f64], d: f64) -> f64 {
         let (phi, half) = (4.0 * PI * d, 2.0 * PI * d);
         let (s, v) = (libm::sin(phi), 2.0 * libm::sin(half) * libm::sin(half));
@@ -1591,6 +1636,23 @@ mod tests {
         }
     }
 
+    /// Undoes `attenuation_f64` for every count, whatever the rounding of the order.
+    #[test]
+    fn count_of_a_designed_attenuation() {
+        for tb in TRANSITIONS {
+            for count in 1..=400 {
+                let db = attenuation_f64(count, tb);
+                assert!(db.is_finite());
+                assert_eq!(coeff_count_f64(db, tb), count, "{count}, {tb}");
+                assert_eq!(
+                    coeff_count_f64(db.next_up(), tb),
+                    count + 1,
+                    "{count}, {tb}"
+                );
+            }
+        }
+    }
+
     #[test]
     fn design_fills_what_fits() {
         let mut full = [7.0; 10];
@@ -1646,7 +1708,7 @@ mod tests {
             let _ = attenuation_f64(0, a);
         }
         assert_eq!(coeff_count_f64(f64::NAN, 0.1), 1);
-        assert_eq!(coeff_count_f64(f64::INFINITY, 0.1), usize::MAX / 2);
+        assert_eq!(coeff_count_f64(f64::INFINITY, 0.1), usize::MAX / 2 + 1);
         assert!(modulus_f64(0.0).is_finite());
     }
 

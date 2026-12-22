@@ -186,3 +186,6 @@ public import ConjureDSPLib.Special.BesselF32
 public import ConjureDSPLib.Special.Agm
 public import ConjureDSPLib.Special.AgmF64
 public import ConjureDSPLib.Special.AgmF32
+public import ConjureDSPLib.Special.Jacobi
+public import ConjureDSPLib.Special.JacobiF64
+public import ConjureDSPLib.Special.JacobiF32

@@ -316,6 +316,11 @@ index, no arithmetic overflow on indices, and it terminates.
 | `special::ellipk_f64` | `special.ellipk_f64_error`, `special.ellipk_f64_error_le` (and `special.compModulus_f64_approx`) | `Special/AgmF64.lean` | **Accuracy.** If libm's `sqrt` is correctly rounded, for a finite `k` of value `K` with `\|K\| < 1`: the result is finite and within `((1 + u)²/(1 − u)^(2n+9) − 1)·E` of `E = π/(2·M(1, √(1 − K²)))`, `n ≤ 32` the number of steps; that factor is at most `8.4·10⁻¹⁵` for every `n ≤ 32`. |
 | `special::agm_f32`, `ellipk_kp_f32`, `ellipk_f32` | the `_f32` versions of the rows above (`special.agm_f32_eq`, `special.agmVal_f32_eq_seq`, `special.ellipk_kp_f32_eq`, `special.ellipk_f32_eq`, `special.agm_f32_comm`, `special.agm_f32_self`, `special.ellipk_kp_f32_one`, `special.ellipk_kp_f32_zero`, `special.ellipk_kp_f32_negZero`, `special.ellipk_f32_zero`, `special.ellipk_f32_one`, `special.ellipk_f32_neg_one`, `special.agm_f32_error`, `special.agm_f32_error_le`, `special.ellipk_kp_f32_error`, `special.ellipk_kp_f32_error_le`, `special.ellipk_f32_error`, `special.ellipk_f32_error_le`) | `Special/AgmF32.lean` | The same in binary32, with `u = 2⁻²⁴`, `complex.SqrtRounded_f32`, `2^63` in place of `2^511` and `2⁻¹²⁵` in place of `2⁻¹⁰²¹`; the three factors are at most `4.2·10⁻⁶`, `4.3·10⁻⁶` and `4.5·10⁻⁶`. |
 | (`M` on real numbers) | `special.agmSeq_real_bounds`, `special.agmSeq_real_sub_le`, `special.tendsto_agmSeq_real` (and `special.agm_real_comm`, `special.agm_real_mul`, `special.agm_real_mono`, `special.agm_real_step`) | `Special/Agm.lean` | With `a₀ = a`, `g₀ = b`, `aₙ₊₁ = (aₙ + gₙ)/2`, `gₙ₊₁ = √(aₙ·gₙ)`, for `0 < b ≤ a`: `b ≤ gₙ ≤ gₙ₊₁ ≤ aₙ₊₁ ≤ aₙ ≤ a` and `aₙ₊₁ − gₙ₊₁ ≤ (aₙ − gₙ)²/(8b)`; for `a, b ≥ 0`, both sequences converge to `M(a, b)`. `M` is symmetric, `M(ka, kb) = k·M(a, b)` for `k ≥ 0`, and it never decreases when an argument grows. |
+| `special::jacobi_f64` | `special.jacobi_f64_eq`, `special.jacobiSteps_f64_le` (and `special.scale_f64_loop_spec`, `special.amplitude_f64_eq`) | `Special/JacobiF64.lean` | Never fails (in particular every array index is in bounds), and returns exactly `jacobiVal_f64 u k kp`. If `kp` compares equal to 0: `sn = libm.tanhModel_f64 u` and `cn = dn = 1.0 / libm.coshModel_f64 u`. Otherwise, with `a₀ = 1`, `b₀ = kp`, `aₙ₊₁ = 0.5 * (aₙ + bₙ)`, `bₙ₊₁ = libm.sqrtModel_f64 (aₙ * bₙ)`, `c₀ = k` and `cₙ₊₁ = 0.5 * (aₙ - bₙ)` (`jacobiA_f64`, `jacobiB_f64`, `jacobiC_f64`), and `N = jacobiSteps_f64 k kp` the first `n` with `n ≥ 16` or `cₙ ≤ 0.5 * EPSILON * aₙ` (so `N ≤ 16`): `φ_N = (2^N * a_N) * u`, then for `n = N, …, 1`, `φₙ₋₁ = 0.5 * (φₙ + libm.asinModel_f64 ((cₙ / aₙ) * libm.sinModel_f64 φₙ))`, and `sn = libm.sinModel_f64 φ₀`, `cn = libm.cosModel_f64 φ₀`, `dn = libm.sqrtModel_f64 (kp * kp + (k * cn) * (k * cn))`, each operation in binary64. `N`, `aₙ` and `cₙ` are functions of `k` and `kp`, not of `u`. |
+| `special::jacobi_f64` | `special.jacobi_f64_of_le`, `special.jacobi_f64_zero`, `special.jacobi_f64_zero_one` | `Special/JacobiF64.lean` | **No step.** For `k ≤ 0.5 * EPSILON = 2⁻⁵³` (a negative `k` included), any `u` and any `kp` that does not compare equal to 0: `N = 0`, `sn = libm.sinModel_f64 u`, `cn = libm.cosModel_f64 u`, and `dn` is the formula above with this `cn`; in particular for `k = 0` (and such a `kp`). For `k = 0` and `kp = 1`, if `libm.sqrtModel_f64 1 = 1` and `libm.cosModel_f64 u` is finite, `dn` is exactly `1.0`. |
+| `special::jacobi_f64` | `special.jacobi_f64_neg`, `special.jacobi_f64_neg_of_sn_ne_zero` (and `special.jacobiDown_f64_neg`, `special.mul_neg_f64`, `special.add_neg_neg_f64`; `special.unpacked_mul_neg`, `special.unpacked_add_neg_neg` in `Special/Jacobi.lean`) | `Special/JacobiF64.lean` | **Negating `u`.** If libm's `sin` and `asin` are odd and give `+0` at `+0`, its `tanh` is odd, and its `cos` and `cosh` are even (`special.LibmParity_f64`), then for every `u`, `k`, `kp`, `jacobi_f64 (-u) k kp` has the same `cn` and `dn` as `jacobi_f64 u k kp`, and `sn` negated, as Lean floats (bit for bit, except that the model has a single NaN), or both values of `sn` compare equal to 0; so `sn` is exactly negated whenever it does not compare equal to 0. |
+| `special::jacobi_f32` | the `_f32` versions of the rows above (`special.jacobi_f32_eq`, `special.jacobiSteps_f32_le`, `special.jacobi_f32_of_le`, `special.jacobi_f32_zero`, `special.jacobi_f32_zero_one`, `special.jacobi_f32_neg`, `special.jacobi_f32_neg_of_sn_ne_zero`) | `Special/JacobiF32.lean` | The same in binary32, with `0.5 * EPSILON = 2⁻²⁴`. |
+| (`dn` on real numbers) | `special.jacobi_dn_sq_real` | `Special/Jacobi.lean` | `1 − k²·s² = k'·k' + (k·c)·(k·c)` when `s² + c² = 1` and `k² + k'² = 1`. |
 
 For the SVF design functions (`low_pass` to `high_shelf`, and `design`), `svf_smoothed::*`,
 `biquad::CoeffsF64::band_pass` and the `f32` one, `crossfade::equal_power_*`, `bypass::process_*`,
@@ -323,9 +328,9 @@ the `tanh`, algebraic and `arctan` functions of `clip`, `complex::sqrt_*`, `comp
 `analog::extrema_*`, `analog::fractional_slope_*`, `analog::butterworth_low_shelf_*`,
 `analog::lp_to_bp_*`, `analog::band_edges_*`, `analog::q_from_edges_*`, `analog::octaves_from_q_*`,
 `analog::q_from_octaves_*`, the functions of `analog::cookbook` and `prototype`,
-`fft_real::init_trig_*`, `fir_design::hann_periodic_*`, `special::agm_*`, `ellipk_kp_*` and
-`ellipk_*`, "never fails" holds given the libm model in `Code/FunsExternal.lean`, which assumes that
-libm's functions never panic (see "What is assumed, not proved").
+`fft_real::init_trig_*`, `fir_design::hann_periodic_*`, `special::agm_*`, `ellipk_kp_*`, `ellipk_*`
+and `jacobi_*`, "never fails" holds given the libm model in `Code/FunsExternal.lean`, which assumes
+that libm's functions never panic (see "What is assumed, not proved").
 
 For the biquad whole-block theorems (`Biquad/Block.lean`, `Biquad/BlockF64.lean`), every
 quantity below is computed from the real values of the stored coefficients, with `u` and `η` of
@@ -924,11 +929,11 @@ Also measured, not proved:
   and the `NAN` constant. This crate uses none of them.
 - The crate's one dependency, `libm` 0.2.16 (a pure-Rust port of the musl and FreeBSD math
   libraries, pinned exactly, default features off), is not translated. Its `tan`, `pow`, `sqrt`,
-  `hypot`, `ilogb`, `scalbn`, `cos`, `sin`, `ceil`, `expm1`, `asinh`, `sinh`, `cosh`, `tanh` and
-  `atan` (and the binary32 `tanf`, `powf`, `sqrtf`, `hypotf`, `ilogbf`, `scalbnf`, `cosf`, `sinf`,
-  `ceilf`, `expm1f`, `asinhf`, `sinhf`, `coshf`, `tanhf` and `atanf`) are modeled in the
-  hand-written `Code/FunsExternal.lean` as unknown functions that always return a float and return
-  the same float for the same arguments: `libm.tanModel_f64` and the others are Lean `opaque`
+  `hypot`, `ilogb`, `scalbn`, `cos`, `sin`, `ceil`, `expm1`, `asinh`, `sinh`, `cosh`, `tanh`, `atan`
+  and `asin` (and the binary32 `tanf`, `powf`, `sqrtf`, `hypotf`, `ilogbf`, `scalbnf`, `cosf`,
+  `sinf`, `ceilf`, `expm1f`, `asinhf`, `sinhf`, `coshf`, `tanhf`, `atanf` and `asinf`) are modeled
+  in the hand-written `Code/FunsExternal.lean` as unknown functions that always return a float and
+  return the same float for the same arguments: `libm.tanModel_f64` and the others are Lean `opaque`
   constants, which no proof can look inside (they are not axioms). So the proofs assume that these
   functions never panic, always return, and return the same float for the same arguments. The proofs
   hold whatever float they return, so they don't depend on their accuracy, which is not proved here
@@ -940,9 +945,12 @@ Also measured, not proved:
   is `|x|`, that `scalbn` keeps zeros, and the division's scaling (`complex.SqrtRounded_f64`,
   `complex.HypotOfZero_f64`, `complex.ScalbnKeepsZero_f64`, `complex.DividesExactly_f64`); the error
   bounds of `special::agm_*`, `ellipk_kp_*` and `ellipk_*` take that `sqrt` is correctly rounded
-  (`complex.SqrtRounded_f64`); and the theorems on the order and the error of the computed band
-  edges (`analog.band_edges_f64_order`, `analog.band_edges_f64_error`) take, for the order, that
-  `sqrt` returns a finite value of at least 1 for finite arguments of at least 1
+  (`complex.SqrtRounded_f64`); the theorems about `special::jacobi_*` at `-u` take that `sin` and
+  `asin` are odd and give `+0` at `+0`, that `tanh` is odd, and that `cos` and `cosh` are even
+  (`special.LibmParity_f64`), and `dn = 1` at `k = 0`, `k' = 1` takes that `sqrt(1) = 1` and that
+  `cos(u)` is finite (`special.jacobi_f64_zero_one`); and the theorems on the order and the error of
+  the computed band edges (`analog.band_edges_f64_order`, `analog.band_edges_f64_error`) take, for
+  the order, that `sqrt` returns a finite value of at least 1 for finite arguments of at least 1
   (`analog.SqrtGeOne_f64`), and for the error, that it is correctly rounded
   (`complex.SqrtRounded_f64`). That libm meets them is not proved. Nothing about the frequency
   responses of the coefficients the SVF design functions compute is proved.
@@ -1168,6 +1176,15 @@ Also measured, not proved:
   of the code, not proved; checked by the tests), and with an argument above `2^511` (`2^63`
   in `f32`) a product in the loop can overflow and the result can be wrong (`agm_f64(1e300, 1.0)`
   returns `2.5e299`, and `M(1e300, 1)` is about `2.27e297`; measured, not proved).
+- For the Jacobi elliptic functions (`special::jacobi_*`), not proved: that the recursion, or the
+  closed form for `kp = 0`, computes `sn`, `cn` and `dn` (a standard result, not proved in Lean;
+  Mathlib has no Jacobi elliptic functions); any error bound (the accuracy in the documentation of
+  `jacobi_f64` is measured, not proved); that for `0 < kp ≤ 1` the loop stops by its tolerance
+  before the cap of 16 steps (at most 14 steps, and 10 in `f32`, in the tests; measured, not
+  proved); that libm's functions have the parity, and its `sqrt(1)` the value, that a theorem takes
+  as a hypothesis (properties of libm's code, not proved; checked by the tests on the results); and
+  that for a zero `sn` the sign at `-u` is the other one (it is not for some `kp` at `u = 0`;
+  measured, not proved).
 - For the interpolated delay reads (`delay::read_interp_*` and
   `delay::read_interp_with_input_*`), what the code computes is proved exactly, and the size of
   the exact formula (`delay.lagrange4_real_abs_le`). Not proved: a bound on the rounded result's
@@ -1275,7 +1292,8 @@ Also measured, not proved:
   `Prototype/ButterworthExact.lean`; `src/prototype/chebyshev.rs`:
   `Prototype/ChebyshevF64.lean`/`ChebyshevF32.lean` and `Prototype/ChebyshevExact.lean`;
   `src/biquad/cookbook.rs`: `Biquad/CookbookF64.lean`/`CookbookF32.lean` and
-  `Biquad/CookbookExact.lean`). A submodule whose names are unique in its parent is private and
+  `Biquad/CookbookExact.lean`; `src/special/jacobi.rs`: `Special/JacobiF64.lean`/`JacobiF32.lean`
+  and `Special/Jacobi.lean`). A submodule whose names are unique in its parent is private and
   re-exported by the parent (`slope`, used as `analog::fractional_slope_f64`); otherwise it is
   public (`analog::cookbook`). A submodule that only adds methods to its parent's types is private,
   with nothing to re-export (`biquad`'s `cookbook`). Inside a folder: `SpecF64.lean`/`SpecF32.lean`
@@ -1309,9 +1327,10 @@ Also measured, not proved:
   translated code with no floats computes, shared by both precisions;
   `BesselF64.lean`/`BesselF32.lean` (`Special/`) each hold, for one function, what the translated
   code computes, the exact facts and the error bound, and so do `AgmF64.lean`/`AgmF32.lean` for the
-  arithmetic-geometric mean and the elliptic integral; `Line.lean` (real numbers only, `Gain/`)
-  holds the gain ramp's straight line and the error of one ramp gain and of the step, shared by both
-  precisions' `Bridge` files.
+  arithmetic-geometric mean and the elliptic integral, and, without an error bound,
+  `JacobiF64.lean`/`JacobiF32.lean` for the Jacobi elliptic functions; `Line.lean` (real numbers
+  only, `Gain/`) holds the gain ramp's straight line and the error of one ramp gain and of the step,
+  shared by both precisions' `Bridge` files.
 - Names: Lean names about one precision end in `_f64` or `_f32`, like the Rust names
   (`filt_f64`, `real_f32`, `NoOverflow_f64`), and the filter functions keep the `filt_` prefix
   (`filt_real`). Otherwise Lean names follow Mathlib: definitions that are statements start with
@@ -1511,20 +1530,30 @@ Also measured, not proved:
 - `Special/` has `BesselF64.lean`/`BesselF32.lean` (what the translated code computes, the exact
   facts and the error bound of `bessel_i0_f64`/`_f32`), `AgmF64.lean`/`AgmF32.lean` (the same for
   `agm_*`, `ellipk_kp_*` and `ellipk_*`), `Agm.lean` (real numbers only: the arithmetic-geometric
-  mean, from Mathlib's `NNReal.agm`, and its rounding-error argument, shared by both precisions;
-  it reuses `special.Approx` and its lemmas from `Basic.lean`) and `Basic.lean`, shared by both:
+  mean, from Mathlib's `NNReal.agm`, and its rounding-error argument, shared by both precisions; it
+  reuses `special.Approx` and its lemmas from `Basic.lean`) and `Basic.lean`, shared by both:
   Aeneas's `Result` (`special.eq_ok_of_spec`), Lean's float model (multiplying two negated values,
   canonical unpacked values and the order `≤` on them, the value of a positive finite number from
-  its unpacked form, and the IEEE comparisons `≤` and `<`), the series `I₀` on real
-  numbers, and the real-number rounding-error argument. It reuses `gain.castNat_f64` and its facts
-  from `Gain/`, `complex.unpack_neg_f64` from `Complex/SpecF64.lean`, `complex.isFinite_of_add_f64`
-  and `complex.isFinite_of_div_f64` from `Complex/BridgeF64.lean`, `analog.isFinite_of_mul_f64` from
+  its unpacked form, and the IEEE comparisons `≤` and `<`), the series `I₀` on real numbers, and the
+  real-number rounding-error argument. It reuses `gain.castNat_f64` and its facts from `Gain/`,
+  `complex.unpack_neg_f64` from `Complex/SpecF64.lean`, `complex.isFinite_of_add_f64` and
+  `complex.isFinite_of_div_f64` from `Complex/BridgeF64.lean`, `analog.isFinite_of_mul_f64` from
   `Analog/BridgeF64.lean`, `maxFinite_f64_ge` from `FloatFacts.lean` and
   `mid_side.genericFormat_real_f64` from `MidSide/BridgeF64.lean`. The `Agm` files also reuse
   `complex.add_comm_f64`, `complex.mul_comm_f64` and `complex.eq_of_unpack_eq_f64` from
   `Complex/SpecF64.lean`, `complex.one_f64` and its value from `Complex/BridgeF64.lean`,
   `complex.SqrtRounded_f64` from `Complex/RootsF64.lean`, `mid_side.half_f64` and its value from
-  `MidSide/`, and `real_neg_f64` from `FmaFacts.lean`.
+  `MidSide/`, and `real_neg_f64` from `FmaFacts.lean`. `JacobiF64.lean`/`JacobiF32.lean` hold what
+  the translated `jacobi_*` computes and its exact facts, and `Jacobi.lean`, shared by both, Lean's
+  float model (negating a factor or both terms of a sum; products and sums that are NaN) and the
+  real-number formula for `dn`. They reuse `special.agmSeq_f64` from `AgmF64.lean`,
+  `clip.roundWithAccuracy_neg` and `clip.unpack_pack_neg` from `Clip/Basic.lean`,
+  `complex.unpack_neg_f64` and `complex.mul_comm_f64` from `Complex/SpecF64.lean`,
+  `complex.one_mul_f64` and `complex.mul_one_f64` from `Complex/BridgeF64.lean`,
+  `complex.mul_zero_f64`, `complex.add_zero_zero_f64` and `complex.beq_zero_f64` from
+  `Complex/RootsF64.lean`, `mid_side.half_isFinite_f64` from `MidSide/BridgeF64.lean`,
+  `isFinite_neg_f64` from `FmaFacts.lean`, `delay.unpack_zero_of_real_eq_zero_f64` from
+  `Delay/InterpInputF64.lean` and `delay.exists_ok_of_spec` from `Delay/Basic.lean`.
 - `Delay/Interp.lean` holds the index facts of the interpolated reads shared by both precisions,
   the exact-arithmetic size of the formula (`delay.lagrange4_real_abs_le`), the samples of the
   read from delay 0 (`delay.tapIn`) and its continuity in exact arithmetic

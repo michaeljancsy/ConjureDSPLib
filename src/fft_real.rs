@@ -138,8 +138,8 @@
 //! A port of L. de Soras, FFTReal 2.11 (2010), <https://ldesoras.fr/prod.html>: its passes, operand
 //! order and data layout. It differs in two ways:
 //!
-//! 1. FFTReal computes the passes above its 12th with a recursive sine and cosine oscillator. Here
-//!    every pass uses the table.
+//! 1. FFTReal computes the passes after its 13th (those only sizes `n ≥ 2^14` have) with a
+//!    recursive sine and cosine oscillator. Here every pass uses the table.
 //! 2. FFTReal keeps a table of bit-reversed indices. Here each is computed from the one before.
 //!
 //! The method is that of J. W. Cooley and J. W. Tukey, "An algorithm for the machine calculation of
@@ -490,7 +490,7 @@ pub fn rescale_f64(x: &mut [f64]) {
 }
 
 /// Fills the first [`trig_len`]`(n)` entries of `trig` with the cosine table of size `n`, in
-/// `f64`, and returns `true`. Returns `false`, writing nothing, when `n` is not `2^bits` with
+/// `f32`, and returns `true`. Returns `false`, writing nothing, when `n` is not `2^bits` with
 /// `bits <= 30` or `trig` is shorter than `trig_len(n)` (`fft_real.init_trig_f32_eq`,
 /// `fft_real.init_trig_f32_invalid`). Entries past the first `trig_len(n)` are left unchanged.
 ///

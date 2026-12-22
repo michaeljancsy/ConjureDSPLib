@@ -327,10 +327,10 @@ In the namespace `conjure_dsp_lib`; each `_f64` theorem here has an `_f32` count
   `analog.cookbook.highShelf_real_normSq_at_j`, `analog.cookbook.notch_real_at_j`,
   `analog.cookbook.allPass_real_norm`, `analog.cookbook.tendsto_transfer_real_atTop`.
 - `fft_real`: `fft_real.forward_f64_eq`, `fft_real.inverse_f64_eq`, `fft_real.init_trig_f64_eq`,
-  `fft_real.rescale_f64_eq` (and the `_ok` and `_invalid` ones), `fft_real.rescale_f64_exact`,
-  `fft_real.forward_f64_neg`, `fft_real.inverse_f64_neg`; in exact arithmetic,
-  `fft_real.forward_real_eq_dft`, `fft_real.inverse_real_dft`, `fft_real.inverse_real_forward`,
-  `fft_real.forward_real_inverse`.
+  `fft_real.rescale_f64_eq` (and the `_ok` ones, and `_invalid` for the first three),
+  `fft_real.rescale_f64_exact`, `fft_real.forward_f64_neg`, `fft_real.inverse_f64_neg`; in exact
+  arithmetic, `fft_real.forward_real_eq_dft`, `fft_real.inverse_real_dft`,
+  `fft_real.inverse_real_forward`, `fft_real.forward_real_inverse`.
 - `noise`: `noise.next_u15_eq`, `noise.next_f64_exact`, `noise.fill_f64_spec`,
   `noise.add_f64_spec`, `noise.add_f64_zero_level`; on natural and real numbers,
   `noise.cRand_eq_lcg_32`, `noise.lcgStep_period`, `noise.bit_minimalPeriod`, `noise.noise_mean`,

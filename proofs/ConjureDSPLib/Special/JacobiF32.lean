@@ -8,18 +8,20 @@ public import ConjureDSPLib.Special.Jacobi
 # The Jacobi elliptic functions in f32
 
 About `jacobi_f32` from `src/special/jacobi.rs`, as Aeneas translated it (into
-`ConjureDSPLib/Code/Funs.lean`), with libm's `sqrtf`, `sin`, `cos` and `asin` the unknown functions
-`libm.sqrtModel_f32`, `libm.sinModel_f32`, `libm.cosModel_f32` and `libm.asinModel_f32`. This file
-proves:
+`ConjureDSPLib/Code/Funs.lean`), with libm's functions the unknown functions `libm.sqrtModel_f32`,
+`libm.sinModel_f32`, `libm.cosModel_f32`, `libm.asinModel_f32`, `libm.tanhModel_f32` and
+`libm.coshModel_f32`. This file proves:
 
 1. What the code computes, for all arguments: `jacobi_f32_eq` (the Rust function never fails and
-   returns `jacobiVal_f32 u k kp`: the numbers `aₙ`, `cₙ` (`jacobiA_f32`, `jacobiC_f32`) for
+   returns `jacobiVal_f32 u k kp`: for `kp = 0` (of either sign) `tanhf u`, `1/coshf u` and
+   `1/coshf u`; otherwise the numbers `aₙ`, `cₙ` (`jacobiA_f32`, `jacobiC_f32`) for
    `jacobiSteps_f32 k kp ≤ 16` steps, then the phase from `φ_N = (2^N·a_N)·u` down to `φ₀`). The
    numbers `aₙ`, `cₙ` and the number of steps are functions of `k` and `kp` alone.
-2. Exact facts in binary32: with `k ≤ 2⁻²⁴` no step is taken and `sn`, `cn` are libm's `sin u` and
-   `cos u` (`jacobi_f32_of_le`; `jacobi_f32_zero` for `k = 0`), `dn = 1` for `k = 0`, `k' = 1`
-   (`jacobi_f32_zero_one`), and, given that libm's `sinf` and `asin` are odd and `0` at `0` and its
-   `cos` is even, the values at `-u` (`jacobi_f32_neg`, `jacobi_f32_neg_of_sn_ne_zero`).
+2. Exact facts in binary32: with `k ≤ 2⁻²⁴` and `kp ≠ 0` no step is taken and `sn`, `cn` are libm's
+   `sinf u` and `cosf u` (`jacobi_f32_of_le`; `jacobi_f32_zero` for `k = 0`), `dn = 1` for `k = 0`,
+   `k' = 1` (`jacobi_f32_zero_one`), and, given that libm's `sinf` and `asinf` are odd and `+0` at
+   `+0`, its `tanhf` is odd, and its `cosf` and `coshf` are even, the values at `-u`
+   (`jacobi_f32_neg`, `jacobi_f32_neg_of_sn_ne_zero`).
 -/
 
 @[expose] public section
@@ -34,7 +36,7 @@ namespace conjure_dsp_lib.special
 /-! ## What the code computes -/
 
 /-- `aₙ`, from `a₀ = 1`, `b₀ = kp`: the first number of the pair after `n` steps
-`(a, b) ← (0.5·(a + b), sqrt(a·b))`, in binary32. -/
+`(a, b) ← (0.5·(a + b), sqrtf(a·b))`, in binary32. -/
 def jacobiA_f32 (kp : Float32) (n : ℕ) : Float32 := (agmSeq_f32 (one_f32, kp) n).1
 
 /-- `bₙ`, the second number of the same pair. -/
@@ -72,7 +74,7 @@ def twoPow_f32 : ℕ → Float32
   | 0 => one_f32
   | n + 1 => twoPow_f32 n * two_f32
 
-/-- One step of the second loop: `φₙ₋₁ = 0.5·(φₙ + asin((cₙ/aₙ)·sin φₙ))`, in binary32. -/
+/-- One step of the second loop: `φₙ₋₁ = 0.5·(φₙ + asinf((cₙ/aₙ)·sinf φₙ))`, in binary32. -/
 def jacobiDown_f32 (a c φ : Float32) : Float32 :=
   half_f32 * (φ + libm.asinModel_f32 (c / a * libm.sinModel_f32 φ))
 
@@ -87,16 +89,23 @@ def jacobiPhi_f32 (u k kp : Float32) : Float32 :=
   jacobiPhase_f32 k kp (jacobiSteps_f32 k kp)
     (twoPow_f32 (jacobiSteps_f32 k kp) * jacobiA_f32 kp (jacobiSteps_f32 k kp) * u)
 
-/-- `sin φ`, `cos φ` and `sqrt(kp·kp + (k·cos φ)·(k·cos φ))`, in binary32. -/
+/-- `sinf φ`, `cosf φ` and `sqrtf(kp·kp + (k·cosf φ)·(k·cosf φ))`, in binary32. -/
 def jacobiOf_f32 (k kp φ : Float32) : jacobi.SnCnDnF32 :=
   { sn := libm.sinModel_f32 φ
     cn := libm.cosModel_f32 φ
     dn := libm.sqrtModel_f32
       (kp * kp + k * libm.cosModel_f32 φ * (k * libm.cosModel_f32 φ)) }
 
-/-- **What `jacobi_f32` returns.** -/
+/-- The values for `kp = 0`: `tanhf u`, `1/coshf u` and `1/coshf u`, in binary32. -/
+def jacobiOne_f32 (u : Float32) : jacobi.SnCnDnF32 :=
+  { sn := libm.tanhModel_f32 u
+    cn := one_f32 / libm.coshModel_f32 u
+    dn := one_f32 / libm.coshModel_f32 u }
+
+/-- **What `jacobi_f32` returns.** The test `kp == 0` is the IEEE comparison: true for both zeros,
+false for a NaN. -/
 def jacobiVal_f32 (u k kp : Float32) : jacobi.SnCnDnF32 :=
-  jacobiOf_f32 k kp (jacobiPhi_f32 u k kp)
+  if kp == zero_f32 then jacobiOne_f32 u else jacobiOf_f32 k kp (jacobiPhi_f32 u k kp)
 
 /-- The first `n + 1` entries of `x` are `f 0`, …, `f n`. -/
 def Holds_f32 (x : Aeneas.Std.Array Float32 17#usize) (f : ℕ → Float32) (n : ℕ) : Prop :=
@@ -194,11 +203,19 @@ theorem amplitude_f32_eq (k kp φ : Float32) (a c : Aeneas.Std.Array Float32 17#
       rfl
   · exact ⟨le_rfl, rfl⟩
 
-/-- **`jacobi_f32` never fails and returns `jacobiVal_f32 u k kp`**, for all arguments: at most 16
-steps of the first loop, then the second loop, each operation in binary32, with libm's functions
-unknown functions. In particular every array index is in bounds. -/
+/-- **`jacobi_f32` never fails and returns `jacobiVal_f32 u k kp`**, for all arguments: the closed
+form for `kp = 0`, otherwise at most 16 steps of the first loop, then the second loop, each
+operation in binary32, with libm's functions unknown functions. In particular every array index is
+in bounds. -/
 theorem jacobi_f32_eq (u k kp : Float32) :
     jacobi.jacobi_f32 u k kp = ok (jacobiVal_f32 u k kp) := by
+  have hzero : Float32.ofBits 0 = zero_f32 := rfl
+  by_cases h0 : (kp == zero_f32) = true
+  · rw [jacobiVal_f32, ite_eq_left h0]
+    unfold jacobi.jacobi_f32
+    rw [hzero, ite_eq_left h0]
+    simp only [libm.math.coshf.coshf, libm.math.tanhf.tanhf, bind_ok]
+    rfl
   have hz : ∀ (x : Float32) (f : ℕ → Float32), f 0 = x →
       Holds_f32 ((Array.repeat 17#usize zero_f32).set 0#usize x) f 0 := by
     intro x f h j hj
@@ -213,7 +230,9 @@ theorem jacobi_f32_eq (u k kp : Float32) :
   rw [← hn] at hA hC hN
   have hl : n.val < a.val.length := by scalar_tac
   apply eq_ok_of_spec
+  rw [jacobiVal_f32, ite_eq_right h0]
   unfold jacobi.jacobi_f32 jacobi.scale_f32
+  rw [hzero, ite_eq_right h0]
   simp only [libm.math.sinf.sinf, libm.math.cosf.cosf, libm.math.sqrt.sqrtf]
   step with Array.update_spec as ⟨a', ha'⟩
   step with Array.update_spec as ⟨c', hc'⟩
@@ -237,7 +256,7 @@ theorem mul_neg_f32 (x y : Float32) : x * (-y) = -(x * y) := by
     (-y).toModel.unpack)).unpack = (Float32.Model.pack (Float.Model.UnpackedFloat.mul _
     x.toModel.unpack y.toModel.unpack)).unpack.neg
   rw [complex.unpack_neg_f32, unpacked_mul_neg]
-  exact unpack_pack_neg _ _
+  exact clip.unpack_pack_neg _ _
 
 /-- Adding two negated numbers negates the sum, bit for bit, for every `x` and `y`, unless both
 sums are `+0`. -/
@@ -253,7 +272,7 @@ theorem add_neg_neg_f32 (x y : Float32) :
   · left
     apply complex.eq_of_unpack_eq_f32
     rw [complex.unpack_neg_f32, e1, e2, h]
-    exact unpack_pack_neg _ _
+    exact clip.unpack_pack_neg _ _
   · right
     rw [e1, e2, h1, h2]
     exact ⟨rfl, rfl⟩
@@ -327,19 +346,24 @@ theorem add_isNaN_f32 (x y : Float32) (hy : y.toModel.unpack.isNaN = true) :
 /-- `y` is `-x`, or both are zeros. -/
 def NegOrZeros_f32 (y x : Float32) : Prop := y = -x ∨ (IsZero_f32 y ∧ IsZero_f32 x)
 
-/-- libm's `sinf` is odd, its `asin` is odd, both are `+0` at `+0`, and its `cos` is even, bit for
-bit in Lean's float model. A hypothesis about libm's code, not proved. -/
+/-- libm's `sinf`, `asinf` and `tanhf` are odd, its `sinf` and `asinf` are `+0` at `+0`, and its
+`cosf` and `coshf` are even, bit for bit in Lean's float model. A hypothesis about libm's code, not
+proved. -/
 structure LibmParity_f32 : Prop where
-  /-- `sin(-x) = -sin(x)`. -/
+  /-- `sinf(-x) = -sinf(x)`. -/
   sin_neg : ∀ x, libm.sinModel_f32 (-x) = -libm.sinModel_f32 x
-  /-- `asin(-x) = -asin(x)`. -/
+  /-- `asinf(-x) = -asinf(x)`. -/
   asin_neg : ∀ x, libm.asinModel_f32 (-x) = -libm.asinModel_f32 x
-  /-- `cos(-x) = cos(x)`. -/
+  /-- `cosf(-x) = cosf(x)`. -/
   cos_neg : ∀ x, libm.cosModel_f32 (-x) = libm.cosModel_f32 x
-  /-- `sin(+0) = +0`. -/
+  /-- `sinf(+0) = +0`. -/
   sin_zero : libm.sinModel_f32 zero_f32 = zero_f32
-  /-- `asin(+0) = +0`. -/
+  /-- `asinf(+0) = +0`. -/
   asin_zero : libm.asinModel_f32 zero_f32 = zero_f32
+  /-- `tanhf(-x) = -tanhf(x)`. -/
+  tanh_neg : ∀ x, libm.tanhModel_f32 (-x) = -libm.tanhModel_f32 x
+  /-- `coshf(-x) = coshf(x)`. -/
+  cosh_neg : ∀ x, libm.coshModel_f32 (-x) = libm.coshModel_f32 x
 
 /-- libm's `sinf` of a zero is a zero. -/
 theorem LibmParity_f32.sin_isZero (h : LibmParity_f32) {x : Float32} (hx : IsZero_f32 x) :
@@ -379,7 +403,7 @@ theorem jacobiDown_f32_neg (h : LibmParity_f32) (a c : Float32) {y x : Float32}
           (half_f32 * (z + libm.asinModel_f32 (r * libm.sinModel_f32 z))) := fun z hz =>
         hhalf _ (hz.add (h.asin_isZero ((h.sin_isZero hz).mul r hr)))
       exact Or.inr ⟨key y hy, key x hx⟩
-    · -- `r·(±0)` is a NaN, and `asin` of a NaN is a NaN, because `asin` is odd.
+    · -- `r·(±0)` is a NaN, and `asinf` of a NaN is a NaN, because `asinf` is odd.
       have key : ∀ z, IsZero_f32 z →
           (z + libm.asinModel_f32 (r * libm.sinModel_f32 z)).toModel.unpack.isNaN = true := by
         intro z hz
@@ -404,6 +428,10 @@ theorem jacobiVal_f32_neg (h : LibmParity_f32) (u k kp : Float32) :
     NegOrZeros_f32 (jacobiVal_f32 (-u) k kp).sn (jacobiVal_f32 u k kp).sn ∧
       (jacobiVal_f32 (-u) k kp).cn = (jacobiVal_f32 u k kp).cn ∧
       (jacobiVal_f32 (-u) k kp).dn = (jacobiVal_f32 u k kp).dn := by
+  by_cases h0 : (kp == zero_f32) = true
+  · simp only [jacobiVal_f32, ite_eq_left h0, jacobiOne_f32, h.tanh_neg, h.cosh_neg]
+    exact ⟨Or.inl rfl, trivial, trivial⟩
+  simp only [jacobiVal_f32, ite_eq_right h0]
   have hφ : NegOrZeros_f32 (jacobiPhi_f32 (-u) k kp) (jacobiPhi_f32 u k kp) := by
     unfold jacobiPhi_f32
     rw [mul_neg_f32]
@@ -414,7 +442,7 @@ theorem jacobiVal_f32_neg (h : LibmParity_f32) (u k kp : Float32) :
     rcases hφ with e | ⟨h1, h2⟩
     · rw [e, h.sin_neg]; exact Or.inl rfl
     · exact Or.inr ⟨h.sin_isZero h1, h.sin_isZero h2⟩
-  · unfold jacobiVal_f32 jacobiOf_f32
+  · unfold jacobiOf_f32
     simp only [hc]
 
 /-- **The Rust function at `-u`**, given `LibmParity_f32`: `cn` and `dn` are the same, bit for bit,
@@ -440,31 +468,34 @@ theorem jacobi_f32_neg_of_sn_ne_zero (h : LibmParity_f32) (u k kp : Float32)
 
 /-! ## No step -/
 
-/-- **With `k ≤ 0.5·ε = 2⁻²⁴`** (so also for every negative `k`), for every `u` and `kp`, no step
-is taken and `φ₀ = u`: `sn` and `cn` are exactly libm's `sin u` and `cos u`. -/
-theorem jacobi_f32_of_le (u k kp : Float32) (hk : k ≤ half_f32 * core.f32.F32.EPSILON) :
+/-- **With `k ≤ 0.5·ε = 2⁻²⁴`** (so also for every negative `k`), for every `u` and every `kp` that
+does not compare equal to 0 (a NaN included), no step is taken and `φ₀ = u`: `sn` and `cn` are
+exactly libm's `sinf u` and `cosf u`. -/
+theorem jacobi_f32_of_le (u k kp : Float32) (hk : k ≤ half_f32 * core.f32.F32.EPSILON)
+    (hkp : (kp == zero_f32) = false) :
     jacobiSteps_f32 k kp = 0 ∧ jacobi.jacobi_f32 u k kp = ok (jacobiOf_f32 k kp u) := by
   have h0 : jacobiSteps_f32 k kp = 0 := by
     refine (Nat.find_eq_zero _).mpr (Or.inr ?_)
     change k ≤ half_f32 * core.f32.F32.EPSILON * one_f32
     rw [complex.mul_one_f32]; exact hk
   refine ⟨h0, ?_⟩
-  rw [jacobi_f32_eq, jacobiVal_f32, jacobiPhi_f32, h0]
+  rw [jacobi_f32_eq, jacobiVal_f32, ite_eq_right (by simp [hkp]), jacobiPhi_f32, h0]
   change ok (jacobiOf_f32 k kp (one_f32 * one_f32 * u)) = _
   rw [complex.one_mul_f32, complex.one_mul_f32]
 
-/-- **`k = 0`**: no step is taken, and `sn` and `cn` are exactly libm's `sin u` and `cos u`. -/
-theorem jacobi_f32_zero (u kp : Float32) :
+/-- **`k = 0`**, for every `kp` that does not compare equal to 0: no step is taken, and `sn` and
+`cn` are exactly libm's `sinf u` and `cosf u`. -/
+theorem jacobi_f32_zero (u kp : Float32) (hkp : (kp == zero_f32) = false) :
     jacobiSteps_f32 0 kp = 0 ∧ jacobi.jacobi_f32 u 0 kp = ok (jacobiOf_f32 0 kp u) :=
-  jacobi_f32_of_le u 0 kp (by decide)
+  jacobi_f32_of_le u 0 kp (by decide) hkp
 
-/-- **`k = 0`, `k' = 1`**: if libm's `sqrt(1.0)` is `1.0` and its `cos u` is finite, the result is
-exactly `(sin u, cos u, 1)`, with libm's `sinf` and `cos`. -/
+/-- **`k = 0`, `k' = 1`**: if libm's `sqrtf(1.0)` is `1.0` and its `cosf u` is finite, the result is
+exactly `(sinf u, cosf u, 1)`, with libm's `sinf` and `cosf`. -/
 theorem jacobi_f32_zero_one (u : Float32) (hsqrt : libm.sqrtModel_f32 one_f32 = one_f32)
     (hcos : (libm.cosModel_f32 u).isFinite = true) :
     jacobi.jacobi_f32 u 0 one_f32 =
       ok { sn := libm.sinModel_f32 u, cn := libm.cosModel_f32 u, dn := one_f32 } := by
-  rw [(jacobi_f32_zero u one_f32).2, jacobiOf_f32]
+  rw [(jacobi_f32_zero u one_f32 (by decide)).2, jacobiOf_f32]
   have hz : IsZero_f32 (0 * libm.cosModel_f32 u) := by
     rw [complex.mul_comm_f32]
     exact IsZero_f32.mul (Or.inl rfl) _ hcos

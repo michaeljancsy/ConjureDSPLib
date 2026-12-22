@@ -8,18 +8,20 @@ public import ConjureDSPLib.Special.Jacobi
 # The Jacobi elliptic functions in f64
 
 About `jacobi_f64` from `src/special/jacobi.rs`, as Aeneas translated it (into
-`ConjureDSPLib/Code/Funs.lean`), with libm's `sqrt`, `sin`, `cos` and `asin` the unknown functions
-`libm.sqrtModel_f64`, `libm.sinModel_f64`, `libm.cosModel_f64` and `libm.asinModel_f64`. This file
-proves:
+`ConjureDSPLib/Code/Funs.lean`), with libm's functions the unknown functions `libm.sqrtModel_f64`,
+`libm.sinModel_f64`, `libm.cosModel_f64`, `libm.asinModel_f64`, `libm.tanhModel_f64` and
+`libm.coshModel_f64`. This file proves:
 
 1. What the code computes, for all arguments: `jacobi_f64_eq` (the Rust function never fails and
-   returns `jacobiVal_f64 u k kp`: the numbers `aₙ`, `cₙ` (`jacobiA_f64`, `jacobiC_f64`) for
+   returns `jacobiVal_f64 u k kp`: for `kp = 0` (of either sign) `tanh u`, `1/cosh u` and
+   `1/cosh u`; otherwise the numbers `aₙ`, `cₙ` (`jacobiA_f64`, `jacobiC_f64`) for
    `jacobiSteps_f64 k kp ≤ 16` steps, then the phase from `φ_N = (2^N·a_N)·u` down to `φ₀`). The
    numbers `aₙ`, `cₙ` and the number of steps are functions of `k` and `kp` alone.
-2. Exact facts in binary64: with `k ≤ 2⁻⁵³` no step is taken and `sn`, `cn` are libm's `sin u` and
-   `cos u` (`jacobi_f64_of_le`; `jacobi_f64_zero` for `k = 0`), `dn = 1` for `k = 0`, `k' = 1`
-   (`jacobi_f64_zero_one`), and, given that libm's `sin` and `asin` are odd and `0` at `0` and its
-   `cos` is even, the values at `-u` (`jacobi_f64_neg`, `jacobi_f64_neg_of_sn_ne_zero`).
+2. Exact facts in binary64: with `k ≤ 2⁻⁵³` and `kp ≠ 0` no step is taken and `sn`, `cn` are libm's
+   `sin u` and `cos u` (`jacobi_f64_of_le`; `jacobi_f64_zero` for `k = 0`), `dn = 1` for `k = 0`,
+   `k' = 1` (`jacobi_f64_zero_one`), and, given that libm's `sin` and `asin` are odd and `+0` at
+   `+0`, its `tanh` is odd, and its `cos` and `cosh` are even, the values at `-u` (`jacobi_f64_neg`,
+   `jacobi_f64_neg_of_sn_ne_zero`).
 -/
 
 @[expose] public section
@@ -94,9 +96,16 @@ def jacobiOf_f64 (k kp φ : Float) : jacobi.SnCnDnF64 :=
     dn := libm.sqrtModel_f64
       (kp * kp + k * libm.cosModel_f64 φ * (k * libm.cosModel_f64 φ)) }
 
-/-- **What `jacobi_f64` returns.** -/
+/-- The values for `kp = 0`: `tanh u`, `1/cosh u` and `1/cosh u`, in binary64. -/
+def jacobiOne_f64 (u : Float) : jacobi.SnCnDnF64 :=
+  { sn := libm.tanhModel_f64 u
+    cn := one_f64 / libm.coshModel_f64 u
+    dn := one_f64 / libm.coshModel_f64 u }
+
+/-- **What `jacobi_f64` returns.** The test `kp == 0` is the IEEE comparison: true for both zeros,
+false for a NaN. -/
 def jacobiVal_f64 (u k kp : Float) : jacobi.SnCnDnF64 :=
-  jacobiOf_f64 k kp (jacobiPhi_f64 u k kp)
+  if kp == zero_f64 then jacobiOne_f64 u else jacobiOf_f64 k kp (jacobiPhi_f64 u k kp)
 
 /-- The first `n + 1` entries of `x` are `f 0`, …, `f n`. -/
 def Holds_f64 (x : Aeneas.Std.Array Float 17#usize) (f : ℕ → Float) (n : ℕ) : Prop :=
@@ -194,11 +203,19 @@ theorem amplitude_f64_eq (k kp φ : Float) (a c : Aeneas.Std.Array Float 17#usiz
       rfl
   · exact ⟨le_rfl, rfl⟩
 
-/-- **`jacobi_f64` never fails and returns `jacobiVal_f64 u k kp`**, for all arguments: at most 16
-steps of the first loop, then the second loop, each operation in binary64, with libm's functions
-unknown functions. In particular every array index is in bounds. -/
+/-- **`jacobi_f64` never fails and returns `jacobiVal_f64 u k kp`**, for all arguments: the closed
+form for `kp = 0`, otherwise at most 16 steps of the first loop, then the second loop, each
+operation in binary64, with libm's functions unknown functions. In particular every array index is
+in bounds. -/
 theorem jacobi_f64_eq (u k kp : Float) :
     jacobi.jacobi_f64 u k kp = ok (jacobiVal_f64 u k kp) := by
+  have hzero : Float.ofBits 0 = zero_f64 := rfl
+  by_cases h0 : (kp == zero_f64) = true
+  · rw [jacobiVal_f64, ite_eq_left h0]
+    unfold jacobi.jacobi_f64
+    rw [hzero, ite_eq_left h0]
+    simp only [libm.math.cosh.cosh, libm.math.tanh.tanh, bind_ok]
+    rfl
   have hz : ∀ (x : Float) (f : ℕ → Float), f 0 = x →
       Holds_f64 ((Array.repeat 17#usize zero_f64).set 0#usize x) f 0 := by
     intro x f h j hj
@@ -213,7 +230,9 @@ theorem jacobi_f64_eq (u k kp : Float) :
   rw [← hn] at hA hC hN
   have hl : n.val < a.val.length := by scalar_tac
   apply eq_ok_of_spec
+  rw [jacobiVal_f64, ite_eq_right h0]
   unfold jacobi.jacobi_f64 jacobi.scale_f64
+  rw [hzero, ite_eq_right h0]
   simp only [libm.math.sin.sin, libm.math.cos.cos, libm.math.sqrt.sqrt]
   step with Array.update_spec as ⟨a', ha'⟩
   step with Array.update_spec as ⟨c', hc'⟩
@@ -237,7 +256,7 @@ theorem mul_neg_f64 (x y : Float) : x * (-y) = -(x * y) := by
     (-y).toModel.unpack)).unpack = (Float.Model.pack (Float.Model.UnpackedFloat.mul _
     x.toModel.unpack y.toModel.unpack)).unpack.neg
   rw [complex.unpack_neg_f64, unpacked_mul_neg]
-  exact unpack_pack_neg _ _
+  exact clip.unpack_pack_neg _ _
 
 /-- Adding two negated numbers negates the sum, bit for bit, for every `x` and `y`, unless both
 sums are `+0`. -/
@@ -253,7 +272,7 @@ theorem add_neg_neg_f64 (x y : Float) :
   · left
     apply complex.eq_of_unpack_eq_f64
     rw [complex.unpack_neg_f64, e1, e2, h]
-    exact unpack_pack_neg _ _
+    exact clip.unpack_pack_neg _ _
   · right
     rw [e1, e2, h1, h2]
     exact ⟨rfl, rfl⟩
@@ -327,8 +346,9 @@ theorem add_isNaN_f64 (x y : Float) (hy : y.toModel.unpack.isNaN = true) :
 /-- `y` is `-x`, or both are zeros. -/
 def NegOrZeros_f64 (y x : Float) : Prop := y = -x ∨ (IsZero_f64 y ∧ IsZero_f64 x)
 
-/-- libm's `sin` is odd, its `asin` is odd, both are `+0` at `+0`, and its `cos` is even, bit for
-bit in Lean's float model. A hypothesis about libm's code, not proved. -/
+/-- libm's `sin`, `asin` and `tanh` are odd, its `sin` and `asin` are `+0` at `+0`, and its `cos`
+and `cosh` are even, bit for bit in Lean's float model. A hypothesis about libm's code, not proved.
+-/
 structure LibmParity_f64 : Prop where
   /-- `sin(-x) = -sin(x)`. -/
   sin_neg : ∀ x, libm.sinModel_f64 (-x) = -libm.sinModel_f64 x
@@ -340,6 +360,10 @@ structure LibmParity_f64 : Prop where
   sin_zero : libm.sinModel_f64 zero_f64 = zero_f64
   /-- `asin(+0) = +0`. -/
   asin_zero : libm.asinModel_f64 zero_f64 = zero_f64
+  /-- `tanh(-x) = -tanh(x)`. -/
+  tanh_neg : ∀ x, libm.tanhModel_f64 (-x) = -libm.tanhModel_f64 x
+  /-- `cosh(-x) = cosh(x)`. -/
+  cosh_neg : ∀ x, libm.coshModel_f64 (-x) = libm.coshModel_f64 x
 
 /-- libm's `sin` of a zero is a zero. -/
 theorem LibmParity_f64.sin_isZero (h : LibmParity_f64) {x : Float} (hx : IsZero_f64 x) :
@@ -404,6 +428,10 @@ theorem jacobiVal_f64_neg (h : LibmParity_f64) (u k kp : Float) :
     NegOrZeros_f64 (jacobiVal_f64 (-u) k kp).sn (jacobiVal_f64 u k kp).sn ∧
       (jacobiVal_f64 (-u) k kp).cn = (jacobiVal_f64 u k kp).cn ∧
       (jacobiVal_f64 (-u) k kp).dn = (jacobiVal_f64 u k kp).dn := by
+  by_cases h0 : (kp == zero_f64) = true
+  · simp only [jacobiVal_f64, ite_eq_left h0, jacobiOne_f64, h.tanh_neg, h.cosh_neg]
+    exact ⟨Or.inl rfl, trivial, trivial⟩
+  simp only [jacobiVal_f64, ite_eq_right h0]
   have hφ : NegOrZeros_f64 (jacobiPhi_f64 (-u) k kp) (jacobiPhi_f64 u k kp) := by
     unfold jacobiPhi_f64
     rw [mul_neg_f64]
@@ -414,7 +442,7 @@ theorem jacobiVal_f64_neg (h : LibmParity_f64) (u k kp : Float) :
     rcases hφ with e | ⟨h1, h2⟩
     · rw [e, h.sin_neg]; exact Or.inl rfl
     · exact Or.inr ⟨h.sin_isZero h1, h.sin_isZero h2⟩
-  · unfold jacobiVal_f64 jacobiOf_f64
+  · unfold jacobiOf_f64
     simp only [hc]
 
 /-- **The Rust function at `-u`**, given `LibmParity_f64`: `cn` and `dn` are the same, bit for bit,
@@ -440,23 +468,26 @@ theorem jacobi_f64_neg_of_sn_ne_zero (h : LibmParity_f64) (u k kp : Float)
 
 /-! ## No step -/
 
-/-- **With `k ≤ 0.5·ε = 2⁻⁵³`** (so also for every negative `k`), for every `u` and `kp`, no step
-is taken and `φ₀ = u`: `sn` and `cn` are exactly libm's `sin u` and `cos u`. -/
-theorem jacobi_f64_of_le (u k kp : Float) (hk : k ≤ half_f64 * core.f64.F64.EPSILON) :
+/-- **With `k ≤ 0.5·ε = 2⁻⁵³`** (so also for every negative `k`), for every `u` and every `kp` that
+does not compare equal to 0 (a NaN included), no step is taken and `φ₀ = u`: `sn` and `cn` are
+exactly libm's `sin u` and `cos u`. -/
+theorem jacobi_f64_of_le (u k kp : Float) (hk : k ≤ half_f64 * core.f64.F64.EPSILON)
+    (hkp : (kp == zero_f64) = false) :
     jacobiSteps_f64 k kp = 0 ∧ jacobi.jacobi_f64 u k kp = ok (jacobiOf_f64 k kp u) := by
   have h0 : jacobiSteps_f64 k kp = 0 := by
     refine (Nat.find_eq_zero _).mpr (Or.inr ?_)
     change k ≤ half_f64 * core.f64.F64.EPSILON * one_f64
     rw [complex.mul_one_f64]; exact hk
   refine ⟨h0, ?_⟩
-  rw [jacobi_f64_eq, jacobiVal_f64, jacobiPhi_f64, h0]
+  rw [jacobi_f64_eq, jacobiVal_f64, ite_eq_right (by simp [hkp]), jacobiPhi_f64, h0]
   change ok (jacobiOf_f64 k kp (one_f64 * one_f64 * u)) = _
   rw [complex.one_mul_f64, complex.one_mul_f64]
 
-/-- **`k = 0`**: no step is taken, and `sn` and `cn` are exactly libm's `sin u` and `cos u`. -/
-theorem jacobi_f64_zero (u kp : Float) :
+/-- **`k = 0`**, for every `kp` that does not compare equal to 0: no step is taken, and `sn` and
+`cn` are exactly libm's `sin u` and `cos u`. -/
+theorem jacobi_f64_zero (u kp : Float) (hkp : (kp == zero_f64) = false) :
     jacobiSteps_f64 0 kp = 0 ∧ jacobi.jacobi_f64 u 0 kp = ok (jacobiOf_f64 0 kp u) :=
-  jacobi_f64_of_le u 0 kp (by decide)
+  jacobi_f64_of_le u 0 kp (by decide) hkp
 
 /-- **`k = 0`, `k' = 1`**: if libm's `sqrt(1.0)` is `1.0` and its `cos u` is finite, the result is
 exactly `(sin u, cos u, 1)`, with libm's `sin` and `cos`. -/
@@ -464,7 +495,7 @@ theorem jacobi_f64_zero_one (u : Float) (hsqrt : libm.sqrtModel_f64 one_f64 = on
     (hcos : (libm.cosModel_f64 u).isFinite = true) :
     jacobi.jacobi_f64 u 0 one_f64 =
       ok { sn := libm.sinModel_f64 u, cn := libm.cosModel_f64 u, dn := one_f64 } := by
-  rw [(jacobi_f64_zero u one_f64).2, jacobiOf_f64]
+  rw [(jacobi_f64_zero u one_f64 (by decide)).2, jacobiOf_f64]
   have hz : IsZero_f64 (0 * libm.cosModel_f64 u) := by
     rw [complex.mul_comm_f64]
     exact IsZero_f64.mul (Or.inl rfl) _ hcos

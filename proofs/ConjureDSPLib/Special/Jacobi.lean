@@ -1,14 +1,14 @@
 module
 
+public import ConjureDSPLib.Clip.Basic
 public import ConjureDSPLib.Complex.Basic
 
 /-!
 # The Jacobi elliptic functions: facts shared by both precisions
 
 1. Lean's float model, for every value (NaN, infinities and both zeros included): a product with one
-   factor negated is the product negated (`unpacked_mul_neg`), a sum of two negated values is the
-   sum negated, or both sums are `+0` (`unpacked_add_neg_neg`), and packing a negated value is
-   negating the packed one (`unpack_pack_neg`).
+   factor negated is the product negated (`unpacked_mul_neg`), and a sum of two negated values is
+   the sum negated, or both sums are `+0` (`unpacked_add_neg_neg`).
 2. On real numbers, the formula the code uses for `dn` (`jacobi_dn_sq_real`).
 -/
 
@@ -25,21 +25,12 @@ open FloatLib.Floats.Formats.BinaryInterchange
 theorem sign_mul_neg (a b : UnpackedFloat.Sign) : a * (-b) = -(a * b) := by
   cases a <;> cases b <;> rfl
 
-/-- Rounding with the sign negated gives the negated result. -/
-theorem unpacked_roundWithAccuracy_neg (spec : Float.Model.Format) (s : UnpackedFloat.Sign)
-    (m : ℕ) (e : ℤ) (acc : UnpackedFloat.Accuracy) :
-    UnpackedFloat.roundWithAccuracy spec (-s) m e acc =
-      (UnpackedFloat.roundWithAccuracy spec s m e acc).neg := by
-  unfold UnpackedFloat.roundWithAccuracy
-  dsimp only
-  split_ifs <;> rfl
-
 /-- Multiplying by a negated value in Lean's unpacked float model negates the product, for every
 pair of values. -/
 theorem unpacked_mul_neg (spec : Float.Model.Format) (x y : UnpackedFloat) :
     UnpackedFloat.mul spec x y.neg = (UnpackedFloat.mul spec x y).neg := by
   cases x <;> cases y <;>
-    simp only [UnpackedFloat.mul, UnpackedFloat.neg, sign_mul_neg, unpacked_roundWithAccuracy_neg]
+    simp only [UnpackedFloat.mul, UnpackedFloat.neg, sign_mul_neg, clip.roundWithAccuracy_neg]
 
 /-- Rounding the negated integer mantissa negates the result, except that an exact 0 keeps its
 sign. -/
@@ -52,14 +43,14 @@ theorem unpacked_normalize_neg (spec : Float.Model.Format) (m e : ℤ) (s : Unpa
   · left
     rw [show compare m 0 = .lt from compare_lt_iff_lt.mpr h,
       show compare (-m) 0 = .gt from compare_gt_iff_gt.mpr (by omega)]
-    exact unpacked_roundWithAccuracy_neg _ .negative _ _ _
+    exact clip.roundWithAccuracy_neg _ .negative _ _ _
   · right
     subst h
     simp
   · left
     rw [show compare m 0 = .gt from compare_gt_iff_gt.mpr h,
       show compare (-m) 0 = .lt from compare_lt_iff_lt.mpr (by omega), neg_neg]
-    exact unpacked_roundWithAccuracy_neg _ .positive _ _ _
+    exact clip.roundWithAccuracy_neg _ .positive _ _ _
 
 /-- Applying a negated sign to an integer negates it. -/
 theorem sign_neg_apply (s : UnpackedFloat.Sign) (n : ℤ) : (-s).apply n = -s.apply n := by
@@ -86,32 +77,6 @@ theorem unpacked_add_neg_neg (spec : Float.Model.Format) (x y : UnpackedFloat) :
       simp only [UnpackedFloat.add, UnpackedFloat.neg, sign_neg_apply, ← neg_add]
       exact unpacked_normalize_neg _ _ _ _
     | _ => exact Or.inl rfl
-
-/-- Unpacking the packed form with the sign bit flipped negates the unpacked value. -/
-theorem unpack_packComponents_neg (spec : Float.Model.Format) (s : UnpackedFloat.Sign)
-    (e : BitVec spec.exponentBits) (m : BitVec spec.mantissaBitsWithoutImplicit) :
-    UnpackedFloat.unpack spec (UnpackedFloat.packComponents spec (-s) e m) =
-      (UnpackedFloat.unpack spec (UnpackedFloat.packComponents spec s e m)).neg := by
-  have hs : ∀ t : UnpackedFloat.Sign, UnpackedFloat.Sign.ofBitVec t.toBitVec = t := by
-    intro t; cases t <;> rfl
-  unfold UnpackedFloat.unpack
-  simp only [Model.unpackSign_packComponents, hs, UnpackedFloat.unpackMantissa_packComponents,
-    UnpackedFloat.unpackExponent_packComponents]
-  split_ifs <;> rfl
-
-/-- **Packing a negated value**: reading back the packed form of `-v` gives the negation of what
-the packed form of `v` reads back as, for every `v`. -/
-theorem unpack_pack_neg (spec : Float.Model.Format) (v : UnpackedFloat) :
-    UnpackedFloat.unpack spec (UnpackedFloat.pack spec v.neg) =
-      (UnpackedFloat.unpack spec (UnpackedFloat.pack spec v)).neg := by
-  cases v with
-  | notANumber =>
-    simp only [UnpackedFloat.neg, Model.unpack_pack_notANumber]
-  | infinity s => exact unpack_packComponents_neg spec _ _ _
-  | zero s => exact unpack_packComponents_neg spec _ _ _
-  | finite s m e hm =>
-    simp only [UnpackedFloat.neg, UnpackedFloat.pack, UnpackedFloat.packedInfinity]
-    split_ifs <;> exact unpack_packComponents_neg spec _ _ _
 
 /-- Packing a NaN and reading it back gives a NaN. -/
 theorem unpack_pack_isNaN (spec : Float.Model.Format) (v : UnpackedFloat) (h : v.isNaN = true) :

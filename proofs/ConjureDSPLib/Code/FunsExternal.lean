@@ -46,6 +46,14 @@ opaque hypotModel_f32 : Float32 → Float32 → Float32
 opaque ceilModel_f64 : Float → Float
 /-- libm's `ceilf` (binary32): an unknown function. -/
 opaque ceilModel_f32 : Float32 → Float32
+/-- libm's `cos` (binary64): an unknown function. -/
+opaque cosModel_f64 : Float → Float
+/-- libm's `cosf` (binary32): an unknown function. -/
+opaque cosModel_f32 : Float32 → Float32
+/-- libm's `sin` (binary64): an unknown function. -/
+opaque sinModel_f64 : Float → Float
+/-- libm's `sinf` (binary32): an unknown function. -/
+opaque sinModel_f32 : Float32 → Float32
 
 end libm
 
@@ -56,6 +64,14 @@ def libm.math.ceil.ceilf (x : Float32) : Result Float32 := ok (libm.ceilModel_f3
 /-- [libm::math::ceil::ceil]: never fails; returns `libm.ceilModel_f64 x`. -/
 @[rust_fun "libm::math::ceil::ceil"]
 def libm.math.ceil.ceil (x : Float) : Result Float := ok (libm.ceilModel_f64 x)
+
+/-- [libm::math::cos::cos]: never fails; returns `libm.cosModel_f64 x`. -/
+@[rust_fun "libm::math::cos::cos"]
+def libm.math.cos.cos (x : Float) : Result Float := ok (libm.cosModel_f64 x)
+
+/-- [libm::math::cosf::cosf]: never fails; returns `libm.cosModel_f32 x`. -/
+@[rust_fun "libm::math::cosf::cosf"]
+def libm.math.cosf.cosf (x : Float32) : Result Float32 := ok (libm.cosModel_f32 x)
 
 /-- [libm::math::hypot::hypot]: never fails; returns `libm.hypotModel_f64 x y`. -/
 @[rust_fun "libm::math::hypot::hypot"]
@@ -90,6 +106,14 @@ def libm.math.scalbn.scalbnf (x : Float32) (n : Std.I32) : Result Float32 :=
 @[rust_fun "libm::math::scalbn::scalbn"]
 def libm.math.scalbn.scalbn (x : Float) (n : Std.I32) : Result Float :=
   ok (libm.scalbnModel_f64 x n)
+
+/-- [libm::math::sin::sin]: never fails; returns `libm.sinModel_f64 x`. -/
+@[rust_fun "libm::math::sin::sin"]
+def libm.math.sin.sin (x : Float) : Result Float := ok (libm.sinModel_f64 x)
+
+/-- [libm::math::sinf::sinf]: never fails; returns `libm.sinModel_f32 x`. -/
+@[rust_fun "libm::math::sinf::sinf"]
+def libm.math.sinf.sinf (x : Float32) : Result Float32 := ok (libm.sinModel_f32 x)
 
 /-- [libm::math::sqrt::sqrtf]: never fails; returns `libm.sqrtModel_f32 x`. -/
 @[rust_fun "libm::math::sqrt::sqrtf"]

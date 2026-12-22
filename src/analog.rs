@@ -90,6 +90,11 @@
 //! [`fractional_slope_slope_f64`] gives the slope at one frequency; their documentation says what
 //! they compute and what is proved.
 //!
+//! **Butterworth shelving filters.** [`butterworth_low_shelf_f64`] writes the sections of a low
+//! shelf of any order with its corner at 1 rad/s; the frequency transformations below place it, as
+//! a low shelf, a high shelf or a band shelf (a peaking filter). Its documentation says what it
+//! computes and what is proved.
+//!
 //! **Frequency transformations.** A normalized analog low-pass prototype (cutoff 1 rad/s), given
 //! as a cascade of first- and second-order sections, becomes a low-pass or a high-pass with cutoff
 //! `w0` ([`lp_to_lp_f64`], [`lp_to_hp_f64`]), or a band-pass centered on `w0` with quality factor
@@ -220,6 +225,9 @@ pub mod cookbook;
 
 mod extrema;
 pub use extrema::{extrema_f32, extrema_f64, ExtremaF32, ExtremaF64, ExtremumF32, ExtremumF64};
+
+mod shelf;
+pub use shelf::{butterworth_low_shelf_f32, butterworth_low_shelf_f64, shelf_sections_needed};
 
 mod slope;
 pub use slope::{

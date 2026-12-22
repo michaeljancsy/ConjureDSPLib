@@ -20,8 +20,7 @@ This file proves:
    and an update of the level give at least, exactly and with rounding errors.
 4. `guard_push`: the clipping control makes the guard at least the size of the sample, less the
    errors.
-5. `out_bound`: a level at least as large as the sample gives an output of at most the
-   threshold, plus the errors.
+5. `out_le`: a level at least as large as the sample gives an output of at most the threshold.
 6. `beta_step`, `short_bound`: the rounding error of `(1 - a)^(N+1)`, one product at a time, and the
    short form of the bound.
 -/
@@ -208,47 +207,6 @@ theorem out_le {X e T : ℝ} (hT : 0 ≤ T) (hXe : X ≤ e) :
     nlinarith
   · linarith
 
-/-- **The output, rounded.** If the level is `e ≥ (1 - κ)·X - D`, the gain is `g ≤ 1`, with
-`g ≤ (T/e)·(1 + u) + η` above the threshold, and the output `y` is at most `X` and at most
-`X·g·(1 + u) + η`, then `(1 - (κ + 3u))·y ≤ T + D + (2X + 1)·η`. -/
-theorem out_bound {X e T g y κ D u η : ℝ} (hT : 0 ≤ T) (hX : 0 ≤ X) (hκ : 0 ≤ κ) (hκ1 : κ ≤ 1)
-    (hD : 0 ≤ D) (hu : 0 ≤ u) (hu1 : u ≤ 1) (hη : 0 ≤ η) (hy0 : 0 ≤ y)
-    (hXe : (1 - κ) * X - D ≤ e) (hyX : y ≤ X) (hy : y ≤ X * g * (1 + u) + η)
-    (hg : T < e → g ≤ T / e * (1 + u) + η) :
-    (1 - (κ + 3 * u)) * y ≤ T + D + (2 * X + 1) * η := by
-  have hXη : 0 ≤ (2 * X + 1) * η := by positivity
-  rcases le_or_gt e T with h | h
-  · have h1 : (1 - κ) * y ≤ (1 - κ) * X := mul_le_mul_of_nonneg_left hyX (by linarith)
-    nlinarith [mul_nonneg hu hy0]
-  · have he : 0 < e := hT.trans_lt h
-    have hte : 0 ≤ T / e := div_nonneg hT he.le
-    have hte1 : T / e ≤ 1 := (div_le_one he).mpr h.le
-    have h1 : y ≤ X * (T / e) * (1 + u) ^ 2 + (2 * X + 1) * η := by
-      have h2 : X * g * (1 + u) ≤ X * (T / e * (1 + u) + η) * (1 + u) :=
-        mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (hg h) hX) (by linarith)
-      have h3 : X * η * (1 + u) ≤ X * η * 2 :=
-        mul_le_mul_of_nonneg_left (by linarith) (mul_nonneg hX hη)
-      nlinarith
-    -- `(1 - κ)·X·(T/e) ≤ T + D`.
-    have h2 : (1 - κ) * (X * (T / e)) ≤ T + D := by
-      have h3 : (1 - κ) * X * (T / e) ≤ (e + D) * (T / e) :=
-        mul_le_mul_of_nonneg_right (by linarith) hte
-      have h4 : e * (T / e) = T := by field_simp
-      nlinarith [mul_le_of_le_one_right hD hte1]
-    rcases le_or_gt (1 - (κ + 3 * u)) 0 with h0 | h0
-    · nlinarith [mul_nonneg (neg_nonneg.mpr h0) hy0]
-    · set P := X * (T / e) with hP
-      have hP0 : 0 ≤ P := mul_nonneg hX hte
-      have h5 : (1 - (κ + 3 * u)) * (1 + u) ^ 2 ≤ 1 - κ := by
-        nlinarith [mul_nonneg hκ hu, mul_nonneg hu hu, mul_nonneg hκ (mul_nonneg hu hu),
-          mul_nonneg hu (mul_nonneg hu hu), mul_nonneg hu (sub_nonneg.mpr hu1)]
-      have h6 : (1 - (κ + 3 * u)) * y ≤
-          (1 - (κ + 3 * u)) * (P * (1 + u) ^ 2 + (2 * X + 1) * η) :=
-        mul_le_mul_of_nonneg_left h1 h0.le
-      have h7 : (1 - (κ + 3 * u)) * ((2 * X + 1) * η) ≤ (2 * X + 1) * η :=
-        mul_le_of_le_one_left hXη (by linarith)
-      nlinarith [mul_le_mul_of_nonneg_right h5 hP0]
-
 /-- **One more factor in the computed `β`.** If `b` is at least `q^n` less `D`, the computed `1 - a`
 is at least `q - 2u`, and the product is rounded, the new product is at least `q^(n+1)` less
 `D + 3u + η`. -/
@@ -265,23 +223,24 @@ theorem beta_step {q b m c D u η : ℝ} (n : ℕ) (hq0 : 0 ≤ q) (hq1 : q ≤ 
   rw [pow_succ]
   nlinarith
 
-/-- **The bound in its short form.** With `κ = (4L + 7)·u + 6L·u`, `L·u ≤ 1/256` and an amount
-`t ≤ T·u`, `(1 - κ)·y ≤ T + t` gives `y ≤ T·(1 + 20·L·u)`. -/
-theorem short_bound {T y L u t : ℝ} (hT : 0 ≤ T) (hu : 0 ≤ u) (hL : 1 ≤ L)
-    (hLu : L * u ≤ 1 / 256) (ht : t ≤ T * u)
-    (h : (1 - ((4 * L + 7) * u + 6 * L * u)) * y ≤ T + t) : y ≤ T * (1 + 20 * L * u) := by
+/-- **The bound in its short form.** With `κ = (4L + 4)·u + 6L·u` and `L·u ≤ 1/256`,
+`(1 - κ)·X - D ≤ e` gives `X ≤ (e + D)·(1 + 20·L·u)`. -/
+theorem short_bound {X e L u D : ℝ} (he : 0 ≤ e) (hD : 0 ≤ D) (hu : 0 ≤ u) (hL : 1 ≤ L)
+    (hLu : L * u ≤ 1 / 256) (h : (1 - ((4 * L + 4) * u + 6 * L * u)) * X - D ≤ e) :
+    X ≤ (e + D) * (1 + 20 * L * u) := by
   have hw : u ≤ L * u := le_mul_of_one_le_left hu hL
-  set w := L * u with hwdef
-  have hκ : (4 * L + 7) * u + 6 * L * u ≤ 17 * w := by nlinarith
+  have hS : 0 ≤ e + D := add_nonneg he hD
+  have hκ : (4 * L + 4) * u + 6 * L * u ≤ 14 * (L * u) := by nlinarith
+  rw [show 20 * L * u = 20 * (L * u) by ring]
+  generalize L * u = w at hw hLu hκ ⊢
   have hw0 : 0 ≤ w := hu.trans hw
-  by_contra hy
-  rw [not_le] at hy
-  have h1 : 0 < y := lt_of_le_of_lt (mul_nonneg hT (by nlinarith)) hy
-  have h2 : (1 - 17 * w) * y ≤ T * (1 + w) := by
-    nlinarith [mul_le_mul_of_nonneg_right hκ h1.le, mul_le_mul_of_nonneg_left hw hT]
-  have h3 : (1 - 17 * w) * (T * (1 + 20 * w)) < (1 - 17 * w) * y :=
-    mul_lt_mul_of_pos_left (by rw [hwdef]; linarith [hy]) (by linarith)
-  nlinarith [mul_nonneg hT (mul_nonneg hw0 (by linarith : 0 ≤ 2 - 340 * w))]
+  by_contra hX
+  rw [not_le] at hX
+  have h1 : 0 < X := lt_of_le_of_lt (mul_nonneg hS (by linarith)) hX
+  have h2 : (1 - 14 * w) * X ≤ e + D := by nlinarith [mul_le_mul_of_nonneg_right hκ h1.le]
+  have h3 : (1 - 14 * w) * ((e + D) * (1 + 20 * w)) < (1 - 14 * w) * X :=
+    mul_lt_mul_of_pos_left hX (by linarith)
+  nlinarith [mul_nonneg hS (mul_nonneg hw0 (by linarith : 0 ≤ 6 - 280 * w))]
 
 end conjure_dsp_lib.limiter
 

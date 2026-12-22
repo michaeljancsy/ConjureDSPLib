@@ -34,16 +34,16 @@
 //! alone; what the two times mean for the whole compressor is not proved.
 //!
 //! **Intended arguments:** `R >= 1`, `W >= 0`, finite `T` and `M`, times at least 0, a sample rate
-//! above 0, and finite samples. Outside these ranges results may be infinite or NaN; nothing is
-//! checked at run time (a property of the code, not proved).
+//! above 0, and finite samples. Outside these ranges a gain may be infinite or NaN; the state stays
+//! finite (see below).
 //!
 //! - **`W = 0`** is the hard knee (eq. 3): the knee's formula, which would divide by 0, is not
 //!   used.
 //! - **Silence** gives `x_g = -∞` (a property of the code, not proved; checked by the tests), which
 //!   is below the knee, so `x_l` is 0.
-//! - **A NaN or infinite side-chain sample** gives a NaN gain and leaves NaN in the state, so every
-//!   later gain is NaN until the state is reset (follows from IEEE 754 rounding, not proved;
-//!   checked by the tests).
+//! - **A NaN or infinite side-chain sample** counts as no gain reduction, like silence: its
+//!   gain and the ones after it are finite (a property of the code, not proved; checked by the
+//!   tests). In [`process_f64`] the sample itself still comes out NaN or infinite.
 //!
 //! Proved in Lean (`proofs/ConjureDSPLib/Compressor/`), under the assumptions in
 //! `proofs/README.md`, in which libm's functions are unknown:
@@ -59,13 +59,22 @@
 //!   `2.0 * (x_g - T) > W` holds) and with `x_g - T` finite as computed, [`gain_computer_f64`]
 //!   returns exactly `T`, for `T` other than `-0.0` (`compressor.gainComputer_f64_limiter`); for
 //!   `-0.0` it returns `+0.0` (follows from IEEE 754 rounding, not proved; checked by the tests).
-//! - **The state stays at least 0.** For finite coefficients in `[0, 1]`, and a finite state and
-//!   `x_l` in `[0, 2^1019]` (`2^123` in `f32`), one step of [`detector_step_f64`] gives a finite
-//!   state with both parts at least 0, and `y1 >= x_l` (`compressor.detectorStep_f64_nonneg`).
-//!   One step of [`detector_branching_step_f64`] gives a finite `y_l >= 0`, for `y_l` and `x_l` up
-//!   to `2^1020` (`2^124`) (`compressor.branchingStep_f64_nonneg`). At a ratio of exactly 1,
-//!   rounding can make `x_l` negative by about one rounding error of the levels (follows from
-//!   IEEE 754 rounding, not proved; checked by the tests).
+//! - **The state stays finite.** One step of [`detector_step_f64`] leaves both parts of the state
+//!   finite, for any coefficients, any state and any `x_l`, infinite ones and NaN included
+//!   (`compressor.detectorStep_f64_finite`; for [`detector_branching_step_f64`] and `y_l`,
+//!   `compressor.branchingStep_f64_finite`). So a block leaves a finite state, for any settings and
+//!   samples, if the state was finite or the block (and the side chain) is not empty
+//!   (`compressor.process_f64_state_finite`, `compressor.process_sidechain_f64_state_finite`). An
+//!   `x_l` that is not finite does what 0 does (`compressor.detectorStep_f64_not_finite`,
+//!   `compressor.branchingStep_f64_not_finite`).
+//! - **The state stays at least 0.** For finite coefficients in `[0, 1]`, a finite state at least 0
+//!   and an `x_l` that is at least 0, infinite or NaN, one step of either detector leaves the
+//!   state at least 0, and [`detector_step_f64`] leaves `y1 >= x_l` for a finite `x_l`
+//!   (`compressor.detectorStep_f64_nonneg`, `compressor.branchingStep_f64_nonneg`).
+//! - **The gain reduction is never below 0.** For `R >= 1` or `R = +∞`, `W >= 0`, and finite `T`,
+//!   `W` and `x_g` at most `2^40` in size, [`gain_reduction_f64`] returns `+∞` or a finite value at
+//!   least 0 (`compressor.gainReduction_f64_nonneg`). With `R = 1` it returns 0
+//!   (`compressor.gainReduction_f64_ratio_one`).
 //! - **Accuracy of the detector.** Let both coefficients be in `[0, 1)`, and the starting state and
 //!   every `x_l` at most `X` in size, all finite. If `X + E <= B` for some `0 <= B <= 2^1020`
 //!   (`2^124`), with `E = 4·(u·B + η)·(1/(1 - alpha_a) + 1/(1 - alpha_r))`, `u = 2^-53` and
@@ -89,7 +98,9 @@
 //!   1 up to the knee and `1/R` from its end (`compressor.gainComputer_real_continuous`,
 //!   `compressor.gainComputer_real_hasDerivAt`, `compressor.curveSlope_real_continuous`,
 //!   `compressor.curveSlope_real_below`, `compressor.curveSlope_real_above`). For `W = 0` it is
-//!   eq. (3) (`compressor.gainComputer_real_hard`).
+//!   eq. (3) (`compressor.gainComputer_real_hard`). The formulas of [`gain_reduction_f64`] are
+//!   `x_g - y_g` for this curve, for all real `T`, `R`, `W` and `x_g`
+//!   (`compressor.sub_gainComputer_real_one_div`).
 //! - **The detectors in exact arithmetic.** Eq. (5) from 0 with a constant input 1 gives
 //!   `1 - alpha^n` after `n` steps (`compressor.stepResponse_real`), which is `1 - 1/e` when
 //!   `n = τ·fs >= 1` (`compressor.stepResponse_real_time_constant`). For coefficients in `[0, 1]`
@@ -161,18 +172,20 @@ pub struct StateF64 {
 /// The coefficient `e^(-1/(τ·fs))` for a time constant `τ = time_s` at the sample rate
 /// `fs = sample_rate_hz` (eq. 7), in `f64`.
 ///
-/// Computed as `libm::exp(-1.0 / (time_s * sample_rate_hz))`: the product, the division, then
-/// `exp` (`compressor.coeff_f64_eq`). See the module documentation for what `τ` means. Meant for
-/// `time_s >= 0` and `sample_rate_hz > 0`. It never panics, assuming libm's `exp` never panics.
+/// With `n = time_s * sample_rate_hz`, returns `libm::exp(-1.0 / n)` if `n > 0.0`, and 0, an
+/// instant response, otherwise (`compressor.coeff_f64_eq`). So a time of `0.0` or `-0.0` gives 0,
+/// for a finite sample rate (`compressor.coeffOut_f64_zero`). See the module documentation for what
+/// `τ` means. It never panics, assuming libm's `exp` never panics.
 ///
-/// Three limits (each a property of the code, not proved; checked by the tests):
-///
-/// - `time_s = 0.0` gives 0, an instant response.
-/// - `time_s = -0.0` gives `+∞`; as the attack or the release time, that makes every gain NaN.
-/// - A very long time, from `τ·fs` of about `2^54`, gives exactly 1, outside `[0, 1)`: as the
-///   release time, the release never happens.
+/// A very long time, from `τ·fs` of about `2^54`, gives exactly 1, outside `[0, 1)`: as the release
+/// time, the release never happens (a property of the code, not proved; checked by the tests).
 pub fn coeff_f64(time_s: f64, sample_rate_hz: f64) -> f64 {
-    libm::exp(-1.0 / (time_s * sample_rate_hz))
+    let samples = time_s * sample_rate_hz;
+    if samples > 0.0 {
+        libm::exp(-1.0 / samples)
+    } else {
+        0.0
+    }
 }
 
 /// The level of a sample in decibels, `20·log10|x|`, in `f64`.
@@ -215,20 +228,50 @@ pub fn gain_computer_f64(threshold_db: f64, ratio: f64, knee_db: f64, x_g: f64) 
 }
 
 /// The gain reduction `x_l = x_g - y_g` asked for by the static curve (eq. 23), in decibels, in
-/// `f64`: `0.0` if `2.0 * (x_g - threshold_db) < -knee_db`, and otherwise
-/// `x_g - gain_computer_f64(threshold_db, ratio, knee_db, x_g)`
-/// (`compressor.gain_reduction_f64_eq`).
+/// `f64`.
 ///
-/// Below the knee it does not compute `x_g - x_g`, so silence (`x_g = -∞`) gives 0, not NaN. At a
-/// ratio of exactly 1, rounding can make `x_l` negative by about one rounding error of the levels
-/// (follows from IEEE 754 rounding, not proved; checked by the tests).
+/// With `d = x_g - threshold_db`, returns, in this order of tests
+/// (`compressor.gain_reduction_f64_eq`):
+///
+/// - `0.0` if `2.0 * d < -knee_db`;
+/// - `(1.0 - 1.0 / ratio) * d` if `2.0 * d > knee_db`;
+/// - `((1.0 - 1.0 / ratio) * (s * s)) / (2.0 * knee_db)`, with `s = d + knee_db / 2.0`, if
+///   `knee_db > 0.0`;
+/// - `0.0` otherwise.
+///
+/// In exact arithmetic these are `x_g - y_g` for the curve of eq. (4)
+/// (`compressor.sub_gainComputer_real_one_div`). It does not subtract `y_g` from `x_g`, so silence
+/// (`x_g = -∞`) gives 0, not NaN, and a ratio of 1 gives exactly 0 (see the module documentation).
 #[inline]
 pub fn gain_reduction_f64(threshold_db: f64, ratio: f64, knee_db: f64, x_g: f64) -> f64 {
-    if 2.0 * (x_g - threshold_db) < -knee_db {
+    let d = x_g - threshold_db;
+    if 2.0 * d < -knee_db {
         0.0
+    } else if 2.0 * d > knee_db {
+        (1.0 - 1.0 / ratio) * d
+    } else if knee_db > 0.0 {
+        let s = d + knee_db / 2.0;
+        ((1.0 - 1.0 / ratio) * (s * s)) / (2.0 * knee_db)
     } else {
-        x_g - gain_computer_f64(threshold_db, ratio, knee_db, x_g)
+        0.0
     }
+}
+
+/// `v` if it is finite, and `other` if it is infinite or NaN.
+#[inline]
+#[allow(clippy::manual_range_contains)]
+pub(crate) fn finite_or_f64(v: f64, other: f64) -> f64 {
+    if v >= -f64::MAX && v <= f64::MAX {
+        v
+    } else {
+        other
+    }
+}
+
+/// One step of eq. (5), `alpha * y + (1.0 - alpha) * x`, or `x` where that is infinite or NaN.
+#[inline]
+fn one_pole_f64(alpha: f64, y: f64, x: f64) -> f64 {
+    finite_or_f64(alpha * y + (1.0 - alpha) * x, x)
 }
 
 /// One step of the smooth decoupled peak detector (eq. 17), in `f64`: moves `state` on by one
@@ -236,13 +279,16 @@ pub fn gain_reduction_f64(threshold_db: f64, ratio: f64, knee_db: f64, x_g: f64)
 ///
 /// Computes `t = alpha_r * state.y1 + (1.0 - alpha_r) * x_l`, then
 /// `state.y1 = if x_l > t { x_l } else { t }`, then
-/// `state.y_l = alpha_a * state.y_l + (1.0 - alpha_a) * state.y1`, and returns `state.y_l`
-/// (`compressor.detector_step_f64_eq`).
+/// `state.y_l = alpha_a * state.y_l + (1.0 - alpha_a) * state.y1`, and returns `state.y_l`. An
+/// `x_l` that is infinite or NaN counts as 0, and either sum that is infinite or NaN is replaced by
+/// the value it moves toward (`x_l`, or `state.y1`), so the new state is always finite
+/// (`compressor.detector_step_f64_eq`, `compressor.detectorStep_f64_finite`).
 #[inline]
 pub fn detector_step_f64(alpha_a: f64, alpha_r: f64, state: &mut StateF64, x_l: f64) -> f64 {
-    let t = alpha_r * state.y1 + (1.0 - alpha_r) * x_l;
-    let y1 = if x_l > t { x_l } else { t };
-    let y_l = alpha_a * state.y_l + (1.0 - alpha_a) * y1;
+    let x = finite_or_f64(x_l, 0.0);
+    let t = one_pole_f64(alpha_r, state.y1, x);
+    let y1 = if x > t { x } else { t };
+    let y_l = one_pole_f64(alpha_a, state.y_l, y1);
     state.y1 = y1;
     state.y_l = y_l;
     y_l
@@ -253,8 +299,10 @@ pub fn detector_step_f64(alpha_a: f64, alpha_r: f64, state: &mut StateF64, x_l: 
 /// unchanged.
 ///
 /// Computes `state.y_l = alpha * state.y_l + (1.0 - alpha) * x_l`, with `alpha = alpha_a` if
-/// `x_l > state.y_l` and `alpha = alpha_r` otherwise, and returns `state.y_l`
-/// (`compressor.detector_branching_step_f64_eq`). [`step_f64`] does not use it.
+/// `x_l > state.y_l` and `alpha = alpha_r` otherwise, and returns `state.y_l`. An `x_l` that is
+/// infinite or NaN counts as 0, and a sum that is infinite or NaN is replaced by `x_l`, so the new
+/// `y_l` is always finite (`compressor.detector_branching_step_f64_eq`,
+/// `compressor.branchingStep_f64_finite`). [`step_f64`] does not use it.
 #[inline]
 pub fn detector_branching_step_f64(
     alpha_a: f64,
@@ -262,11 +310,9 @@ pub fn detector_branching_step_f64(
     state: &mut StateF64,
     x_l: f64,
 ) -> f64 {
-    let y_l = if x_l > state.y_l {
-        alpha_a * state.y_l + (1.0 - alpha_a) * x_l
-    } else {
-        alpha_r * state.y_l + (1.0 - alpha_r) * x_l
-    };
+    let x = finite_or_f64(x_l, 0.0);
+    let alpha = if x > state.y_l { alpha_a } else { alpha_r };
+    let y_l = one_pole_f64(alpha, state.y_l, x);
     state.y_l = y_l;
     y_l
 }
@@ -278,10 +324,6 @@ pub fn detector_branching_step_f64(
 /// `x_l = gain_reduction_f64(p.threshold_db, p.ratio, p.knee_db, x_g)`,
 /// `y_l = detector_step_f64(p.alpha_a, p.alpha_r, state, x_l)`, and returns
 /// `libm::exp10((-y_l + p.makeup_db) / 20.0)` (`compressor.step_f64_eq`).
-///
-/// A NaN or infinite `side` gives a NaN gain and leaves NaN in the state, so every later gain is
-/// NaN until the state is reset (follows from IEEE 754 rounding, not proved; checked by the
-/// tests).
 #[inline]
 pub fn step_f64(p: &ParamsF64, state: &mut StateF64, side: f64) -> f64 {
     let x_g = level_db_f64(side);
@@ -293,10 +335,6 @@ pub fn step_f64(p: &ParamsF64, state: &mut StateF64, side: f64) -> f64 {
 /// Compresses `audio` in place, in `f64`, each sample being its own side chain: sample `x` becomes
 /// `x * step_f64(p, state, x)` (`compressor.process_f64_spec`). `state` is carried from block to
 /// block; an empty block leaves it unchanged.
-///
-/// A NaN or infinite sample gives a NaN gain and leaves NaN in the state, so every later gain is
-/// NaN until the state is reset (follows from IEEE 754 rounding, not proved; checked by the
-/// tests).
 pub fn process_f64(p: &ParamsF64, state: &mut StateF64, audio: &mut [f64]) {
     // An index loop rather than an iterator, so that Aeneas can translate it.
     let mut i = 0;
@@ -312,10 +350,6 @@ pub fn process_f64(p: &ParamsF64, state: &mut StateF64, audio: &mut [f64]) {
 /// the rest of `audio` is unchanged (`compressor.process_sidechain_f64_spec`).
 ///
 /// Filtering the side chain is the caller's job (for example with [`crate::svf`]).
-///
-/// A NaN or infinite side-chain sample gives a NaN gain and leaves NaN in the state, so every later
-/// gain is NaN until the state is reset (follows from IEEE 754 rounding, not proved; checked by
-/// the tests).
 pub fn process_sidechain_f64(p: &ParamsF64, state: &mut StateF64, side: &[f64], audio: &mut [f64]) {
     let n = if side.len() < audio.len() {
         side.len()
@@ -385,10 +419,15 @@ pub struct StateF32 {
 }
 
 /// The coefficient of a time constant, in `f32`: the same as [`coeff_f64`], with `libm::expf`
-/// (`compressor.coeff_f32_eq`) and its three limits, the third from `τ·fs` of about `2^25` (700 s
-/// at 48 kHz) (each a property of the code, not proved; checked by the tests).
+/// (`compressor.coeff_f32_eq`). It gives exactly 1 from `τ·fs` of about `2^25` (700 s at 48 kHz) (a
+/// property of the code, not proved; checked by the tests).
 pub fn coeff_f32(time_s: f32, sample_rate_hz: f32) -> f32 {
-    libm::expf(-1.0 / (time_s * sample_rate_hz))
+    let samples = time_s * sample_rate_hz;
+    if samples > 0.0 {
+        libm::expf(-1.0 / samples)
+    } else {
+        0.0
+    }
 }
 
 /// The level of a sample in decibels, in `f32`: the same as [`level_db_f64`], with `libm::log10f`
@@ -417,25 +456,47 @@ pub fn gain_computer_f32(threshold_db: f32, ratio: f32, knee_db: f32, x_g: f32) 
 }
 
 /// The gain reduction asked for by the static curve, in `f32`: the same as [`gain_reduction_f64`]
-/// (`compressor.gain_reduction_f32_eq`). At a ratio of exactly 1, rounding can make `x_l`
-/// negative by about one rounding error of the levels (follows from IEEE 754 rounding, not proved;
-/// checked by the tests).
+/// (`compressor.gain_reduction_f32_eq`).
 #[inline]
 pub fn gain_reduction_f32(threshold_db: f32, ratio: f32, knee_db: f32, x_g: f32) -> f32 {
-    if 2.0 * (x_g - threshold_db) < -knee_db {
+    let d = x_g - threshold_db;
+    if 2.0 * d < -knee_db {
         0.0
+    } else if 2.0 * d > knee_db {
+        (1.0 - 1.0 / ratio) * d
+    } else if knee_db > 0.0 {
+        let s = d + knee_db / 2.0;
+        ((1.0 - 1.0 / ratio) * (s * s)) / (2.0 * knee_db)
     } else {
-        x_g - gain_computer_f32(threshold_db, ratio, knee_db, x_g)
+        0.0
     }
+}
+
+/// `v` if it is finite, and `other` if it is infinite or NaN.
+#[inline]
+#[allow(clippy::manual_range_contains)]
+pub(crate) fn finite_or_f32(v: f32, other: f32) -> f32 {
+    if v >= -f32::MAX && v <= f32::MAX {
+        v
+    } else {
+        other
+    }
+}
+
+/// One step of eq. (5), `alpha * y + (1.0 - alpha) * x`, or `x` where that is infinite or NaN.
+#[inline]
+fn one_pole_f32(alpha: f32, y: f32, x: f32) -> f32 {
+    finite_or_f32(alpha * y + (1.0 - alpha) * x, x)
 }
 
 /// One step of the smooth decoupled peak detector, in `f32`: the same as [`detector_step_f64`]
 /// (`compressor.detector_step_f32_eq`).
 #[inline]
 pub fn detector_step_f32(alpha_a: f32, alpha_r: f32, state: &mut StateF32, x_l: f32) -> f32 {
-    let t = alpha_r * state.y1 + (1.0 - alpha_r) * x_l;
-    let y1 = if x_l > t { x_l } else { t };
-    let y_l = alpha_a * state.y_l + (1.0 - alpha_a) * y1;
+    let x = finite_or_f32(x_l, 0.0);
+    let t = one_pole_f32(alpha_r, state.y1, x);
+    let y1 = if x > t { x } else { t };
+    let y_l = one_pole_f32(alpha_a, state.y_l, y1);
     state.y1 = y1;
     state.y_l = y_l;
     y_l
@@ -450,21 +511,15 @@ pub fn detector_branching_step_f32(
     state: &mut StateF32,
     x_l: f32,
 ) -> f32 {
-    let y_l = if x_l > state.y_l {
-        alpha_a * state.y_l + (1.0 - alpha_a) * x_l
-    } else {
-        alpha_r * state.y_l + (1.0 - alpha_r) * x_l
-    };
+    let x = finite_or_f32(x_l, 0.0);
+    let alpha = if x > state.y_l { alpha_a } else { alpha_r };
+    let y_l = one_pole_f32(alpha, state.y_l, x);
     state.y_l = y_l;
     y_l
 }
 
 /// One sample of the side chain, in `f32`: the same as [`step_f64`], with `libm::exp10f`
 /// (`compressor.step_f32_eq`).
-///
-/// A NaN or infinite `side` gives a NaN gain and leaves NaN in the state, so every later gain is
-/// NaN until the state is reset (follows from IEEE 754 rounding, not proved; checked by the
-/// tests).
 #[inline]
 pub fn step_f32(p: &ParamsF32, state: &mut StateF32, side: f32) -> f32 {
     let x_g = level_db_f32(side);
@@ -475,10 +530,6 @@ pub fn step_f32(p: &ParamsF32, state: &mut StateF32, side: f32) -> f32 {
 
 /// Compresses `audio` in place, in `f32`: the same as [`process_f64`]
 /// (`compressor.process_f32_spec`).
-///
-/// A NaN or infinite sample gives a NaN gain and leaves NaN in the state, so every later gain is
-/// NaN until the state is reset (follows from IEEE 754 rounding, not proved; checked by the
-/// tests).
 pub fn process_f32(p: &ParamsF32, state: &mut StateF32, audio: &mut [f32]) {
     // An index loop rather than an iterator, so that Aeneas can translate it.
     let mut i = 0;
@@ -491,10 +542,6 @@ pub fn process_f32(p: &ParamsF32, state: &mut StateF32, audio: &mut [f32]) {
 
 /// Compresses `audio` in place, in `f32`, with the gain taken from `side`: the same as
 /// [`process_sidechain_f64`] (`compressor.process_sidechain_f32_spec`).
-///
-/// A NaN or infinite side-chain sample gives a NaN gain and leaves NaN in the state, so every later
-/// gain is NaN until the state is reset (follows from IEEE 754 rounding, not proved; checked by
-/// the tests).
 pub fn process_sidechain_f32(p: &ParamsF32, state: &mut StateF32, side: &[f32], audio: &mut [f32]) {
     let n = if side.len() < audio.len() {
         side.len()
@@ -779,41 +826,128 @@ mod tests {
                 }
 
                 #[test]
-                fn a_nan_or_infinite_sample_leaves_nan_in_the_state() {
+                fn a_nan_or_infinite_sample_counts_as_no_gain_reduction() {
+                    // Next to a run with silence instead of the bad samples, every gain and every
+                    // state is the same, so the outputs differ at the bad samples only.
+                    let mut rng = Rng(11);
+                    let x: [$t; 400] = core::array::from_fn(|_| (2.0 * rng.unit() - 1.0) as $t);
                     for ratio in [1.0, 4.0, INF] {
-                        for bad in [$t::NAN, INF, -INF] {
-                            let p = $params::new(-20.0, ratio, 6.0, 0.0, 0.01, 0.1, 48_000.0);
-                            let mut s = $state::default();
-                            assert!($step(&p, &mut s, bad).is_nan());
-                            assert!(s.y1.is_nan() && s.y_l.is_nan());
-                            assert!($step(&p, &mut s, 0.5).is_nan());
+                        for knee in [0.0, 6.0] {
+                            for bad in [$t::NAN, INF, -INF] {
+                                let p =
+                                    $params::new(-23.0, ratio, knee, 1.0, 0.001, 0.01, 48_000.0);
+                                let (mut got, mut want) = (x, x);
+                                for i in [0, 57, 58, 200] {
+                                    got[i] = bad;
+                                    want[i] = 0.0;
+                                }
+                                let (mut s, mut s0) = ($state::default(), $state::default());
+                                $process(&p, &mut s, &mut got);
+                                $process(&p, &mut s0, &mut want);
+                                assert!(s.y1.is_finite() && s.y_l.is_finite());
+                                assert_eq!(s, s0);
+                                assert!(ratio == 1.0 || s.y_l > 1.0);
+                                for i in 0..400 {
+                                    if [0, 57, 58, 200].contains(&i) {
+                                        assert!(!got[i].is_finite());
+                                    } else {
+                                        assert!(got[i].is_finite());
+                                        assert_eq!(got[i], want[i]);
+                                    }
+                                }
+                            }
                         }
                     }
                 }
 
                 #[test]
-                fn a_ratio_of_exactly_1_can_round_to_a_reduction_below_0() {
-                    // T + (x - T)/1 can round to a value above x. The levels are below 64 in size,
-                    // where one rounding error is at most 16 epsilon.
+                fn a_step_leaves_a_finite_state_whatever_the_arguments() {
+                    let v = [0.0, 0.7, -3.0, 1.0, $t::MAX, $t::MIN, INF, -INF, $t::NAN];
+                    for &aa in &v {
+                        for &ar in &v {
+                            for &y1 in &v {
+                                for &y_l in &v {
+                                    for &x in &v {
+                                        let mut s = $state { y1, y_l };
+                                        assert!($detector(aa, ar, &mut s, x).is_finite());
+                                        assert!(s.y1.is_finite() && s.y_l.is_finite());
+                                        let mut s = $state { y1, y_l };
+                                        assert!($branching(aa, ar, &mut s, x).is_finite());
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                #[test]
+                fn a_ratio_of_1_gives_no_gain_reduction() {
                     let mut rng = Rng(1);
-                    let mut below = 0;
-                    for _ in 0..10_000 {
-                        let x_l = $reduction(-40.1, 1.0, 0.0, -40.0 * rng.unit() as $t);
-                        assert!(x_l.abs() <= 16.0 * $t::EPSILON);
-                        below += (x_l < 0.0) as usize;
+                    for knee in [0.0, 0.3, 7.0, 50.0] {
+                        for _ in 0..10_000 {
+                            let (t, x) = (-60.0 * rng.unit() as $t, -60.0 * rng.unit() as $t);
+                            assert_eq!($reduction(t, 1.0, knee, x), 0.0);
+                        }
                     }
-                    assert!(below > 0);
+                    let p = $params::new(-40.1, 1.0, 7.0, 0.0, 0.001, 0.01, 48_000.0);
+                    let mut s = $state::default();
+                    for _ in 0..1000 {
+                        assert_eq!($step(&p, &mut s, rng.unit() as $t), 1.0);
+                    }
                 }
 
                 #[test]
-                fn a_time_of_minus_0_makes_every_gain_nan() {
-                    assert_eq!($coeff(-0.0, 48_000.0), INF);
-                    for (attack, release) in [(-0.0, 0.1), (0.01, -0.0)] {
-                        let p = $params::new(-20.0, 4.0, 6.0, 0.0, attack, release, 48_000.0);
-                        let mut s = $state::default();
-                        for side in [0.0, 0.5, 0.01, 1.0] {
-                            assert!($step(&p, &mut s, side).is_nan());
+                fn the_gain_reduction_is_accurate_and_not_negative() {
+                    // Next to `x - y` with `y` from eq. (4), in f64 on the stored arguments.
+                    let mut rng = Rng(2);
+                    let mut reduced = 0;
+                    for ratio in [1.0, 1.01, 1.7, 4.0, 19.0, INF] {
+                        for knee in [0.0, 0.3, 7.0] {
+                            for _ in 0..10_000 {
+                                let (t, x) = (-60.0 * rng.unit() as $t, -60.0 * rng.unit() as $t);
+                                let (r, w) = (ratio as f64, knee as f64);
+                                let (t64, x64) = (t as f64, x as f64);
+                                let d = x64 - t64;
+                                let s = d + w / 2.0;
+                                let curve = if 2.0 * d < -w {
+                                    x64
+                                } else if 2.0 * d.abs() <= w && w > 0.0 {
+                                    x64 + (1.0 / r - 1.0) * s * s / (2.0 * w)
+                                } else {
+                                    t64 + d / r
+                                };
+                                let want = x64 - curve;
+                                let got = $reduction(t, ratio, knee, x) as f64;
+                                assert!(got >= 0.0);
+                                // `1/R` is rounded before it is taken from 1, and `s` near 0 is a
+                                // difference of rounded numbers. The reference subtracts levels up
+                                // to 60 dB in f64.
+                                let eps = $t::EPSILON as f64;
+                                let near = eps * (4.0 * want.abs() + d.abs() + 8.0 * s.abs());
+                                close(got, want, near + 240.0 * f64::EPSILON);
+                                reduced += (got > 0.0) as usize;
+                            }
                         }
+                    }
+                    assert!(reduced > 50_000);
+                }
+
+                #[test]
+                fn a_time_that_is_not_above_0_is_instant() {
+                    for time in [0.0, -0.0, -0.1, $t::NAN] {
+                        assert_eq!($coeff(time, 48_000.0).to_bits(), (0.0 as $t).to_bits());
+                    }
+                    // The same gains as with a time of 0.
+                    let run = |attack, release| {
+                        let p = $params::new(-21.0, 3.0, 6.0, 0.0, attack, release, 48_000.0);
+                        let mut s = $state::default();
+                        [0.0, 0.7, 0.01, 0.9].map(|side| $step(&p, &mut s, side))
+                    };
+                    for (attack, release) in [(-0.0, 0.1), (0.01, -0.0), (-0.0, -0.0)] {
+                        let gains = run(attack, release);
+                        assert!(gains.iter().all(|g| g.is_finite()));
+                        assert_eq!(gains, run(attack + 0.0, release + 0.0));
+                        assert!(gains[1] < 1.0);
                     }
                 }
 

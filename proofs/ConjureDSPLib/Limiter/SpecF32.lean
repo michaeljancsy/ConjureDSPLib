@@ -14,14 +14,14 @@ in time order, oldest first, followed by the input. This file proves:
 
 1. `coeff_f32_eq`, `beta_f32_eq`: the two coefficient functions never fail and compute exactly the
    stated operations (`coeff_f32` with `libm::powf` unknown).
-2. `clip_control_f32_eq`, `level_f32_eq`, `gain_f32_eq`, `window_max_f32_eq`: the same for the
+2. `clip_control_f32_eq`, `level_f32_eq`, `limit_f32_eq`, `window_max_f32_eq`: the same for the
    helpers.
 3. `step_f32_spec`, `process_f32_spec`: for every setting, state, buffers and input, one sample and
    a block never fail and give exactly the outputs, state and buffers of `stepMem_f32` and
    `runMem_f32` (`ModelF32.lean`). `step_f32_ok`, `process_f32_ok`: they never fail.
-4. `process_f32_history`: output sample `j` is `H[j + 1]`, which entered `N` samples before input
-   sample `j`, times the gain; the new position is `(position + n) mod L`; and the audio buffer
-   holds the last `L` elements of `H`.
+4. `process_f32_history`: output sample `j` is `limitOut_f32` of `H[j + 1]`, which entered `N`
+   samples before input sample `j`, and the level after input sample `j`; the new position is
+   `(position + n) mod L`; and the audio buffer holds the last `L` elements of `H`.
 5. `process_f32_append`: two blocks give exactly what one joined block gives.
 6. `process_f32_inf_threshold`: with the threshold `+∞`, output sample `j` is exactly `H[j + 1]`.
 7. `process_f32_empty_buffer`: with an empty buffer, a look-ahead of 0.
@@ -79,19 +79,26 @@ theorem beta_f32_eq (a : Float32) (lookahead : Std.Usize) :
 
 /-- `clip_control_f32` never fails and returns `clipControl_f32`. -/
 theorem clip_control_f32_eq (ax e β : Float32) :
-    clip_control_f32 ax e β = ok (clipControl_f32 ax e β) :=
-  delay.ite_ok _ _ _
+    clip_control_f32 ax e β = ok (clipControl_f32 ax e β) := by
+  unfold clip_control_f32
+  simp only [compressor.finite_or_f32_eq, bind_ok, delay.ite_ok]
+  rfl
 
 /-- `level_f32` never fails and returns `levelStep_f32`. -/
 theorem level_f32_eq (p : ParamsF32) (xmax e : Float32) :
     level_f32 p xmax e = ok (levelStep_f32 p.a p.a_release xmax e) := by
-  unfold level_f32
-  rw [delay.ite_ok, bind_ok]
-  rfl
+  unfold level_f32 levelStep_f32
+  by_cases h : xmax < e
+  · simp only [h, ↓reduceIte, bind_ok, compressor.finite_or_f32_eq]
+    rfl
+  · simp only [h, ↓reduceIte, bind_ok, compressor.finite_or_f32_eq]
+    rfl
 
-/-- `gain_f32` never fails and returns `gainFor_f32`. -/
-theorem gain_f32_eq (T e : Float32) : gain_f32 T e = ok (gainFor_f32 T e) :=
-  delay.ite_ok _ _ _
+/-- `limit_f32` never fails and returns `limitOut_f32`. -/
+theorem limit_f32_eq (T e x : Float32) : limit_f32 T e x = ok (limitOut_f32 T e x) := by
+  unfold limit_f32
+  simp only [delay.ite_ok, bind_ok, compressor.finite_or_f32_eq]
+  rfl
 
 /-- `window_max_f32` with `1 ≤ len ≤ buf.length` never fails and returns the maximum of the first
 `len` elements. -/
@@ -160,8 +167,10 @@ theorem step_f32_spec (p : ParamsF32) (s : StateF32) (audio_buf c_buf : Slice Fl
           (mem_f32 s audio_buf c_buf) x ∧
       r.2.2.1.length = audio_buf.length ∧ r.2.2.2.length = c_buf.length ⦄ := by
   unfold step_f32
-  simp only [delay.ite_ok, clip_control_f32_eq, bind_ok, level_f32_eq, gain_f32_eq]
-  have hsize : (if x < Float32.ofBits 0 then Float32.neg x else x) = size_f32 x := rfl
+  simp only [delay.ite_ok, clip_control_f32_eq, bind_ok, level_f32_eq, limit_f32_eq,
+    compressor.finite_or_f32_eq]
+  have hsize : compressor.finiteOr_f32 (if x < Float32.ofBits 0 then Float32.neg x else x)
+      (Float32.ofBits 0) = input_f32 x := rfl
   rw [hsize]
   have hlen : (if Slice.len audio_buf < Slice.len c_buf then Slice.len audio_buf
       else Slice.len c_buf).val = min audio_buf.length c_buf.length := by
@@ -207,7 +216,6 @@ theorem step_f32_spec (p : ParamsF32) (s : StateF32) (audio_buf c_buf : Slice Fl
     simp only [Slice.set_val_eq, Prod.mk.injEq, and_true]
     rw [List.getD_eq_getElem _ _ (by
       rw [List.length_set]; exact lt_of_lt_of_le hnl hA)]
-    rfl
 
 /-- The loop of `process_f32`, started at sample `i` with the first `i` samples done. -/
 private theorem process_f32_loop_spec (p : ParamsF32) (s : StateF32)
@@ -307,8 +315,8 @@ theorem step_f32_ok (p : ParamsF32) (s : StateF32) (audio_buf c_buf : Slice Floa
 /-- **The latency and the buffers.** Let `L = min audio_buf.length c_buf.length ≥ 1`, `N = L - 1`,
 `n = audio.length` and `H = (audio_buf.take L).rotate position ++ audio` (the audio buffer in time
 order, then the input). `process_f32` never fails, and:
-- for every `j < n`, output sample `j` is `H[j + 1]`, the sample that entered `N` samples before
-  input sample `j`, times the gain `gainFor_f32` for the level after `j + 1` samples;
+- for every `j < n`, output sample `j` is `limitOut_f32` of `H[j + 1]`, the sample that entered `N`
+  samples before input sample `j`, and the level after `j + 1` samples;
 - the new position is `(position + n) mod L`, or `position` for an empty block;
 - the first `L` elements of the new audio buffer, in time order from the new position, are the last
   `L` elements of `H`. -/
@@ -317,11 +325,11 @@ theorem process_f32_history (p : ParamsF32) (s : StateF32) (audio_buf c_buf audi
     process_f32 p s audio_buf c_buf audio ⦃ s' audio_buf' _ audio' =>
       audio'.length = audio.length ∧
       (∀ j < audio.length, audio'.val[j]? = some
-        (((audio_buf.val.take (min audio_buf.length c_buf.length)).rotate s.position.val ++
-            audio.val).getD (j + 1) zero_f32 *
-          gainFor_f32 p.threshold (runMem_f32 p.threshold p.a p.a_release p.beta
+        (limitOut_f32 p.threshold (runMem_f32 p.threshold p.a p.a_release p.beta
             (min audio_buf.length c_buf.length) (mem_f32 s audio_buf c_buf)
-            (audio.val.take (j + 1))).2.e)) ∧
+            (audio.val.take (j + 1))).2.e
+          (((audio_buf.val.take (min audio_buf.length c_buf.length)).rotate s.position.val ++
+            audio.val).getD (j + 1) zero_f32))) ∧
       s'.position.val = (if audio.length = 0 then s.position.val
         else (s.position.val + audio.length) % min audio_buf.length c_buf.length) ∧
       (audio_buf'.val.take (min audio_buf.length c_buf.length)).rotate s'.position.val =
@@ -398,15 +406,15 @@ theorem process_f32_inf_threshold (p : ParamsF32)
   rw [show a'.val = _ from congrArg Prod.fst h]
   exact runMem_f32_inf hT _ _ _ hL _ (Nat.min_le_left _ _) _ j hj
 
-/-- **An empty buffer.** With `min audio_buf.length c_buf.length = 0`, output sample `j` is input
-sample `j` times the gain for the level after `j + 1` samples: a look-ahead of 0. The buffers and
-the position do not change. -/
+/-- **An empty buffer.** With `min audio_buf.length c_buf.length = 0`, output sample `j` is
+`limitOut_f32` of input sample `j` and the level after `j + 1` samples: a look-ahead of 0. The
+buffers and the position do not change. -/
 theorem process_f32_empty_buffer (p : ParamsF32) (s : StateF32)
     (audio_buf c_buf audio : Slice Float32) (hL : min audio_buf.length c_buf.length = 0) :
     process_f32 p s audio_buf c_buf audio ⦃ s' audio_buf' c_buf' audio' =>
-      (∀ j < audio.length, audio'.val[j]? = some (audio.val.getD j zero_f32 *
-        gainFor_f32 p.threshold (runMem_f32 p.threshold p.a p.a_release p.beta 0
-          (mem_f32 s audio_buf c_buf) (audio.val.take (j + 1))).2.e)) ∧
+      (∀ j < audio.length, audio'.val[j]? = some (limitOut_f32 p.threshold
+        (runMem_f32 p.threshold p.a p.a_release p.beta 0 (mem_f32 s audio_buf c_buf)
+          (audio.val.take (j + 1))).2.e (audio.val.getD j zero_f32))) ∧
       s'.position = s.position ∧ audio_buf' = audio_buf ∧ c_buf' = c_buf ⦄ := by
   apply WP.spec_mono (process_f32_spec p s audio_buf c_buf audio)
   rintro ⟨s', A', C', a'⟩ ⟨h, -, -⟩

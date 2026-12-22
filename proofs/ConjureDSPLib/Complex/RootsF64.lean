@@ -1,6 +1,7 @@
 module
 
 public import ConjureDSPLib.Complex.DiscF64
+public import ConjureDSPLib.Delay.Basic
 public import ConjureDSPLib.Special.Basic
 
 /-!
@@ -190,10 +191,6 @@ theorem scale_exponent_f64_eq (z : ComplexF64) (n : Std.I32) :
 /-- The shift `n >> 1` never fails and is `halve_i32`. -/
 theorem shift_one_eq (n : Std.I32) : (n >>> 1#i32 : Result Std.I32) = ok (halve_i32 n) := rfl
 
-/-- A choice between two results that both succeed. -/
-theorem ite_ok {α : Type} (p : Prop) [Decidable p] (x y : α) :
-    (if p then ok x else ok y) = ok (if p then x else y) := by split_ifs <;> rfl
-
 /-- Two nested tests choosing a field, as one test of both. -/
 theorem quadRoots_ite (p q : Bool) (n : Std.Usize) (x z w : ComplexF64) :
     (if p = true then (if q = true then QuadRootsF64.mk n x z else QuadRootsF64.mk n x w)
@@ -206,7 +203,8 @@ theorem quad_roots_f64_eq (a b c : ComplexF64) :
     quad_roots_f64 a b c = ok (cquadRoots_f64 a b c) := by
   unfold quad_roots_f64
   simp only [exponent_f64_eq, scale_exponent_f64_eq, div_f64_eq, neg_f64_eq, lift, bind_ok,
-    shift_one_eq, disc_f64_eq, sqrt_f64_eq, add_f64_eq, sub_f64_eq, scale_f64_eq, ite_ok]
+    shift_one_eq, disc_f64_eq, sqrt_f64_eq, add_f64_eq, sub_f64_eq, scale_f64_eq,
+    delay.ite_ok]
   have e : zero_f64 = Float.ofBits 0 := rfl
   unfold cquadRoots_f64
   simp only [e]

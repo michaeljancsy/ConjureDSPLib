@@ -14,14 +14,16 @@ Peak Limiters" (DAFx-02), §3.2, on real numbers, with the release coefficient o
 * `clip_real … n` is `c(n) = max(|x(n)|, (|x(n)| - β·e(n-1))/(1 - β))` (eq. 14);
 * `window_real … n` is `xmax(n) = max[c(n-N), …, c(n)]`, with `c(m) = 0` for `m < 0`;
 * `e(n) = k·xmax(n) + (1 - k)·e(n-1)` (eq. 7), with `k = aᵣ` if `xmax(n) < e(n-1)`, else `k = a`;
-* `out_real … n` is `y(n) = x(n-N)·g(n)`, `g(n) = min(1, T/e(n))` (eq. 3), written `T/e(n)` for
-  `e(n) > T` and 1 otherwise, with `x(m) = 0` for `m < 0`.
+* `out_real … n` is `y(n) = x(n-N)·g(n)`, `g(n) = min(1, T/l(n))` (eq. 3), written `T/l(n)` for
+  `l(n) > T` and 1 otherwise, with `x(m) = 0` for `m < 0` and `l(n) = max(e(n), |x(n-N)|)` where
+  the paper has `e(n)`.
 
 This file proves:
 
 1. `out_real_abs_le`: **no output is above the threshold** in size, for every input, every `N`,
-   `0 < a ≤ 1`, `aᵣ ≤ a`, `T > 0` and `β = (1 - a)^(N+1)`. `abs_le_level_real` is the paper's
-   `e(n+N) ≥ |x(n)|` (eqs. 8–12).
+   `a`, `aᵣ` and `β`, and `T ≥ 0`. `abs_le_level_real` is the paper's `e(n+N) ≥ |x(n)|`
+   (eqs. 8–12), for `0 < a ≤ 1`, `aᵣ ≤ a` and `β = (1 - a)^(N+1)`, and `out_real_eq_paper` says
+   that `l(n)` is then `e(n)`: the outputs are the paper's.
 2. `clip_real_le`, `level_real_le`: the overshoot (eq. 15): `c(n) ≤ |x(n)|/(1 - β)`, and the level
    is at most `M/(1 - β)` for inputs at most `M` in size. `clip_real_first`: it is reached at the
    first sample.
@@ -64,9 +66,11 @@ noncomputable def window_real (a ar β : ℝ) (N : ℕ) (x : ℕ → ℝ) (n : �
   (Finset.range (N + 1)).sup' Finset.nonempty_range_add_one fun k =>
     if k ≤ n then clip_real a ar β N x (n - k) else 0
 
-/-- `y(n)`: the input `N` samples earlier (0 before the start) times the gain. -/
+/-- `y(n)`: the input `N` samples earlier (0 before the start) times the gain for the larger of the
+level and that input's size. -/
 noncomputable def out_real (T a ar β : ℝ) (N : ℕ) (x : ℕ → ℝ) (n : ℕ) : ℝ :=
-  (if N ≤ n then x (n - N) else 0) * gain_real T (level_real a ar β N x (n + 1))
+  (if N ≤ n then x (n - N) else 0) *
+    gain_real T (max (level_real a ar β N x (n + 1)) |if N ≤ n then x (n - N) else 0|)
 
 variable {T a ar β : ℝ} {N : ℕ} {x : ℕ → ℝ}
 
@@ -156,23 +160,33 @@ theorem abs_le_level_real (ha0 : 0 < a) (ha1 : a ≤ 1) (har : ar ≤ a)
   have h := key (N + 1) le_rfl
   rwa [Nat.sub_self, guard_zero] at h
 
-/-- **No clipping, in exact arithmetic.** For every input `x`, every look-ahead `N`, every
-threshold `T > 0`, `0 < a ≤ 1`, `aᵣ ≤ a` and `β = (1 - a)^(N+1)`, starting from the level 0
-and silence, every output is at most `T` in size. -/
-theorem out_real_abs_le (hT : 0 < T) (ha0 : 0 < a) (ha1 : a ≤ 1) (har : ar ≤ a)
-    (hβ : β = (1 - a) ^ (N + 1)) (n : ℕ) : |out_real T a ar β N x n| ≤ T := by
+/-- **No clipping, in exact arithmetic.** For every input `x`, every look-ahead `N`, all
+coefficients `a`, `aᵣ` and `β` and every threshold `T ≥ 0`, starting from the level 0 and silence,
+every output is at most `T` in size. -/
+theorem out_real_abs_le (hT : 0 ≤ T) (n : ℕ) : |out_real T a ar β N x n| ≤ T := by
   unfold out_real
+  generalize (if N ≤ n then x (n - N) else 0) = z
+  have hg : 0 ≤ gain_real T (max (level_real a ar β N x (n + 1)) |z|) := by
+    unfold gain_real
+    split_ifs with h
+    · exact div_nonneg hT (hT.trans h.le)
+    · exact zero_le_one
+  rw [abs_mul, abs_of_nonneg hg]
+  exact out_le hT (le_max_right _ _)
+
+/-- **The outputs are the paper's.** For `0 < a ≤ 1`, `0 ≤ aᵣ ≤ a` and `β = (1 - a)^(N+1)`, the
+level has reached every sample when it comes out, so the output is `x(n-N)·g(n)` with the gain for
+the level `e(n)` alone. -/
+theorem out_real_eq_paper (ha0 : 0 < a) (ha1 : a ≤ 1) (har0 : 0 ≤ ar) (har : ar ≤ a)
+    (hβ : β = (1 - a) ^ (N + 1)) (n : ℕ) :
+    out_real T a ar β N x n =
+      (if N ≤ n then x (n - N) else 0) * gain_real T (level_real a ar β N x (n + 1)) := by
+  unfold out_real
+  rw [max_eq_left]
   split_ifs with hn
   · have he := abs_le_level_real (x := x) ha0 ha1 har hβ (n - N)
-    rw [Nat.sub_add_cancel hn] at he
-    have hg : 0 ≤ gain_real T (level_real a ar β N x (n + 1)) := by
-      unfold gain_real
-      split_ifs with h
-      · exact div_nonneg hT.le (hT.trans h).le
-      · exact zero_le_one
-    rw [abs_mul, abs_of_nonneg hg]
-    exact out_le hT.le he
-  · simpa using hT.le
+    rwa [Nat.sub_add_cancel hn] at he
+  · rw [abs_zero]; exact level_real_nonneg ha1 har0 har _
 
 /-- **The overshoot** (eq. 15): `c(n) ≤ |x(n)|/(1 - β)`, for `0 ≤ β < 1` and a level that is not
 negative. -/

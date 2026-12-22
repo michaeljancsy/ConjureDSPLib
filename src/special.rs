@@ -93,7 +93,9 @@
 //! with `a·b` at least `2^-1021` (`2^-125`); for `ellipk_kp`, `2^-1021 <= kp <= 1` (`2^-125`);
 //! for `ellipk`, `-1 < k < 1`. With a larger `a` or `b` a product in the loop can overflow and
 //! the result can be wrong: `agm_f64(1e300, 1.0)` returns `2.5e299`, and `M(1e300, 1)` is about
-//! `2.27e297` (measured, not proved).
+//! `2.27e297` (measured, not proved). With `a·b` below that range the product can underflow to 0
+//! and the result can be far too small: `agm_f64(1e-200, 5e-201)` returns about `3.49e-210`, and
+//! `M` is about `7.28e-201` (measured, not proved).
 //!
 //! Proved in Lean (`proofs/ConjureDSPLib/Special/`), under the assumptions in `proofs/README.md`,
 //! with `u = 2^-53`, `n <= 32` the number of steps the loop takes (`special.agmSteps_f64`), and
@@ -604,6 +606,10 @@ mod tests {
         assert_eq!(agm_f64(f64::INFINITY, 1.0), f64::INFINITY);
         // Above 2^511 the product of a later step can overflow: M(1e300, 1) is about 2.27e297.
         assert_eq!(agm_f64(1e300, 1.0), 0.25 * 1e300);
+        // With `a·b` below 2^-1021 the product can underflow to 0, and then each step only halves
+        // `a`, up to the cap: M(1e-200, 5e-201) is about 7.28e-201.
+        let r = agm_f64(1e-200, 5e-201);
+        assert!((r / 3.49e-210 - 1.0).abs() < 1e-3, "{r:e}");
 
         for z in [0.0, -0.0] {
             assert_eq!(agm_f32(1.0, z).to_bits(), 0);

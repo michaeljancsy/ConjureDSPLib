@@ -6657,7 +6657,7 @@ def smoother.process_coeff_fma_f32
   smoother.process_coeff_fma_f32_loop c state buf 0#usize
 
 /-- [conjure_dsp_lib::special::bessel_i0_f64]: loop body 0:
-    Source: 'src/special.rs', lines 156:4-161:5
+    Source: 'src/special.rs', lines 158:4-163:5
     Visibility: public -/
 @[rust_loop_body]
 def special.bessel_i0_f64_loop.body
@@ -6677,7 +6677,7 @@ def special.bessel_i0_f64_loop.body
   else ok (done s)
 
 /-- [conjure_dsp_lib::special::bessel_i0_f64]: loop 0:
-    Source: 'src/special.rs', lines 156:4-161:5
+    Source: 'src/special.rs', lines 158:4-163:5
     Visibility: public -/
 @[rust_loop]
 def special.bessel_i0_f64_loop
@@ -6687,7 +6687,7 @@ def special.bessel_i0_f64_loop
     (t, s, k)
 
 /-- [conjure_dsp_lib::special::bessel_i0_f64]:
-    Source: 'src/special.rs', lines 149:0-163:1
+    Source: 'src/special.rs', lines 151:0-165:1
     Visibility: public -/
 @[reducible]
 def special.bessel_i0_f64 (x : Float) : Result Float := do
@@ -6696,7 +6696,7 @@ def special.bessel_i0_f64 (x : Float) : Result Float := do
     (Float.ofBits 4607182418800017408) 1#usize
 
 /-- [conjure_dsp_lib::special::bessel_i0_f32]: loop body 0:
-    Source: 'src/special.rs', lines 177:4-182:5
+    Source: 'src/special.rs', lines 179:4-184:5
     Visibility: public -/
 @[rust_loop_body]
 def special.bessel_i0_f32_loop.body
@@ -6716,7 +6716,7 @@ def special.bessel_i0_f32_loop.body
   else ok (done s)
 
 /-- [conjure_dsp_lib::special::bessel_i0_f32]: loop 0:
-    Source: 'src/special.rs', lines 177:4-182:5
+    Source: 'src/special.rs', lines 179:4-184:5
     Visibility: public -/
 @[rust_loop]
 def special.bessel_i0_f32_loop
@@ -6728,7 +6728,7 @@ def special.bessel_i0_f32_loop
     (t, s, k)
 
 /-- [conjure_dsp_lib::special::bessel_i0_f32]:
-    Source: 'src/special.rs', lines 170:0-184:1
+    Source: 'src/special.rs', lines 172:0-186:1
     Visibility: public -/
 @[reducible]
 def special.bessel_i0_f32 (x : Float32) : Result Float32 := do
@@ -6737,7 +6737,7 @@ def special.bessel_i0_f32 (x : Float32) : Result Float32 := do
     1#usize
 
 /-- [conjure_dsp_lib::special::agm_f64]: loop body 0:
-    Source: 'src/special.rs', lines 200:4-206:5
+    Source: 'src/special.rs', lines 202:4-208:5
     Visibility: public -/
 @[rust_loop_body]
 def special.agm_f64_loop.body
@@ -6756,7 +6756,7 @@ def special.agm_f64_loop.body
   else ok (done a)
 
 /-- [conjure_dsp_lib::special::agm_f64]: loop 0:
-    Source: 'src/special.rs', lines 200:4-206:5
+    Source: 'src/special.rs', lines 202:4-208:5
     Visibility: public -/
 @[rust_loop]
 def special.agm_f64_loop
@@ -6766,7 +6766,7 @@ def special.agm_f64_loop
     (a, b, i)
 
 /-- [conjure_dsp_lib::special::agm_f64]:
-    Source: 'src/special.rs', lines 192:0-208:1
+    Source: 'src/special.rs', lines 194:0-210:1
     Visibility: public -/
 def special.agm_f64 (a : Float) (b : Float) : Result Float := do
   if a == (Float.ofBits 0)
@@ -6781,7 +6781,7 @@ def special.agm_f64 (a : Float) (b : Float) : Result Float := do
       special.agm_f64_loop a1 b1 0#usize
 
 /-- [conjure_dsp_lib::special::agm_f32]: loop body 0:
-    Source: 'src/special.rs', lines 222:4-228:5
+    Source: 'src/special.rs', lines 224:4-230:5
     Visibility: public -/
 @[rust_loop_body]
 def special.agm_f32_loop.body
@@ -6800,7 +6800,7 @@ def special.agm_f32_loop.body
   else ok (done a)
 
 /-- [conjure_dsp_lib::special::agm_f32]: loop 0:
-    Source: 'src/special.rs', lines 222:4-228:5
+    Source: 'src/special.rs', lines 224:4-230:5
     Visibility: public -/
 @[rust_loop]
 def special.agm_f32_loop
@@ -6810,7 +6810,7 @@ def special.agm_f32_loop
     (a, b, i)
 
 /-- [conjure_dsp_lib::special::agm_f32]:
-    Source: 'src/special.rs', lines 214:0-230:1
+    Source: 'src/special.rs', lines 216:0-232:1
     Visibility: public -/
 def special.agm_f32 (a : Float32) (b : Float32) : Result Float32 := do
   if a == (Float32.ofBits 0)
@@ -6825,21 +6825,21 @@ def special.agm_f32 (a : Float32) (b : Float32) : Result Float32 := do
       special.agm_f32_loop a1 b1 0#usize
 
 /-- [conjure_dsp_lib::special::ellipk_kp_f64]:
-    Source: 'src/special.rs', lines 236:0-238:1
+    Source: 'src/special.rs', lines 238:0-240:1
     Visibility: public -/
 def special.ellipk_kp_f64 (kp : Float) : Result Float := do
   let fl ← special.agm_f64 (Float.ofBits 4607182418800017408) kp
   ok (Float.div core.f64.consts.FRAC_PI_2 fl)
 
 /-- [conjure_dsp_lib::special::ellipk_kp_f32]:
-    Source: 'src/special.rs', lines 242:0-244:1
+    Source: 'src/special.rs', lines 244:0-246:1
     Visibility: public -/
 def special.ellipk_kp_f32 (kp : Float32) : Result Float32 := do
   let fl ← special.agm_f32 (Float32.ofBits 1065353216) kp
   ok (Float32.div core.f32.consts.FRAC_PI_2 fl)
 
 /-- [conjure_dsp_lib::special::ellipk_f64]:
-    Source: 'src/special.rs', lines 249:0-251:1
+    Source: 'src/special.rs', lines 251:0-253:1
     Visibility: public -/
 def special.ellipk_f64 (k : Float) : Result Float := do
   let fl ←
@@ -6849,7 +6849,7 @@ def special.ellipk_f64 (k : Float) : Result Float := do
   special.ellipk_kp_f64 fl
 
 /-- [conjure_dsp_lib::special::ellipk_f32]:
-    Source: 'src/special.rs', lines 255:0-257:1
+    Source: 'src/special.rs', lines 257:0-259:1
     Visibility: public -/
 def special.ellipk_f32 (k : Float32) : Result Float32 := do
   let fl ←

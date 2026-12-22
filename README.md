@@ -658,7 +658,7 @@ In brief; the full list is in
 - **libm.** The one dependency, `libm` 0.2.16, is not translated. Its `tan`, `pow`, `sqrt`, `hypot`,
   `ilogb`, `scalbn`, `cos`, `sin`, `ceil`, `expm1`, `asinh`, `sinh`, `cosh`, `tanh`, `atan`, `asin`,
   `exp`, `log`, `log10` and `exp10` (and `tanf`, `powf`, `sqrtf`, `hypotf`, `ilogbf`, `scalbnf`,
-  `cosf`, `sinf`, `ceilf`, `expm1f`, `asinhf`, `sinhf`, `coshf`, `tanhf`, `atanf`, `asinf`, `expf`,
+  `cosf`, `sinf`, `ceilf`, `asinhf`, `sinhf`, `coshf`, `tanhf`, `atanf`, `asinf`, `expf`,
   `log10f`, `exp10f`) are modeled as unknown functions that always return, and return the same float
   for the same arguments. The proofs hold whatever values these functions return, so they don't
   depend on `libm`'s accuracy; that accuracy is not proved here either. The exceptions, each stated

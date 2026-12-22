@@ -56,8 +56,6 @@ opaque sinModel_f64 : Float → Float
 opaque sinModel_f32 : Float32 → Float32
 /-- libm's `expm1` (binary64): an unknown function. -/
 opaque expm1Model_f64 : Float → Float
-/-- libm's `expm1f` (binary32): an unknown function. -/
-opaque expm1Model_f32 : Float32 → Float32
 /-- libm's `asinh` (binary64): an unknown function. -/
 opaque asinhModel_f64 : Float → Float
 /-- libm's `sinh` (binary64): an unknown function. -/
@@ -167,10 +165,6 @@ def libm.math.expf.expf (x : Float32) : Result Float32 := ok (libm.expModel_f32 
 /-- [libm::math::expm1::expm1]: never fails; returns `libm.expm1Model_f64 x`. -/
 @[rust_fun "libm::math::expm1::expm1"]
 def libm.math.expm1.expm1 (x : Float) : Result Float := ok (libm.expm1Model_f64 x)
-
-/-- [libm::math::expm1f::expm1f]: never fails; returns `libm.expm1Model_f32 x`. -/
-@[rust_fun "libm::math::expm1f::expm1f"]
-def libm.math.expm1f.expm1f (x : Float32) : Result Float32 := ok (libm.expm1Model_f32 x)
 
 /-- [libm::math::hypot::hypot]: never fails; returns `libm.hypotModel_f64 x y`. -/
 @[rust_fun "libm::math::hypot::hypot"]

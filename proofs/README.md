@@ -1059,7 +1059,7 @@ Also measured, not proved:
   libraries, pinned exactly, default features off), is not translated. Its `tan`, `pow`, `sqrt`,
   `hypot`, `ilogb`, `scalbn`, `cos`, `sin`, `ceil`, `expm1`, `asinh`, `sinh`, `cosh`, `tanh`,
   `atan`, `asin`, `exp`, `log`, `log10` and `exp10` (and the binary32 `tanf`, `powf`, `sqrtf`,
-  `hypotf`, `ilogbf`, `scalbnf`, `cosf`, `sinf`, `ceilf`, `expm1f`, `asinhf`, `sinhf`, `coshf`,
+  `hypotf`, `ilogbf`, `scalbnf`, `cosf`, `sinf`, `ceilf`, `asinhf`, `sinhf`, `coshf`,
   `tanhf`, `atanf`, `asinf`, `expf`, `log10f` and `exp10f`) are modeled in the hand-written
   `Code/FunsExternal.lean` as unknown functions that always return a float and return the same float
   for the same arguments: `libm.tanModel_f64` and the others are Lean `opaque` constants, which no

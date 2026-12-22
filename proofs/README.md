@@ -211,10 +211,20 @@ index, no arithmetic overflow on indices, and it terminates.
 | `special::bessel_i0_f64` | `special.i0_f64_error`, `special.i0_f64_error_le` (and `special.abs_sub_besselI0_le`, `special.lt_sq_of_stop`, real numbers, in `Special/Basic.lean`) | `Special/BesselF64.lean` | **Accuracy.** For a finite `x` of value `X` with `\|X\| ≤ 700`: the result is finite, `m ≤ 499`, and its value is within `i0Bound u 2⁻⁵³ m · I₀(X)` of `I₀(X)`, where `I₀(X)` is `special.besselI0_real X`, the sum `Σ_{k≥0} (X²/4)^k/(k!)²` (Mathlib's `tsum`; summable, `special.summable_besselI0_real`), `u = 2⁻⁵³ + 2⁻⁷⁵` (`special.i0U_f64`) and `i0Bound u tol m = ((1 + u)^(5m) − 1) + (m/2)·tol·(1 + u)^(5m+1)/(1 − u)^(4m)`. `i0Bound u 2⁻⁵³ m ≤ 3.1·10⁻¹³` for every `m ≤ 499`. |
 | `special::bessel_i0_f32` | the `_f32` versions of the rows above (`special.bessel_i0_f32_eq`, `special.i0_f32_eq_sum`, `special.bessel_i0_f32_zero`, `special.bessel_i0_f32_negZero`, `special.bessel_i0_f32_neg`, `special.one_le_real_i0_f32`, `special.i0_f32_error`, `special.i0_f32_error_le`) | `Special/BesselF32.lean` | The same in binary32, with `0.5 * f32::EPSILON = 2⁻²⁴`, for `\|X\| ≤ 85`: `m ≤ 79`, `u = 2⁻²⁴ + 2⁻⁴⁰` (`special.i0U_f32`), the bound `i0Bound u 2⁻²⁴ m`, and `i0Bound u 2⁻²⁴ m ≤ 2.7·10⁻⁵` for every `m ≤ 79`. |
 | (`I₀` on real numbers) | `special.one_le_besselI0_real`, `special.besselI0_real_le_exp`, `special.sum_le_besselI0_real`, `special.besselI0_real_sub_sum_le` | `Special/Basic.lean` | `1 ≤ I₀(x) ≤ e^\|x\|`; every partial sum of the series is at most `I₀(x)`; when `x²/4 < m²`, the terms after term `m` add up to at most `m/2` times term `m`. |
+| `special::agm_f64` | `special.agm_f64_eq`, `special.agmVal_f64_eq_seq` | `Special/AgmF64.lean` | Never fails, and returns exactly `agmVal_f64 a b`: `+0` if `a == 0` or `b == 0`; otherwise, with `a` and `b` swapped if `a < b`, the loop `agmLoop_f64`: for `i = 0, 1, …`, while `i < 32` and not `a - b ≤ EPSILON * a`, `(a, b) ← (0.5 * (a + b), libm.sqrtModel_f64 (a * b))`, each operation in binary64, returning `a`. When neither argument is a zero, that is the first number of the pair after `agmSteps_f64 a b` steps, the first index at which the loop stops (at most 32, `special.agmSteps_f64_le`). |
+| `special::ellipk_kp_f64`, `ellipk_f64` | `special.ellipk_kp_f64_eq`, `special.ellipk_f64_eq` | `Special/AgmF64.lean` | Never fail, and return exactly `FRAC_PI_2 / agmVal_f64 1 kp`, and the same for `kp = libm.sqrtModel_f64 ((1 - k) * (1 + k))`, each operation in binary64. |
+| `special::agm_f64` | `special.agm_f64_comm`, `special.agm_f64_self` (and `special.unpacked_eq_of_not_lt` in `Special/Basic.lean`) | `Special/AgmF64.lean` | **Exact facts.** `agm_f64 a b = agm_f64 b a` as Lean floats for every `a`, `b` (bit for bit, except that the model has a single NaN); `agm_f64 a a` returns `a` for a finite `a` of positive value. |
+| `special::ellipk_kp_f64`, `ellipk_f64` | `special.ellipk_kp_f64_one`, `special.ellipk_kp_f64_zero`, `special.ellipk_kp_f64_negZero`, `special.ellipk_f64_zero`, `special.ellipk_f64_one`, `special.ellipk_f64_neg_one` | `Special/AgmF64.lean` | **Exact facts.** `ellipk_kp_f64` returns exactly `FRAC_PI_2` for `1.0`, and `+∞` for `0.0` and `-0.0`. If `libm.sqrtModel_f64 1 = 1`, `ellipk_f64 0.0` is exactly `FRAC_PI_2`; if `libm.sqrtModel_f64 0 = 0`, `ellipk_f64` returns `+∞` for `1.0` and `-1.0`. |
+| `special::agm_f64` | `special.agm_f64_error`, `special.agm_f64_error_le` (and `special.near_thirty_two`, `special.approx_agm_real`, real numbers, in `Special/Agm.lean`) | `Special/AgmF64.lean` | **Accuracy.** If libm's `sqrt` is correctly rounded (`complex.SqrtRounded_f64`), for finite `a`, `b` of values `A`, `B` with `0 < A, B ≤ 2^511` and `A·B ≥ 2⁻¹⁰²¹`: the result is finite and within `((1 + u)^(2n+6) − 1)·M(A, B)` of `M(A, B)`, where `u = 2⁻⁵³`, `n = agmSteps_f64 a b ≤ 32` and `M` is `special.agm_real` (Mathlib's `NNReal.agm`). That factor is at most `7.8·10⁻¹⁵` for every `n ≤ 32`. |
+| `special::ellipk_kp_f64` | `special.ellipk_kp_f64_error`, `special.ellipk_kp_f64_error_le` | `Special/AgmF64.lean` | **Accuracy.** If libm's `sqrt` is correctly rounded, for a finite `kp` of value `k'` with `2⁻¹⁰²¹ ≤ k' ≤ 2^511`: the result is finite and within `((1 + u)²/(1 − u)^(2n+6) − 1)·E` of `E = π/(2·M(1, k'))`, `n = agmSteps_f64 1 kp ≤ 32`; that factor is at most `8.0·10⁻¹⁵` for every `n ≤ 32`. |
+| `special::ellipk_f64` | `special.ellipk_f64_error`, `special.ellipk_f64_error_le` (and `special.compModulus_f64_approx`) | `Special/AgmF64.lean` | **Accuracy.** If libm's `sqrt` is correctly rounded, for a finite `k` of value `K` with `\|K\| < 1`: the result is finite and within `((1 + u)²/(1 − u)^(2n+9) − 1)·E` of `E = π/(2·M(1, √(1 − K²)))`, `n ≤ 32` the number of steps; that factor is at most `8.4·10⁻¹⁵` for every `n ≤ 32`. |
+| `special::agm_f32`, `ellipk_kp_f32`, `ellipk_f32` | the `_f32` versions of the rows above (`special.agm_f32_eq`, `special.agmVal_f32_eq_seq`, `special.ellipk_kp_f32_eq`, `special.ellipk_f32_eq`, `special.agm_f32_comm`, `special.agm_f32_self`, `special.ellipk_kp_f32_one`, `special.ellipk_kp_f32_zero`, `special.ellipk_kp_f32_negZero`, `special.ellipk_f32_zero`, `special.ellipk_f32_one`, `special.ellipk_f32_neg_one`, `special.agm_f32_error`, `special.agm_f32_error_le`, `special.ellipk_kp_f32_error`, `special.ellipk_kp_f32_error_le`, `special.ellipk_f32_error`, `special.ellipk_f32_error_le`) | `Special/AgmF32.lean` | The same in binary32, with `u = 2⁻²⁴`, `complex.SqrtRounded_f32`, `2^63` in place of `2^511` and `2⁻¹²⁵` in place of `2⁻¹⁰²¹`; the three factors are at most `4.2·10⁻⁶`, `4.3·10⁻⁶` and `4.5·10⁻⁶`. |
+| (`M` on real numbers) | `special.agmSeq_real_bounds`, `special.agmSeq_real_sub_le`, `special.tendsto_agmSeq_real` (and `special.agm_real_comm`, `special.agm_real_mul`, `special.agm_real_mono`, `special.agm_real_step`) | `Special/Agm.lean` | With `a₀ = a`, `g₀ = b`, `aₙ₊₁ = (aₙ + gₙ)/2`, `gₙ₊₁ = √(aₙ·gₙ)`, for `0 < b ≤ a`: `b ≤ gₙ ≤ gₙ₊₁ ≤ aₙ₊₁ ≤ aₙ ≤ a` and `aₙ₊₁ − gₙ₊₁ ≤ (aₙ − gₙ)²/(8b)`; for `a, b ≥ 0`, both sequences converge to `M(a, b)`. `M` is symmetric, `M(ka, kb) = k·M(a, b)` for `k ≥ 0`, and it never decreases when an argument grows. |
 
 For the SVF design functions (`low_pass` to `high_shelf`), `complex::sqrt_*`,
-`complex::quad_roots_*`, `analog::extrema_*`, `analog::fractional_slope_*`, `analog::lp_to_bp_*`
-and the functions of `analog::cookbook`, "never fails" holds given the libm model in
+`complex::quad_roots_*`, `analog::extrema_*`, `analog::fractional_slope_*`, `analog::lp_to_bp_*`,
+the functions of `analog::cookbook` and `special::agm_*`, `ellipk_kp_*` and `ellipk_*`, "never
+fails" holds given the libm model in
 `Code/FunsExternal.lean`, which assumes that libm's functions never panic
 (see "What is assumed, not proved").
 
@@ -791,7 +801,9 @@ Also measured, not proved:
   `±0` (`complex.cquadRoots_f64_real_im_zero`) takes as hypotheses that `sqrt` is correctly rounded
   on finite arguments of at least 0, that `hypot(x, ±0)` is `|x|`, that `scalbn` keeps zeros, and
   the division's scaling (`complex.SqrtRounded_f64`, `complex.HypotOfZero_f64`,
-  `complex.ScalbnKeepsZero_f64`, `complex.DividesExactly_f64`); that libm meets them is not proved.
+  `complex.ScalbnKeepsZero_f64`, `complex.DividesExactly_f64`), and the error bounds of
+  `special::agm_*`, `ellipk_kp_*` and `ellipk_*` take that `sqrt` is correctly rounded
+  (`complex.SqrtRounded_f64`); that libm meets them is not proved.
   Nothing about the frequency responses of the coefficients the SVF design functions compute is
   proved.
 - The processor does `f32`/`f64` arithmetic in its default mode: round to nearest, with subnormal
@@ -931,6 +943,18 @@ Also measured, not proved:
   decreases as `|x|` grows; and, outside the ranges of `i0_f64_error` and `i0_f32_error`, that
   the result is finite or not NaN (an infinite `x` or an overflow gives `+∞`, and a NaN `x` gives
   NaN: follows from IEEE 754 rounding, not proved; checked by the tests).
+- For the arithmetic-geometric mean and the elliptic integral (`special::agm_*`, `ellipk_kp_*`,
+  `ellipk_*`), not proved: that `K(k) = ∫₀^{π/2} dθ/√(1 − k²·sin²θ)` is `π/(2·M(1, √(1 − k²)))`
+  (DLMF eq. 19.8.5, <https://dlmf.nist.gov/19.8>; a standard result, not proved in Lean; Mathlib
+  has no complete elliptic integral), so the error bounds are stated against `π/(2·M)`; that libm's
+  `sqrt` is correctly rounded, or that `sqrt(1) = 1` and `sqrt(0) = 0`, where a theorem takes it as
+  a hypothesis (a property of libm's code, not proved); that the loop stops by its tolerance before
+  the cap of 32 steps, which the error bounds do not need (at most 14 steps in the tests; measured,
+  not proved); and what the functions return outside the ranges of the error bounds: a negative
+  `kp`, `|k| > 1` and, unless the other argument of `agm_*` is a zero, a NaN give NaN (a property
+  of the code, not proved; checked by the tests), and with an argument above `2^511` (`2^63`
+  in `f32`) a product in the loop can overflow and the result can be wrong (`agm_f64(1e300, 1.0)`
+  returns `2.5e299`, and `M(1e300, 1)` is about `2.27e297`; measured, not proved).
 - For the interpolated delay reads (`delay::read_interp_*` and
   `delay::read_interp_with_input_*`), what the code computes is proved exactly, and the size of
   the exact formula (`delay.lagrange4_real_abs_le`). Not proved: a bound on the rounded result's
@@ -1027,13 +1051,15 @@ Also measured, not proved:
   rounding-error arguments of one part, of the squared magnitude and of its quotient; in `Noise/`,
   the generator on natural and real numbers (its period, low bits, sums over a period, and the C
   example) and the list facts of the block loops; in `Special/`, about Aeneas's `Result`, Lean's
-  float model (multiplying two negated values, canonical unpacked values and their order), the
-  series `I₀` on real numbers and the real-number rounding-error argument; `Spec.lean` (`Noise/`)
-  says what translated code with no floats computes, shared by both precisions;
+  float model (multiplying two negated values, canonical unpacked values and their order, and
+  IEEE `<`), the series `I₀` on real numbers, the arithmetic-geometric mean on real numbers and
+  the rounding-error arguments of both; `Spec.lean` (`Noise/`) says what translated code with no
+  floats computes, shared by both precisions;
   `BesselF64.lean`/`BesselF32.lean` (`Special/`) each hold, for one function, what the translated
-  code computes, the exact facts and the error bound; `Line.lean` (real numbers only, `Gain/`) holds
-  the gain ramp's straight line and the error of one ramp gain and of the step, shared by both
-  precisions' `Bridge` files.
+  code computes, the exact facts and the error bound, and so do `AgmF64.lean`/`AgmF32.lean` for the
+  arithmetic-geometric mean and the elliptic integral; `Line.lean` (real numbers only, `Gain/`)
+  holds the gain ramp's straight line and the error of one ramp gain and of the step, shared by
+  both precisions' `Bridge` files.
 - Names: Lean names about one precision end in `_f64` or `_f32`, like the Rust names
   (`filt_f64`, `real_f32`, `NoOverflow_f64`), and the filter functions keep the `filt_` prefix
   (`filt_real`). Otherwise Lean names follow Mathlib: definitions that are statements start with
@@ -1126,15 +1152,22 @@ Also measured, not proved:
   `mid_side.sub_exact_f64` and `mid_side.genericFormat_int_mul_zpow` from `MidSide/`, and
   `delay.exists_ok_of_spec` from `Delay/Basic.lean`.
 - `Special/` has `BesselF64.lean`/`BesselF32.lean` (what the translated code computes, the exact
-  facts and the error bound of `bessel_i0_f64`/`_f32`) and `Basic.lean`, shared by both precisions:
+  facts and the error bound of `bessel_i0_f64`/`_f32`), `AgmF64.lean`/`AgmF32.lean` (the same for
+  `agm_*`, `ellipk_kp_*` and `ellipk_*`), `Agm.lean` (real numbers only: the arithmetic-geometric
+  mean, from Mathlib's `NNReal.agm`, and its rounding-error argument, shared by both precisions;
+  it reuses `special.Approx` and its lemmas from `Basic.lean`) and `Basic.lean`, shared by both:
   Aeneas's `Result` (`special.eq_ok_of_spec`), Lean's float model (multiplying two negated values,
   canonical unpacked values and the order `≤` on them, the value of a positive finite number from
-  its unpacked form, and the IEEE comparison `≤` on values at least 0), the series `I₀` on real
+  its unpacked form, and the IEEE comparisons `≤` and `<`), the series `I₀` on real
   numbers, and the real-number rounding-error argument. It reuses `gain.castNat_f64` and its facts
   from `Gain/`, `complex.unpack_neg_f64` from `Complex/SpecF64.lean`, `complex.isFinite_of_add_f64`
   and `complex.isFinite_of_div_f64` from `Complex/BridgeF64.lean`, `analog.isFinite_of_mul_f64` from
   `Analog/BridgeF64.lean`, `maxFinite_f64_ge` from `FloatFacts.lean` and
-  `mid_side.genericFormat_real_f64` from `MidSide/BridgeF64.lean`.
+  `mid_side.genericFormat_real_f64` from `MidSide/BridgeF64.lean`. The `Agm` files also reuse
+  `complex.add_comm_f64`, `complex.mul_comm_f64` and `complex.eq_of_unpack_eq_f64` from
+  `Complex/SpecF64.lean`, `complex.one_f64` and its value from `Complex/BridgeF64.lean`,
+  `complex.SqrtRounded_f64` from `Complex/RootsF64.lean`, `mid_side.half_f64` and its value from
+  `MidSide/`, and `real_neg_f64` from `FmaFacts.lean`.
 - `Delay/Interp.lean` holds the index facts of the interpolated reads shared by both precisions,
   the exact-arithmetic size of the formula (`delay.lagrange4_real_abs_le`), the samples of the
   read from delay 0 (`delay.tapIn`) and its continuity in exact arithmetic

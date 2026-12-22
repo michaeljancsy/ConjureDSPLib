@@ -16,7 +16,7 @@ public import Mathlib.Analysis.Real.Pi.Bounds
    bits are in canonical form) and `unpacked_le_iff` (for canonical values at least 0, Lean's
    IEEE comparison `≤` is the order of their real values), and IEEE `<` between any two values:
    `unpacked_not_lt_of_lt`, `unpacked_eq_of_not_lt` (neither below the other: the same value, two
-   zeros, or a NaN).
+   zeros, or a NaN) and `unpacked_lt_eq_not_le`.
 2. The series on real numbers: `besselI0_real` (DLMF 10.25.2 with `ν = 0`, Mathlib's `tsum`), the
    terms `i0Term_real`, summability (`summable_i0Term_real`, `summable_besselI0_real`),
    every partial sum at most `I₀(x)` (`sum_le_besselI0_real`), `one_le_besselI0_real`,
@@ -31,8 +31,8 @@ public import Mathlib.Analysis.Real.Pi.Bounds
    and the size of `i0Bound` (`five_mul_le_i0Bound`, `i0Bound_mono`, `i0Bound_le`).
 4. Values and comparisons of binary numbers: `real_f64_of_unpack`, `real_f32_of_unpack` (the
    value of a positive finite number read from its unpacked form) and `le_iff_real_f64`,
-   `le_iff_real_f32` (for finite numbers of value at least 0, the IEEE comparison `≤` is the order
-   of their values).
+   `le_iff_real_f32`, `lt_iff_real_f64`, `lt_iff_real_f32` (for finite numbers of value at least
+   0, the IEEE comparisons `≤` and `<` are the order of their values).
 -/
 
 @[expose] public section
@@ -225,8 +225,8 @@ theorem unpacked_not_lt_of_lt (x y : UnpackedFloat) (h : UnpackedFloat.lt x y = 
         | (rw [hz e₁ e₂, hn m₁ m₂]; revert h
            cases compare e₁ e₂ <;> cases compare m₁ m₂ <;> decide)
 
-/-- Two values of Lean's model with neither below the other are the same value, unless one is a
-NaN or both are zeros. -/
+/-- Two values of Lean's model with neither below the other, the second not a zero, are the same
+value, unless one is a NaN. -/
 theorem unpacked_eq_of_not_lt (x y : UnpackedFloat) (h1 : UnpackedFloat.lt x y = false)
     (h2 : UnpackedFloat.lt y x = false)
     (hy : UnpackedFloat.beq y (.zero .positive) = false) :
@@ -269,6 +269,38 @@ theorem unpacked_eq_of_not_lt (x y : UnpackedFloat) (h1 : UnpackedFloat.lt x y =
              cases compare e₁ e₂ <;> cases compare m₁ m₂ <;> simp
            obtain ⟨rfl, rfl⟩ := this
            exact Or.inl rfl)
+
+/-- For two values that are not NaN, IEEE `x < y` is the opposite of `y ≤ x`. -/
+theorem unpacked_lt_eq_not_le (x y : UnpackedFloat) (hx : x.isNaN = false)
+    (hy : y.isNaN = false) : UnpackedFloat.lt x y = !UnpackedFloat.le y x := by
+  have hz : ∀ a b : ℤ, compare b a = (compare a b).swap := fun a b => Std.OrientedCmp.eq_swap
+  have hn : ∀ a b : ℕ, compare b a = (compare a b).swap := fun a b => Std.OrientedCmp.eq_swap
+  cases x with
+  | notANumber => exact absurd hx (by decide)
+  | infinity s₁ =>
+    cases y with
+    | notANumber => exact absurd hy (by decide)
+    | infinity s₂ => cases s₁ <;> cases s₂ <;> decide
+    | zero s₂ => cases s₁ <;> rfl
+    | finite s₂ m₂ e₂ hm₂ => cases s₁ <;> cases s₂ <;> rfl
+  | zero s₁ =>
+    cases y with
+    | notANumber => exact absurd hy (by decide)
+    | infinity s₂ => cases s₂ <;> rfl
+    | zero s₂ => rfl
+    | finite s₂ m₂ e₂ hm₂ => cases s₂ <;> rfl
+  | finite s₁ m₁ e₁ hm₁ =>
+    cases y with
+    | notANumber => exact absurd hy (by decide)
+    | infinity s₂ => cases s₁ <;> cases s₂ <;> rfl
+    | zero s₂ => cases s₁ <;> rfl
+    | finite s₂ m₂ e₂ hm₂ =>
+      cases s₁ <;> cases s₂ <;> simp only [UnpackedFloat.lt, UnpackedFloat.le,
+        UnpackedFloat.compare] <;>
+        first
+        | rfl
+        | (rw [hz e₁ e₂, hn m₁ m₂]
+           cases compare e₁ e₂ <;> cases compare m₁ m₂ <;> rfl)
 
 /-- A difference with a NaN is a NaN. -/
 theorem unpacked_sub_isNaN (spec : Float.Model.Format) (x y : UnpackedFloat)
@@ -841,6 +873,20 @@ theorem le_iff_real_f64 (a b : Float) (ha : a.isFinite = true) (hb : b.isFinite 
   rw [decide_eq_true_iff]
   exact unpacked_le_iff _ _ _ _ hca hcb ha0 hb0
 
+/-- The same for `<`: for finite binary64 numbers of value at least 0, it is the order of their
+values. -/
+theorem lt_iff_real_f64 (a b : Float) (ha : a.isFinite = true) (hb : b.isFinite = true)
+    (ha0 : 0 ≤ real_f64 a) (hb0 : 0 ≤ real_f64 b) : a < b ↔ real_f64 a < real_f64 b := by
+  have hn : ∀ x : Float, x.isFinite = true → x.toModel.unpack.isNaN = false := fun x hx => by
+    have hx' : x.toModel.unpack.isFinite = true := hx
+    revert hx'
+    cases x.toModel.unpack <;> simp [UnpackedFloat.isFinite, UnpackedFloat.isNaN]
+  rw [← not_le, ← le_iff_real_f64 b a hb ha hb0 ha0]
+  change UnpackedFloat.lt a.toModel.unpack b.toModel.unpack = true ↔
+    ¬ UnpackedFloat.le b.toModel.unpack a.toModel.unpack = true
+  rw [unpacked_lt_eq_not_le _ _ (hn a ha) (hn b hb)]
+  simp
+
 /-- The real value of a positive finite binary32 number read from its unpacked form. -/
 theorem real_f32_of_unpack {d : Float32} {m : ℕ} {e : ℤ} {h : 0 < m}
     (hu : d.toModel.unpack = .finite .positive m e h) : real_f32 d = (m : ℝ) * 2 ^ e := by
@@ -857,6 +903,20 @@ theorem le_iff_real_f32 (a b : Float32) (ha : a.isFinite = true) (hb : b.isFinit
   show decide (a.toModel.unpack.le b.toModel.unpack = true) = true ↔ _
   rw [decide_eq_true_iff]
   exact unpacked_le_iff _ _ _ _ hca hcb ha0 hb0
+
+/-- The same for `<`: for finite binary32 numbers of value at least 0, it is the order of their
+values. -/
+theorem lt_iff_real_f32 (a b : Float32) (ha : a.isFinite = true) (hb : b.isFinite = true)
+    (ha0 : 0 ≤ real_f32 a) (hb0 : 0 ≤ real_f32 b) : a < b ↔ real_f32 a < real_f32 b := by
+  have hn : ∀ x : Float32, x.isFinite = true → x.toModel.unpack.isNaN = false := fun x hx => by
+    have hx' : x.toModel.unpack.isFinite = true := hx
+    revert hx'
+    cases x.toModel.unpack <;> simp [UnpackedFloat.isFinite, UnpackedFloat.isNaN]
+  rw [← not_le, ← le_iff_real_f32 b a hb ha hb0 ha0]
+  change UnpackedFloat.lt a.toModel.unpack b.toModel.unpack = true ↔
+    ¬ UnpackedFloat.le b.toModel.unpack a.toModel.unpack = true
+  rw [unpacked_lt_eq_not_le _ _ (hn a ha) (hn b hb)]
+  simp
 
 end conjure_dsp_lib.special
 

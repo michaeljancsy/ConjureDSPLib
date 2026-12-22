@@ -18,7 +18,10 @@ mean (`NNReal.agm`) as a function of real numbers. This file proves:
 3. The rounding-error argument: one computed step is within `(1 ± u)²` of the exact one
    (`agm_step_approx`), so it changes `agm_real` by at most that factor (`approx_agm_real`), and
    32 computed steps from numbers whose ratio is at most `2^2049` leave a ratio of at most
-   `1 + 6u` (`near_thirty_two`).
+   `1 + 6u` (`near_thirty_two`); every computed pair up to 32 stays in range (`AgmInv`,
+   `agmInv_zero`, `agmInv_succ`, `agmInv_range`).
+4. The error of a rounded quotient `C/G` whose divisor is within `(1 ± u)^m` of `G`
+   (`abs_div_sub_le`), and the size of that bound (`div_bound_le`).
 -/
 
 @[expose] public section
@@ -44,7 +47,8 @@ arguments cut off below at 0. For `0 < b ≤ a` it is the common limit of the tw
 (`tendsto_agmSeq_real`). -/
 noncomputable def agm_real (a b : ℝ) : ℝ := (NNReal.agm a.toNNReal b.toNNReal : ℝ)
 
-/-- The arithmetic and geometric means of two positive numbers, and the squared distance. -/
+/-- Both means of two positive numbers lie between them, the geometric one below the arithmetic
+one. -/
 theorem means_real {a g : ℝ} (hg : 0 < g) (hga : g ≤ a) :
     g ≤ √(a * g) ∧ √(a * g) ≤ (a + g) / 2 ∧ (a + g) / 2 ≤ a := by
   have ha : 0 < a := hg.trans_le hga

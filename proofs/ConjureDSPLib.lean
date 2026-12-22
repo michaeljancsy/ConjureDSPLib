@@ -111,3 +111,6 @@ public import ConjureDSPLib.Noise.BridgeF32
 public import ConjureDSPLib.Special.Basic
 public import ConjureDSPLib.Special.BesselF64
 public import ConjureDSPLib.Special.BesselF32
+public import ConjureDSPLib.Special.Agm
+public import ConjureDSPLib.Special.AgmF64
+public import ConjureDSPLib.Special.AgmF32

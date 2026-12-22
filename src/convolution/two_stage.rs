@@ -185,7 +185,6 @@ pub fn reset_two_stage_f64(
 /// modulo `Q`, and any `call` modulo `R`.
 #[allow(clippy::too_many_arguments)]
 pub fn process_two_stage_f64(
-    audio: &mut [f64],
     spectra: &[f64],
     spectra_tail: &[f64],
     input: &mut [f64],
@@ -202,6 +201,7 @@ pub fn process_two_stage_f64(
     time_tail: &mut [f64],
     scratch: &mut [f64],
     trig: &[f64],
+    audio: &mut [f64],
 ) -> bool {
     let ratio = two_stage_ratio(
         audio.len(),
@@ -225,7 +225,6 @@ pub fn process_two_stage_f64(
     let r = *call % ratio;
     if r == 0 {
         process_f64(
-            collect,
             spectra_tail,
             input_tail,
             fdl_tail,
@@ -234,21 +233,22 @@ pub fn process_two_stage_f64(
             time_tail,
             scratch,
             trig,
+            collect,
         );
     }
     push_block_f64(input, audio);
-    swap_block_f64(audio, collect, r * audio.len());
+    swap_block_f64(collect, r * audio.len(), audio);
     *slot = previous_slot(*slot, ratio);
     store_spectrum_f64(fdl, input, *slot, scratch, trig);
     apply_filter_f64(acc, time, fdl, spectra, *slot, ratio, scratch, trig);
-    add_output_f64(audio, time);
+    add_output_f64(time, audio);
     *call = (r + 1) % ratio;
     true
 }
 
 /// Exchanges `audio` with the samples of `collect` from `start` on.
 #[allow(clippy::manual_swap)] // written out for Aeneas
-fn swap_block_f64(audio: &mut [f64], collect: &mut [f64], start: usize) {
+fn swap_block_f64(collect: &mut [f64], start: usize, audio: &mut [f64]) {
     let mut i = 0;
     while i < audio.len() {
         let x = audio[i];
@@ -259,7 +259,7 @@ fn swap_block_f64(audio: &mut [f64], collect: &mut [f64], start: usize) {
 }
 
 /// Adds the second half of `time` to `audio`, each sum as `time + audio`.
-fn add_output_f64(audio: &mut [f64], time: &[f64]) {
+fn add_output_f64(time: &[f64], audio: &mut [f64]) {
     let block = audio.len();
     let mut i = 0;
     while i < block {
@@ -274,7 +274,6 @@ fn add_output_f64(audio: &mut [f64], time: &[f64]) {
 #[cfg(feature = "std")]
 #[allow(clippy::too_many_arguments)]
 pub fn process_two_stage_fma_f64(
-    audio: &mut [f64],
     spectra: &[f64],
     spectra_tail: &[f64],
     input: &mut [f64],
@@ -291,6 +290,7 @@ pub fn process_two_stage_fma_f64(
     time_tail: &mut [f64],
     scratch: &mut [f64],
     trig: &[f64],
+    audio: &mut [f64],
 ) -> bool {
     let ratio = two_stage_ratio(
         audio.len(),
@@ -314,7 +314,6 @@ pub fn process_two_stage_fma_f64(
     let r = *call % ratio;
     if r == 0 {
         process_fma_f64(
-            collect,
             spectra_tail,
             input_tail,
             fdl_tail,
@@ -323,14 +322,15 @@ pub fn process_two_stage_fma_f64(
             time_tail,
             scratch,
             trig,
+            collect,
         );
     }
     push_block_f64(input, audio);
-    swap_block_f64(audio, collect, r * audio.len());
+    swap_block_f64(collect, r * audio.len(), audio);
     *slot = previous_slot(*slot, ratio);
     store_spectrum_f64(fdl, input, *slot, scratch, trig);
     apply_filter_fma_f64(acc, time, fdl, spectra, *slot, ratio, scratch, trig);
-    add_output_f64(audio, time);
+    add_output_f64(time, audio);
     *call = (r + 1) % ratio;
     true
 }
@@ -421,7 +421,6 @@ pub fn reset_two_stage_f32(
 /// modulo `Q`, and any `call` modulo `R`.
 #[allow(clippy::too_many_arguments)]
 pub fn process_two_stage_f32(
-    audio: &mut [f32],
     spectra: &[f32],
     spectra_tail: &[f32],
     input: &mut [f32],
@@ -438,6 +437,7 @@ pub fn process_two_stage_f32(
     time_tail: &mut [f32],
     scratch: &mut [f32],
     trig: &[f32],
+    audio: &mut [f32],
 ) -> bool {
     let ratio = two_stage_ratio(
         audio.len(),
@@ -461,7 +461,6 @@ pub fn process_two_stage_f32(
     let r = *call % ratio;
     if r == 0 {
         process_f32(
-            collect,
             spectra_tail,
             input_tail,
             fdl_tail,
@@ -470,21 +469,22 @@ pub fn process_two_stage_f32(
             time_tail,
             scratch,
             trig,
+            collect,
         );
     }
     push_block_f32(input, audio);
-    swap_block_f32(audio, collect, r * audio.len());
+    swap_block_f32(collect, r * audio.len(), audio);
     *slot = previous_slot(*slot, ratio);
     store_spectrum_f32(fdl, input, *slot, scratch, trig);
     apply_filter_f32(acc, time, fdl, spectra, *slot, ratio, scratch, trig);
-    add_output_f32(audio, time);
+    add_output_f32(time, audio);
     *call = (r + 1) % ratio;
     true
 }
 
 /// Exchanges `audio` with the samples of `collect` from `start` on.
 #[allow(clippy::manual_swap)] // written out for Aeneas
-fn swap_block_f32(audio: &mut [f32], collect: &mut [f32], start: usize) {
+fn swap_block_f32(collect: &mut [f32], start: usize, audio: &mut [f32]) {
     let mut i = 0;
     while i < audio.len() {
         let x = audio[i];
@@ -495,7 +495,7 @@ fn swap_block_f32(audio: &mut [f32], collect: &mut [f32], start: usize) {
 }
 
 /// Adds the second half of `time` to `audio`, each sum as `time + audio`.
-fn add_output_f32(audio: &mut [f32], time: &[f32]) {
+fn add_output_f32(time: &[f32], audio: &mut [f32]) {
     let block = audio.len();
     let mut i = 0;
     while i < block {
@@ -510,7 +510,6 @@ fn add_output_f32(audio: &mut [f32], time: &[f32]) {
 #[cfg(feature = "std")]
 #[allow(clippy::too_many_arguments)]
 pub fn process_two_stage_fma_f32(
-    audio: &mut [f32],
     spectra: &[f32],
     spectra_tail: &[f32],
     input: &mut [f32],
@@ -527,6 +526,7 @@ pub fn process_two_stage_fma_f32(
     time_tail: &mut [f32],
     scratch: &mut [f32],
     trig: &[f32],
+    audio: &mut [f32],
 ) -> bool {
     let ratio = two_stage_ratio(
         audio.len(),
@@ -550,7 +550,6 @@ pub fn process_two_stage_fma_f32(
     let r = *call % ratio;
     if r == 0 {
         process_fma_f32(
-            collect,
             spectra_tail,
             input_tail,
             fdl_tail,
@@ -559,14 +558,15 @@ pub fn process_two_stage_fma_f32(
             time_tail,
             scratch,
             trig,
+            collect,
         );
     }
     push_block_f32(input, audio);
-    swap_block_f32(audio, collect, r * audio.len());
+    swap_block_f32(collect, r * audio.len(), audio);
     *slot = previous_slot(*slot, ratio);
     store_spectrum_f32(fdl, input, *slot, scratch, trig);
     apply_filter_fma_f32(acc, time, fdl, spectra, *slot, ratio, scratch, trig);
-    add_output_f32(audio, time);
+    add_output_f32(time, audio);
     *call = (r + 1) % ratio;
     true
 }

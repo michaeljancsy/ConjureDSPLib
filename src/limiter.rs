@@ -535,7 +535,7 @@ mod tests {
                 fn signal(which: usize) -> [$t; LEN] {
                     let mut rng = noise::LcgState::new(which as u32 + 1);
                     let mut x: [$t; LEN] = [0.0; LEN];
-                    noise::$fill(&mut rng, 2.0, &mut x);
+                    noise::$fill(2.0, &mut rng, &mut x);
                     let r = x;
                     for i in 0..LEN {
                         x[i] = match which {

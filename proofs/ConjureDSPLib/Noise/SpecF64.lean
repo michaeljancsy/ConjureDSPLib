@@ -70,8 +70,8 @@ theorem next_f64_eq (st : LcgState) :
 
 /-- The fill loop, started at 0, never fails; after it the state has taken one step per sample,
 and sample `i` is `level * v_i`. -/
-theorem fill_f64_loop_spec (st : LcgState) (level : Float) (buf : Slice Float) :
-    fill_f64_loop st level buf 0#usize ⦃ fun r =>
+theorem fill_f64_loop_spec (level : Float) (st : LcgState) (buf : Slice Float) :
+    fill_f64_loop level st buf 0#usize ⦃ fun r =>
       r.1.s.val = lcgStep^[buf.length] st.s.val ∧
       r.2.val = (noiseList_f64 st.s.val buf.length).map (fun v => level * v) ⦄ := by
   unfold fill_f64_loop
@@ -114,16 +114,16 @@ theorem fill_f64_loop_spec (st : LcgState) (level : Float) (buf : Slice Float) :
 per sample (`lcgStep` applied `buf.length` times), and sample `i` is `level * v_i` in
 binary64, with `v_i = noise_f64` of the output after `i + 1` steps. An empty buffer leaves the
 state unchanged. -/
-theorem fill_f64_spec (st : LcgState) (level : Float) (buf : Slice Float) :
-    fill_f64 st level buf ⦃ fun r =>
+theorem fill_f64_spec (level : Float) (st : LcgState) (buf : Slice Float) :
+    fill_f64 level st buf ⦃ fun r =>
       r.1.s.val = lcgStep^[buf.length] st.s.val ∧
       r.2.val = (noiseList_f64 st.s.val buf.length).map (fun v => level * v) ⦄ :=
-  fill_f64_loop_spec st level buf
+  fill_f64_loop_spec level st buf
 
 /-- The add loop, started at 0, never fails; after it the state has taken one step per sample,
 and sample `i` is `buf[i] + level * v_i`. -/
-theorem add_f64_loop_spec (st : LcgState) (level : Float) (buf : Slice Float) :
-    add_f64_loop st level buf 0#usize ⦃ fun r =>
+theorem add_f64_loop_spec (level : Float) (st : LcgState) (buf : Slice Float) :
+    add_f64_loop level st buf 0#usize ⦃ fun r =>
       r.1.s.val = lcgStep^[buf.length] st.s.val ∧
       r.2.val = List.zipWith (fun x v => x + level * v) buf.val
         (noiseList_f64 st.s.val buf.length) ⦄ := by
@@ -172,12 +172,12 @@ theorem add_f64_loop_spec (st : LcgState) (level : Float) (buf : Slice Float) :
 /-- **`add_f64` never fails**, for any state and buffer: after it the state has taken one step
 per sample, and sample `i` (`x`) is `x + level * v_i` in binary64, with `v_i` as in
 `fill_f64_spec`. An empty buffer leaves the state unchanged. -/
-theorem add_f64_spec (st : LcgState) (level : Float) (buf : Slice Float) :
-    add_f64 st level buf ⦃ fun r =>
+theorem add_f64_spec (level : Float) (st : LcgState) (buf : Slice Float) :
+    add_f64 level st buf ⦃ fun r =>
       r.1.s.val = lcgStep^[buf.length] st.s.val ∧
       r.2.val = List.zipWith (fun x v => x + level * v) buf.val
         (noiseList_f64 st.s.val buf.length) ⦄ :=
-  add_f64_loop_spec st level buf
+  add_f64_loop_spec level st buf
 
 end conjure_dsp_lib.noise
 

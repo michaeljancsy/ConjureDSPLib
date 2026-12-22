@@ -81,16 +81,16 @@ macro_rules! convolution_tests {
                 fn process(&mut self, audio: &mut [$t], spectra: &[$t]) -> bool {
                     let [acc, time, scratch, ..] = &mut self.work;
                     $process(
-                        audio, spectra, &mut self.input, &mut self.fdl, &mut self.slot, acc,
-                        time, scratch, &self.trig,
+                        spectra, &mut self.input, &mut self.fdl, &mut self.slot, acc, time, scratch,
+                        &self.trig, audio,
                     )
                 }
 
                 fn crossfade(&mut self, audio: &mut [$t], old: &[$t], new: &[$t]) -> bool {
                     let [acc, acc_new, time, time_new, scratch] = &mut self.work;
                     $crossfade(
-                        audio, old, new, &mut self.input, &mut self.fdl, &mut self.slot, acc,
-                        acc_new, time, time_new, scratch, &self.trig,
+                        old, new, &mut self.input, &mut self.fdl, &mut self.slot, acc, acc_new,
+                        time, time_new, scratch, &self.trig, audio,
                     )
                 }
 
@@ -260,11 +260,11 @@ macro_rules! convolution_tests {
                     let [audio, input, fdl, acc, acc_new, time, time_new, scratch] = &mut out;
                     let ok = if both {
                         $crossfade(
-                            audio, &old, &new, input, fdl, &mut slot, acc, acc_new, time,
-                            time_new, scratch, &trig,
+                            &old, &new, input, fdl, &mut slot, acc, acc_new, time, time_new,
+                            scratch, &trig, audio,
                         )
                     } else {
-                        $process(audio, &old, input, fdl, &mut slot, acc, time, scratch, &trig)
+                        $process(&old, input, fdl, &mut slot, acc, time, scratch, &trig, audio)
                     };
                     (ok, slot == 1 && out.iter().flatten().all(|&v| v == 3.0))
                 };

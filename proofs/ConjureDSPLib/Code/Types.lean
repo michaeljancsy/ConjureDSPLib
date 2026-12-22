@@ -242,6 +242,42 @@ structure bypass.BypassStateF32 where
   curve : bypass.Curve
   dry_position : Std.Usize
 
+/-- [conjure_dsp_lib::compressor::ParamsF64]
+    Source: 'src/compressor.rs', lines 110:0-123:1
+    Visibility: public -/
+structure compressor.ParamsF64 where
+  threshold_db : Float
+  ratio : Float
+  knee_db : Float
+  makeup_db : Float
+  alpha_a : Float
+  alpha_r : Float
+
+/-- [conjure_dsp_lib::compressor::StateF64]
+    Source: 'src/compressor.rs', lines 153:0-159:1
+    Visibility: public -/
+structure compressor.StateF64 where
+  y1 : Float
+  y_l : Float
+
+/-- [conjure_dsp_lib::compressor::ParamsF32]
+    Source: 'src/compressor.rs', lines 336:0-349:1
+    Visibility: public -/
+structure compressor.ParamsF32 where
+  threshold_db : Float32
+  ratio : Float32
+  knee_db : Float32
+  makeup_db : Float32
+  alpha_a : Float32
+  alpha_r : Float32
+
+/-- [conjure_dsp_lib::compressor::StateF32]
+    Source: 'src/compressor.rs', lines 379:0-385:1
+    Visibility: public -/
+structure compressor.StateF32 where
+  y1 : Float32
+  y_l : Float32
+
 /-- [conjure_dsp_lib::convolution::two_stage::TwoStageSizes]
     Source: 'src/convolution/two_stage.rs', lines 9:0-22:1
     Visibility: public -/
@@ -252,6 +288,38 @@ structure convolution.two_stage.TwoStageSizes where
   buffer_tail : Std.Usize
   collect : Std.Usize
   trig : Std.Usize
+
+/-- [conjure_dsp_lib::limiter::ParamsF64]
+    Source: 'src/limiter.rs', lines 132:0-142:1
+    Visibility: public -/
+structure limiter.ParamsF64 where
+  threshold : Float
+  a : Float
+  a_release : Float
+  beta : Float
+
+/-- [conjure_dsp_lib::limiter::StateF64]
+    Source: 'src/limiter.rs', lines 147:0-152:1
+    Visibility: public -/
+structure limiter.StateF64 where
+  e : Float
+  position : Std.Usize
+
+/-- [conjure_dsp_lib::limiter::ParamsF32]
+    Source: 'src/limiter.rs', lines 300:0-310:1
+    Visibility: public -/
+structure limiter.ParamsF32 where
+  threshold : Float32
+  a : Float32
+  a_release : Float32
+  beta : Float32
+
+/-- [conjure_dsp_lib::limiter::StateF32]
+    Source: 'src/limiter.rs', lines 315:0-320:1
+    Visibility: public -/
+structure limiter.StateF32 where
+  e : Float32
+  position : Std.Usize
 
 /-- [conjure_dsp_lib::noise::LcgState]
     Source: 'src/noise.rs', lines 66:0-69:1

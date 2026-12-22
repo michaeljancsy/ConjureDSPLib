@@ -8,6 +8,12 @@ public import Mathlib.Data.List.Rotate
 
 Facts about natural numbers, lists and Aeneas's `Result` that `SpecF64.lean` and `SpecF32.lean`
 both use, for `process`, `read` and `write`. None mentions a float.
+
+`delayed` is a delayed signal, one sample at a time, read from the buffer's contents and the
+block's input. `delayed_nil`, `delayed_of_le`, `delayed_of_lt`: with an empty buffer it is the input
+itself; from sample `d` on it is the input `d` samples earlier in the block; before that it is a
+sample from the buffer. `delayed_take`: its first `n` samples depend only on the first `n` input
+samples.
 -/
 
 @[expose] public section
@@ -138,6 +144,48 @@ theorem rotate_set_eq_drop {α : Type} (l : List α) (p : ℕ) (x : α) (hL : 0 
     -- into `l.drop i`.
     simp only [List.nil_append, List.append_assoc]
     rfl
+
+/-! ## The delayed signal -/
+
+/-- Sample `j` of `dry` delayed by `d = min latency (L - 1)` samples, where `L` is the length of
+`buffer`: element `L + j - d` of the history `buffer.rotate position ++ dry` (the buffer oldest
+first from `position`, then the block's input), as in `process_f64_spec`. -/
+def delayed {α : Type} (buffer : List α) (position latency : ℕ) (dry : List α) (j : ℕ) :
+    Option α :=
+  (buffer.rotate position ++ dry)[buffer.length + j - min latency (buffer.length - 1)]?
+
+/-- With an empty buffer there is no delay. -/
+theorem delayed_nil {α : Type} (position latency : ℕ) (dry : List α) (j : ℕ) :
+    delayed [] position latency dry j = dry[j]? := by
+  simp [delayed]
+
+/-- From sample `d = min latency (L - 1)` on, the delayed signal is the block's input `d` samples
+earlier. -/
+theorem delayed_of_le {α : Type} (buffer : List α) (position latency : ℕ) (dry : List α) (j : ℕ)
+    (h : min latency (buffer.length - 1) ≤ j) :
+    delayed buffer position latency dry j = dry[j - min latency (buffer.length - 1)]? := by
+  unfold delayed
+  rw [List.getElem?_append_right (by simp; omega)]
+  congr 1
+  simp only [List.length_rotate]
+  omega
+
+/-- Before sample `d = min latency (L - 1)`, the delayed signal is element `L + j - d` of the
+buffer read oldest first. -/
+theorem delayed_of_lt {α : Type} (buffer : List α) (position latency : ℕ) (dry : List α) (j : ℕ)
+    (h : j < min latency (buffer.length - 1)) :
+    delayed buffer position latency dry j =
+      (buffer.rotate position)[buffer.length + j - min latency (buffer.length - 1)]? := by
+  unfold delayed
+  rw [List.getElem?_append_left (by simp only [List.length_rotate]; omega)]
+
+/-- The first `n` samples of the delayed signal depend only on the first `n` input samples. -/
+theorem delayed_take {α : Type} (buffer : List α) (position latency : ℕ) (dry : List α)
+    (n j : ℕ) (h : j < n) :
+    delayed buffer position latency (dry.take n) j = delayed buffer position latency dry j := by
+  rcases Nat.lt_or_ge j (min latency (buffer.length - 1)) with hj | hj
+  · rw [delayed_of_lt _ _ _ _ _ hj, delayed_of_lt _ _ _ _ _ hj]
+  · rw [delayed_of_le _ _ _ _ _ hj, delayed_of_le _ _ _ _ _ hj, List.getElem?_take_of_lt (by omega)]
 
 end conjure_dsp_lib.delay
 

@@ -61,13 +61,14 @@ index, no arithmetic overflow on indices, and it terminates.
 | `linear_smoother::step_f64` | `linear_smoother.step_f64_spec` | `LinearSmoother/SpecF64.lean` | Never fails. It returns `nextValue_f64 s`: the value itself when `remaining = 0`, the target when `remaining = 1`, and `target - step * castNat_f64 (remaining - 1)` otherwise, in binary64 in that order; it stores that as the value, takes one off `remaining` (leaving 0 at 0) and keeps the step and the target. |
 | `linear_smoother::process_f64` | `linear_smoother.process_f64_spec`, `linear_smoother.process_f64_ok` | `LinearSmoother/SpecF64.lean` | Never fails, for every state and block. Output sample `j` is `valueAfter_f64 s (j + 1)`: the value itself when `remaining = 0`, the target once `remaining ≤ j + 1`, and `target - step * castNat_f64 (remaining - (j + 1))` before that. The state left has the same step and target, `remaining` reduced by the block's length (not below 0), and the last output as its value (the value unchanged for an empty block). |
 | `linear_smoother::set_target_f64`, `process_f64` | `linear_smoother.set_target_process_f64_lands`, `linear_smoother.process_f64_lands`, `linear_smoother.process_f64_at_rest` | `LinearSmoother/SpecF64.lean` | **Landing.** After `set_target_f64 s target steps`, a block of any length never fails, and every output sample `j` with `steps ≤ j + 1` (step number `steps` and every later one) is `target` as a Lean `Float` (bit for bit); when the block has at least `steps` samples, the state left holds `target` as its value, with `remaining = 0`. With `remaining = 0`, a block leaves the value, step, target and `remaining` as they were, and every output sample is the value. |
+| `linear_smoother::set_target_f64` | `linear_smoother.set_target_f64_headingTo`, `linear_smoother.HeadingTo_f64.valueAfter` | `LinearSmoother/SpecF64.lean` | Call a state heading for `t` (`linear_smoother.HeadingTo_f64`) when its target is `t` and, if its `remaining` is 0, its value is `t`. `set_target_f64 s t steps` never fails and leaves a state heading for `t`, with `remaining = steps`. The value of a state heading for `t` after `k` steps is `t` whenever `remaining ≤ k`. |
 | `linear_smoother::set_target_f64`, `process_f64` | `linear_smoother.valueAfter_set_target_f64` | `LinearSmoother/SpecF64.lean` | After `set_target_f64 s target steps`, for `1 ≤ k < steps`, the value after `k` steps is `rampValue_f64 value target steps k`, which is `target - gain.rampStep_f64 value target steps * castNat_f64 (steps - k)` in binary64, in that order. |
 | `linear_smoother::step_f64` | `linear_smoother.rampValue_f64_error` (and `gain.ramp_error_real`, `Gain/Line.lean`) | `LinearSmoother/BridgeF64.lean` | **Accuracy.** When `start` and `target` are finite and at most `2^1020` in size, `1 ≤ n ≤ 2^53` and `k < n`: `rampValue_f64 start target n k` is finite, and its real value is within `u·\|T\| + 5u·\|T - S\| + (2n + 4)·η` of the straight line `S + (T - S)·k/n`, where `S`, `T` are the values of `start`, `target`, `u = 2⁻⁵³` and `η = 2⁻¹⁰⁷⁵`. |
 | `linear_smoother::set_target_f32`, `step_f32`, `process_f32` | the `_f32` versions of the theorems above (`linear_smoother.set_target_f32_spec`, `step_f32_spec`, `process_f32_spec`, `process_f32_ok`, `set_target_process_f32_lands`, `process_f32_lands`, `process_f32_at_rest`, `valueAfter_set_target_f32`, `rampValue_f32_error`) | `LinearSmoother/SpecF32.lean`, `LinearSmoother/BridgeF32.lean` | The same in binary32, with `2^124` in place of `2^1020`, `2^24` in place of `2^53`, `u = 2⁻²⁴` and `η = 2⁻¹⁵⁰`. |
 | `crossfade::linear_step_f64`, `equal_power_step_f64` | `crossfade.linear_step_f64_eq`, `crossfade.equal_power_step_f64_eq` | `Crossfade/SpecF64.lean` | Exactly `linMix_f64 f from to` and `eqpMix_f64 f from to`; never fail. Both return `from` when `f == 0` and `to` when `f == 1` (IEEE comparisons, so `-0` counts as 0; `selectEnds_f64`). Otherwise `linMix_f64` is `(1 - f) * from + f * to`, and `eqpMix_f64` is `eqpFrom_f64 f * from + eqpTo_f64 f * to` with `eqpFrom_f64 f = libm.cosModel_f64 (f * FRAC_PI_2)` and `eqpTo_f64 f = libm.sinModel_f64 (f * FRAC_PI_2)` (`FRAC_PI_2` is `core.f64.consts.FRAC_PI_2`), each operation in binary64 in that order. |
 | `crossfade::linear_step_f64`, `equal_power_step_f64` | `crossfade.linMix_f64_zero`, `crossfade.linMix_f64_negZero`, `crossfade.linMix_f64_one`, `crossfade.eqpMix_f64_zero`, `crossfade.eqpMix_f64_negZero`, `crossfade.eqpMix_f64_one` | `Crossfade/SpecF64.lean` | **Exact ends.** At `f = 0` and at `f = -0` the mix is `from`, and at `f = 1` it is `to`, as Lean `Float`s (bit for bit, except that all NaNs count as equal), for every value of the other input, infinity and NaN included. |
 | `crossfade::linear_f64`, `equal_power_f64` | `crossfade.linear_f64_spec`, `crossfade.equal_power_f64_spec` | `Crossfade/SpecF64.lean` | Never fail, for every state and any two slices, empty or of different lengths, and give `MixedBlock_f64 linMix_f64` and `MixedBlock_f64 eqpMix_f64`. With `n = min(from.length, to.length)`: output sample `j < n` is the mix of `from[j]` and `to[j]` at the position `linear_smoother.valueAfter_f64 fade (j + 1)`, the value of the smoother's step number `j + 1`; samples of `to` from `n` on are unchanged; and the state left is the smoother's after `n` steps (the same step and target, `remaining` reduced by `n`, not below 0, and the last position as its value, or the value unchanged when `n = 0`). |
-| `crossfade::linear_f64`, `equal_power_f64` | `crossfade.linear_f64_lands`, `crossfade.equal_power_f64_lands`, `crossfade.set_target_linear_f64_lands`, `crossfade.set_target_equal_power_f64_lands` | `Crossfade/SpecF64.lean` | **A fade completes.** Call a state heading for `t` (`HeadingTo_f64`) when its target is `t` and, if its `remaining` is 0, its value is `t`. From a state heading for 1, every output sample `j` with `remaining ≤ j + 1` is `to[j]`; from one heading for 0, every such sample below `n` (as above) is `from[j]`; either way the state left is heading for the same value, with `remaining` reduced by `n`, so the same holds for the next block. `linear_smoother::set_target_f64(fade, 1.0, steps)` leaves a state heading for 1 with `remaining = steps`, so a block run on it gives `to[j]` for every `j` with `steps ≤ j + 1`; with 0.0, `from[j]` for every such `j < n`. Equality is of Lean `Float`s, for any values in the other signal. |
+| `crossfade::linear_f64`, `equal_power_f64` | `crossfade.linear_f64_lands`, `crossfade.equal_power_f64_lands`, `crossfade.set_target_linear_f64_lands`, `crossfade.set_target_equal_power_f64_lands` | `Crossfade/SpecF64.lean` | **A fade completes.** Call a state heading for `t` (`linear_smoother.HeadingTo_f64`) when its target is `t` and, if its `remaining` is 0, its value is `t`. From a state heading for 1, every output sample `j` with `remaining ≤ j + 1` is `to[j]`; from one heading for 0, every such sample below `n` (as above) is `from[j]`; either way the state left is heading for the same value, with `remaining` reduced by `n`, so the same holds for the next block. `linear_smoother::set_target_f64(fade, 1.0, steps)` leaves a state heading for 1 with `remaining = steps`, so a block run on it gives `to[j]` for every `j` with `steps ≤ j + 1`; with 0.0, `from[j]` for every such `j < n`. Equality is of Lean `Float`s, for any values in the other signal. |
 | `crossfade::linear_f64`, `equal_power_f64` | `crossfade.linear_f64_append`, `crossfade.equal_power_f64_append` | `Crossfade/SpecF64.lean` | **Blocks join.** When the first block's two slices have the same length: a block, then a second from the state the first left, give the same outputs, joined, and the same final state as one call on the two blocks joined. |
 | `crossfade::linear_step_f64` | `crossfade.linFrom_f64_exact`, `crossfade.linWeights_f64_sum` | `Crossfade/BridgeF64.lean` | **The linear weights.** For a finite `f` of value `F` with `1/2 ≤ F ≤ 1`, the computed `1 - f` has the value `1 - F`, so it and `F` add to exactly 1. For `0 ≤ F ≤ 1`, they add to 1 within `u/2`, `u = 2⁻⁵³`. |
 | `crossfade::linear_step_f64` | `crossfade.linMix_f64_error` (and `crossfade.linMix_error_real`, real numbers, in `Crossfade/Basic.lean`) | `Crossfade/BridgeF64.lean` | **Error.** When `f`, `from` and `to` are finite, with values `F`, `A`, `B`, `0 ≤ F ≤ 1` and `\|A\|`, `\|B\|` at most `2^1020`: `linMix_f64 f from to` is finite and within `4u·((1 - F)·\|A\| + F·\|B\|) + 4η` of `(1 - F)·A + F·B` (`u = 2⁻⁵³`, `η = 2⁻¹⁰⁷⁵`). |
@@ -144,6 +145,7 @@ index, no arithmetic overflow on indices, and it terminates.
 | `svf::CoeffsF64::bell` | `svf.CoeffsF64.bell_eq` | `Svf/SpecF64.lean` | Never fails, and returns exactly the coefficients with `A = libm.powModel_f64 10 (gain_db / 40)`, `g` as above, `k = 1 / (q * A)`, `d = 1 / (1 + g * (g + k))` and the mix `(1, k * A * A, 1)`, each operation in binary64 in that order. That this is a bell (peak) response is not proved. |
 | `svf::CoeffsF64::low_shelf`, `high_shelf` | `svf.CoeffsF64.low_shelf_eq`, `high_shelf_eq` | `Svf/SpecF64.lean` | Never fails, and returns exactly the coefficients with `A = libm.powModel_f64 10 (gain_db / 40)`, `g = libm.tanModel_f64 (PI * cutoff_hz / sample_rate_hz) / libm.sqrtModel_f64 A` (low shelf) or `… * libm.sqrtModel_f64 A` (high shelf), `k = 1 / q`, `d = 1 / (1 + g * (g + k))` and the mix `(1, k * A, A * A)` (low shelf) or `(A * A, k * A, 1)` (high shelf), each operation in binary64 in that order. That these are shelving responses is not proved. |
 | `svf::CoeffsF32::low_pass` … `high_shelf` | `svf.CoeffsF32.low_pass_eq` … `high_shelf_eq` | `Svf/SpecF32.lean` | The same eight facts in binary32, with `core.f32.consts.PI` and the unknown functions `libm.tanModel_f32`, `libm.powModel_f32` and `libm.sqrtModel_f32` standing for libm's `tanf`, `powf` and `sqrtf`. |
+| `svf::CoeffsF64::design`, `CoeffsF32::design` | `svf.CoeffsF64.design_eq`, `svf.CoeffsF32.design_eq` | `Svf/SpecF64.lean`, `Svf/SpecF32.lean` | Exactly the design function the `Shape` names, with the same arguments, `gain_db` ignored for the five shapes whose design function does not take it. |
 | (the SVF, exact arithmetic) | `svf.svfStep_real_linear` | `Svf/Block.lean` | For any real `g`, `k`, `d` and mix, one step of `svf.svfStep_real` (the Rust step's operations, in the same order, in exact arithmetic) is linear: the new state is `A·s + b·x` and the output `cOut·s + dx·x`, with `A`, `b`, `cOut` and `dx` listed below the table. It does not use `d = 1/(1 + g·(g + k))`. |
 | `svf::step_f64` | `svf.svfStep_f64_localErr` | `Svf/BlockF64.lean` | When the coefficients, state and input are finite and none of the step's sixteen intermediate results overflows (`StepFinite_f64`), with both state values at most `Sb` and the input at most `M` in size: the output is within `Ly` of the exact step's from the same state (`svf.svfStep_real`), and the distances of the two new state values from the exact step's add up to at most `Ls` (`Ly`, `Ls` listed below the table), all on the exact values of the stored floats. |
 | `svf::process_f64` | `svf.process_f64_block_error` (and `filt_f64_block_error`, the same about `filt_f64`) | `Svf/BlockF64.lean` | **Whole-block error.** Given an `svf.Contraction` for the real values of the stored coefficients (`svf.realCoeffs_f64`), finite coefficients and starting state, no overflow (`NoOverflow_f64`), every input at most `M` in size with `M ≥ 0`, and a number `Sb ≥ 0` with `cInf·(R + Ê) ≤ Sb`: never fails; each output sample is within `outGain·cInf·Ê + Ly` of the corresponding output of `svf.filt_real` run on the real values of the stored inputs from the real value of the stored starting state (`svf.realState_f64`); each final state value is within `cInf·Ê` of the exact one; for a block of any length. `outGain`, `R`, `Ê` and `Ly` are listed below the table. |
@@ -154,6 +156,15 @@ index, no arithmetic overflow on indices, and it terminates.
 | (the SVF and the biquad, exact arithmetic) | `svf.toBiquadCoords_update`, `svf.poleBiquad_a1`, `svf.poleBiquad_a2` | `Svf/Contraction.lean` | Let `a1 = −(A₁₁ + A₂₂)` and `a2 = A₁₁·A₂₂ − A₁₂·A₂₁` (`svf.poleBiquad`): `a1 = 4g²d + 2gdk − 2` and `a2 = 1 − 2gdk`. The change of coordinates `P(v₁, v₂) = (v₁, −A₂₂·v₁ + A₁₂·v₂)` takes the SVF's state-update map to the biquad's with these `a1`, `a2`: `P(A·v) = T(P·v)` for every pair `v`, with `T(w₁, w₂) = (−a1·w₁ + w₂, −a2·w₁)`. That the SVF has the transfer function of any biquad is not proved. |
 | (SVF `Contraction`s from biquad ones) | `svf.ofBiquad` | `Svf/Contraction.lean` | When `A₁₂ = −2gd ≠ 0`: any biquad `Contraction` for `svf.poleBiquad` (for example `biquad.complexPolesContraction`, `realPolesContraction` or `repeatedPoleContraction`, under their conditions on `a1`, `a2`) gives an `svf.Contraction` with the measure `N(P·v)`, the same `ρ`, `cInf' = cInf·(1 + (1 + \|A₂₂\|)/\|A₁₂\|)` and `K' = K·(1 + \|A₂₂\| + \|A₁₂\|)`. The factor `1 + (1 + \|A₂₂\|)/\|A₁₂\|` grows like `1/(g·d)` as `g` shrinks, and the biquad's `cInf` grows too; with `biquad.complexPolesContraction`, `cInf'` grows like about `1/g²` (worked out outside Lean, not proved). |
 | (the SVF with complex poles) | `svf.complexPolesContraction`, `svf.complexPoleNorm_update`, `svf.complexPolesContraction_bounds`, `svf.normCoeffs_a2_of_d` | `Svf/Contraction.lean` | An `svf.Contraction` when `d > 0`, `g·k > 0` and `k² < 4·(1/d − g·(g + k))`: it measures `(v₁, v₂)` by the length of `(p·v₁, v₂ + (k/2)·v₁)` with `p = √(1/d − g·(g + k) − k²/4)` (the biquad's `complexPoleNorm` for `a1 = −k`, `a2 = 1/d − g·(g + k)`); the state-update map multiplies every pair's measure by exactly `√(1 − 2gdk)`, and `ρ = √(1 − 2gdk)`, `cInf = (1 + \|k\|/2)/p + 1`, `K = p + \|k\|/2 + 1`. When `d·(1 + g·(g + k)) = 1`, `1/d − g·(g + k) = 1`, so `p² = 1 − k²/4`, whatever `g`. |
+| (the SVF with changing coefficients, exact arithmetic) | `svf.svfStep_real_sumSq`, `svf.df1RunVarying_svfStep_real_sumSq_le` | `Svf/Varying.lean` | When `d·(1 + g·(g + k)) = 1`, one step of `svf.svfStep_real` on input 0 changes `s1² + s2²` by exactly `−4·g·k·bp²`, with `bp` the step's band-pass value. So on inputs that are all 0, with one set of coefficients per sample, each satisfying that and `g ≥ 0` and `k ≥ 0`, the final state's `s1² + s2²` is at most the starting state's, however the coefficients change. |
+| `svf_smoothed::step_f64`, `process_f64` | `svf_smoothed.step_f64_eq`, `svf_smoothed.process_f64_spec` (and `control_f64_eq`, `design_eq_designOf_f64`) | `SvfSmoothed/SpecF64.lean` | Never fail. One sample is exactly `smoothedStep_f64`: each of the three smoothers takes a step (`linear_smoother.nextValue_f64`); if the countdown is 0, the coefficients become `designOf_f64`, what `svf::CoeffsF64::design` returns for the shape, the three new values and the sample rate, and the countdown becomes `period P`, the control period `P` with 0 read as 1; one is taken off the countdown; and `svf.svfStep_f64` filters the sample. A block gives the final state and outputs of applying it to each sample in turn (`biquad.df1Run`). |
+| `svf_smoothed::process_f64` | `svf_smoothed.process_f64_append` | `SvfSmoothed/SpecF64.lean` | **Blocks join.** Two blocks one after the other, the second from the state the first left, give the final state and the outputs (joined) of one call on their concatenation, with the same sample rate and control period. |
+| `svf_smoothed::process_f64` | `svf_smoothed.process_f64_varying` (and `df1Run_smoothedStep_f64`) | `SvfSmoothed/SpecF64.lean` | The outputs, and the filter state left, are those of `svf.svfStep_f64` with the coefficients `coeffsAt_f64 fs P f n` at sample `n` (counted from 0) of a run from state `f` at sample rate `fs`; the rest of the state left is that of `controlAt_f64`. Neither depends on the input. |
+| `svf_smoothed::process_f64` | `svf_smoothed.redesignsAt_f64_iff`, `svf_smoothed.coeffsAt_f64_of_redesign`, `svf_smoothed.coeffsAt_f64_eq_of_not_redesign` | `SvfSmoothed/SpecF64.lean` | **Redesign schedule.** Sample `n` is a redesign (it finds the countdown at 0) exactly when `n ≥ c` and `n - c` is a multiple of `max P 1`, with `c` the starting countdown. At a redesign the coefficients are `designOf_f64` at the smoothers' values after `n + 1` steps (`linear_smoother.valueAfter_f64`); at any other sample they are those of the sample before, or at sample 0 the starting ones. |
+| `svf_smoothed::process_f64` | `svf_smoothed.coeffsAt_f64_landed` | `SvfSmoothed/SpecF64.lean` | **Landing.** Let sample `n₀` be a redesign, each smoother's starting `remaining` at most `n₀ + 1`, and each smoother heading for a target (`linear_smoother.HeadingTo_f64`, above, which `linear_smoother::set_target_f64` ensures). From sample `n₀` on, the coefficients are what `svf::CoeffsF64::design` returns for the shape, the sample rate and the three targets, as Lean `Float`s. |
+| `svf_smoothed::process_f64` | `svf_smoothed.process_f64_eq_svf`, `svf_smoothed.process_f64_eq_svf_of_redesign` | `SvfSmoothed/SpecF64.lean` | **The plain filter between redesigns.** On a block no longer than the countdown, the outputs and the filter state left are those of `svf::process_f64` with the stored coefficients, which stay, and the countdown goes down by the block's length. When the countdown is 0, on a block of 1 to `max P 1` samples, they are those of `svf::process_f64` with the coefficients designed at the smoothers' values after one step; these coefficients are left, and the countdown `max P 1` less the block's length. So `svf.process_f64_block_error`, under its conditions, applies to each run by itself. |
+| `svf_smoothed::ramp_steps_f64` | `svf_smoothed.ramp_steps_f64_eq`, `svf_smoothed.ramp_steps_f64_le`, `svf_smoothed.ramp_steps_f64_nan` | `SvfSmoothed/SpecF64.lean` | Never fails, and returns exactly `max_steps` if `\|to - from\| * samples_per_unit` in binary64 is NaN, and otherwise the smaller of `max_steps` and `libm.ceilModel_f64` of it (an unknown function standing for libm's `ceil`) converted to `usize`. The result is at most `max_steps` for every argument. |
+| `svf_smoothed::step_f32`, `process_f32`, `ramp_steps_f32` | the `_f32` versions of the theorems above | `SvfSmoothed/SpecF32.lean` | The same in binary32, with `libm.ceilModel_f32` standing for libm's `ceilf`. |
 | `delay::process_f64` | `delay.process_f64_ok` | `Delay/SpecF64.lean` | Never fails, for every buffer, position, delay and audio. |
 | `delay::process_f64` | `delay.process_f64_empty_buffer` | `Delay/SpecF64.lean` | With an empty buffer: never fails, and returns the buffer, position and audio unchanged. |
 | `delay::process_f64` | `delay.process_f64_spec` | `Delay/SpecF64.lean` | For a buffer of length `L > 0`, any position `p`, any delay `delay_samples` and `n` input samples, with `d = min(delay_samples, L - 1)` and the history `H = buffer.rotate p ++ audio` (Mathlib's `List.rotate`: the buffer read oldest first from index `p mod L`, then the input): never fails; the output has `n` samples, and for each `j < n` output sample `j` is element `L + j - d` of `H`; the new buffer has length `L`; the new position is `(p + n) mod L`; and the new buffer read oldest first from the new position (`buffer'.rotate p'`) is `H` without its first `n` elements, that is, its last `L` elements. |
@@ -274,14 +285,15 @@ index, no arithmetic overflow on indices, and it terminates.
 | `special::agm_f32`, `ellipk_kp_f32`, `ellipk_f32` | the `_f32` versions of the rows above (`special.agm_f32_eq`, `special.agmVal_f32_eq_seq`, `special.ellipk_kp_f32_eq`, `special.ellipk_f32_eq`, `special.agm_f32_comm`, `special.agm_f32_self`, `special.ellipk_kp_f32_one`, `special.ellipk_kp_f32_zero`, `special.ellipk_kp_f32_negZero`, `special.ellipk_f32_zero`, `special.ellipk_f32_one`, `special.ellipk_f32_neg_one`, `special.agm_f32_error`, `special.agm_f32_error_le`, `special.ellipk_kp_f32_error`, `special.ellipk_kp_f32_error_le`, `special.ellipk_f32_error`, `special.ellipk_f32_error_le`) | `Special/AgmF32.lean` | The same in binary32, with `u = 2⁻²⁴`, `complex.SqrtRounded_f32`, `2^63` in place of `2^511` and `2⁻¹²⁵` in place of `2⁻¹⁰²¹`; the three factors are at most `4.2·10⁻⁶`, `4.3·10⁻⁶` and `4.5·10⁻⁶`. |
 | (`M` on real numbers) | `special.agmSeq_real_bounds`, `special.agmSeq_real_sub_le`, `special.tendsto_agmSeq_real` (and `special.agm_real_comm`, `special.agm_real_mul`, `special.agm_real_mono`, `special.agm_real_step`) | `Special/Agm.lean` | With `a₀ = a`, `g₀ = b`, `aₙ₊₁ = (aₙ + gₙ)/2`, `gₙ₊₁ = √(aₙ·gₙ)`, for `0 < b ≤ a`: `b ≤ gₙ ≤ gₙ₊₁ ≤ aₙ₊₁ ≤ aₙ ≤ a` and `aₙ₊₁ − gₙ₊₁ ≤ (aₙ − gₙ)²/(8b)`; for `a, b ≥ 0`, both sequences converge to `M(a, b)`. `M` is symmetric, `M(ka, kb) = k·M(a, b)` for `k ≥ 0`, and it never decreases when an argument grows. |
 
-For the SVF design functions (`low_pass` to `high_shelf`), `biquad::CoeffsF64::band_pass` and the
-`f32` one, `crossfade::equal_power_*`, the `tanh`, algebraic and `arctan` functions of `clip`,
-`complex::sqrt_*`, `complex::quad_roots_*`, `analog::extrema_*`, `analog::fractional_slope_*`,
-`analog::butterworth_low_shelf_*`, `analog::lp_to_bp_*`, `analog::band_edges_*`,
-`analog::q_from_edges_*`, `analog::octaves_from_q_*`, `analog::q_from_octaves_*`, the functions of
-`analog::cookbook`, `prototype::butterworth_*`, `fft_real::init_trig_*`, `special::agm_*`,
-`ellipk_kp_*` and `ellipk_*`, "never fails" holds given the libm model in `Code/FunsExternal.lean`,
-which assumes that libm's functions never panic (see "What is assumed, not proved").
+For the SVF design functions (`low_pass` to `high_shelf`, and `design`), `svf_smoothed::*`,
+`biquad::CoeffsF64::band_pass` and the `f32` one, `crossfade::equal_power_*`, the `tanh`, algebraic
+and `arctan` functions of `clip`, `complex::sqrt_*`, `complex::quad_roots_*`, `analog::extrema_*`,
+`analog::fractional_slope_*`, `analog::butterworth_low_shelf_*`, `analog::lp_to_bp_*`,
+`analog::band_edges_*`, `analog::q_from_edges_*`, `analog::octaves_from_q_*`,
+`analog::q_from_octaves_*`, the functions of `analog::cookbook`, `prototype::butterworth_*`,
+`fft_real::init_trig_*`, `special::agm_*`, `ellipk_kp_*` and `ellipk_*`, "never fails" holds given
+the libm model in `Code/FunsExternal.lean`, which assumes that libm's functions never panic (see
+"What is assumed, not proved").
 
 For the biquad whole-block theorems (`Biquad/Block.lean`, `Biquad/BlockF64.lean`), every
 quantity below is computed from the real values of the stored coefficients, with `u` and `η` of
@@ -657,7 +669,7 @@ With the cargo feature `std`, the crate also has `one_pole::step_fma_f64` / `pro
 `allpass1::step_fma_f64` / `process_fma_f64`,
 `biquad::step_fma_f64` / `process_fma_f64`, `biquad::step_df1_fma_f64` / `process_df1_fma_f64` /
 `process_df1_cascade_fma_f64` / `process_df1_varying_fma_f64`,
-`svf::step_fma_f64` / `process_fma_f64`,
+`svf::step_fma_f64` / `process_fma_f64`, `svf_smoothed::step_fma_f64` / `process_fma_f64`,
 `crossfade::linear_step_fma_f64` / `linear_fma_f64` and `equal_power_step_fma_f64` /
 `equal_power_fma_f64`, `complex::mul_fma_f64` and their `_f32` versions. They call Rust's `mul_add`,
 which Aeneas translates to Lean's `Float.fma` / `Float32.fma`: `x·y + z` computed exactly and
@@ -672,6 +684,7 @@ by the code, on every processor:
 | `biquad::step_fma_*` | `y = fma(b0, x, s1)`, `s1' = fma(b1, x, -(a1·y)) + s2`, `s2' = fma(b2, x, -(a2·y))` |
 | `biquad::step_df1_fma_*` | `y = fma(-a2, y2, fma(-a1, y1, fma(b2, x2, fma(b1, x1, b0·x))))`, with the new state `(x1, x2, y1, y2) = (x, x1, y, y1)` |
 | `svf::step_fma_*` | `hp = (fma(-(k + g), s1, x) - s2)·d`, `bp = fma(g, hp, s1)`, `lp = fma(g, bp, s2)`, `s1' = fma(g, hp, bp)`, `s2' = fma(g, bp, lp)`, `y = fma(m_lp, lp, fma(m_hp, hp, m_bp·bp))` |
+| `svf_smoothed::step_fma_*` | the filtering is `svf::step_fma_*`; the glides and the coefficients are those of the unfused functions |
 | `crossfade::linear_step_fma_*` | `from` at `f = 0`, `to` at `f = 1`, otherwise `y = fma(f, to, (1 - f)·from)` |
 | `crossfade::equal_power_step_fma_*` | the same ends, otherwise `y = fma(w_to, to, w_from·from)`, with `w_from = cos(f·FRAC_PI_2)` and `w_to = sin(f·FRAC_PI_2)` |
 | `complex::mul_fma_*` | `re = fma(a, c, -(b·d))`, `im = fma(a, d, b·c)`, for `(a + ib)·(c + id)` |
@@ -718,6 +731,8 @@ so a C or C++ SVF built that way can get a different `d`, and the whole filter m
 | `svf::step_fma_f64` | `svf.svfStep_fma_f64_localErr`; `svf.step_localErr_fma` (`Svf/Fma.lean`, real numbers) | `Svf/FmaF64.lean` | Under the conditions of `svfStep_f64_localErr`, with `StepFiniteFma_f64` (the eleven rounded results finite) in place of `StepFinite_f64`: the output is within the same `Ly` and the new state within the same `Ls`. |
 | `svf::process_fma_f64` | `svf.process_fma_f64_block_error`, `svf.process_fma_f64_block_error_of_inputs` | `Svf/FmaF64.lean` | **Whole-block error.** The statements of `process_f64_block_error` and `process_f64_block_error_of_inputs`, with the same constants and conditions (`NoOverflowFma_f64` in place of `NoOverflow_f64`), for the fused function; so the SVF table's bounds hold for it too. |
 | `svf::*_fma_f32` | the `_f32` versions of the theorems above | `Svf/FmaF32.lean` | The same in binary32. |
+| `svf_smoothed::step_fma_f64`, `process_fma_f64` | `svf_smoothed.step_fma_f64_eq`, `svf_smoothed.process_fma_f64_spec`, `svf_smoothed.process_fma_f64_append`, `svf_smoothed.process_fma_f64_varying`, `svf_smoothed.process_fma_f64_eq_svf`, `svf_smoothed.process_fma_f64_eq_svf_of_redesign` | `SvfSmoothed/SpecF64.lean` | The statements of the unfused theorems, with `svf.svfStep_fma_f64` in place of `svf.svfStep_f64` and `svf::process_fma_f64` in place of `svf::process_f64`, and the same coefficients (`coeffsAt_f64`). |
+| `svf_smoothed::*_fma_f32` | the `_f32` versions of the theorems above | `SvfSmoothed/SpecF32.lean` | The same in binary32. |
 | `crossfade::linear_step_fma_f64`, `equal_power_step_fma_f64` | `crossfade.linear_step_fma_f64_eq`, `crossfade.equal_power_step_fma_f64_eq`, and `crossfade.linMixFma_f64_zero`, `_negZero`, `_one` and the `eqpMixFma_f64` ones | `Crossfade/SpecF64.lean` | Exactly `linMixFma_f64 f from to` and `eqpMixFma_f64 f from to`; never fail. The ends are those of the unfused functions; otherwise `f.fma to ((1 - f) * from)` and `(eqpTo_f64 f).fma to (eqpFrom_f64 f * from)` in binary64. |
 | `crossfade::linear_fma_f64`, `equal_power_fma_f64` | `crossfade.linear_fma_f64_spec`, `crossfade.equal_power_fma_f64_spec`, and the `_lands`, `set_target_…_lands` and `_append` theorems with `linear_fma_f64` and `equal_power_fma_f64` in the name | `Crossfade/SpecF64.lean` | The statements of the unfused blocks' theorems, with `linMixFma_f64` and `eqpMixFma_f64`. |
 | `crossfade::linear_step_fma_f64` | `crossfade.linMixFma_f64_error` | `Crossfade/BridgeF64.lean` | The statement of `linMix_f64_error`, with the same conditions and bound, for `linMixFma_f64`. No error bound is proved for the equal-power curve. |
@@ -872,15 +887,15 @@ Also measured, not proved:
   and the `NAN` constant. This crate uses none of them.
 - The crate's one dependency, `libm` 0.2.16 (a pure-Rust port of the musl and FreeBSD math
   libraries, pinned exactly, default features off), is not translated. Its `tan`, `pow`, `sqrt`,
-  `hypot`, `ilogb`, `scalbn`, `cos`, `sin`, `asinh`, `sinh`, `tanh` and `atan` (and the binary32
-  `tanf`, `powf`, `sqrtf`, `hypotf`, `ilogbf`, `scalbnf`, `cosf`, `sinf`, `asinhf`, `sinhf`, `tanhf`
-  and `atanf`) are modeled in the hand-written `Code/FunsExternal.lean` as unknown functions that
-  always return a float and return the same float for the same arguments: `libm.tanModel_f64` and
-  the others are Lean `opaque` constants, which no proof can look inside (they are not axioms). So
-  the proofs assume that these functions never panic, always return, and return the same float for
-  the same arguments. The proofs hold whatever float they return, so they don't depend on their
-  accuracy, which is not proved here either. The complex division's error bounds instead take as a
-  hypothesis, about each call they rely on, that `scalbn` scales exactly
+  `hypot`, `ilogb`, `scalbn`, `cos`, `sin`, `ceil`, `asinh`, `sinh`, `tanh` and `atan` (and the
+  binary32 `tanf`, `powf`, `sqrtf`, `hypotf`, `ilogbf`, `scalbnf`, `cosf`, `sinf`, `ceilf`,
+  `asinhf`, `sinhf`, `tanhf` and `atanf`) are modeled in the hand-written `Code/FunsExternal.lean`
+  as unknown functions that always return a float and return the same float for the same arguments:
+  `libm.tanModel_f64` and the others are Lean `opaque` constants, which no proof can look inside
+  (they are not axioms). So the proofs assume that these functions never panic, always return, and
+  return the same float for the same arguments. The proofs hold whatever float they return, so they
+  don't depend on their accuracy, which is not proved here either. The complex division's error
+  bounds instead take as a hypothesis, about each call they rely on, that `scalbn` scales exactly
   (`complex.ScalesExactly_f64`); `ilogb` is used only through the shift it gives, about which
   nothing is assumed. The theorem that real coefficients give quadratic roots with imaginary part
   `±0` (`complex.cquadRoots_f64_real_im_zero`) takes as hypotheses that `sqrt` is correctly rounded
@@ -916,8 +931,8 @@ Also measured, not proved:
   unless the code asks for `mul_add`, and the unfused functions do not.
 - Aeneas translates Rust's `as usize` on a float to `Float.toUScalar .Usize` /
   `Float32.toUScalar .Usize`, Lean's conversion with Rust's rules: round toward zero, NaN to 0,
-  and saturate at the largest `usize`. This is trusted, as the rest of the translation is; it is
-  the crate's first conversion from a float to an integer (in `delay::read_interp_*`).
+  and saturate at the largest `usize`. This is trusted, as the rest of the translation is
+  (`delay::read_interp_*` and `svf_smoothed::ramp_steps_*` use it).
   `toUScalar_usize_val_f64` / `_f32` prove what Lean's conversion gives for finite floats.
 - Aeneas translates the float comparison `delay > 0.0` in `delay::read_interp_with_input_*` to
   Lean's `Float` / `Float32` comparison `0 < delay`; this is trusted, like the rest of the
@@ -1115,6 +1130,19 @@ Also measured, not proved:
   the code matches Zavalishin's filter. Nor, for the design functions (`low_pass` to `high_shelf`),
   whose names and formulas follow A. Simper (Cytomic), that the coefficients give the named
   responses.
+- Not proved for the smoothed state-variable filter (`svf_smoothed::*`): an error bound across runs
+  with different coefficients (the bound above applies, under its conditions, to each run by
+  itself); that the filter's state dies away once the input stops while its coefficients change,
+  which holds in exact arithmetic when `g` and `k` each stay between two fixed positive bounds (a
+  standard result, not proved in Lean: A. Wishnick, "Time-Varying Filters for Musical Applications",
+  DAFx-14, 2014, section 5); anything about `svf.df1RunVarying_svfStep_real_sumSq_le` for the
+  rounded code; that a glide avoids clicks and zipper noise; and that `ramp_steps_*` rounds up,
+  gives 0 for a negative product and `max_steps` for an infinite one, which depends on libm's `ceil`
+  (worked out outside Lean, not proved; checked by the tests). For one sine (252 Hz, at 48 kHz)
+  through a low-pass with `Q` 0.75 whose cutoff goes from 200 Hz to 4 kHz, the largest step between
+  output samples is smaller with a glide of 4096 samples than with a jump, and the energy from 3 to
+  12 kHz during that glide is smaller when redesigning every 32 samples than every 512 (measured,
+  not proved).
 - The biquad's whole-block error bound is proved for any given `Contraction` of its state-update
   map. One is supplied for complex poles inside the unit circle (`complexPolesContraction`), for
   distinct real poles inside it (`realPolesContraction`, for example an RBJ low-pass with
@@ -1244,11 +1272,11 @@ Also measured, not proved:
   `SpecF64.lean`/`SpecF32.lean` (what the translated code computes, the exact ends, landing and
   joining blocks; the fused functions included, as in `Allpass1/`) and
   `BridgeF64.lean`/`BridgeF32.lean` (the linear weights and the linear curve's error, fused
-  included). It reuses `linear_smoother.valueAfter_f64` and its facts from `LinearSmoother/`,
-  `smoother.coeff_f64_exact` and `smoother.isFinite_one_sub_f64` from `Smoother/BridgeF64.lean`,
-  `complex.bne_zero_f64`, `complex.one_f64` and `complex.unpack_one_f64` from
-  `Complex/BridgeF64.lean`, `mid_side.genericFormat_int_mul_zpow` from `MidSide/Basic.lean`, and
-  `mid_side.abs_le_of_round_f64` from `MidSide/BridgeF64.lean` (and their `f32` versions).
+  included). It reuses `linear_smoother.valueAfter_f64`, `linear_smoother.HeadingTo_f64` and their
+  facts from `LinearSmoother/`, `smoother.coeff_f64_exact` and `smoother.isFinite_one_sub_f64` from
+  `Smoother/BridgeF64.lean`, `complex.bne_zero_f64`, `complex.one_f64` and `complex.unpack_one_f64`
+  from `Complex/BridgeF64.lean`, `mid_side.genericFormat_int_mul_zpow` from `MidSide/Basic.lean`,
+  and `mid_side.abs_le_of_round_f64` from `MidSide/BridgeF64.lean` (and their `f32` versions).
 - `MidSide/` has `SpecF64.lean`/`SpecF32.lean` (what the translated code computes),
   `Exact.lean` (real numbers only: the two matrices are inverse to each other), `Basic.lean`
   (the list facts of the block loops, when a real number lies on a format's grid, and the
@@ -1336,6 +1364,17 @@ Also measured, not proved:
   `analog.bpSecond_real_axis` from `TransformExact.lean`, and the Cookbook sections,
   `analog.cookbook.normSq_transfer_real_axis`, `analog.cookbook.normSq_transfer_real_at_j` and
   `analog.cookbook.peaking_real_normSq_at_j` from `CookbookExact.lean` (and their `f32` versions).
+- `Svf/Varying.lean` (real numbers only) is about the SVF step with changing coefficients. It reuses
+  `biquad.df1RunVarying` from `Biquad/Df1.lean`, as `Svf/SpecF64.lean` and `Svf/FmaF64.lean` do
+  `biquad.df1Run` (and their `F32` versions).
+- `SvfSmoothed/` has `SpecF64.lean`/`SpecF32.lean` (what the translated code computes, for the
+  unfused and the fused functions, with the redesign schedule, landing and the runs between
+  redesigns) and `Basic.lean` (natural numbers, lists and Aeneas's loops only, shared by both
+  precisions: the countdown and the block loop of any per-sample function). It reuses
+  `biquad.df1Run`, `biquad.df1RunVarying` and their theorems from `Biquad/Df1.lean`,
+  `linear_smoother.valueAfter_f64`, `linear_smoother.HeadingTo_f64` and their theorems from
+  `LinearSmoother/SpecF64.lean`, the `svf` theorems of `Svf/SpecF64.lean` and `Svf/FmaF64.lean`, and
+  `delay.exists_ok_of_spec` from `Delay/Basic.lean`.
 - `Biquad/Df1*.lean` are about direct form I: `Df1.lean` (lists only: running any step over a
   block, with one set of coefficients per sample or through a cascade, shared by both precisions
   and by the fused functions), `Df1Block.lean` (real numbers only: the whole-block argument),

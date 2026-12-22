@@ -23,6 +23,8 @@ translated them. Write `r` for the state's `remaining`. This file proves:
 4. `process_f64_lands`, `process_f64_at_rest`, `set_target_process_f64_lands`: after `set_target`
    with `steps` samples, the value returned by step number `steps` and every later one is the
    target, bit for bit; with `r = 0` a block changes nothing and every output is the value.
+   `set_target_f64_headingTo`, `HeadingTo_f64.valueAfter`: `set_target_f64` leaves a smoother
+   heading for the target (`HeadingTo_f64`), and such a smoother is on it once it lands.
 5. `valueAfter_set_target_f64`: before that, step number `k` (`1 ≤ k < steps`) returns
    `rampValue_f64 value target steps k`, `target - rampStep * castNat_f64 (steps - k)`.
 -/
@@ -224,6 +226,30 @@ theorem process_f64_lands (s : StateF64) (k : ℕ) (hk : s.remaining.val ≤ k) 
     valueAfter_f64 s k = if s.remaining.val = 0 then s.value else s.target := by
   unfold valueAfter_f64
   split_ifs <;> simp_all
+
+/-- The smoother `s` is heading for `t`, or rests on it: its target is `t`, and so is its value
+when no ramp is in progress. `set_target_f64 s t steps` leaves such a state. -/
+def HeadingTo_f64 (s : StateF64) (t : Float) : Prop :=
+  s.target = t ∧ (s.remaining.val = 0 → s.value = t)
+
+/-- Once at least `remaining` steps have been taken, a smoother heading for `t` is on `t`. -/
+theorem HeadingTo_f64.valueAfter {s : StateF64} {t : Float} (h : HeadingTo_f64 s t) (k : ℕ)
+    (hk : s.remaining.val ≤ k) : valueAfter_f64 s k = t := by
+  rw [process_f64_lands s k hk]
+  split_ifs with h0
+  · exact h.2 h0
+  · exact h.1
+
+/-- `set_target_f64` leaves a smoother heading for the target, with `remaining = steps`. -/
+theorem set_target_f64_headingTo (s : StateF64) (t : Float) (steps : Std.Usize) :
+    set_target_f64 s t steps ⦃ s' => HeadingTo_f64 s' t ∧ s'.remaining.val = steps.val ⦄ := by
+  apply WP.spec_mono (set_target_f64_spec s t steps)
+  rintro s' ⟨ht, h0, hn⟩
+  by_cases hs : steps.val = 0
+  · obtain ⟨hv, -, hr⟩ := h0 hs
+    exact ⟨⟨ht, fun _ => hv⟩, by rw [hr, hs]⟩
+  · obtain ⟨-, -, hr⟩ := hn hs
+    exact ⟨⟨ht, fun h => absurd (hr ▸ h) hs⟩, hr⟩
 
 /-- **At rest.** With `remaining = 0`, a block of any length never fails, leaves the state
 exactly as it was, and every output sample is the value. -/

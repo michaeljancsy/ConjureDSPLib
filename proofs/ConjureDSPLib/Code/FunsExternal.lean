@@ -42,6 +42,10 @@ opaque scalbnModel_f32 : Float32 → Std.I32 → Float32
 opaque hypotModel_f64 : Float → Float → Float
 /-- libm's `hypotf` (binary32): an unknown function. -/
 opaque hypotModel_f32 : Float32 → Float32 → Float32
+/-- libm's `ceil` (binary64): an unknown function. -/
+opaque ceilModel_f64 : Float → Float
+/-- libm's `ceilf` (binary32): an unknown function. -/
+opaque ceilModel_f32 : Float32 → Float32
 /-- libm's `cos` (binary64): an unknown function. -/
 opaque cosModel_f64 : Float → Float
 /-- libm's `cosf` (binary32): an unknown function. -/
@@ -84,6 +88,14 @@ def libm.math.atan.atan (x : Float) : Result Float := ok (libm.atanModel_f64 x)
 /-- [libm::math::atanf::atanf]: never fails; returns `libm.atanModel_f32 x`. -/
 @[rust_fun "libm::math::atanf::atanf"]
 def libm.math.atanf.atanf (x : Float32) : Result Float32 := ok (libm.atanModel_f32 x)
+
+/-- [libm::math::ceil::ceilf]: never fails; returns `libm.ceilModel_f32 x`. -/
+@[rust_fun "libm::math::ceil::ceilf"]
+def libm.math.ceil.ceilf (x : Float32) : Result Float32 := ok (libm.ceilModel_f32 x)
+
+/-- [libm::math::ceil::ceil]: never fails; returns `libm.ceilModel_f64 x`. -/
+@[rust_fun "libm::math::ceil::ceil"]
+def libm.math.ceil.ceil (x : Float) : Result Float := ok (libm.ceilModel_f64 x)
 
 /-- [libm::math::cos::cos]: never fails; returns `libm.cosModel_f64 x`. -/
 @[rust_fun "libm::math::cos::cos"]

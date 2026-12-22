@@ -760,14 +760,14 @@ def analog.cookbook.q_from_shelf_slope_f32
   ok (Float32.div (Float32.ofBits 1065353216) fl)
 
 /-- [conjure_dsp_lib::analog::extrema::{impl core::clone::Clone for conjure_dsp_lib::analog::extrema::ExtremumF64}::clone]:
-    Source: 'src/analog/extrema.rs', lines 7:9-7:14
+    Source: 'src/analog/extrema.rs', lines 8:9-8:14
     Visibility: public -/
 def analog.extrema.ExtremumF64.Insts.CoreCloneClone.clone
   (self : analog.extrema.ExtremumF64) : Result analog.extrema.ExtremumF64 := do
   ok self
 
 /-- Trait implementation: [conjure_dsp_lib::analog::extrema::{impl core::clone::Clone for conjure_dsp_lib::analog::extrema::ExtremumF64}]
-    Source: 'src/analog/extrema.rs', lines 7:9-7:14 -/
+    Source: 'src/analog/extrema.rs', lines 8:9-8:14 -/
 @[reducible]
 def analog.extrema.ExtremumF64.Insts.CoreCloneClone : core.clone.Clone
   analog.extrema.ExtremumF64 := {
@@ -775,7 +775,7 @@ def analog.extrema.ExtremumF64.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [conjure_dsp_lib::analog::extrema::{impl core::marker::Copy for conjure_dsp_lib::analog::extrema::ExtremumF64}]
-    Source: 'src/analog/extrema.rs', lines 7:16-7:20 -/
+    Source: 'src/analog/extrema.rs', lines 8:16-8:20 -/
 @[reducible]
 def analog.extrema.ExtremumF64.Insts.CoreMarkerCopy : core.marker.Copy
   analog.extrema.ExtremumF64 := {
@@ -783,14 +783,14 @@ def analog.extrema.ExtremumF64.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- Trait implementation: [conjure_dsp_lib::analog::extrema::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::analog::extrema::ExtremumF64}]
-    Source: 'src/analog/extrema.rs', lines 7:38-7:47 -/
+    Source: 'src/analog/extrema.rs', lines 8:38-8:47 -/
 @[reducible]
 def analog.extrema.ExtremumF64.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq analog.extrema.ExtremumF64 := {
 }
 
 /-- [conjure_dsp_lib::analog::extrema::{impl core::cmp::PartialEq<conjure_dsp_lib::analog::extrema::ExtremumF64> for conjure_dsp_lib::analog::extrema::ExtremumF64}::eq]:
-    Source: 'src/analog/extrema.rs', lines 7:38-7:47
+    Source: 'src/analog/extrema.rs', lines 8:38-8:47
     Visibility: public -/
 def analog.extrema.ExtremumF64.Insts.CoreCmpPartialEqExtremumF64.eq
   (self : analog.extrema.ExtremumF64) (other : analog.extrema.ExtremumF64) :
@@ -804,7 +804,7 @@ def analog.extrema.ExtremumF64.Insts.CoreCmpPartialEqExtremumF64.eq
   else ok false
 
 /-- Trait implementation: [conjure_dsp_lib::analog::extrema::{impl core::cmp::PartialEq<conjure_dsp_lib::analog::extrema::ExtremumF64> for conjure_dsp_lib::analog::extrema::ExtremumF64}]
-    Source: 'src/analog/extrema.rs', lines 7:38-7:47 -/
+    Source: 'src/analog/extrema.rs', lines 8:38-8:47 -/
 @[reducible]
 def analog.extrema.ExtremumF64.Insts.CoreCmpPartialEqExtremumF64 :
   core.cmp.PartialEq analog.extrema.ExtremumF64 analog.extrema.ExtremumF64 := {
@@ -812,14 +812,14 @@ def analog.extrema.ExtremumF64.Insts.CoreCmpPartialEqExtremumF64 :
 }
 
 /-- [conjure_dsp_lib::analog::extrema::{impl core::clone::Clone for conjure_dsp_lib::analog::extrema::ExtremumF32}::clone]:
-    Source: 'src/analog/extrema.rs', lines 18:9-18:14
+    Source: 'src/analog/extrema.rs', lines 19:9-19:14
     Visibility: public -/
 def analog.extrema.ExtremumF32.Insts.CoreCloneClone.clone
   (self : analog.extrema.ExtremumF32) : Result analog.extrema.ExtremumF32 := do
   ok self
 
 /-- Trait implementation: [conjure_dsp_lib::analog::extrema::{impl core::clone::Clone for conjure_dsp_lib::analog::extrema::ExtremumF32}]
-    Source: 'src/analog/extrema.rs', lines 18:9-18:14 -/
+    Source: 'src/analog/extrema.rs', lines 19:9-19:14 -/
 @[reducible]
 def analog.extrema.ExtremumF32.Insts.CoreCloneClone : core.clone.Clone
   analog.extrema.ExtremumF32 := {
@@ -827,7 +827,7 @@ def analog.extrema.ExtremumF32.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [conjure_dsp_lib::analog::extrema::{impl core::marker::Copy for conjure_dsp_lib::analog::extrema::ExtremumF32}]
-    Source: 'src/analog/extrema.rs', lines 18:16-18:20 -/
+    Source: 'src/analog/extrema.rs', lines 19:16-19:20 -/
 @[reducible]
 def analog.extrema.ExtremumF32.Insts.CoreMarkerCopy : core.marker.Copy
   analog.extrema.ExtremumF32 := {
@@ -835,14 +835,14 @@ def analog.extrema.ExtremumF32.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- Trait implementation: [conjure_dsp_lib::analog::extrema::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::analog::extrema::ExtremumF32}]
-    Source: 'src/analog/extrema.rs', lines 18:38-18:47 -/
+    Source: 'src/analog/extrema.rs', lines 19:38-19:47 -/
 @[reducible]
 def analog.extrema.ExtremumF32.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq analog.extrema.ExtremumF32 := {
 }
 
 /-- [conjure_dsp_lib::analog::extrema::{impl core::cmp::PartialEq<conjure_dsp_lib::analog::extrema::ExtremumF32> for conjure_dsp_lib::analog::extrema::ExtremumF32}::eq]:
-    Source: 'src/analog/extrema.rs', lines 18:38-18:47
+    Source: 'src/analog/extrema.rs', lines 19:38-19:47
     Visibility: public -/
 def analog.extrema.ExtremumF32.Insts.CoreCmpPartialEqExtremumF32.eq
   (self : analog.extrema.ExtremumF32) (other : analog.extrema.ExtremumF32) :
@@ -856,7 +856,7 @@ def analog.extrema.ExtremumF32.Insts.CoreCmpPartialEqExtremumF32.eq
   else ok false
 
 /-- Trait implementation: [conjure_dsp_lib::analog::extrema::{impl core::cmp::PartialEq<conjure_dsp_lib::analog::extrema::ExtremumF32> for conjure_dsp_lib::analog::extrema::ExtremumF32}]
-    Source: 'src/analog/extrema.rs', lines 18:38-18:47 -/
+    Source: 'src/analog/extrema.rs', lines 19:38-19:47 -/
 @[reducible]
 def analog.extrema.ExtremumF32.Insts.CoreCmpPartialEqExtremumF32 :
   core.cmp.PartialEq analog.extrema.ExtremumF32 analog.extrema.ExtremumF32 := {
@@ -864,14 +864,14 @@ def analog.extrema.ExtremumF32.Insts.CoreCmpPartialEqExtremumF32 :
 }
 
 /-- [conjure_dsp_lib::analog::extrema::{impl core::clone::Clone for conjure_dsp_lib::analog::extrema::ExtremaF64}::clone]:
-    Source: 'src/analog/extrema.rs', lines 31:9-31:14
+    Source: 'src/analog/extrema.rs', lines 32:9-32:14
     Visibility: public -/
 def analog.extrema.ExtremaF64.Insts.CoreCloneClone.clone
   (self : analog.extrema.ExtremaF64) : Result analog.extrema.ExtremaF64 := do
   ok self
 
 /-- Trait implementation: [conjure_dsp_lib::analog::extrema::{impl core::clone::Clone for conjure_dsp_lib::analog::extrema::ExtremaF64}]
-    Source: 'src/analog/extrema.rs', lines 31:9-31:14 -/
+    Source: 'src/analog/extrema.rs', lines 32:9-32:14 -/
 @[reducible]
 def analog.extrema.ExtremaF64.Insts.CoreCloneClone : core.clone.Clone
   analog.extrema.ExtremaF64 := {
@@ -879,7 +879,7 @@ def analog.extrema.ExtremaF64.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [conjure_dsp_lib::analog::extrema::{impl core::marker::Copy for conjure_dsp_lib::analog::extrema::ExtremaF64}]
-    Source: 'src/analog/extrema.rs', lines 31:16-31:20 -/
+    Source: 'src/analog/extrema.rs', lines 32:16-32:20 -/
 @[reducible]
 def analog.extrema.ExtremaF64.Insts.CoreMarkerCopy : core.marker.Copy
   analog.extrema.ExtremaF64 := {
@@ -887,14 +887,14 @@ def analog.extrema.ExtremaF64.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- Trait implementation: [conjure_dsp_lib::analog::extrema::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::analog::extrema::ExtremaF64}]
-    Source: 'src/analog/extrema.rs', lines 31:38-31:47 -/
+    Source: 'src/analog/extrema.rs', lines 32:38-32:47 -/
 @[reducible]
 def analog.extrema.ExtremaF64.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq analog.extrema.ExtremaF64 := {
 }
 
 /-- [conjure_dsp_lib::analog::extrema::{impl core::cmp::PartialEq<conjure_dsp_lib::analog::extrema::ExtremaF64> for conjure_dsp_lib::analog::extrema::ExtremaF64}::eq]:
-    Source: 'src/analog/extrema.rs', lines 31:38-31:47
+    Source: 'src/analog/extrema.rs', lines 32:38-32:47
     Visibility: public -/
 def analog.extrema.ExtremaF64.Insts.CoreCmpPartialEqExtremaF64.eq
   (self : analog.extrema.ExtremaF64) (other : analog.extrema.ExtremaF64) :
@@ -908,7 +908,7 @@ def analog.extrema.ExtremaF64.Insts.CoreCmpPartialEqExtremaF64.eq
   else ok false
 
 /-- Trait implementation: [conjure_dsp_lib::analog::extrema::{impl core::cmp::PartialEq<conjure_dsp_lib::analog::extrema::ExtremaF64> for conjure_dsp_lib::analog::extrema::ExtremaF64}]
-    Source: 'src/analog/extrema.rs', lines 31:38-31:47 -/
+    Source: 'src/analog/extrema.rs', lines 32:38-32:47 -/
 @[reducible]
 def analog.extrema.ExtremaF64.Insts.CoreCmpPartialEqExtremaF64 :
   core.cmp.PartialEq analog.extrema.ExtremaF64 analog.extrema.ExtremaF64 := {
@@ -916,14 +916,14 @@ def analog.extrema.ExtremaF64.Insts.CoreCmpPartialEqExtremaF64 :
 }
 
 /-- [conjure_dsp_lib::analog::extrema::{impl core::clone::Clone for conjure_dsp_lib::analog::extrema::ExtremaF32}::clone]:
-    Source: 'src/analog/extrema.rs', lines 40:9-40:14
+    Source: 'src/analog/extrema.rs', lines 41:9-41:14
     Visibility: public -/
 def analog.extrema.ExtremaF32.Insts.CoreCloneClone.clone
   (self : analog.extrema.ExtremaF32) : Result analog.extrema.ExtremaF32 := do
   ok self
 
 /-- Trait implementation: [conjure_dsp_lib::analog::extrema::{impl core::clone::Clone for conjure_dsp_lib::analog::extrema::ExtremaF32}]
-    Source: 'src/analog/extrema.rs', lines 40:9-40:14 -/
+    Source: 'src/analog/extrema.rs', lines 41:9-41:14 -/
 @[reducible]
 def analog.extrema.ExtremaF32.Insts.CoreCloneClone : core.clone.Clone
   analog.extrema.ExtremaF32 := {
@@ -931,7 +931,7 @@ def analog.extrema.ExtremaF32.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [conjure_dsp_lib::analog::extrema::{impl core::marker::Copy for conjure_dsp_lib::analog::extrema::ExtremaF32}]
-    Source: 'src/analog/extrema.rs', lines 40:16-40:20 -/
+    Source: 'src/analog/extrema.rs', lines 41:16-41:20 -/
 @[reducible]
 def analog.extrema.ExtremaF32.Insts.CoreMarkerCopy : core.marker.Copy
   analog.extrema.ExtremaF32 := {
@@ -939,14 +939,14 @@ def analog.extrema.ExtremaF32.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- Trait implementation: [conjure_dsp_lib::analog::extrema::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::analog::extrema::ExtremaF32}]
-    Source: 'src/analog/extrema.rs', lines 40:38-40:47 -/
+    Source: 'src/analog/extrema.rs', lines 41:38-41:47 -/
 @[reducible]
 def analog.extrema.ExtremaF32.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq analog.extrema.ExtremaF32 := {
 }
 
 /-- [conjure_dsp_lib::analog::extrema::{impl core::cmp::PartialEq<conjure_dsp_lib::analog::extrema::ExtremaF32> for conjure_dsp_lib::analog::extrema::ExtremaF32}::eq]:
-    Source: 'src/analog/extrema.rs', lines 40:38-40:47
+    Source: 'src/analog/extrema.rs', lines 41:38-41:47
     Visibility: public -/
 def analog.extrema.ExtremaF32.Insts.CoreCmpPartialEqExtremaF32.eq
   (self : analog.extrema.ExtremaF32) (other : analog.extrema.ExtremaF32) :
@@ -960,7 +960,7 @@ def analog.extrema.ExtremaF32.Insts.CoreCmpPartialEqExtremaF32.eq
   else ok false
 
 /-- Trait implementation: [conjure_dsp_lib::analog::extrema::{impl core::cmp::PartialEq<conjure_dsp_lib::analog::extrema::ExtremaF32> for conjure_dsp_lib::analog::extrema::ExtremaF32}]
-    Source: 'src/analog/extrema.rs', lines 40:38-40:47 -/
+    Source: 'src/analog/extrema.rs', lines 41:38-41:47 -/
 @[reducible]
 def analog.extrema.ExtremaF32.Insts.CoreCmpPartialEqExtremaF32 :
   core.cmp.PartialEq analog.extrema.ExtremaF32 analog.extrema.ExtremaF32 := {
@@ -968,7 +968,7 @@ def analog.extrema.ExtremaF32.Insts.CoreCmpPartialEqExtremaF32 :
 }
 
 /-- [conjure_dsp_lib::analog::power_f64]:
-    Source: 'src/analog.rs', lines 310:0-317:1
+    Source: 'src/analog.rs', lines 308:0-315:1
     Visibility: public -/
 def analog.power_f64 (s : analog.SectionF64) (w : Float) : Result Float := do
   ok (Float.div (Float.add (Float.mul (Float.sub s.n0 (Float.mul s.n2
@@ -979,24 +979,27 @@ def analog.power_f64 (s : analog.SectionF64) (w : Float) : Result Float := do
     s.d1 w))))
 
 /-- [conjure_dsp_lib::analog::extrema::extremum_f64]:
-    Source: 'src/analog/extrema.rs', lines 273:0-280:1 -/
+    Source: 'src/analog/extrema.rs', lines 382:0-389:1 -/
 def analog.extrema.extremum_f64
-  (s : analog.SectionF64) (u : Float) (is_peak : Bool) :
+  (z : analog.extrema.NormalizedF64) (u : Float) (is_peak : Bool) :
   Result analog.extrema.ExtremumF64
   := do
-  let w ← libm.math.sqrt.sqrt u
-  let fl ← analog.power_f64 s w
-  ok { w, power := fl, is_peak }
+  let v ← libm.math.sqrt.sqrt u
+  let fl ← libm.math.scalbn.scalbn v z.k
+  let fl1 ← analog.power_f64 z.s v
+  let i ← lift (core.num.I32.wrapping_add z.g z.g)
+  let fl2 ← libm.math.scalbn.scalbn fl1 i
+  ok { w := fl, power := fl2, is_peak }
 
 /-- [conjure_dsp_lib::analog::extrema::keep_f64]:
-    Source: 'src/analog/extrema.rs', lines 268:0-270:1 -/
+    Source: 'src/analog/extrema.rs', lines 376:0-378:1 -/
 def analog.extrema.keep_f64 (u : Float) : Result Bool := do
   if u > (Float.ofBits 0)
   then ok (core.f64.is_finite u)
   else ok false
 
 /-- [conjure_dsp_lib::analog::extrema::roots_f64]:
-    Source: 'src/analog/extrema.rs', lines 223:0-265:1 -/
+    Source: 'src/analog/extrema.rs', lines 331:0-373:1 -/
 def analog.extrema.roots_f64
   (p2 : Float) (p1 : Float) (p0 : Float) : Result analog.extrema.RootsF64 := do
   if p2 == (Float.ofBits 0)
@@ -1047,72 +1050,294 @@ def analog.extrema.roots_f64
           pb := false
         }
 
+/-- [conjure_dsp_lib::analog::extrema::stationary_f64]:
+    Source: 'src/analog/extrema.rs', lines 305:0-318:1 -/
+def analog.extrema.stationary_f64
+  (s : analog.SectionF64) : Result analog.extrema.StationaryF64 := do
+  ok
+    {
+      p2 :=
+        (Float.add
+          (Float.mul
+          (Float.sub
+          (Float.mul
+          s.n2
+          s.d1)
+          (Float.mul
+          s.n1
+          s.d2))
+          (Float.add
+          (Float.mul
+          s.n2
+          s.d1)
+          (Float.mul
+          s.n1
+          s.d2)))
+          (Float.mul
+          (Float.ofBits 4611686018427387904)
+          (Float.mul
+          (Float.mul
+          s.n2
+          s.d2)
+          (Float.sub
+          (Float.mul
+          s.n0
+          s.d2)
+          (Float.mul
+          s.n2
+          s.d0))))),
+      p1 :=
+        (Float.mul
+          (Float.ofBits 13835058055282163712)
+          (Float.mul
+          (Float.sub
+          (Float.mul
+          s.n0
+          s.d2)
+          (Float.mul
+          s.n2
+          s.d0))
+          (Float.add
+          (Float.mul
+          s.n2
+          s.d0)
+          (Float.mul
+          s.n0
+          s.d2)))),
+      p0 :=
+        (Float.add
+          (Float.mul
+          (Float.sub
+          (Float.mul
+          s.n1
+          s.d0)
+          (Float.mul
+          s.n0
+          s.d1))
+          (Float.add
+          (Float.mul
+          s.n1
+          s.d0)
+          (Float.mul
+          s.n0
+          s.d1)))
+          (Float.mul
+          (Float.ofBits 4611686018427387904)
+          (Float.mul
+          (Float.mul
+          s.n0
+          s.d0)
+          (Float.sub
+          (Float.mul
+          s.n0
+          s.d2)
+          (Float.mul
+          s.n2
+          s.d0)))))
+    }
+
+/-- [conjure_dsp_lib::complex::ZERO_EXPONENT]
+    Source: 'src/complex.rs', lines 452:0-452:47 -/
+@[global_simps, irreducible]
+def complex.ZERO_EXPONENT : Std.I32 := (-100000)#i32
+
+/-- [conjure_dsp_lib::analog::extrema::balance]:
+    Source: 'src/analog/extrema.rs', lines 246:0-261:1 -/
+def analog.extrema.balance
+  (e2 : Std.I32) (e1 : Std.I32) (e0 : Std.I32) (other : Std.I32) :
+  Result Std.I32
+  := do
+  if e2 = complex.ZERO_EXPONENT
+  then
+    if e2 = complex.ZERO_EXPONENT
+    then
+      if e1 = complex.ZERO_EXPONENT
+      then ok other
+      else
+        if e0 = complex.ZERO_EXPONENT
+        then ok other
+        else ok (core.num.I32.wrapping_sub e0 e1)
+    else
+      if e1 = complex.ZERO_EXPONENT
+      then
+        if e1 = complex.ZERO_EXPONENT
+        then ok other
+        else
+          if e0 = complex.ZERO_EXPONENT
+          then ok other
+          else ok (core.num.I32.wrapping_sub e0 e1)
+      else ok (core.num.I32.wrapping_sub e1 e2)
+  else
+    if e0 = complex.ZERO_EXPONENT
+    then
+      if e2 = complex.ZERO_EXPONENT
+      then
+        if e1 = complex.ZERO_EXPONENT
+        then ok other
+        else
+          if e0 = complex.ZERO_EXPONENT
+          then ok other
+          else ok (core.num.I32.wrapping_sub e0 e1)
+      else
+        if e1 = complex.ZERO_EXPONENT
+        then
+          if e1 = complex.ZERO_EXPONENT
+          then ok other
+          else
+            if e0 = complex.ZERO_EXPONENT
+            then ok other
+            else ok (core.num.I32.wrapping_sub e0 e1)
+        else ok (core.num.I32.wrapping_sub e1 e2)
+    else let i ← lift (core.num.I32.wrapping_sub e0 e2)
+         i >>> 1#i32
+
+/-- [conjure_dsp_lib::analog::extrema::larger]:
+    Source: 'src/analog/extrema.rs', lines 235:0-241:1 -/
+def analog.extrema.larger (m : Std.I32) (n : Std.I32) : Result Std.I32 := do
+  if m >= n
+  then ok m
+  else ok n
+
+/-- [conjure_dsp_lib::analog::extrema::exponent]:
+    Source: 'src/analog/extrema.rs', lines 226:0-232:1 -/
+def analog.extrema.exponent (x : Float) : Result Std.I32 := do
+  if x == (Float.ofBits 0)
+  then ok complex.ZERO_EXPONENT
+  else libm.math.ilogb.ilogb x
+
+/-- [conjure_dsp_lib::analog::extrema::normalize_f64]:
+    Source: 'src/analog/extrema.rs', lines 276:0-295:1 -/
+def analog.extrema.normalize_f64
+  (s : analog.SectionF64) : Result analog.extrema.NormalizedF64 := do
+  let a2 ← analog.extrema.exponent s.n2
+  let a1 ← analog.extrema.exponent s.n1
+  let a0 ← analog.extrema.exponent s.n0
+  let b2 ← analog.extrema.exponent s.d2
+  let b1 ← analog.extrema.exponent s.d1
+  let b0 ← analog.extrema.exponent s.d0
+  let i ← analog.extrema.balance a2 a1 a0 0#i32
+  let k ← analog.extrema.balance b2 b1 b0 i
+  let k2 ← lift (core.num.I32.wrapping_add k k)
+  let i1 ← lift (core.num.I32.wrapping_add a2 k2)
+  let i2 ← lift (core.num.I32.wrapping_add a1 k)
+  let i3 ← analog.extrema.larger i1 i2
+  let m ← analog.extrema.larger i3 a0
+  let i4 ← lift (core.num.I32.wrapping_add b2 k2)
+  let i5 ← lift (core.num.I32.wrapping_add b1 k)
+  let i6 ← analog.extrema.larger i4 i5
+  let n ← analog.extrema.larger i6 b0
+  let i7 ← lift (core.num.I32.wrapping_sub k2 m)
+  let fl ← libm.math.scalbn.scalbn s.n2 i7
+  let i8 ← lift (core.num.I32.wrapping_sub k m)
+  let fl1 ← libm.math.scalbn.scalbn s.n1 i8
+  let i9 ← lift (core.num.I32.wrapping_sub 0#i32 m)
+  let fl2 ← libm.math.scalbn.scalbn s.n0 i9
+  let i10 ← lift (core.num.I32.wrapping_sub k2 n)
+  let fl3 ← libm.math.scalbn.scalbn s.d2 i10
+  let i11 ← lift (core.num.I32.wrapping_sub k n)
+  let fl4 ← libm.math.scalbn.scalbn s.d1 i11
+  let i12 ← lift (core.num.I32.wrapping_sub 0#i32 n)
+  let fl5 ← libm.math.scalbn.scalbn s.d0 i12
+  let i13 ← lift (core.num.I32.wrapping_sub m n)
+  ok
+    {
+      s := { n2 := fl, n1 := fl1, n0 := fl2, d2 := fl3, d1 := fl4, d0 := fl5 },
+      k,
+      g := i13
+    }
+
+/-- [conjure_dsp_lib::analog::extrema::is_finite3]:
+    Source: 'src/analog/extrema.rs', lines 221:0-223:1 -/
+def analog.extrema.is_finite3
+  (x : Float) (y : Float) (z : Float) : Result Bool := do
+  let b ← lift (core.f64.is_finite x)
+  if b
+  then
+    let b1 ← lift (core.f64.is_finite y)
+    if b1
+    then ok (core.f64.is_finite z)
+    else ok false
+  else ok false
+
 /-- [conjure_dsp_lib::analog::extrema::extrema_f64]:
-    Source: 'src/analog/extrema.rs', lines 150:0-202:1
+    Source: 'src/analog/extrema.rs', lines 167:0-218:1
     Visibility: public -/
 def analog.extrema.extrema_f64
   (s : analog.SectionF64) : Result analog.extrema.ExtremaF64 := do
-  let roots ←
-    analog.extrema.roots_f64 (Float.sub (Float.mul (Float.mul s.n2 s.n2)
-      (Float.sub (Float.mul s.d1 s.d1) (Float.mul
-      (Float.ofBits 4611686018427387904) (Float.mul s.d2 s.d0)))) (Float.mul
-      (Float.sub (Float.mul s.n1 s.n1) (Float.mul
-      (Float.ofBits 4611686018427387904) (Float.mul s.n2 s.n0))) (Float.mul
-      s.d2 s.d2))) (Float.mul (Float.ofBits 4611686018427387904) (Float.sub
-      (Float.mul (Float.mul s.n2 s.n2) (Float.mul s.d0 s.d0)) (Float.mul
-      (Float.mul s.n0 s.n0) (Float.mul s.d2 s.d2)))) (Float.sub (Float.mul
-      (Float.sub (Float.mul s.n1 s.n1) (Float.mul
-      (Float.ofBits 4611686018427387904) (Float.mul s.n2 s.n0))) (Float.mul
-      s.d0 s.d0)) (Float.mul (Float.mul s.n0 s.n0) (Float.sub (Float.mul 
-      s.d1 s.d1) (Float.mul (Float.ofBits 4611686018427387904) (Float.mul 
-      s.d2 s.d0)))))
-  let ka ← analog.extrema.keep_f64 roots.ua
-  let kb ← analog.extrema.keep_f64 roots.ub
-  if ka
+  let b ← analog.extrema.is_finite3 s.n2 s.n1 s.n0
+  if b
   then
-    if kb
+    let b1 ← analog.extrema.is_finite3 s.d2 s.d1 s.d0
+    if b1
     then
-      if roots.ub < roots.ua
+      let z ← analog.extrema.normalize_f64 s
+      let c ← analog.extrema.stationary_f64 z.s
+      let roots ← analog.extrema.roots_f64 c.p2 c.p1 c.p0
+      let ka ← analog.extrema.keep_f64 roots.ua
+      let kb ← analog.extrema.keep_f64 roots.ub
+      if ka
       then
-        let ef ← analog.extrema.extremum_f64 s roots.ub roots.pb
-        let ef1 ← analog.extrema.extremum_f64 s roots.ua roots.pa
-        ok { count := 2#usize, e := (Array.make 2#usize [ ef, ef1 ]) }
+        if kb
+        then
+          if roots.ub < roots.ua
+          then
+            let ef ← analog.extrema.extremum_f64 z roots.ub roots.pb
+            let ef1 ← analog.extrema.extremum_f64 z roots.ua roots.pa
+            ok { count := 2#usize, e := (Array.make 2#usize [ ef, ef1 ]) }
+          else
+            let ef ← analog.extrema.extremum_f64 z roots.ua roots.pa
+            let ef1 ← analog.extrema.extremum_f64 z roots.ub roots.pb
+            ok { count := 2#usize, e := (Array.make 2#usize [ ef, ef1 ]) }
+        else
+          let ef ← analog.extrema.extremum_f64 z roots.ua roots.pa
+          ok
+            {
+              count := 1#usize,
+              e :=
+                (Array.make 2#usize [
+                  ef,
+                  {
+                    w := (Float.ofBits 0),
+                    power := (Float.ofBits 0),
+                    is_peak := false
+                  }
+                  ])
+            }
       else
-        let ef ← analog.extrema.extremum_f64 s roots.ua roots.pa
-        let ef1 ← analog.extrema.extremum_f64 s roots.ub roots.pb
-        ok { count := 2#usize, e := (Array.make 2#usize [ ef, ef1 ]) }
-    else
-      let ef ← analog.extrema.extremum_f64 s roots.ua roots.pa
-      ok
-        {
-          count := 1#usize,
-          e :=
-            (Array.make 2#usize [
-              ef,
-              {
-                w := (Float.ofBits 0),
-                power := (Float.ofBits 0),
-                is_peak := false
-              }
-              ])
-        }
-  else
-    if kb
-    then
-      let ef ← analog.extrema.extremum_f64 s roots.ub roots.pb
-      ok
-        {
-          count := 1#usize,
-          e :=
-            (Array.make 2#usize [
-              ef,
-              {
-                w := (Float.ofBits 0),
-                power := (Float.ofBits 0),
-                is_peak := false
-              }
-              ])
-        }
+        if kb
+        then
+          let ef ← analog.extrema.extremum_f64 z roots.ub roots.pb
+          ok
+            {
+              count := 1#usize,
+              e :=
+                (Array.make 2#usize [
+                  ef,
+                  {
+                    w := (Float.ofBits 0),
+                    power := (Float.ofBits 0),
+                    is_peak := false
+                  }
+                  ])
+            }
+        else
+          ok
+            {
+              count := 0#usize,
+              e :=
+                (Array.make 2#usize [
+                  {
+                    w := (Float.ofBits 0),
+                    power := (Float.ofBits 0),
+                    is_peak := false
+                  },
+                  {
+                    w := (Float.ofBits 0),
+                    power := (Float.ofBits 0),
+                    is_peak := false
+                  }
+                  ])
+            }
     else
       ok
         {
@@ -1131,172 +1356,52 @@ def analog.extrema.extrema_f64
               }
               ])
         }
-
-/-- [conjure_dsp_lib::analog::power_f32]:
-    Source: 'src/analog.rs', lines 360:0-367:1
-    Visibility: public -/
-def analog.power_f32
-  (s : analog.SectionF32) (w : Float32) : Result Float32 := do
-  ok (Float32.div (Float32.add (Float32.mul (Float32.sub s.n0 (Float32.mul 
-    s.n2 (Float32.mul w w))) (Float32.sub s.n0 (Float32.mul s.n2 (Float32.mul w
-    w)))) (Float32.mul (Float32.mul s.n1 w) (Float32.mul s.n1 w))) (Float32.add
-    (Float32.mul (Float32.sub s.d0 (Float32.mul s.d2 (Float32.mul w w)))
-    (Float32.sub s.d0 (Float32.mul s.d2 (Float32.mul w w)))) (Float32.mul
-    (Float32.mul s.d1 w) (Float32.mul s.d1 w))))
-
-/-- [conjure_dsp_lib::analog::extrema::extremum_f32]:
-    Source: 'src/analog/extrema.rs', lines 390:0-397:1 -/
-def analog.extrema.extremum_f32
-  (s : analog.SectionF32) (u : Float32) (is_peak : Bool) :
-  Result analog.extrema.ExtremumF32
-  := do
-  let w ← libm.math.sqrt.sqrtf u
-  let fl ← analog.power_f32 s w
-  ok { w, power := fl, is_peak }
-
-/-- [conjure_dsp_lib::analog::extrema::keep_f32]:
-    Source: 'src/analog/extrema.rs', lines 385:0-387:1 -/
-def analog.extrema.keep_f32 (u : Float32) : Result Bool := do
-  if u > (Float32.ofBits 0)
-  then ok (core.f32.is_finite u)
-  else ok false
-
-/-- [conjure_dsp_lib::analog::extrema::roots_f32]:
-    Source: 'src/analog/extrema.rs', lines 340:0-382:1 -/
-def analog.extrema.roots_f32
-  (p2 : Float32) (p1 : Float32) (p0 : Float32) :
-  Result analog.extrema.RootsF32
-  := do
-  if p2 == (Float32.ofBits 0)
-  then
-    if p1 != (Float32.ofBits 0)
-    then
-      ok
-        {
-          ua := (Float32.div (Float32.neg p0) p1),
-          pa := (p1 < (Float32.ofBits 0)),
-          ub := (Float32.ofBits 0),
-          pb := false
-        }
-    else
-      ok
-        {
-          ua := (Float32.ofBits 0),
-          pa := false,
-          ub := (Float32.ofBits 0),
-          pb := false
-        }
   else
-    if (Float32.sub (Float32.mul p1 p1) (Float32.mul
-      (Float32.ofBits 1082130432) (Float32.mul p2 p0))) > (Float32.ofBits 0)
-    then
-      let r ←
-        libm.math.sqrt.sqrtf (Float32.sub (Float32.mul p1 p1) (Float32.mul
-          (Float32.ofBits 1082130432) (Float32.mul p2 p0)))
-      let q ←
-        if p1 >= (Float32.ofBits 0)
-        then ok (Float32.mul (Float32.ofBits 3204448256) (Float32.add p1 r))
-        else ok (Float32.mul (Float32.ofBits 3204448256) (Float32.sub p1 r))
-      ok
-        {
-          ua := (Float32.div q p2),
-          pa := (p1 >= (Float32.ofBits 0)),
-          ub := (Float32.div p0 q),
-          pb := (¬ (p1 >= (Float32.ofBits 0)))
-        }
-    else
-      ok
-        {
-          ua := (Float32.ofBits 0),
-          pa := false,
-          ub := (Float32.ofBits 0),
-          pb := false
-        }
+    ok
+      {
+        count := 0#usize,
+        e :=
+          (Array.make 2#usize [
+            {
+              w := (Float.ofBits 0),
+              power := (Float.ofBits 0),
+              is_peak := false
+            },
+            {
+              w := (Float.ofBits 0),
+              power := (Float.ofBits 0),
+              is_peak := false
+            }
+            ])
+      }
+
+/-- [conjure_dsp_lib::analog::extrema::round_f32]:
+    Source: 'src/analog/extrema.rs', lines 410:0-416:1 -/
+def analog.extrema.round_f32
+  (e : analog.extrema.ExtremumF64) : Result analog.extrema.ExtremumF32 := do
+  let fl ← lift (Float.castToFloat32 e.w)
+  let fl1 ← lift (Float.castToFloat32 e.power)
+  ok { w := fl, power := fl1, is_peak := e.is_peak }
 
 /-- [conjure_dsp_lib::analog::extrema::extrema_f32]:
-    Source: 'src/analog/extrema.rs', lines 285:0-337:1
+    Source: 'src/analog/extrema.rs', lines 394:0-407:1
     Visibility: public -/
 def analog.extrema.extrema_f32
   (s : analog.SectionF32) : Result analog.extrema.ExtremaF32 := do
-  let roots ←
-    analog.extrema.roots_f32 (Float32.sub (Float32.mul (Float32.mul s.n2 
-      s.n2) (Float32.sub (Float32.mul s.d1 s.d1) (Float32.mul
-      (Float32.ofBits 1073741824) (Float32.mul s.d2 s.d0)))) (Float32.mul
-      (Float32.sub (Float32.mul s.n1 s.n1) (Float32.mul
-      (Float32.ofBits 1073741824) (Float32.mul s.n2 s.n0))) (Float32.mul 
-      s.d2 s.d2))) (Float32.mul (Float32.ofBits 1073741824) (Float32.sub
-      (Float32.mul (Float32.mul s.n2 s.n2) (Float32.mul s.d0 s.d0))
-      (Float32.mul (Float32.mul s.n0 s.n0) (Float32.mul s.d2 s.d2))))
-      (Float32.sub (Float32.mul (Float32.sub (Float32.mul s.n1 s.n1)
-      (Float32.mul (Float32.ofBits 1073741824) (Float32.mul s.n2 s.n0)))
-      (Float32.mul s.d0 s.d0)) (Float32.mul (Float32.mul s.n0 s.n0)
-      (Float32.sub (Float32.mul s.d1 s.d1) (Float32.mul
-      (Float32.ofBits 1073741824) (Float32.mul s.d2 s.d0)))))
-  let ka ← analog.extrema.keep_f32 roots.ua
-  let kb ← analog.extrema.keep_f32 roots.ub
-  if ka
-  then
-    if kb
-    then
-      if roots.ub < roots.ua
-      then
-        let ef ← analog.extrema.extremum_f32 s roots.ub roots.pb
-        let ef1 ← analog.extrema.extremum_f32 s roots.ua roots.pa
-        ok { count := 2#usize, e := (Array.make 2#usize [ ef, ef1 ]) }
-      else
-        let ef ← analog.extrema.extremum_f32 s roots.ua roots.pa
-        let ef1 ← analog.extrema.extremum_f32 s roots.ub roots.pb
-        ok { count := 2#usize, e := (Array.make 2#usize [ ef, ef1 ]) }
-    else
-      let ef ← analog.extrema.extremum_f32 s roots.ua roots.pa
-      ok
-        {
-          count := 1#usize,
-          e :=
-            (Array.make 2#usize [
-              ef,
-              {
-                w := (Float32.ofBits 0),
-                power := (Float32.ofBits 0),
-                is_peak := false
-              }
-              ])
-        }
-  else
-    if kb
-    then
-      let ef ← analog.extrema.extremum_f32 s roots.ub roots.pb
-      ok
-        {
-          count := 1#usize,
-          e :=
-            (Array.make 2#usize [
-              ef,
-              {
-                w := (Float32.ofBits 0),
-                power := (Float32.ofBits 0),
-                is_peak := false
-              }
-              ])
-        }
-    else
-      ok
-        {
-          count := 0#usize,
-          e :=
-            (Array.make 2#usize [
-              {
-                w := (Float32.ofBits 0),
-                power := (Float32.ofBits 0),
-                is_peak := false
-              },
-              {
-                w := (Float32.ofBits 0),
-                power := (Float32.ofBits 0),
-                is_peak := false
-              }
-              ])
-        }
+  let fl ← lift (Float32.castToFloat s.n2)
+  let fl1 ← lift (Float32.castToFloat s.n1)
+  let fl2 ← lift (Float32.castToFloat s.n0)
+  let fl3 ← lift (Float32.castToFloat s.d2)
+  let fl4 ← lift (Float32.castToFloat s.d1)
+  let fl5 ← lift (Float32.castToFloat s.d0)
+  let x ←
+    analog.extrema.extrema_f64
+      { n2 := fl, n1 := fl1, n0 := fl2, d2 := fl3, d1 := fl4, d0 := fl5 }
+  let ef ← Array.index_usize x.e 0#usize
+  let ef1 ← analog.extrema.round_f32 ef
+  let ef2 ← Array.index_usize x.e 1#usize
+  let ef3 ← analog.extrema.round_f32 ef2
+  ok { count := x.count, e := (Array.make 2#usize [ ef1, ef3 ]) }
 
 /-- [conjure_dsp_lib::analog::shelf::shelf_sections_needed]:
     Source: 'src/analog/shelf.rs', lines 9:0-11:1
@@ -1867,8 +1972,135 @@ def analog.transform.bp_first_f64
       d0 := (Float.mul (Float.mul s.d1 w0) w0)
     }
 
+/-- [conjure_dsp_lib::complex::two_sum_f64]:
+    Source: 'src/complex.rs', lines 498:0-505:1 -/
+def complex.two_sum_f64 (x : Float) (y : Float) : Result (Float × Float) := do
+  let fl ← lift (core.f64.abs x)
+  let fl1 ← lift (core.f64.abs y)
+  if fl >= fl1
+  then ok (Float.add x y, Float.sub y (Float.sub (Float.add x y) x))
+  else ok (Float.add x y, Float.sub x (Float.sub (Float.add x y) y))
+
+/-- [conjure_dsp_lib::complex::SPLITTER_F64]
+    Source: 'src/complex.rs', lines 455:0-455:40 -/
+@[global_simps, irreducible]
+def complex.SPLITTER_F64 : Float := (Float.ofBits 4728779608772575232)
+
+/-- [conjure_dsp_lib::complex::split_f64]:
+    Source: 'src/complex.rs', lines 480:0-484:1 -/
+def complex.split_f64 (x : Float) : Result (Float × Float) := do
+  ok (Float.sub (Float.mul complex.SPLITTER_F64 x) (Float.sub (Float.mul
+    complex.SPLITTER_F64 x) x), Float.sub x (Float.sub (Float.mul
+    complex.SPLITTER_F64 x) (Float.sub (Float.mul complex.SPLITTER_F64 x) x)))
+
+/-- [conjure_dsp_lib::complex::two_prod_f64]:
+    Source: 'src/complex.rs', lines 488:0-494:1 -/
+def complex.two_prod_f64
+  (x : Float) (y : Float) : Result (Float × Float) := do
+  let (xh, xl) ← complex.split_f64 x
+  let (yh, yl) ← complex.split_f64 y
+  ok (Float.mul x y, Float.sub (Float.mul xl yl) (Float.sub (Float.sub
+    (Float.sub (Float.mul x y) (Float.mul xh yh)) (Float.mul xl yh)) (Float.mul
+    xh yl)))
+
+/-- [conjure_dsp_lib::complex::add_product_f64]:
+    Source: 'src/complex.rs', lines 509:0-513:1 -/
+def complex.add_product_f64
+  (t : (Float × Float)) (x : Float) (y : Float) :
+  Result (Float × Float)
+  := do
+  let (p, e) ← complex.two_prod_f64 x y
+  let (fl, fl1) := t
+  let (s, f) ← complex.two_sum_f64 fl p
+  ok (s, Float.add fl1 (Float.add e f))
+
+/-- [conjure_dsp_lib::complex::disc_f64]:
+    Source: 'src/complex.rs', lines 518:0-537:1 -/
+def complex.disc_f64
+  (a : complex.ComplexF64) (b : complex.ComplexF64) (c : complex.ComplexF64) :
+  Result complex.ComplexF64
+  := do
+  let re ← complex.two_prod_f64 b.re b.re
+  let re1 ← complex.add_product_f64 re (Float.neg b.im) b.im
+  let re2 ←
+    complex.add_product_f64 re1 (Float.mul (Float.ofBits 13839561654909534208)
+      a.re) c.re
+  let re3 ←
+    complex.add_product_f64 re2 (Float.mul (Float.ofBits 4616189618054758400)
+      a.im) c.im
+  let im ←
+    complex.two_prod_f64 (Float.mul (Float.ofBits 4611686018427387904) 
+      b.re) b.im
+  let im1 ←
+    complex.add_product_f64 im (Float.mul (Float.ofBits 13839561654909534208)
+      a.re) c.im
+  let (fl, fl1) ←
+    complex.add_product_f64 im1 (Float.neg (Float.mul
+      (Float.ofBits 4616189618054758400) a.im)) c.re
+  let (fl2, fl3) := re3
+  if (Float.add fl fl1) == (Float.ofBits 0)
+  then
+    if (Float.sub (Float.mul (Float.mul (Float.ofBits 4611686018427387904)
+      b.re) b.im) (Float.add (Float.mul a.re c.im) (Float.mul a.im
+      c.re))) == (Float.ofBits 0)
+    then
+      ok
+        {
+          re := (Float.add fl2 fl3),
+          im :=
+            (Float.sub
+              (Float.mul
+              (Float.mul
+              (Float.ofBits 4611686018427387904)
+              b.re)
+              b.im)
+              (Float.add
+              (Float.mul
+              a.re
+              c.im)
+              (Float.mul
+              a.im
+              c.re)))
+        }
+    else ok { re := (Float.add fl2 fl3), im := (Float.add fl fl1) }
+  else ok { re := (Float.add fl2 fl3), im := (Float.add fl fl1) }
+
+/-- [conjure_dsp_lib::complex::scale_exponent_f64]:
+    Source: 'src/complex.rs', lines 472:0-477:1 -/
+def complex.scale_exponent_f64
+  (z : complex.ComplexF64) (n : Std.I32) : Result complex.ComplexF64 := do
+  let fl ← libm.math.scalbn.scalbn z.re n
+  let fl1 ← libm.math.scalbn.scalbn z.im n
+  ok { re := fl, im := fl1 }
+
+/-- [conjure_dsp_lib::complex::exponent_f64]:
+    Source: 'src/complex.rs', lines 459:0-469:1 -/
+def complex.exponent_f64 (z : complex.ComplexF64) : Result Std.I32 := do
+  let b ← lift (core.f64.is_finite z.re)
+  if b
+  then
+    let b1 ← lift (core.f64.is_finite z.im)
+    if b1
+    then
+      if z.re == (Float.ofBits 0)
+      then
+        if z.im == (Float.ofBits 0)
+        then ok complex.ZERO_EXPONENT
+        else
+          let fl ← lift (core.f64.abs z.re)
+          let fl1 ← lift (core.f64.abs z.im)
+          let fl2 ← lift (core.f64.max fl fl1)
+          libm.math.ilogb.ilogb fl2
+      else
+        let fl ← lift (core.f64.abs z.re)
+        let fl1 ← lift (core.f64.abs z.im)
+        let fl2 ← lift (core.f64.max fl fl1)
+        libm.math.ilogb.ilogb fl2
+    else ok 0#i32
+  else ok 0#i32
+
 /-- [conjure_dsp_lib::complex::sqrt_f64]:
-    Source: 'src/complex.rs', lines 387:0-410:1
+    Source: 'src/complex.rs', lines 425:0-448:1
     Visibility: public -/
 def complex.sqrt_f64 (w : complex.ComplexF64) : Result complex.ComplexF64 := do
   if w.re == (Float.ofBits 0)
@@ -2005,7 +2237,7 @@ def complex.sqrt_f64 (w : complex.ComplexF64) : Result complex.ComplexF64 := do
             }
 
 /-- [conjure_dsp_lib::complex::div_unscaled_f64]:
-    Source: 'src/complex.rs', lines 344:0-350:1 -/
+    Source: 'src/complex.rs', lines 382:0-388:1 -/
 def complex.div_unscaled_f64
   (a : Float) (b : Float) (c : Float) (d : Float) :
   Result complex.ComplexF64
@@ -2047,7 +2279,7 @@ def complex.div_unscaled_f64
     }
 
 /-- [conjure_dsp_lib::complex::div_f64]:
-    Source: 'src/complex.rs', lines 356:0-370:1
+    Source: 'src/complex.rs', lines 394:0-408:1
     Visibility: public -/
 def complex.div_f64
   (z : complex.ComplexF64) (w : complex.ComplexF64) :
@@ -2090,34 +2322,21 @@ def complex.div_f64
     else complex.div_unscaled_f64 z.re z.im w.re w.im
   else complex.div_unscaled_f64 z.re z.im w.re w.im
 
-/-- [conjure_dsp_lib::complex::mul_f64]:
-    Source: 'src/complex.rs', lines 319:0-328:1
-    Visibility: public -/
-def complex.mul_f64
-  (z : complex.ComplexF64) (w : complex.ComplexF64) :
-  Result complex.ComplexF64
-  := do
-  ok
-    {
-      re := (Float.sub (Float.mul z.re w.re) (Float.mul z.im w.im)),
-      im := (Float.add (Float.mul z.re w.im) (Float.mul z.im w.re))
-    }
-
 /-- [conjure_dsp_lib::complex::scale_f64]:
-    Source: 'src/complex.rs', lines 303:0-308:1
+    Source: 'src/complex.rs', lines 341:0-346:1
     Visibility: public -/
 def complex.scale_f64
   (z : complex.ComplexF64) (r : Float) : Result complex.ComplexF64 := do
   ok { re := (Float.mul z.re r), im := (Float.mul z.im r) }
 
 /-- [conjure_dsp_lib::complex::neg_f64]:
-    Source: 'src/complex.rs', lines 285:0-290:1
+    Source: 'src/complex.rs', lines 323:0-328:1
     Visibility: public -/
 def complex.neg_f64 (z : complex.ComplexF64) : Result complex.ComplexF64 := do
   ok { re := (Float.neg z.re), im := (Float.neg z.im) }
 
 /-- [conjure_dsp_lib::complex::sub_f64]:
-    Source: 'src/complex.rs', lines 276:0-281:1
+    Source: 'src/complex.rs', lines 314:0-319:1
     Visibility: public -/
 def complex.sub_f64
   (z : complex.ComplexF64) (w : complex.ComplexF64) :
@@ -2126,7 +2345,7 @@ def complex.sub_f64
   ok { re := (Float.sub z.re w.re), im := (Float.sub z.im w.im) }
 
 /-- [conjure_dsp_lib::complex::add_f64]:
-    Source: 'src/complex.rs', lines 267:0-272:1
+    Source: 'src/complex.rs', lines 305:0-310:1
     Visibility: public -/
 def complex.add_f64
   (z : complex.ComplexF64) (w : complex.ComplexF64) :
@@ -2135,12 +2354,16 @@ def complex.add_f64
   ok { re := (Float.add z.re w.re), im := (Float.add z.im w.im) }
 
 /-- [conjure_dsp_lib::complex::quad_roots_f64]:
-    Source: 'src/complex.rs', lines 416:0-450:1
+    Source: 'src/complex.rs', lines 544:0-588:1
     Visibility: public -/
 def complex.quad_roots_f64
   (a : complex.ComplexF64) (b : complex.ComplexF64) (c : complex.ComplexF64) :
   Result complex.QuadRootsF64
   := do
+  let eb ← complex.exponent_f64 b
+  let ec ← complex.exponent_f64 c
+  let i ← lift (core.num.I32.wrapping_sub 0#i32 ec)
+  let cm ← complex.scale_exponent_f64 c i
   if a.re == (Float.ofBits 0)
   then
     if a.im == (Float.ofBits 0)
@@ -2156,36 +2379,56 @@ def complex.quad_roots_f64
               x2 := { re := (Float.ofBits 0), im := (Float.ofBits 0) }
             }
         else
-          let cf ← complex.neg_f64 c
-          let cf1 ← complex.div_f64 cf b
+          let i1 ← lift (core.num.I32.wrapping_sub 0#i32 eb)
+          let bm ← complex.scale_exponent_f64 b i1
+          let cf ← complex.neg_f64 cm
+          let cf1 ← complex.div_f64 cf bm
+          let i2 ← lift (core.num.I32.wrapping_sub ec eb)
+          let cf2 ← complex.scale_exponent_f64 cf1 i2
           ok
             {
               count := 1#usize,
-              x1 := cf1,
+              x1 := cf2,
               x2 := { re := (Float.ofBits 0), im := (Float.ofBits 0) }
             }
       else
-        let cf ← complex.neg_f64 c
-        let cf1 ← complex.div_f64 cf b
+        let i1 ← lift (core.num.I32.wrapping_sub 0#i32 eb)
+        let bm ← complex.scale_exponent_f64 b i1
+        let cf ← complex.neg_f64 cm
+        let cf1 ← complex.div_f64 cf bm
+        let i2 ← lift (core.num.I32.wrapping_sub ec eb)
+        let cf2 ← complex.scale_exponent_f64 cf1 i2
         ok
           {
             count := 1#usize,
-            x1 := cf1,
+            x1 := cf2,
             x2 := { re := (Float.ofBits 0), im := (Float.ofBits 0) }
           }
     else
-      let cf ← complex.mul_f64 b b
-      let cf1 ← complex.mul_f64 a c
-      let cf2 ← complex.scale_f64 cf1 (Float.ofBits 4616189618054758400)
-      let d ← complex.sub_f64 cf cf2
+      let ea ← complex.exponent_f64 a
+      let i1 ← lift (core.num.I32.wrapping_add ea ec)
+      let g ← i1 >>> 1#i32
+      let t ← if eb >= g
+                then ok eb
+                else ok g
+      let i2 ← lift (core.num.I32.wrapping_sub ec t)
+      let i3 ← lift (core.num.I32.wrapping_sub i2 t)
+      let ad ← complex.scale_exponent_f64 a i3
+      let i4 ← lift (core.num.I32.wrapping_sub 0#i32 ea)
+      let am ← complex.scale_exponent_f64 a i4
+      let i5 ← lift (core.num.I32.wrapping_sub 0#i32 t)
+      let b1 ← complex.scale_exponent_f64 b i5
+      let d ← complex.disc_f64 ad b1 cm
       let r ← complex.sqrt_f64 d
-      let t ←
-        if (Float.add (Float.mul b.re r.re) (Float.mul b.im r.im)) >=
+      let u ←
+        if (Float.add (Float.mul b1.re r.re) (Float.mul b1.im r.im)) >=
           (Float.ofBits 0)
-        then complex.add_f64 b r
-        else complex.sub_f64 b r
-      let q ← complex.scale_f64 t (Float.ofBits 13826050856027422720)
-      let x1 ← complex.div_f64 q a
+        then complex.add_f64 b1 r
+        else complex.sub_f64 b1 r
+      let q ← complex.scale_f64 u (Float.ofBits 13826050856027422720)
+      let cf ← complex.div_f64 q am
+      let i6 ← lift (core.num.I32.wrapping_sub t ea)
+      let x1 ← complex.scale_exponent_f64 cf i6
       if q.re == (Float.ofBits 0)
       then
         if q.im == (Float.ofBits 0)
@@ -2196,23 +2439,41 @@ def complex.quad_roots_f64
               x1,
               x2 := { re := (Float.ofBits 0), im := (Float.ofBits 0) }
             }
-        else let x2 ← complex.div_f64 c q
-             ok { count := 2#usize, x1, x2 }
-      else let x2 ← complex.div_f64 c q
-           ok { count := 2#usize, x1, x2 }
+        else
+          let cf1 ← complex.div_f64 cm q
+          let i7 ← lift (core.num.I32.wrapping_sub ec t)
+          let x2 ← complex.scale_exponent_f64 cf1 i7
+          ok { count := 2#usize, x1, x2 }
+      else
+        let cf1 ← complex.div_f64 cm q
+        let i7 ← lift (core.num.I32.wrapping_sub ec t)
+        let x2 ← complex.scale_exponent_f64 cf1 i7
+        ok { count := 2#usize, x1, x2 }
   else
-    let cf ← complex.mul_f64 b b
-    let cf1 ← complex.mul_f64 a c
-    let cf2 ← complex.scale_f64 cf1 (Float.ofBits 4616189618054758400)
-    let d ← complex.sub_f64 cf cf2
+    let ea ← complex.exponent_f64 a
+    let i1 ← lift (core.num.I32.wrapping_add ea ec)
+    let g ← i1 >>> 1#i32
+    let t ← if eb >= g
+              then ok eb
+              else ok g
+    let i2 ← lift (core.num.I32.wrapping_sub ec t)
+    let i3 ← lift (core.num.I32.wrapping_sub i2 t)
+    let ad ← complex.scale_exponent_f64 a i3
+    let i4 ← lift (core.num.I32.wrapping_sub 0#i32 ea)
+    let am ← complex.scale_exponent_f64 a i4
+    let i5 ← lift (core.num.I32.wrapping_sub 0#i32 t)
+    let b1 ← complex.scale_exponent_f64 b i5
+    let d ← complex.disc_f64 ad b1 cm
     let r ← complex.sqrt_f64 d
-    let t ←
-      if (Float.add (Float.mul b.re r.re) (Float.mul b.im r.im)) >=
+    let u ←
+      if (Float.add (Float.mul b1.re r.re) (Float.mul b1.im r.im)) >=
         (Float.ofBits 0)
-      then complex.add_f64 b r
-      else complex.sub_f64 b r
-    let q ← complex.scale_f64 t (Float.ofBits 13826050856027422720)
-    let x1 ← complex.div_f64 q a
+      then complex.add_f64 b1 r
+      else complex.sub_f64 b1 r
+    let q ← complex.scale_f64 u (Float.ofBits 13826050856027422720)
+    let cf ← complex.div_f64 q am
+    let i6 ← lift (core.num.I32.wrapping_sub t ea)
+    let x1 ← complex.scale_exponent_f64 cf i6
     if q.re == (Float.ofBits 0)
     then
       if q.im == (Float.ofBits 0)
@@ -2223,13 +2484,19 @@ def complex.quad_roots_f64
             x1,
             x2 := { re := (Float.ofBits 0), im := (Float.ofBits 0) }
           }
-      else let x2 ← complex.div_f64 c q
-           ok { count := 2#usize, x1, x2 }
-    else let x2 ← complex.div_f64 c q
-         ok { count := 2#usize, x1, x2 }
+      else
+        let cf1 ← complex.div_f64 cm q
+        let i7 ← lift (core.num.I32.wrapping_sub ec t)
+        let x2 ← complex.scale_exponent_f64 cf1 i7
+        ok { count := 2#usize, x1, x2 }
+    else
+      let cf1 ← complex.div_f64 cm q
+      let i7 ← lift (core.num.I32.wrapping_sub ec t)
+      let x2 ← complex.scale_exponent_f64 cf1 i7
+      ok { count := 2#usize, x1, x2 }
 
 /-- [conjure_dsp_lib::complex::norm_sqr_f64]:
-    Source: 'src/complex.rs', lines 312:0-314:1
+    Source: 'src/complex.rs', lines 350:0-352:1
     Visibility: public -/
 def complex.norm_sqr_f64 (z : complex.ComplexF64) : Result Float := do
   ok (Float.add (Float.mul z.re z.re) (Float.mul z.im z.im))
@@ -2748,350 +3015,53 @@ def analog.transform.bp_first_f32
       d0 := (Float32.mul (Float32.mul s.d1 w0) w0)
     }
 
-/-- [conjure_dsp_lib::complex::sqrt_f32]:
-    Source: 'src/complex.rs', lines 571:0-594:1
-    Visibility: public -/
-def complex.sqrt_f32 (w : complex.ComplexF32) : Result complex.ComplexF32 := do
-  if w.re == (Float32.ofBits 0)
-  then
-    if w.im == (Float32.ofBits 0)
-    then ok { w with re := (Float32.ofBits 0) }
-    else
-      let fl ← lift (core.f32.abs w.re)
-      let fl1 ← libm.math.hypotf.hypotf w.re w.im
-      let t ←
-        libm.math.sqrt.sqrtf (Float32.div (Float32.add fl fl1)
-          (Float32.ofBits 1073741824))
-      if w.re >= (Float32.ofBits 0)
-      then
-        ok
-          {
-            re := t,
-            im :=
-              (Float32.div w.im (Float32.mul (Float32.ofBits 1073741824) t))
-          }
-      else
-        let fl2 ← lift (core.f32.abs w.im)
-        if w.im < (Float32.ofBits 0)
-        then
-          ok
-            {
-              re :=
-                (Float32.div fl2 (Float32.mul (Float32.ofBits 1073741824) t)),
-              im := (Float32.neg t)
-            }
-        else
-          if w.im == (Float32.ofBits 0)
-          then
-            let b ← core.f32.is_sign_negative w.im
-            if b
-            then
-              ok
-                {
-                  re :=
-                    (Float32.div
-                      fl2
-                      (Float32.mul
-                      (Float32.ofBits 1073741824)
-                      t)),
-                  im := (Float32.neg t)
-                }
-            else
-              ok
-                {
-                  re :=
-                    (Float32.div
-                      fl2
-                      (Float32.mul
-                      (Float32.ofBits 1073741824)
-                      t)),
-                  im := t
-                }
-          else
-            ok
-              {
-                re :=
-                  (Float32.div fl2 (Float32.mul (Float32.ofBits 1073741824) t)),
-                im := t
-              }
-  else
-    let fl ← lift (core.f32.abs w.re)
-    let fl1 ← libm.math.hypotf.hypotf w.re w.im
-    let t ←
-      libm.math.sqrt.sqrtf (Float32.div (Float32.add fl fl1)
-        (Float32.ofBits 1073741824))
-    if w.re >= (Float32.ofBits 0)
-    then
-      ok
-        {
-          re := t,
-          im := (Float32.div w.im (Float32.mul (Float32.ofBits 1073741824) t))
-        }
-    else
-      let fl2 ← lift (core.f32.abs w.im)
-      if w.im < (Float32.ofBits 0)
-      then
-        ok
-          {
-            re := (Float32.div fl2 (Float32.mul (Float32.ofBits 1073741824) t)),
-            im := (Float32.neg t)
-          }
-      else
-        if w.im == (Float32.ofBits 0)
-        then
-          let b ← core.f32.is_sign_negative w.im
-          if b
-          then
-            ok
-              {
-                re :=
-                  (Float32.div fl2 (Float32.mul (Float32.ofBits 1073741824) t)),
-                im := (Float32.neg t)
-              }
-          else
-            ok
-              {
-                re :=
-                  (Float32.div fl2 (Float32.mul (Float32.ofBits 1073741824) t)),
-                im := t
-              }
-        else
-          ok
-            {
-              re :=
-                (Float32.div fl2 (Float32.mul (Float32.ofBits 1073741824) t)),
-              im := t
-            }
+/-- [conjure_dsp_lib::complex::narrow]:
+    Source: 'src/complex.rs', lines 755:0-760:1 -/
+def complex.narrow (z : complex.ComplexF64) : Result complex.ComplexF32 := do
+  let fl ← lift (Float.castToFloat32 z.re)
+  let fl1 ← lift (Float.castToFloat32 z.im)
+  ok { re := fl, im := fl1 }
 
-/-- [conjure_dsp_lib::complex::div_unscaled_f32]:
-    Source: 'src/complex.rs', lines 530:0-536:1 -/
-def complex.div_unscaled_f32
-  (a : Float32) (b : Float32) (c : Float32) (d : Float32) :
-  Result complex.ComplexF32
-  := do
-  ok
-    {
-      re :=
-        (Float32.div
-          (Float32.add
-          (Float32.mul
-          a
-          c)
-          (Float32.mul
-          b
-          d))
-          (Float32.add
-          (Float32.mul
-          c
-          c)
-          (Float32.mul
-          d
-          d))),
-      im :=
-        (Float32.div
-          (Float32.sub
-          (Float32.mul
-          b
-          c)
-          (Float32.mul
-          a
-          d))
-          (Float32.add
-          (Float32.mul
-          c
-          c)
-          (Float32.mul
-          d
-          d)))
-    }
+/-- [conjure_dsp_lib::complex::widen]:
+    Source: 'src/complex.rs', lines 747:0-752:1 -/
+def complex.widen (z : complex.ComplexF32) : Result complex.ComplexF64 := do
+  let fl ← lift (Float32.castToFloat z.re)
+  let fl1 ← lift (Float32.castToFloat z.im)
+  ok { re := fl, im := fl1 }
 
-/-- [conjure_dsp_lib::complex::div_f32]:
-    Source: 'src/complex.rs', lines 540:0-554:1
+/-- [conjure_dsp_lib::complex::quad_roots_f32]:
+    Source: 'src/complex.rs', lines 737:0-744:1
     Visibility: public -/
-def complex.div_f32
-  (z : complex.ComplexF32) (w : complex.ComplexF32) :
-  Result complex.ComplexF32
+def complex.quad_roots_f32
+  (a : complex.ComplexF32) (b : complex.ComplexF32) (c : complex.ComplexF32) :
+  Result complex.QuadRootsF32
   := do
-  let b ← lift (core.f32.is_finite w.re)
-  if b
-  then
-    let b1 ← lift (core.f32.is_finite w.im)
-    if b1
-    then
-      if w.re != (Float32.ofBits 0)
-      then
-        let fl ← lift (core.f32.abs w.re)
-        let fl1 ← lift (core.f32.abs w.im)
-        let m ← lift (core.f32.max fl fl1)
-        let i ← libm.math.ilogbf.ilogbf m
-        let nk ← lift (core.num.I32.wrapping_sub 0#i32 i)
-        let c ← libm.math.scalbn.scalbnf w.re nk
-        let d ← libm.math.scalbn.scalbnf w.im nk
-        let q ← complex.div_unscaled_f32 z.re z.im c d
-        let fl2 ← libm.math.scalbn.scalbnf q.re nk
-        let fl3 ← libm.math.scalbn.scalbnf q.im nk
-        ok { re := fl2, im := fl3 }
-      else
-        if w.im != (Float32.ofBits 0)
-        then
-          let fl ← lift (core.f32.abs w.re)
-          let fl1 ← lift (core.f32.abs w.im)
-          let m ← lift (core.f32.max fl fl1)
-          let i ← libm.math.ilogbf.ilogbf m
-          let nk ← lift (core.num.I32.wrapping_sub 0#i32 i)
-          let c ← libm.math.scalbn.scalbnf w.re nk
-          let d ← libm.math.scalbn.scalbnf w.im nk
-          let q ← complex.div_unscaled_f32 z.re z.im c d
-          let fl2 ← libm.math.scalbn.scalbnf q.re nk
-          let fl3 ← libm.math.scalbn.scalbnf q.im nk
-          ok { re := fl2, im := fl3 }
-        else complex.div_unscaled_f32 z.re z.im w.re w.im
-    else complex.div_unscaled_f32 z.re z.im w.re w.im
-  else complex.div_unscaled_f32 z.re z.im w.re w.im
+  let cf ← complex.widen a
+  let cf1 ← complex.widen b
+  let cf2 ← complex.widen c
+  let r ← complex.quad_roots_f64 cf cf1 cf2
+  let cf3 ← complex.narrow r.x1
+  let cf4 ← complex.narrow r.x2
+  ok { count := r.count, x1 := cf3, x2 := cf4 }
 
-/-- [conjure_dsp_lib::complex::mul_f32]:
-    Source: 'src/complex.rs', lines 506:0-515:1
+/-- [conjure_dsp_lib::complex::norm_sqr_f32]:
+    Source: 'src/complex.rs', lines 638:0-640:1
     Visibility: public -/
-def complex.mul_f32
-  (z : complex.ComplexF32) (w : complex.ComplexF32) :
-  Result complex.ComplexF32
-  := do
-  ok
-    {
-      re := (Float32.sub (Float32.mul z.re w.re) (Float32.mul z.im w.im)),
-      im := (Float32.add (Float32.mul z.re w.im) (Float32.mul z.im w.re))
-    }
+def complex.norm_sqr_f32 (z : complex.ComplexF32) : Result Float32 := do
+  ok (Float32.add (Float32.mul z.re z.re) (Float32.mul z.im z.im))
 
 /-- [conjure_dsp_lib::complex::scale_f32]:
-    Source: 'src/complex.rs', lines 490:0-495:1
+    Source: 'src/complex.rs', lines 628:0-633:1
     Visibility: public -/
 def complex.scale_f32
   (z : complex.ComplexF32) (r : Float32) : Result complex.ComplexF32 := do
   ok { re := (Float32.mul z.re r), im := (Float32.mul z.im r) }
 
 /-- [conjure_dsp_lib::complex::neg_f32]:
-    Source: 'src/complex.rs', lines 472:0-477:1
+    Source: 'src/complex.rs', lines 610:0-615:1
     Visibility: public -/
 def complex.neg_f32 (z : complex.ComplexF32) : Result complex.ComplexF32 := do
   ok { re := (Float32.neg z.re), im := (Float32.neg z.im) }
-
-/-- [conjure_dsp_lib::complex::sub_f32]:
-    Source: 'src/complex.rs', lines 463:0-468:1
-    Visibility: public -/
-def complex.sub_f32
-  (z : complex.ComplexF32) (w : complex.ComplexF32) :
-  Result complex.ComplexF32
-  := do
-  ok { re := (Float32.sub z.re w.re), im := (Float32.sub z.im w.im) }
-
-/-- [conjure_dsp_lib::complex::add_f32]:
-    Source: 'src/complex.rs', lines 454:0-459:1
-    Visibility: public -/
-def complex.add_f32
-  (z : complex.ComplexF32) (w : complex.ComplexF32) :
-  Result complex.ComplexF32
-  := do
-  ok { re := (Float32.add z.re w.re), im := (Float32.add z.im w.im) }
-
-/-- [conjure_dsp_lib::complex::quad_roots_f32]:
-    Source: 'src/complex.rs', lines 600:0-634:1
-    Visibility: public -/
-def complex.quad_roots_f32
-  (a : complex.ComplexF32) (b : complex.ComplexF32) (c : complex.ComplexF32) :
-  Result complex.QuadRootsF32
-  := do
-  if a.re == (Float32.ofBits 0)
-  then
-    if a.im == (Float32.ofBits 0)
-    then
-      if b.re == (Float32.ofBits 0)
-      then
-        if b.im == (Float32.ofBits 0)
-        then
-          ok
-            {
-              count := 0#usize,
-              x1 := { re := (Float32.ofBits 0), im := (Float32.ofBits 0) },
-              x2 := { re := (Float32.ofBits 0), im := (Float32.ofBits 0) }
-            }
-        else
-          let cf ← complex.neg_f32 c
-          let cf1 ← complex.div_f32 cf b
-          ok
-            {
-              count := 1#usize,
-              x1 := cf1,
-              x2 := { re := (Float32.ofBits 0), im := (Float32.ofBits 0) }
-            }
-      else
-        let cf ← complex.neg_f32 c
-        let cf1 ← complex.div_f32 cf b
-        ok
-          {
-            count := 1#usize,
-            x1 := cf1,
-            x2 := { re := (Float32.ofBits 0), im := (Float32.ofBits 0) }
-          }
-    else
-      let cf ← complex.mul_f32 b b
-      let cf1 ← complex.mul_f32 a c
-      let cf2 ← complex.scale_f32 cf1 (Float32.ofBits 1082130432)
-      let d ← complex.sub_f32 cf cf2
-      let r ← complex.sqrt_f32 d
-      let t ←
-        if (Float32.add (Float32.mul b.re r.re) (Float32.mul b.im r.im)) >=
-          (Float32.ofBits 0)
-        then complex.add_f32 b r
-        else complex.sub_f32 b r
-      let q ← complex.scale_f32 t (Float32.ofBits 3204448256)
-      let x1 ← complex.div_f32 q a
-      if q.re == (Float32.ofBits 0)
-      then
-        if q.im == (Float32.ofBits 0)
-        then
-          ok
-            {
-              count := 2#usize,
-              x1,
-              x2 := { re := (Float32.ofBits 0), im := (Float32.ofBits 0) }
-            }
-        else let x2 ← complex.div_f32 c q
-             ok { count := 2#usize, x1, x2 }
-      else let x2 ← complex.div_f32 c q
-           ok { count := 2#usize, x1, x2 }
-  else
-    let cf ← complex.mul_f32 b b
-    let cf1 ← complex.mul_f32 a c
-    let cf2 ← complex.scale_f32 cf1 (Float32.ofBits 1082130432)
-    let d ← complex.sub_f32 cf cf2
-    let r ← complex.sqrt_f32 d
-    let t ←
-      if (Float32.add (Float32.mul b.re r.re) (Float32.mul b.im r.im)) >=
-        (Float32.ofBits 0)
-      then complex.add_f32 b r
-      else complex.sub_f32 b r
-    let q ← complex.scale_f32 t (Float32.ofBits 3204448256)
-    let x1 ← complex.div_f32 q a
-    if q.re == (Float32.ofBits 0)
-    then
-      if q.im == (Float32.ofBits 0)
-      then
-        ok
-          {
-            count := 2#usize,
-            x1,
-            x2 := { re := (Float32.ofBits 0), im := (Float32.ofBits 0) }
-          }
-      else let x2 ← complex.div_f32 c q
-           ok { count := 2#usize, x1, x2 }
-    else let x2 ← complex.div_f32 c q
-         ok { count := 2#usize, x1, x2 }
-
-/-- [conjure_dsp_lib::complex::norm_sqr_f32]:
-    Source: 'src/complex.rs', lines 500:0-502:1
-    Visibility: public -/
-def complex.norm_sqr_f32 (z : complex.ComplexF32) : Result Float32 := do
-  ok (Float32.add (Float32.mul z.re z.re) (Float32.mul z.im z.im))
 
 /-- [conjure_dsp_lib::analog::transform::bp_factors_f32]:
     Source: 'src/analog/transform.rs', lines 389:0-416:1 -/
@@ -3542,14 +3512,14 @@ def analog.transform.sections_from_poles_f32
     ok (n, out1)
 
 /-- [conjure_dsp_lib::analog::{impl core::clone::Clone for conjure_dsp_lib::analog::SectionF64}::clone]:
-    Source: 'src/analog.rs', lines 257:9-257:14
+    Source: 'src/analog.rs', lines 255:9-255:14
     Visibility: public -/
 def analog.SectionF64.Insts.CoreCloneClone.clone
   (self : analog.SectionF64) : Result analog.SectionF64 := do
   ok self
 
 /-- Trait implementation: [conjure_dsp_lib::analog::{impl core::clone::Clone for conjure_dsp_lib::analog::SectionF64}]
-    Source: 'src/analog.rs', lines 257:9-257:14 -/
+    Source: 'src/analog.rs', lines 255:9-255:14 -/
 @[reducible]
 def analog.SectionF64.Insts.CoreCloneClone : core.clone.Clone analog.SectionF64
   := {
@@ -3557,7 +3527,7 @@ def analog.SectionF64.Insts.CoreCloneClone : core.clone.Clone analog.SectionF64
 }
 
 /-- Trait implementation: [conjure_dsp_lib::analog::{impl core::marker::Copy for conjure_dsp_lib::analog::SectionF64}]
-    Source: 'src/analog.rs', lines 257:16-257:20 -/
+    Source: 'src/analog.rs', lines 255:16-255:20 -/
 @[reducible]
 def analog.SectionF64.Insts.CoreMarkerCopy : core.marker.Copy analog.SectionF64
   := {
@@ -3565,14 +3535,14 @@ def analog.SectionF64.Insts.CoreMarkerCopy : core.marker.Copy analog.SectionF64
 }
 
 /-- Trait implementation: [conjure_dsp_lib::analog::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::analog::SectionF64}]
-    Source: 'src/analog.rs', lines 257:38-257:47 -/
+    Source: 'src/analog.rs', lines 255:38-255:47 -/
 @[reducible]
 def analog.SectionF64.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq analog.SectionF64 := {
 }
 
 /-- [conjure_dsp_lib::analog::{impl core::cmp::PartialEq<conjure_dsp_lib::analog::SectionF64> for conjure_dsp_lib::analog::SectionF64}::eq]:
-    Source: 'src/analog.rs', lines 257:38-257:47
+    Source: 'src/analog.rs', lines 255:38-255:47
     Visibility: public -/
 def analog.SectionF64.Insts.CoreCmpPartialEqSectionF64.eq
   (self : analog.SectionF64) (other : analog.SectionF64) : Result Bool := do
@@ -3592,7 +3562,7 @@ def analog.SectionF64.Insts.CoreCmpPartialEqSectionF64.eq
   else ok false
 
 /-- Trait implementation: [conjure_dsp_lib::analog::{impl core::cmp::PartialEq<conjure_dsp_lib::analog::SectionF64> for conjure_dsp_lib::analog::SectionF64}]
-    Source: 'src/analog.rs', lines 257:38-257:47 -/
+    Source: 'src/analog.rs', lines 255:38-255:47 -/
 @[reducible]
 def analog.SectionF64.Insts.CoreCmpPartialEqSectionF64 : core.cmp.PartialEq
   analog.SectionF64 analog.SectionF64 := {
@@ -3600,14 +3570,14 @@ def analog.SectionF64.Insts.CoreCmpPartialEqSectionF64 : core.cmp.PartialEq
 }
 
 /-- [conjure_dsp_lib::analog::{impl core::clone::Clone for conjure_dsp_lib::analog::SectionF32}::clone]:
-    Source: 'src/analog.rs', lines 275:9-275:14
+    Source: 'src/analog.rs', lines 273:9-273:14
     Visibility: public -/
 def analog.SectionF32.Insts.CoreCloneClone.clone
   (self : analog.SectionF32) : Result analog.SectionF32 := do
   ok self
 
 /-- Trait implementation: [conjure_dsp_lib::analog::{impl core::clone::Clone for conjure_dsp_lib::analog::SectionF32}]
-    Source: 'src/analog.rs', lines 275:9-275:14 -/
+    Source: 'src/analog.rs', lines 273:9-273:14 -/
 @[reducible]
 def analog.SectionF32.Insts.CoreCloneClone : core.clone.Clone analog.SectionF32
   := {
@@ -3615,7 +3585,7 @@ def analog.SectionF32.Insts.CoreCloneClone : core.clone.Clone analog.SectionF32
 }
 
 /-- Trait implementation: [conjure_dsp_lib::analog::{impl core::marker::Copy for conjure_dsp_lib::analog::SectionF32}]
-    Source: 'src/analog.rs', lines 275:16-275:20 -/
+    Source: 'src/analog.rs', lines 273:16-273:20 -/
 @[reducible]
 def analog.SectionF32.Insts.CoreMarkerCopy : core.marker.Copy analog.SectionF32
   := {
@@ -3623,14 +3593,14 @@ def analog.SectionF32.Insts.CoreMarkerCopy : core.marker.Copy analog.SectionF32
 }
 
 /-- Trait implementation: [conjure_dsp_lib::analog::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::analog::SectionF32}]
-    Source: 'src/analog.rs', lines 275:38-275:47 -/
+    Source: 'src/analog.rs', lines 273:38-273:47 -/
 @[reducible]
 def analog.SectionF32.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq analog.SectionF32 := {
 }
 
 /-- [conjure_dsp_lib::analog::{impl core::cmp::PartialEq<conjure_dsp_lib::analog::SectionF32> for conjure_dsp_lib::analog::SectionF32}::eq]:
-    Source: 'src/analog.rs', lines 275:38-275:47
+    Source: 'src/analog.rs', lines 273:38-273:47
     Visibility: public -/
 def analog.SectionF32.Insts.CoreCmpPartialEqSectionF32.eq
   (self : analog.SectionF32) (other : analog.SectionF32) : Result Bool := do
@@ -3650,7 +3620,7 @@ def analog.SectionF32.Insts.CoreCmpPartialEqSectionF32.eq
   else ok false
 
 /-- Trait implementation: [conjure_dsp_lib::analog::{impl core::cmp::PartialEq<conjure_dsp_lib::analog::SectionF32> for conjure_dsp_lib::analog::SectionF32}]
-    Source: 'src/analog.rs', lines 275:38-275:47 -/
+    Source: 'src/analog.rs', lines 273:38-273:47 -/
 @[reducible]
 def analog.SectionF32.Insts.CoreCmpPartialEqSectionF32 : core.cmp.PartialEq
   analog.SectionF32 analog.SectionF32 := {
@@ -3658,7 +3628,7 @@ def analog.SectionF32.Insts.CoreCmpPartialEqSectionF32 : core.cmp.PartialEq
 }
 
 /-- [conjure_dsp_lib::analog::response_f64]:
-    Source: 'src/analog.rs', lines 294:0-305:1
+    Source: 'src/analog.rs', lines 292:0-303:1
     Visibility: public -/
 def analog.response_f64
   (s : analog.SectionF64) (w : Float) : Result complex.ComplexF64 := do
@@ -3672,8 +3642,21 @@ def analog.response_f64
       im := (Float.mul s.d1 w)
     }
 
+/-- [conjure_dsp_lib::complex::mul_f64]:
+    Source: 'src/complex.rs', lines 357:0-366:1
+    Visibility: public -/
+def complex.mul_f64
+  (z : complex.ComplexF64) (w : complex.ComplexF64) :
+  Result complex.ComplexF64
+  := do
+  ok
+    {
+      re := (Float.sub (Float.mul z.re w.re) (Float.mul z.im w.im)),
+      im := (Float.add (Float.mul z.re w.im) (Float.mul z.im w.re))
+    }
+
 /-- [conjure_dsp_lib::analog::cascade_response_f64]: loop body 0:
-    Source: 'src/analog.rs', lines 325:4-328:5
+    Source: 'src/analog.rs', lines 323:4-326:5
     Visibility: public -/
 @[rust_loop_body]
 def analog.cascade_response_f64_loop.body
@@ -3692,7 +3675,7 @@ def analog.cascade_response_f64_loop.body
   else ok (done h)
 
 /-- [conjure_dsp_lib::analog::cascade_response_f64]: loop 0:
-    Source: 'src/analog.rs', lines 325:4-328:5
+    Source: 'src/analog.rs', lines 323:4-326:5
     Visibility: public -/
 @[rust_loop]
 def analog.cascade_response_f64_loop
@@ -3705,7 +3688,7 @@ def analog.cascade_response_f64_loop
     (h, i)
 
 /-- [conjure_dsp_lib::analog::cascade_response_f64]:
-    Source: 'src/analog.rs', lines 322:0-330:1
+    Source: 'src/analog.rs', lines 320:0-328:1
     Visibility: public -/
 @[reducible]
 def analog.cascade_response_f64
@@ -3717,7 +3700,7 @@ def analog.cascade_response_f64
     0#usize
 
 /-- [conjure_dsp_lib::analog::cascade_power_f64]: loop body 0:
-    Source: 'src/analog.rs', lines 337:4-340:5
+    Source: 'src/analog.rs', lines 335:4-338:5
     Visibility: public -/
 @[rust_loop_body]
 def analog.cascade_power_f64_loop.body
@@ -3735,7 +3718,7 @@ def analog.cascade_power_f64_loop.body
   else ok (done p)
 
 /-- [conjure_dsp_lib::analog::cascade_power_f64]: loop 0:
-    Source: 'src/analog.rs', lines 337:4-340:5
+    Source: 'src/analog.rs', lines 335:4-338:5
     Visibility: public -/
 @[rust_loop]
 def analog.cascade_power_f64_loop
@@ -3748,7 +3731,7 @@ def analog.cascade_power_f64_loop
     (p, i)
 
 /-- [conjure_dsp_lib::analog::cascade_power_f64]:
-    Source: 'src/analog.rs', lines 334:0-342:1
+    Source: 'src/analog.rs', lines 332:0-340:1
     Visibility: public -/
 @[reducible]
 def analog.cascade_power_f64
@@ -3756,8 +3739,94 @@ def analog.cascade_power_f64
   analog.cascade_power_f64_loop sections w (Float.ofBits 4607182418800017408)
     0#usize
 
+/-- [conjure_dsp_lib::complex::div_unscaled_f32]:
+    Source: 'src/complex.rs', lines 668:0-674:1 -/
+def complex.div_unscaled_f32
+  (a : Float32) (b : Float32) (c : Float32) (d : Float32) :
+  Result complex.ComplexF32
+  := do
+  ok
+    {
+      re :=
+        (Float32.div
+          (Float32.add
+          (Float32.mul
+          a
+          c)
+          (Float32.mul
+          b
+          d))
+          (Float32.add
+          (Float32.mul
+          c
+          c)
+          (Float32.mul
+          d
+          d))),
+      im :=
+        (Float32.div
+          (Float32.sub
+          (Float32.mul
+          b
+          c)
+          (Float32.mul
+          a
+          d))
+          (Float32.add
+          (Float32.mul
+          c
+          c)
+          (Float32.mul
+          d
+          d)))
+    }
+
+/-- [conjure_dsp_lib::complex::div_f32]:
+    Source: 'src/complex.rs', lines 678:0-692:1
+    Visibility: public -/
+def complex.div_f32
+  (z : complex.ComplexF32) (w : complex.ComplexF32) :
+  Result complex.ComplexF32
+  := do
+  let b ← lift (core.f32.is_finite w.re)
+  if b
+  then
+    let b1 ← lift (core.f32.is_finite w.im)
+    if b1
+    then
+      if w.re != (Float32.ofBits 0)
+      then
+        let fl ← lift (core.f32.abs w.re)
+        let fl1 ← lift (core.f32.abs w.im)
+        let m ← lift (core.f32.max fl fl1)
+        let i ← libm.math.ilogbf.ilogbf m
+        let nk ← lift (core.num.I32.wrapping_sub 0#i32 i)
+        let c ← libm.math.scalbn.scalbnf w.re nk
+        let d ← libm.math.scalbn.scalbnf w.im nk
+        let q ← complex.div_unscaled_f32 z.re z.im c d
+        let fl2 ← libm.math.scalbn.scalbnf q.re nk
+        let fl3 ← libm.math.scalbn.scalbnf q.im nk
+        ok { re := fl2, im := fl3 }
+      else
+        if w.im != (Float32.ofBits 0)
+        then
+          let fl ← lift (core.f32.abs w.re)
+          let fl1 ← lift (core.f32.abs w.im)
+          let m ← lift (core.f32.max fl fl1)
+          let i ← libm.math.ilogbf.ilogbf m
+          let nk ← lift (core.num.I32.wrapping_sub 0#i32 i)
+          let c ← libm.math.scalbn.scalbnf w.re nk
+          let d ← libm.math.scalbn.scalbnf w.im nk
+          let q ← complex.div_unscaled_f32 z.re z.im c d
+          let fl2 ← libm.math.scalbn.scalbnf q.re nk
+          let fl3 ← libm.math.scalbn.scalbnf q.im nk
+          ok { re := fl2, im := fl3 }
+        else complex.div_unscaled_f32 z.re z.im w.re w.im
+    else complex.div_unscaled_f32 z.re z.im w.re w.im
+  else complex.div_unscaled_f32 z.re z.im w.re w.im
+
 /-- [conjure_dsp_lib::analog::response_f32]:
-    Source: 'src/analog.rs', lines 346:0-357:1
+    Source: 'src/analog.rs', lines 344:0-355:1
     Visibility: public -/
 def analog.response_f32
   (s : analog.SectionF32) (w : Float32) : Result complex.ComplexF32 := do
@@ -3771,8 +3840,33 @@ def analog.response_f32
       im := (Float32.mul s.d1 w)
     }
 
+/-- [conjure_dsp_lib::analog::power_f32]:
+    Source: 'src/analog.rs', lines 358:0-365:1
+    Visibility: public -/
+def analog.power_f32
+  (s : analog.SectionF32) (w : Float32) : Result Float32 := do
+  ok (Float32.div (Float32.add (Float32.mul (Float32.sub s.n0 (Float32.mul 
+    s.n2 (Float32.mul w w))) (Float32.sub s.n0 (Float32.mul s.n2 (Float32.mul w
+    w)))) (Float32.mul (Float32.mul s.n1 w) (Float32.mul s.n1 w))) (Float32.add
+    (Float32.mul (Float32.sub s.d0 (Float32.mul s.d2 (Float32.mul w w)))
+    (Float32.sub s.d0 (Float32.mul s.d2 (Float32.mul w w)))) (Float32.mul
+    (Float32.mul s.d1 w) (Float32.mul s.d1 w))))
+
+/-- [conjure_dsp_lib::complex::mul_f32]:
+    Source: 'src/complex.rs', lines 644:0-653:1
+    Visibility: public -/
+def complex.mul_f32
+  (z : complex.ComplexF32) (w : complex.ComplexF32) :
+  Result complex.ComplexF32
+  := do
+  ok
+    {
+      re := (Float32.sub (Float32.mul z.re w.re) (Float32.mul z.im w.im)),
+      im := (Float32.add (Float32.mul z.re w.im) (Float32.mul z.im w.re))
+    }
+
 /-- [conjure_dsp_lib::analog::cascade_response_f32]: loop body 0:
-    Source: 'src/analog.rs', lines 374:4-377:5
+    Source: 'src/analog.rs', lines 372:4-375:5
     Visibility: public -/
 @[rust_loop_body]
 def analog.cascade_response_f32_loop.body
@@ -3791,7 +3885,7 @@ def analog.cascade_response_f32_loop.body
   else ok (done h)
 
 /-- [conjure_dsp_lib::analog::cascade_response_f32]: loop 0:
-    Source: 'src/analog.rs', lines 374:4-377:5
+    Source: 'src/analog.rs', lines 372:4-375:5
     Visibility: public -/
 @[rust_loop]
 def analog.cascade_response_f32_loop
@@ -3804,7 +3898,7 @@ def analog.cascade_response_f32_loop
     (h, i)
 
 /-- [conjure_dsp_lib::analog::cascade_response_f32]:
-    Source: 'src/analog.rs', lines 371:0-379:1
+    Source: 'src/analog.rs', lines 369:0-377:1
     Visibility: public -/
 @[reducible]
 def analog.cascade_response_f32
@@ -3815,7 +3909,7 @@ def analog.cascade_response_f32
     { re := (Float32.ofBits 1065353216), im := (Float32.ofBits 0) } 0#usize
 
 /-- [conjure_dsp_lib::analog::cascade_power_f32]: loop body 0:
-    Source: 'src/analog.rs', lines 386:4-389:5
+    Source: 'src/analog.rs', lines 384:4-387:5
     Visibility: public -/
 @[rust_loop_body]
 def analog.cascade_power_f32_loop.body
@@ -3833,7 +3927,7 @@ def analog.cascade_power_f32_loop.body
   else ok (done p)
 
 /-- [conjure_dsp_lib::analog::cascade_power_f32]: loop 0:
-    Source: 'src/analog.rs', lines 386:4-389:5
+    Source: 'src/analog.rs', lines 384:4-387:5
     Visibility: public -/
 @[rust_loop]
 def analog.cascade_power_f32_loop
@@ -3846,7 +3940,7 @@ def analog.cascade_power_f32_loop
     (p, i)
 
 /-- [conjure_dsp_lib::analog::cascade_power_f32]:
-    Source: 'src/analog.rs', lines 383:0-391:1
+    Source: 'src/analog.rs', lines 381:0-389:1
     Visibility: public -/
 @[reducible]
 def analog.cascade_power_f32
@@ -4885,14 +4979,14 @@ def biquad.matched.CoeffsF32.matched_band_pass_simple
   biquad.matched.round_f32 cf
 
 /-- [conjure_dsp_lib::biquad::{impl core::clone::Clone for conjure_dsp_lib::biquad::CoeffsF64}::clone]:
-    Source: 'src/biquad.rs', lines 368:9-368:14
+    Source: 'src/biquad.rs', lines 381:9-381:14
     Visibility: public -/
 def biquad.CoeffsF64.Insts.CoreCloneClone.clone
   (self : biquad.CoeffsF64) : Result biquad.CoeffsF64 := do
   ok self
 
 /-- Trait implementation: [conjure_dsp_lib::biquad::{impl core::clone::Clone for conjure_dsp_lib::biquad::CoeffsF64}]
-    Source: 'src/biquad.rs', lines 368:9-368:14 -/
+    Source: 'src/biquad.rs', lines 381:9-381:14 -/
 @[reducible]
 def biquad.CoeffsF64.Insts.CoreCloneClone : core.clone.Clone biquad.CoeffsF64
   := {
@@ -4900,7 +4994,7 @@ def biquad.CoeffsF64.Insts.CoreCloneClone : core.clone.Clone biquad.CoeffsF64
 }
 
 /-- Trait implementation: [conjure_dsp_lib::biquad::{impl core::marker::Copy for conjure_dsp_lib::biquad::CoeffsF64}]
-    Source: 'src/biquad.rs', lines 368:16-368:20 -/
+    Source: 'src/biquad.rs', lines 381:16-381:20 -/
 @[reducible]
 def biquad.CoeffsF64.Insts.CoreMarkerCopy : core.marker.Copy biquad.CoeffsF64
   := {
@@ -4908,14 +5002,14 @@ def biquad.CoeffsF64.Insts.CoreMarkerCopy : core.marker.Copy biquad.CoeffsF64
 }
 
 /-- Trait implementation: [conjure_dsp_lib::biquad::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::biquad::CoeffsF64}]
-    Source: 'src/biquad.rs', lines 368:29-368:38 -/
+    Source: 'src/biquad.rs', lines 381:29-381:38 -/
 @[reducible]
 def biquad.CoeffsF64.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq biquad.CoeffsF64 := {
 }
 
 /-- [conjure_dsp_lib::biquad::{impl core::cmp::PartialEq<conjure_dsp_lib::biquad::CoeffsF64> for conjure_dsp_lib::biquad::CoeffsF64}::eq]:
-    Source: 'src/biquad.rs', lines 368:29-368:38
+    Source: 'src/biquad.rs', lines 381:29-381:38
     Visibility: public -/
 def biquad.CoeffsF64.Insts.CoreCmpPartialEqCoeffsF64.eq
   (self : biquad.CoeffsF64) (other : biquad.CoeffsF64) : Result Bool := do
@@ -4932,7 +5026,7 @@ def biquad.CoeffsF64.Insts.CoreCmpPartialEqCoeffsF64.eq
   else ok false
 
 /-- Trait implementation: [conjure_dsp_lib::biquad::{impl core::cmp::PartialEq<conjure_dsp_lib::biquad::CoeffsF64> for conjure_dsp_lib::biquad::CoeffsF64}]
-    Source: 'src/biquad.rs', lines 368:29-368:38 -/
+    Source: 'src/biquad.rs', lines 381:29-381:38 -/
 @[reducible]
 def biquad.CoeffsF64.Insts.CoreCmpPartialEqCoeffsF64 : core.cmp.PartialEq
   biquad.CoeffsF64 biquad.CoeffsF64 := {
@@ -4940,7 +5034,7 @@ def biquad.CoeffsF64.Insts.CoreCmpPartialEqCoeffsF64 : core.cmp.PartialEq
 }
 
 /-- [conjure_dsp_lib::biquad::{conjure_dsp_lib::biquad::CoeffsF64}::IDENTITY]
-    Source: 'src/biquad.rs', lines 387:4-393:6
+    Source: 'src/biquad.rs', lines 400:4-406:6
     Visibility: public -/
 @[global_simps, irreducible]
 def biquad.CoeffsF64.IDENTITY : biquad.CoeffsF64 :=
@@ -4952,199 +5046,385 @@ def biquad.CoeffsF64.IDENTITY : biquad.CoeffsF64 :=
     a2 := (Float.ofBits 0)
   }
 
-/-- [conjure_dsp_lib::biquad::{conjure_dsp_lib::biquad::CoeffsF64}::bilinear]:
-    Source: 'src/biquad.rs', lines 411:4-422:5
-    Visibility: public -/
-def biquad.CoeffsF64.bilinear
-  («section» : analog.SectionF64) (freq_hz : Float) (sample_rate_hz : Float)
-  :
-  Result biquad.CoeffsF64
-  := do
-  let k ←
-    libm.math.tan.tan (Float.div (Float.mul core.f64.consts.PI freq_hz)
-      sample_rate_hz)
-  ok
-    {
-      b0 :=
-        (Float.div
-          (Float.add
-          (Float.add
-          «section».n2
-          (Float.mul
-          «section».n1
-          k))
-          (Float.mul
-          «section».n0
-          (Float.mul
-          k
-          k)))
-          (Float.add
-          (Float.add
-          «section».d2
-          (Float.mul
-          «section».d1
-          k))
-          (Float.mul
-          «section».d0
-          (Float.mul
-          k
-          k)))),
-      b1 :=
-        (Float.div
-          (Float.mul
-          (Float.ofBits 4611686018427387904)
-          (Float.sub
-          (Float.mul
-          «section».n0
-          (Float.mul
-          k
-          k))
-          «section».n2))
-          (Float.add
-          (Float.add
-          «section».d2
-          (Float.mul
-          «section».d1
-          k))
-          (Float.mul
-          «section».d0
-          (Float.mul
-          k
-          k)))),
-      b2 :=
-        (Float.div
-          (Float.add
-          (Float.sub
-          «section».n2
-          (Float.mul
-          «section».n1
-          k))
-          (Float.mul
-          «section».n0
-          (Float.mul
-          k
-          k)))
-          (Float.add
-          (Float.add
-          «section».d2
-          (Float.mul
-          «section».d1
-          k))
-          (Float.mul
-          «section».d0
-          (Float.mul
-          k
-          k)))),
-      a1 :=
-        (Float.div
-          (Float.mul
-          (Float.ofBits 4611686018427387904)
-          (Float.sub
-          (Float.mul
-          «section».d0
-          (Float.mul
-          k
-          k))
-          «section».d2))
-          (Float.add
-          (Float.add
-          «section».d2
-          (Float.mul
-          «section».d1
-          k))
-          (Float.mul
-          «section».d0
-          (Float.mul
-          k
-          k)))),
-      a2 :=
-        (Float.div
-          (Float.add
-          (Float.sub
-          «section».d2
-          (Float.mul
-          «section».d1
-          k))
-          (Float.mul
-          «section».d0
-          (Float.mul
-          k
-          k)))
-          (Float.add
-          (Float.add
-          «section».d2
-          (Float.mul
-          «section».d1
-          k))
-          (Float.mul
-          «section».d0
-          (Float.mul
-          k
-          k))))
-    }
-
 /-- [conjure_dsp_lib::biquad::{conjure_dsp_lib::biquad::CoeffsF64}::bilinear1]:
-    Source: 'src/biquad.rs', lines 429:4-439:5
+    Source: 'src/biquad.rs', lines 447:4-466:5
     Visibility: public -/
 def biquad.CoeffsF64.bilinear1
   («section» : analog.SectionF64) (freq_hz : Float) (sample_rate_hz : Float)
   :
   Result biquad.CoeffsF64
   := do
-  let k ←
-    libm.math.tan.tan (Float.div (Float.mul core.f64.consts.PI freq_hz)
-      sample_rate_hz)
-  ok
-    {
-      b0 :=
-        (Float.div
-          (Float.add
-          «section».n1
-          (Float.mul
-          «section».n0
-          k))
-          (Float.add
-          «section».d1
-          (Float.mul
-          «section».d0
-          k))),
-      b1 :=
-        (Float.div
-          (Float.sub
-          (Float.mul
-          «section».n0
-          k)
-          «section».n1)
-          (Float.add
-          «section».d1
-          (Float.mul
-          «section».d0
-          k))),
-      b2 := (Float.ofBits 0),
-      a1 :=
-        (Float.div
-          (Float.sub
-          (Float.mul
-          «section».d0
-          k)
-          «section».d1)
-          (Float.add
-          «section».d1
-          (Float.mul
-          «section».d0
-          k))),
-      a2 := (Float.ofBits 0)
-    }
+  if «section».n1 == (Float.ofBits 0)
+  then
+    if «section».d1 == (Float.ofBits 0)
+    then
+      ok
+        {
+          b0 := (Float.div «section».n0 «section».d0),
+          b1 := (Float.ofBits 0),
+          b2 := (Float.ofBits 0),
+          a1 := (Float.ofBits 0),
+          a2 := (Float.ofBits 0)
+        }
+    else
+      let k ←
+        libm.math.tan.tan (Float.div (Float.mul core.f64.consts.PI freq_hz)
+          sample_rate_hz)
+      ok
+        {
+          b0 :=
+            (Float.div
+              (Float.add
+              «section».n1
+              (Float.mul
+              «section».n0
+              k))
+              (Float.add
+              «section».d1
+              (Float.mul
+              «section».d0
+              k))),
+          b1 :=
+            (Float.div
+              (Float.sub
+              (Float.mul
+              «section».n0
+              k)
+              «section».n1)
+              (Float.add
+              «section».d1
+              (Float.mul
+              «section».d0
+              k))),
+          b2 := (Float.ofBits 0),
+          a1 :=
+            (Float.div
+              (Float.sub
+              (Float.mul
+              «section».d0
+              k)
+              «section».d1)
+              (Float.add
+              «section».d1
+              (Float.mul
+              «section».d0
+              k))),
+          a2 := (Float.ofBits 0)
+        }
+  else
+    let k ←
+      libm.math.tan.tan (Float.div (Float.mul core.f64.consts.PI freq_hz)
+        sample_rate_hz)
+    ok
+      {
+        b0 :=
+          (Float.div
+            (Float.add
+            «section».n1
+            (Float.mul
+            «section».n0
+            k))
+            (Float.add
+            «section».d1
+            (Float.mul
+            «section».d0
+            k))),
+        b1 :=
+          (Float.div
+            (Float.sub
+            (Float.mul
+            «section».n0
+            k)
+            «section».n1)
+            (Float.add
+            «section».d1
+            (Float.mul
+            «section».d0
+            k))),
+        b2 := (Float.ofBits 0),
+        a1 :=
+          (Float.div
+            (Float.sub
+            (Float.mul
+            «section».d0
+            k)
+            «section».d1)
+            (Float.add
+            «section».d1
+            (Float.mul
+            «section».d0
+            k))),
+        a2 := (Float.ofBits 0)
+      }
+
+/-- [conjure_dsp_lib::biquad::{conjure_dsp_lib::biquad::CoeffsF64}::bilinear]:
+    Source: 'src/biquad.rs', lines 425:4-439:5
+    Visibility: public -/
+def biquad.CoeffsF64.bilinear
+  («section» : analog.SectionF64) (freq_hz : Float) (sample_rate_hz : Float)
+  :
+  Result biquad.CoeffsF64
+  := do
+  if «section».n2 == (Float.ofBits 0)
+  then
+    if «section».d2 == (Float.ofBits 0)
+    then biquad.CoeffsF64.bilinear1 «section» freq_hz sample_rate_hz
+    else
+      let k ←
+        libm.math.tan.tan (Float.div (Float.mul core.f64.consts.PI freq_hz)
+          sample_rate_hz)
+      ok
+        {
+          b0 :=
+            (Float.div
+              (Float.add
+              (Float.add
+              «section».n2
+              (Float.mul
+              «section».n1
+              k))
+              (Float.mul
+              «section».n0
+              (Float.mul
+              k
+              k)))
+              (Float.add
+              (Float.add
+              «section».d2
+              (Float.mul
+              «section».d1
+              k))
+              (Float.mul
+              «section».d0
+              (Float.mul
+              k
+              k)))),
+          b1 :=
+            (Float.div
+              (Float.mul
+              (Float.ofBits 4611686018427387904)
+              (Float.sub
+              (Float.mul
+              «section».n0
+              (Float.mul
+              k
+              k))
+              «section».n2))
+              (Float.add
+              (Float.add
+              «section».d2
+              (Float.mul
+              «section».d1
+              k))
+              (Float.mul
+              «section».d0
+              (Float.mul
+              k
+              k)))),
+          b2 :=
+            (Float.div
+              (Float.add
+              (Float.sub
+              «section».n2
+              (Float.mul
+              «section».n1
+              k))
+              (Float.mul
+              «section».n0
+              (Float.mul
+              k
+              k)))
+              (Float.add
+              (Float.add
+              «section».d2
+              (Float.mul
+              «section».d1
+              k))
+              (Float.mul
+              «section».d0
+              (Float.mul
+              k
+              k)))),
+          a1 :=
+            (Float.div
+              (Float.mul
+              (Float.ofBits 4611686018427387904)
+              (Float.sub
+              (Float.mul
+              «section».d0
+              (Float.mul
+              k
+              k))
+              «section».d2))
+              (Float.add
+              (Float.add
+              «section».d2
+              (Float.mul
+              «section».d1
+              k))
+              (Float.mul
+              «section».d0
+              (Float.mul
+              k
+              k)))),
+          a2 :=
+            (Float.div
+              (Float.add
+              (Float.sub
+              «section».d2
+              (Float.mul
+              «section».d1
+              k))
+              (Float.mul
+              «section».d0
+              (Float.mul
+              k
+              k)))
+              (Float.add
+              (Float.add
+              «section».d2
+              (Float.mul
+              «section».d1
+              k))
+              (Float.mul
+              «section».d0
+              (Float.mul
+              k
+              k))))
+        }
+  else
+    let k ←
+      libm.math.tan.tan (Float.div (Float.mul core.f64.consts.PI freq_hz)
+        sample_rate_hz)
+    ok
+      {
+        b0 :=
+          (Float.div
+            (Float.add
+            (Float.add
+            «section».n2
+            (Float.mul
+            «section».n1
+            k))
+            (Float.mul
+            «section».n0
+            (Float.mul
+            k
+            k)))
+            (Float.add
+            (Float.add
+            «section».d2
+            (Float.mul
+            «section».d1
+            k))
+            (Float.mul
+            «section».d0
+            (Float.mul
+            k
+            k)))),
+        b1 :=
+          (Float.div
+            (Float.mul
+            (Float.ofBits 4611686018427387904)
+            (Float.sub
+            (Float.mul
+            «section».n0
+            (Float.mul
+            k
+            k))
+            «section».n2))
+            (Float.add
+            (Float.add
+            «section».d2
+            (Float.mul
+            «section».d1
+            k))
+            (Float.mul
+            «section».d0
+            (Float.mul
+            k
+            k)))),
+        b2 :=
+          (Float.div
+            (Float.add
+            (Float.sub
+            «section».n2
+            (Float.mul
+            «section».n1
+            k))
+            (Float.mul
+            «section».n0
+            (Float.mul
+            k
+            k)))
+            (Float.add
+            (Float.add
+            «section».d2
+            (Float.mul
+            «section».d1
+            k))
+            (Float.mul
+            «section».d0
+            (Float.mul
+            k
+            k)))),
+        a1 :=
+          (Float.div
+            (Float.mul
+            (Float.ofBits 4611686018427387904)
+            (Float.sub
+            (Float.mul
+            «section».d0
+            (Float.mul
+            k
+            k))
+            «section».d2))
+            (Float.add
+            (Float.add
+            «section».d2
+            (Float.mul
+            «section».d1
+            k))
+            (Float.mul
+            «section».d0
+            (Float.mul
+            k
+            k)))),
+        a2 :=
+          (Float.div
+            (Float.add
+            (Float.sub
+            «section».d2
+            (Float.mul
+            «section».d1
+            k))
+            (Float.mul
+            «section».d0
+            (Float.mul
+            k
+            k)))
+            (Float.add
+            (Float.add
+            «section».d2
+            (Float.mul
+            «section».d1
+            k))
+            (Float.mul
+            «section».d0
+            (Float.mul
+            k
+            k))))
+      }
 
 /-- [conjure_dsp_lib::biquad::{impl core::clone::Clone for conjure_dsp_lib::biquad::StateF64}::clone]:
-    Source: 'src/biquad.rs', lines 444:9-444:14
+    Source: 'src/biquad.rs', lines 471:9-471:14
     Visibility: public -/
 def biquad.StateF64.Insts.CoreCloneClone.clone
   (self : biquad.StateF64) : Result biquad.StateF64 := do
   ok self
 
 /-- Trait implementation: [conjure_dsp_lib::biquad::{impl core::clone::Clone for conjure_dsp_lib::biquad::StateF64}]
-    Source: 'src/biquad.rs', lines 444:9-444:14 -/
+    Source: 'src/biquad.rs', lines 471:9-471:14 -/
 @[reducible]
 def biquad.StateF64.Insts.CoreCloneClone : core.clone.Clone biquad.StateF64
   := {
@@ -5152,7 +5432,7 @@ def biquad.StateF64.Insts.CoreCloneClone : core.clone.Clone biquad.StateF64
 }
 
 /-- Trait implementation: [conjure_dsp_lib::biquad::{impl core::marker::Copy for conjure_dsp_lib::biquad::StateF64}]
-    Source: 'src/biquad.rs', lines 444:16-444:20 -/
+    Source: 'src/biquad.rs', lines 471:16-471:20 -/
 @[reducible]
 def biquad.StateF64.Insts.CoreMarkerCopy : core.marker.Copy biquad.StateF64
   := {
@@ -5160,14 +5440,14 @@ def biquad.StateF64.Insts.CoreMarkerCopy : core.marker.Copy biquad.StateF64
 }
 
 /-- Trait implementation: [conjure_dsp_lib::biquad::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::biquad::StateF64}]
-    Source: 'src/biquad.rs', lines 444:38-444:47 -/
+    Source: 'src/biquad.rs', lines 471:38-471:47 -/
 @[reducible]
 def biquad.StateF64.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq biquad.StateF64 := {
 }
 
 /-- [conjure_dsp_lib::biquad::{impl core::cmp::PartialEq<conjure_dsp_lib::biquad::StateF64> for conjure_dsp_lib::biquad::StateF64}::eq]:
-    Source: 'src/biquad.rs', lines 444:38-444:47
+    Source: 'src/biquad.rs', lines 471:38-471:47
     Visibility: public -/
 def biquad.StateF64.Insts.CoreCmpPartialEqStateF64.eq
   (self : biquad.StateF64) (other : biquad.StateF64) : Result Bool := do
@@ -5176,7 +5456,7 @@ def biquad.StateF64.Insts.CoreCmpPartialEqStateF64.eq
   else ok false
 
 /-- Trait implementation: [conjure_dsp_lib::biquad::{impl core::cmp::PartialEq<conjure_dsp_lib::biquad::StateF64> for conjure_dsp_lib::biquad::StateF64}]
-    Source: 'src/biquad.rs', lines 444:38-444:47 -/
+    Source: 'src/biquad.rs', lines 471:38-471:47 -/
 @[reducible]
 def biquad.StateF64.Insts.CoreCmpPartialEqStateF64 : core.cmp.PartialEq
   biquad.StateF64 biquad.StateF64 := {
@@ -5184,7 +5464,7 @@ def biquad.StateF64.Insts.CoreCmpPartialEqStateF64 : core.cmp.PartialEq
 }
 
 /-- [conjure_dsp_lib::biquad::step_f64]:
-    Source: 'src/biquad.rs', lines 454:0-459:1
+    Source: 'src/biquad.rs', lines 481:0-486:1
     Visibility: public -/
 def biquad.step_f64
   (c : biquad.CoeffsF64) (state : biquad.StateF64) (x : Float) :
@@ -5221,7 +5501,7 @@ def biquad.step_f64
     })
 
 /-- [conjure_dsp_lib::biquad::process_f64]: loop body 0:
-    Source: 'src/biquad.rs', lines 466:4-469:5
+    Source: 'src/biquad.rs', lines 493:4-496:5
     Visibility: public -/
 @[rust_loop_body]
 def biquad.process_f64_loop.body
@@ -5241,7 +5521,7 @@ def biquad.process_f64_loop.body
   else ok (done (state, buf))
 
 /-- [conjure_dsp_lib::biquad::process_f64]: loop 0:
-    Source: 'src/biquad.rs', lines 466:4-469:5
+    Source: 'src/biquad.rs', lines 493:4-496:5
     Visibility: public -/
 @[rust_loop]
 def biquad.process_f64_loop
@@ -5254,7 +5534,7 @@ def biquad.process_f64_loop
     (state, buf, i)
 
 /-- [conjure_dsp_lib::biquad::process_f64]:
-    Source: 'src/biquad.rs', lines 463:0-470:1
+    Source: 'src/biquad.rs', lines 490:0-497:1
     Visibility: public -/
 @[reducible]
 def biquad.process_f64
@@ -5264,14 +5544,14 @@ def biquad.process_f64
   biquad.process_f64_loop c state buf 0#usize
 
 /-- [conjure_dsp_lib::biquad::{impl core::clone::Clone for conjure_dsp_lib::biquad::CoeffsF32}::clone]:
-    Source: 'src/biquad.rs', lines 473:9-473:14
+    Source: 'src/biquad.rs', lines 500:9-500:14
     Visibility: public -/
 def biquad.CoeffsF32.Insts.CoreCloneClone.clone
   (self : biquad.CoeffsF32) : Result biquad.CoeffsF32 := do
   ok self
 
 /-- Trait implementation: [conjure_dsp_lib::biquad::{impl core::clone::Clone for conjure_dsp_lib::biquad::CoeffsF32}]
-    Source: 'src/biquad.rs', lines 473:9-473:14 -/
+    Source: 'src/biquad.rs', lines 500:9-500:14 -/
 @[reducible]
 def biquad.CoeffsF32.Insts.CoreCloneClone : core.clone.Clone biquad.CoeffsF32
   := {
@@ -5279,7 +5559,7 @@ def biquad.CoeffsF32.Insts.CoreCloneClone : core.clone.Clone biquad.CoeffsF32
 }
 
 /-- Trait implementation: [conjure_dsp_lib::biquad::{impl core::marker::Copy for conjure_dsp_lib::biquad::CoeffsF32}]
-    Source: 'src/biquad.rs', lines 473:16-473:20 -/
+    Source: 'src/biquad.rs', lines 500:16-500:20 -/
 @[reducible]
 def biquad.CoeffsF32.Insts.CoreMarkerCopy : core.marker.Copy biquad.CoeffsF32
   := {
@@ -5287,14 +5567,14 @@ def biquad.CoeffsF32.Insts.CoreMarkerCopy : core.marker.Copy biquad.CoeffsF32
 }
 
 /-- Trait implementation: [conjure_dsp_lib::biquad::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::biquad::CoeffsF32}]
-    Source: 'src/biquad.rs', lines 473:29-473:38 -/
+    Source: 'src/biquad.rs', lines 500:29-500:38 -/
 @[reducible]
 def biquad.CoeffsF32.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq biquad.CoeffsF32 := {
 }
 
 /-- [conjure_dsp_lib::biquad::{impl core::cmp::PartialEq<conjure_dsp_lib::biquad::CoeffsF32> for conjure_dsp_lib::biquad::CoeffsF32}::eq]:
-    Source: 'src/biquad.rs', lines 473:29-473:38
+    Source: 'src/biquad.rs', lines 500:29-500:38
     Visibility: public -/
 def biquad.CoeffsF32.Insts.CoreCmpPartialEqCoeffsF32.eq
   (self : biquad.CoeffsF32) (other : biquad.CoeffsF32) : Result Bool := do
@@ -5311,7 +5591,7 @@ def biquad.CoeffsF32.Insts.CoreCmpPartialEqCoeffsF32.eq
   else ok false
 
 /-- Trait implementation: [conjure_dsp_lib::biquad::{impl core::cmp::PartialEq<conjure_dsp_lib::biquad::CoeffsF32> for conjure_dsp_lib::biquad::CoeffsF32}]
-    Source: 'src/biquad.rs', lines 473:29-473:38 -/
+    Source: 'src/biquad.rs', lines 500:29-500:38 -/
 @[reducible]
 def biquad.CoeffsF32.Insts.CoreCmpPartialEqCoeffsF32 : core.cmp.PartialEq
   biquad.CoeffsF32 biquad.CoeffsF32 := {
@@ -5319,7 +5599,7 @@ def biquad.CoeffsF32.Insts.CoreCmpPartialEqCoeffsF32 : core.cmp.PartialEq
 }
 
 /-- [conjure_dsp_lib::biquad::{conjure_dsp_lib::biquad::CoeffsF32}::IDENTITY]
-    Source: 'src/biquad.rs', lines 492:4-498:6
+    Source: 'src/biquad.rs', lines 519:4-525:6
     Visibility: public -/
 @[global_simps, irreducible]
 def biquad.CoeffsF32.IDENTITY : biquad.CoeffsF32 :=
@@ -5331,199 +5611,385 @@ def biquad.CoeffsF32.IDENTITY : biquad.CoeffsF32 :=
     a2 := (Float32.ofBits 0)
   }
 
-/-- [conjure_dsp_lib::biquad::{conjure_dsp_lib::biquad::CoeffsF32}::bilinear]:
-    Source: 'src/biquad.rs', lines 502:4-513:5
-    Visibility: public -/
-def biquad.CoeffsF32.bilinear
-  («section» : analog.SectionF32) (freq_hz : Float32)
-  (sample_rate_hz : Float32) :
-  Result biquad.CoeffsF32
-  := do
-  let k ←
-    libm.math.tanf.tanf (Float32.div (Float32.mul core.f32.consts.PI freq_hz)
-      sample_rate_hz)
-  ok
-    {
-      b0 :=
-        (Float32.div
-          (Float32.add
-          (Float32.add
-          «section».n2
-          (Float32.mul
-          «section».n1
-          k))
-          (Float32.mul
-          «section».n0
-          (Float32.mul
-          k
-          k)))
-          (Float32.add
-          (Float32.add
-          «section».d2
-          (Float32.mul
-          «section».d1
-          k))
-          (Float32.mul
-          «section».d0
-          (Float32.mul
-          k
-          k)))),
-      b1 :=
-        (Float32.div
-          (Float32.mul
-          (Float32.ofBits 1073741824)
-          (Float32.sub
-          (Float32.mul
-          «section».n0
-          (Float32.mul
-          k
-          k))
-          «section».n2))
-          (Float32.add
-          (Float32.add
-          «section».d2
-          (Float32.mul
-          «section».d1
-          k))
-          (Float32.mul
-          «section».d0
-          (Float32.mul
-          k
-          k)))),
-      b2 :=
-        (Float32.div
-          (Float32.add
-          (Float32.sub
-          «section».n2
-          (Float32.mul
-          «section».n1
-          k))
-          (Float32.mul
-          «section».n0
-          (Float32.mul
-          k
-          k)))
-          (Float32.add
-          (Float32.add
-          «section».d2
-          (Float32.mul
-          «section».d1
-          k))
-          (Float32.mul
-          «section».d0
-          (Float32.mul
-          k
-          k)))),
-      a1 :=
-        (Float32.div
-          (Float32.mul
-          (Float32.ofBits 1073741824)
-          (Float32.sub
-          (Float32.mul
-          «section».d0
-          (Float32.mul
-          k
-          k))
-          «section».d2))
-          (Float32.add
-          (Float32.add
-          «section».d2
-          (Float32.mul
-          «section».d1
-          k))
-          (Float32.mul
-          «section».d0
-          (Float32.mul
-          k
-          k)))),
-      a2 :=
-        (Float32.div
-          (Float32.add
-          (Float32.sub
-          «section».d2
-          (Float32.mul
-          «section».d1
-          k))
-          (Float32.mul
-          «section».d0
-          (Float32.mul
-          k
-          k)))
-          (Float32.add
-          (Float32.add
-          «section».d2
-          (Float32.mul
-          «section».d1
-          k))
-          (Float32.mul
-          «section».d0
-          (Float32.mul
-          k
-          k))))
-    }
-
 /-- [conjure_dsp_lib::biquad::{conjure_dsp_lib::biquad::CoeffsF32}::bilinear1]:
-    Source: 'src/biquad.rs', lines 517:4-527:5
+    Source: 'src/biquad.rs', lines 547:4-566:5
     Visibility: public -/
 def biquad.CoeffsF32.bilinear1
   («section» : analog.SectionF32) (freq_hz : Float32)
   (sample_rate_hz : Float32) :
   Result biquad.CoeffsF32
   := do
-  let k ←
-    libm.math.tanf.tanf (Float32.div (Float32.mul core.f32.consts.PI freq_hz)
-      sample_rate_hz)
-  ok
-    {
-      b0 :=
-        (Float32.div
-          (Float32.add
-          «section».n1
-          (Float32.mul
-          «section».n0
-          k))
-          (Float32.add
-          «section».d1
-          (Float32.mul
-          «section».d0
-          k))),
-      b1 :=
-        (Float32.div
-          (Float32.sub
-          (Float32.mul
-          «section».n0
-          k)
-          «section».n1)
-          (Float32.add
-          «section».d1
-          (Float32.mul
-          «section».d0
-          k))),
-      b2 := (Float32.ofBits 0),
-      a1 :=
-        (Float32.div
-          (Float32.sub
-          (Float32.mul
-          «section».d0
-          k)
-          «section».d1)
-          (Float32.add
-          «section».d1
-          (Float32.mul
-          «section».d0
-          k))),
-      a2 := (Float32.ofBits 0)
-    }
+  if «section».n1 == (Float32.ofBits 0)
+  then
+    if «section».d1 == (Float32.ofBits 0)
+    then
+      ok
+        {
+          b0 := (Float32.div «section».n0 «section».d0),
+          b1 := (Float32.ofBits 0),
+          b2 := (Float32.ofBits 0),
+          a1 := (Float32.ofBits 0),
+          a2 := (Float32.ofBits 0)
+        }
+    else
+      let k ←
+        libm.math.tanf.tanf (Float32.div (Float32.mul core.f32.consts.PI
+          freq_hz) sample_rate_hz)
+      ok
+        {
+          b0 :=
+            (Float32.div
+              (Float32.add
+              «section».n1
+              (Float32.mul
+              «section».n0
+              k))
+              (Float32.add
+              «section».d1
+              (Float32.mul
+              «section».d0
+              k))),
+          b1 :=
+            (Float32.div
+              (Float32.sub
+              (Float32.mul
+              «section».n0
+              k)
+              «section».n1)
+              (Float32.add
+              «section».d1
+              (Float32.mul
+              «section».d0
+              k))),
+          b2 := (Float32.ofBits 0),
+          a1 :=
+            (Float32.div
+              (Float32.sub
+              (Float32.mul
+              «section».d0
+              k)
+              «section».d1)
+              (Float32.add
+              «section».d1
+              (Float32.mul
+              «section».d0
+              k))),
+          a2 := (Float32.ofBits 0)
+        }
+  else
+    let k ←
+      libm.math.tanf.tanf (Float32.div (Float32.mul core.f32.consts.PI freq_hz)
+        sample_rate_hz)
+    ok
+      {
+        b0 :=
+          (Float32.div
+            (Float32.add
+            «section».n1
+            (Float32.mul
+            «section».n0
+            k))
+            (Float32.add
+            «section».d1
+            (Float32.mul
+            «section».d0
+            k))),
+        b1 :=
+          (Float32.div
+            (Float32.sub
+            (Float32.mul
+            «section».n0
+            k)
+            «section».n1)
+            (Float32.add
+            «section».d1
+            (Float32.mul
+            «section».d0
+            k))),
+        b2 := (Float32.ofBits 0),
+        a1 :=
+          (Float32.div
+            (Float32.sub
+            (Float32.mul
+            «section».d0
+            k)
+            «section».d1)
+            (Float32.add
+            «section».d1
+            (Float32.mul
+            «section».d0
+            k))),
+        a2 := (Float32.ofBits 0)
+      }
+
+/-- [conjure_dsp_lib::biquad::{conjure_dsp_lib::biquad::CoeffsF32}::bilinear]:
+    Source: 'src/biquad.rs', lines 529:4-543:5
+    Visibility: public -/
+def biquad.CoeffsF32.bilinear
+  («section» : analog.SectionF32) (freq_hz : Float32)
+  (sample_rate_hz : Float32) :
+  Result biquad.CoeffsF32
+  := do
+  if «section».n2 == (Float32.ofBits 0)
+  then
+    if «section».d2 == (Float32.ofBits 0)
+    then biquad.CoeffsF32.bilinear1 «section» freq_hz sample_rate_hz
+    else
+      let k ←
+        libm.math.tanf.tanf (Float32.div (Float32.mul core.f32.consts.PI
+          freq_hz) sample_rate_hz)
+      ok
+        {
+          b0 :=
+            (Float32.div
+              (Float32.add
+              (Float32.add
+              «section».n2
+              (Float32.mul
+              «section».n1
+              k))
+              (Float32.mul
+              «section».n0
+              (Float32.mul
+              k
+              k)))
+              (Float32.add
+              (Float32.add
+              «section».d2
+              (Float32.mul
+              «section».d1
+              k))
+              (Float32.mul
+              «section».d0
+              (Float32.mul
+              k
+              k)))),
+          b1 :=
+            (Float32.div
+              (Float32.mul
+              (Float32.ofBits 1073741824)
+              (Float32.sub
+              (Float32.mul
+              «section».n0
+              (Float32.mul
+              k
+              k))
+              «section».n2))
+              (Float32.add
+              (Float32.add
+              «section».d2
+              (Float32.mul
+              «section».d1
+              k))
+              (Float32.mul
+              «section».d0
+              (Float32.mul
+              k
+              k)))),
+          b2 :=
+            (Float32.div
+              (Float32.add
+              (Float32.sub
+              «section».n2
+              (Float32.mul
+              «section».n1
+              k))
+              (Float32.mul
+              «section».n0
+              (Float32.mul
+              k
+              k)))
+              (Float32.add
+              (Float32.add
+              «section».d2
+              (Float32.mul
+              «section».d1
+              k))
+              (Float32.mul
+              «section».d0
+              (Float32.mul
+              k
+              k)))),
+          a1 :=
+            (Float32.div
+              (Float32.mul
+              (Float32.ofBits 1073741824)
+              (Float32.sub
+              (Float32.mul
+              «section».d0
+              (Float32.mul
+              k
+              k))
+              «section».d2))
+              (Float32.add
+              (Float32.add
+              «section».d2
+              (Float32.mul
+              «section».d1
+              k))
+              (Float32.mul
+              «section».d0
+              (Float32.mul
+              k
+              k)))),
+          a2 :=
+            (Float32.div
+              (Float32.add
+              (Float32.sub
+              «section».d2
+              (Float32.mul
+              «section».d1
+              k))
+              (Float32.mul
+              «section».d0
+              (Float32.mul
+              k
+              k)))
+              (Float32.add
+              (Float32.add
+              «section».d2
+              (Float32.mul
+              «section».d1
+              k))
+              (Float32.mul
+              «section».d0
+              (Float32.mul
+              k
+              k))))
+        }
+  else
+    let k ←
+      libm.math.tanf.tanf (Float32.div (Float32.mul core.f32.consts.PI freq_hz)
+        sample_rate_hz)
+    ok
+      {
+        b0 :=
+          (Float32.div
+            (Float32.add
+            (Float32.add
+            «section».n2
+            (Float32.mul
+            «section».n1
+            k))
+            (Float32.mul
+            «section».n0
+            (Float32.mul
+            k
+            k)))
+            (Float32.add
+            (Float32.add
+            «section».d2
+            (Float32.mul
+            «section».d1
+            k))
+            (Float32.mul
+            «section».d0
+            (Float32.mul
+            k
+            k)))),
+        b1 :=
+          (Float32.div
+            (Float32.mul
+            (Float32.ofBits 1073741824)
+            (Float32.sub
+            (Float32.mul
+            «section».n0
+            (Float32.mul
+            k
+            k))
+            «section».n2))
+            (Float32.add
+            (Float32.add
+            «section».d2
+            (Float32.mul
+            «section».d1
+            k))
+            (Float32.mul
+            «section».d0
+            (Float32.mul
+            k
+            k)))),
+        b2 :=
+          (Float32.div
+            (Float32.add
+            (Float32.sub
+            «section».n2
+            (Float32.mul
+            «section».n1
+            k))
+            (Float32.mul
+            «section».n0
+            (Float32.mul
+            k
+            k)))
+            (Float32.add
+            (Float32.add
+            «section».d2
+            (Float32.mul
+            «section».d1
+            k))
+            (Float32.mul
+            «section».d0
+            (Float32.mul
+            k
+            k)))),
+        a1 :=
+          (Float32.div
+            (Float32.mul
+            (Float32.ofBits 1073741824)
+            (Float32.sub
+            (Float32.mul
+            «section».d0
+            (Float32.mul
+            k
+            k))
+            «section».d2))
+            (Float32.add
+            (Float32.add
+            «section».d2
+            (Float32.mul
+            «section».d1
+            k))
+            (Float32.mul
+            «section».d0
+            (Float32.mul
+            k
+            k)))),
+        a2 :=
+          (Float32.div
+            (Float32.add
+            (Float32.sub
+            «section».d2
+            (Float32.mul
+            «section».d1
+            k))
+            (Float32.mul
+            «section».d0
+            (Float32.mul
+            k
+            k)))
+            (Float32.add
+            (Float32.add
+            «section».d2
+            (Float32.mul
+            «section».d1
+            k))
+            (Float32.mul
+            «section».d0
+            (Float32.mul
+            k
+            k))))
+      }
 
 /-- [conjure_dsp_lib::biquad::{impl core::clone::Clone for conjure_dsp_lib::biquad::StateF32}::clone]:
-    Source: 'src/biquad.rs', lines 532:9-532:14
+    Source: 'src/biquad.rs', lines 571:9-571:14
     Visibility: public -/
 def biquad.StateF32.Insts.CoreCloneClone.clone
   (self : biquad.StateF32) : Result biquad.StateF32 := do
   ok self
 
 /-- Trait implementation: [conjure_dsp_lib::biquad::{impl core::clone::Clone for conjure_dsp_lib::biquad::StateF32}]
-    Source: 'src/biquad.rs', lines 532:9-532:14 -/
+    Source: 'src/biquad.rs', lines 571:9-571:14 -/
 @[reducible]
 def biquad.StateF32.Insts.CoreCloneClone : core.clone.Clone biquad.StateF32
   := {
@@ -5531,7 +5997,7 @@ def biquad.StateF32.Insts.CoreCloneClone : core.clone.Clone biquad.StateF32
 }
 
 /-- Trait implementation: [conjure_dsp_lib::biquad::{impl core::marker::Copy for conjure_dsp_lib::biquad::StateF32}]
-    Source: 'src/biquad.rs', lines 532:16-532:20 -/
+    Source: 'src/biquad.rs', lines 571:16-571:20 -/
 @[reducible]
 def biquad.StateF32.Insts.CoreMarkerCopy : core.marker.Copy biquad.StateF32
   := {
@@ -5539,14 +6005,14 @@ def biquad.StateF32.Insts.CoreMarkerCopy : core.marker.Copy biquad.StateF32
 }
 
 /-- Trait implementation: [conjure_dsp_lib::biquad::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::biquad::StateF32}]
-    Source: 'src/biquad.rs', lines 532:38-532:47 -/
+    Source: 'src/biquad.rs', lines 571:38-571:47 -/
 @[reducible]
 def biquad.StateF32.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq biquad.StateF32 := {
 }
 
 /-- [conjure_dsp_lib::biquad::{impl core::cmp::PartialEq<conjure_dsp_lib::biquad::StateF32> for conjure_dsp_lib::biquad::StateF32}::eq]:
-    Source: 'src/biquad.rs', lines 532:38-532:47
+    Source: 'src/biquad.rs', lines 571:38-571:47
     Visibility: public -/
 def biquad.StateF32.Insts.CoreCmpPartialEqStateF32.eq
   (self : biquad.StateF32) (other : biquad.StateF32) : Result Bool := do
@@ -5555,7 +6021,7 @@ def biquad.StateF32.Insts.CoreCmpPartialEqStateF32.eq
   else ok false
 
 /-- Trait implementation: [conjure_dsp_lib::biquad::{impl core::cmp::PartialEq<conjure_dsp_lib::biquad::StateF32> for conjure_dsp_lib::biquad::StateF32}]
-    Source: 'src/biquad.rs', lines 532:38-532:47 -/
+    Source: 'src/biquad.rs', lines 571:38-571:47 -/
 @[reducible]
 def biquad.StateF32.Insts.CoreCmpPartialEqStateF32 : core.cmp.PartialEq
   biquad.StateF32 biquad.StateF32 := {
@@ -5563,7 +6029,7 @@ def biquad.StateF32.Insts.CoreCmpPartialEqStateF32 : core.cmp.PartialEq
 }
 
 /-- [conjure_dsp_lib::biquad::step_f32]:
-    Source: 'src/biquad.rs', lines 542:0-547:1
+    Source: 'src/biquad.rs', lines 581:0-586:1
     Visibility: public -/
 def biquad.step_f32
   (c : biquad.CoeffsF32) (state : biquad.StateF32) (x : Float32) :
@@ -5600,7 +6066,7 @@ def biquad.step_f32
     })
 
 /-- [conjure_dsp_lib::biquad::process_f32]: loop body 0:
-    Source: 'src/biquad.rs', lines 554:4-557:5
+    Source: 'src/biquad.rs', lines 593:4-596:5
     Visibility: public -/
 @[rust_loop_body]
 def biquad.process_f32_loop.body
@@ -5620,7 +6086,7 @@ def biquad.process_f32_loop.body
   else ok (done (state, buf))
 
 /-- [conjure_dsp_lib::biquad::process_f32]: loop 0:
-    Source: 'src/biquad.rs', lines 554:4-557:5
+    Source: 'src/biquad.rs', lines 593:4-596:5
     Visibility: public -/
 @[rust_loop]
 def biquad.process_f32_loop
@@ -5633,7 +6099,7 @@ def biquad.process_f32_loop
     (state, buf, i)
 
 /-- [conjure_dsp_lib::biquad::process_f32]:
-    Source: 'src/biquad.rs', lines 551:0-558:1
+    Source: 'src/biquad.rs', lines 590:0-597:1
     Visibility: public -/
 @[reducible]
 def biquad.process_f32
@@ -5643,7 +6109,7 @@ def biquad.process_f32
   biquad.process_f32_loop c state buf 0#usize
 
 /-- [conjure_dsp_lib::biquad::step_fma_f64]:
-    Source: 'src/biquad.rs', lines 575:0-580:1
+    Source: 'src/biquad.rs', lines 614:0-619:1
     Visibility: public -/
 def biquad.step_fma_f64
   (c : biquad.CoeffsF64) (state : biquad.StateF64) (x : Float) :
@@ -5655,7 +6121,7 @@ def biquad.step_fma_f64
   ok (y, { s1 := (Float.add fl state.s2), s2 := fl1 })
 
 /-- [conjure_dsp_lib::biquad::process_fma_f64]: loop body 0:
-    Source: 'src/biquad.rs', lines 588:4-591:5
+    Source: 'src/biquad.rs', lines 627:4-630:5
     Visibility: public -/
 @[rust_loop_body]
 def biquad.process_fma_f64_loop.body
@@ -5675,7 +6141,7 @@ def biquad.process_fma_f64_loop.body
   else ok (done (state, buf))
 
 /-- [conjure_dsp_lib::biquad::process_fma_f64]: loop 0:
-    Source: 'src/biquad.rs', lines 588:4-591:5
+    Source: 'src/biquad.rs', lines 627:4-630:5
     Visibility: public -/
 @[rust_loop]
 def biquad.process_fma_f64_loop
@@ -5689,7 +6155,7 @@ def biquad.process_fma_f64_loop
     (state, buf, i)
 
 /-- [conjure_dsp_lib::biquad::process_fma_f64]:
-    Source: 'src/biquad.rs', lines 585:0-592:1
+    Source: 'src/biquad.rs', lines 624:0-631:1
     Visibility: public -/
 @[reducible]
 def biquad.process_fma_f64
@@ -5699,7 +6165,7 @@ def biquad.process_fma_f64
   biquad.process_fma_f64_loop c state buf 0#usize
 
 /-- [conjure_dsp_lib::biquad::step_fma_f32]:
-    Source: 'src/biquad.rs', lines 609:0-614:1
+    Source: 'src/biquad.rs', lines 648:0-653:1
     Visibility: public -/
 def biquad.step_fma_f32
   (c : biquad.CoeffsF32) (state : biquad.StateF32) (x : Float32) :
@@ -5711,7 +6177,7 @@ def biquad.step_fma_f32
   ok (y, { s1 := (Float32.add fl state.s2), s2 := fl1 })
 
 /-- [conjure_dsp_lib::biquad::process_fma_f32]: loop body 0:
-    Source: 'src/biquad.rs', lines 622:4-625:5
+    Source: 'src/biquad.rs', lines 661:4-664:5
     Visibility: public -/
 @[rust_loop_body]
 def biquad.process_fma_f32_loop.body
@@ -5731,7 +6197,7 @@ def biquad.process_fma_f32_loop.body
   else ok (done (state, buf))
 
 /-- [conjure_dsp_lib::biquad::process_fma_f32]: loop 0:
-    Source: 'src/biquad.rs', lines 622:4-625:5
+    Source: 'src/biquad.rs', lines 661:4-664:5
     Visibility: public -/
 @[rust_loop]
 def biquad.process_fma_f32_loop
@@ -5745,7 +6211,7 @@ def biquad.process_fma_f32_loop
     (state, buf, i)
 
 /-- [conjure_dsp_lib::biquad::process_fma_f32]:
-    Source: 'src/biquad.rs', lines 619:0-626:1
+    Source: 'src/biquad.rs', lines 658:0-665:1
     Visibility: public -/
 @[reducible]
 def biquad.process_fma_f32
@@ -5755,14 +6221,14 @@ def biquad.process_fma_f32
   biquad.process_fma_f32_loop c state buf 0#usize
 
 /-- [conjure_dsp_lib::biquad::{impl core::clone::Clone for conjure_dsp_lib::biquad::Df1StateF64}::clone]:
-    Source: 'src/biquad.rs', lines 631:9-631:14
+    Source: 'src/biquad.rs', lines 670:9-670:14
     Visibility: public -/
 def biquad.Df1StateF64.Insts.CoreCloneClone.clone
   (self : biquad.Df1StateF64) : Result biquad.Df1StateF64 := do
   ok self
 
 /-- Trait implementation: [conjure_dsp_lib::biquad::{impl core::clone::Clone for conjure_dsp_lib::biquad::Df1StateF64}]
-    Source: 'src/biquad.rs', lines 631:9-631:14 -/
+    Source: 'src/biquad.rs', lines 670:9-670:14 -/
 @[reducible]
 def biquad.Df1StateF64.Insts.CoreCloneClone : core.clone.Clone
   biquad.Df1StateF64 := {
@@ -5770,7 +6236,7 @@ def biquad.Df1StateF64.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [conjure_dsp_lib::biquad::{impl core::marker::Copy for conjure_dsp_lib::biquad::Df1StateF64}]
-    Source: 'src/biquad.rs', lines 631:16-631:20 -/
+    Source: 'src/biquad.rs', lines 670:16-670:20 -/
 @[reducible]
 def biquad.Df1StateF64.Insts.CoreMarkerCopy : core.marker.Copy
   biquad.Df1StateF64 := {
@@ -5778,14 +6244,14 @@ def biquad.Df1StateF64.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- Trait implementation: [conjure_dsp_lib::biquad::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::biquad::Df1StateF64}]
-    Source: 'src/biquad.rs', lines 631:38-631:47 -/
+    Source: 'src/biquad.rs', lines 670:38-670:47 -/
 @[reducible]
 def biquad.Df1StateF64.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq biquad.Df1StateF64 := {
 }
 
 /-- [conjure_dsp_lib::biquad::{impl core::cmp::PartialEq<conjure_dsp_lib::biquad::Df1StateF64> for conjure_dsp_lib::biquad::Df1StateF64}::eq]:
-    Source: 'src/biquad.rs', lines 631:38-631:47
+    Source: 'src/biquad.rs', lines 670:38-670:47
     Visibility: public -/
 def biquad.Df1StateF64.Insts.CoreCmpPartialEqDf1StateF64.eq
   (self : biquad.Df1StateF64) (other : biquad.Df1StateF64) : Result Bool := do
@@ -5799,7 +6265,7 @@ def biquad.Df1StateF64.Insts.CoreCmpPartialEqDf1StateF64.eq
   else ok false
 
 /-- Trait implementation: [conjure_dsp_lib::biquad::{impl core::cmp::PartialEq<conjure_dsp_lib::biquad::Df1StateF64> for conjure_dsp_lib::biquad::Df1StateF64}]
-    Source: 'src/biquad.rs', lines 631:38-631:47 -/
+    Source: 'src/biquad.rs', lines 670:38-670:47 -/
 @[reducible]
 def biquad.Df1StateF64.Insts.CoreCmpPartialEqDf1StateF64 : core.cmp.PartialEq
   biquad.Df1StateF64 biquad.Df1StateF64 := {
@@ -5807,7 +6273,7 @@ def biquad.Df1StateF64.Insts.CoreCmpPartialEqDf1StateF64 : core.cmp.PartialEq
 }
 
 /-- [conjure_dsp_lib::biquad::step_df1_f64]:
-    Source: 'src/biquad.rs', lines 648:0-655:1
+    Source: 'src/biquad.rs', lines 687:0-694:1
     Visibility: public -/
 def biquad.step_df1_f64
   (c : biquad.CoeffsF64) (state : biquad.Df1StateF64) (x : Float) :
@@ -5843,7 +6309,7 @@ def biquad.step_df1_f64
     })
 
 /-- [conjure_dsp_lib::biquad::process_df1_f64]: loop body 0:
-    Source: 'src/biquad.rs', lines 661:4-664:5
+    Source: 'src/biquad.rs', lines 700:4-703:5
     Visibility: public -/
 @[rust_loop_body]
 def biquad.process_df1_f64_loop.body
@@ -5863,7 +6329,7 @@ def biquad.process_df1_f64_loop.body
   else ok (done (state, buf))
 
 /-- [conjure_dsp_lib::biquad::process_df1_f64]: loop 0:
-    Source: 'src/biquad.rs', lines 661:4-664:5
+    Source: 'src/biquad.rs', lines 700:4-703:5
     Visibility: public -/
 @[rust_loop]
 def biquad.process_df1_f64_loop
@@ -5877,7 +6343,7 @@ def biquad.process_df1_f64_loop
     (state, buf, i)
 
 /-- [conjure_dsp_lib::biquad::process_df1_f64]:
-    Source: 'src/biquad.rs', lines 659:0-665:1
+    Source: 'src/biquad.rs', lines 698:0-704:1
     Visibility: public -/
 @[reducible]
 def biquad.process_df1_f64
@@ -5887,7 +6353,7 @@ def biquad.process_df1_f64
   biquad.process_df1_f64_loop c state buf 0#usize
 
 /-- [conjure_dsp_lib::biquad::process_df1_cascade_f64]: loop body 0:
-    Source: 'src/biquad.rs', lines 674:4-677:5
+    Source: 'src/biquad.rs', lines 713:4-716:5
     Visibility: public -/
 @[rust_loop_body]
 def biquad.process_df1_cascade_f64_loop.body
@@ -5912,7 +6378,7 @@ def biquad.process_df1_cascade_f64_loop.body
   else ok (done (states, buf))
 
 /-- [conjure_dsp_lib::biquad::process_df1_cascade_f64]: loop 0:
-    Source: 'src/biquad.rs', lines 674:4-677:5
+    Source: 'src/biquad.rs', lines 713:4-716:5
     Visibility: public -/
 @[rust_loop]
 def biquad.process_df1_cascade_f64_loop
@@ -5926,7 +6392,7 @@ def biquad.process_df1_cascade_f64_loop
     (states, buf, k)
 
 /-- [conjure_dsp_lib::biquad::process_df1_cascade_f64]:
-    Source: 'src/biquad.rs', lines 672:0-678:1
+    Source: 'src/biquad.rs', lines 711:0-717:1
     Visibility: public -/
 @[reducible]
 def biquad.process_df1_cascade_f64
@@ -5937,7 +6403,7 @@ def biquad.process_df1_cascade_f64
   biquad.process_df1_cascade_f64_loop c states buf 0#usize
 
 /-- [conjure_dsp_lib::biquad::process_df1_varying_f64]: loop body 0:
-    Source: 'src/biquad.rs', lines 686:4-689:5
+    Source: 'src/biquad.rs', lines 725:4-728:5
     Visibility: public -/
 @[rust_loop_body]
 def biquad.process_df1_varying_f64_loop.body
@@ -5962,7 +6428,7 @@ def biquad.process_df1_varying_f64_loop.body
   else ok (done (state, buf))
 
 /-- [conjure_dsp_lib::biquad::process_df1_varying_f64]: loop 0:
-    Source: 'src/biquad.rs', lines 686:4-689:5
+    Source: 'src/biquad.rs', lines 725:4-728:5
     Visibility: public -/
 @[rust_loop]
 def biquad.process_df1_varying_f64_loop
@@ -5976,7 +6442,7 @@ def biquad.process_df1_varying_f64_loop
     (state, buf, i)
 
 /-- [conjure_dsp_lib::biquad::process_df1_varying_f64]:
-    Source: 'src/biquad.rs', lines 684:0-690:1
+    Source: 'src/biquad.rs', lines 723:0-729:1
     Visibility: public -/
 @[reducible]
 def biquad.process_df1_varying_f64
@@ -5987,14 +6453,14 @@ def biquad.process_df1_varying_f64
   biquad.process_df1_varying_f64_loop c state buf 0#usize
 
 /-- [conjure_dsp_lib::biquad::{impl core::clone::Clone for conjure_dsp_lib::biquad::Df1StateF32}::clone]:
-    Source: 'src/biquad.rs', lines 695:9-695:14
+    Source: 'src/biquad.rs', lines 734:9-734:14
     Visibility: public -/
 def biquad.Df1StateF32.Insts.CoreCloneClone.clone
   (self : biquad.Df1StateF32) : Result biquad.Df1StateF32 := do
   ok self
 
 /-- Trait implementation: [conjure_dsp_lib::biquad::{impl core::clone::Clone for conjure_dsp_lib::biquad::Df1StateF32}]
-    Source: 'src/biquad.rs', lines 695:9-695:14 -/
+    Source: 'src/biquad.rs', lines 734:9-734:14 -/
 @[reducible]
 def biquad.Df1StateF32.Insts.CoreCloneClone : core.clone.Clone
   biquad.Df1StateF32 := {
@@ -6002,7 +6468,7 @@ def biquad.Df1StateF32.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [conjure_dsp_lib::biquad::{impl core::marker::Copy for conjure_dsp_lib::biquad::Df1StateF32}]
-    Source: 'src/biquad.rs', lines 695:16-695:20 -/
+    Source: 'src/biquad.rs', lines 734:16-734:20 -/
 @[reducible]
 def biquad.Df1StateF32.Insts.CoreMarkerCopy : core.marker.Copy
   biquad.Df1StateF32 := {
@@ -6010,14 +6476,14 @@ def biquad.Df1StateF32.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- Trait implementation: [conjure_dsp_lib::biquad::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::biquad::Df1StateF32}]
-    Source: 'src/biquad.rs', lines 695:38-695:47 -/
+    Source: 'src/biquad.rs', lines 734:38-734:47 -/
 @[reducible]
 def biquad.Df1StateF32.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq biquad.Df1StateF32 := {
 }
 
 /-- [conjure_dsp_lib::biquad::{impl core::cmp::PartialEq<conjure_dsp_lib::biquad::Df1StateF32> for conjure_dsp_lib::biquad::Df1StateF32}::eq]:
-    Source: 'src/biquad.rs', lines 695:38-695:47
+    Source: 'src/biquad.rs', lines 734:38-734:47
     Visibility: public -/
 def biquad.Df1StateF32.Insts.CoreCmpPartialEqDf1StateF32.eq
   (self : biquad.Df1StateF32) (other : biquad.Df1StateF32) : Result Bool := do
@@ -6031,7 +6497,7 @@ def biquad.Df1StateF32.Insts.CoreCmpPartialEqDf1StateF32.eq
   else ok false
 
 /-- Trait implementation: [conjure_dsp_lib::biquad::{impl core::cmp::PartialEq<conjure_dsp_lib::biquad::Df1StateF32> for conjure_dsp_lib::biquad::Df1StateF32}]
-    Source: 'src/biquad.rs', lines 695:38-695:47 -/
+    Source: 'src/biquad.rs', lines 734:38-734:47 -/
 @[reducible]
 def biquad.Df1StateF32.Insts.CoreCmpPartialEqDf1StateF32 : core.cmp.PartialEq
   biquad.Df1StateF32 biquad.Df1StateF32 := {
@@ -6039,7 +6505,7 @@ def biquad.Df1StateF32.Insts.CoreCmpPartialEqDf1StateF32 : core.cmp.PartialEq
 }
 
 /-- [conjure_dsp_lib::biquad::step_df1_f32]:
-    Source: 'src/biquad.rs', lines 712:0-719:1
+    Source: 'src/biquad.rs', lines 751:0-758:1
     Visibility: public -/
 def biquad.step_df1_f32
   (c : biquad.CoeffsF32) (state : biquad.Df1StateF32) (x : Float32) :
@@ -6075,7 +6541,7 @@ def biquad.step_df1_f32
     })
 
 /-- [conjure_dsp_lib::biquad::process_df1_f32]: loop body 0:
-    Source: 'src/biquad.rs', lines 725:4-728:5
+    Source: 'src/biquad.rs', lines 764:4-767:5
     Visibility: public -/
 @[rust_loop_body]
 def biquad.process_df1_f32_loop.body
@@ -6095,7 +6561,7 @@ def biquad.process_df1_f32_loop.body
   else ok (done (state, buf))
 
 /-- [conjure_dsp_lib::biquad::process_df1_f32]: loop 0:
-    Source: 'src/biquad.rs', lines 725:4-728:5
+    Source: 'src/biquad.rs', lines 764:4-767:5
     Visibility: public -/
 @[rust_loop]
 def biquad.process_df1_f32_loop
@@ -6109,7 +6575,7 @@ def biquad.process_df1_f32_loop
     (state, buf, i)
 
 /-- [conjure_dsp_lib::biquad::process_df1_f32]:
-    Source: 'src/biquad.rs', lines 723:0-729:1
+    Source: 'src/biquad.rs', lines 762:0-768:1
     Visibility: public -/
 @[reducible]
 def biquad.process_df1_f32
@@ -6119,7 +6585,7 @@ def biquad.process_df1_f32
   biquad.process_df1_f32_loop c state buf 0#usize
 
 /-- [conjure_dsp_lib::biquad::process_df1_cascade_f32]: loop body 0:
-    Source: 'src/biquad.rs', lines 738:4-741:5
+    Source: 'src/biquad.rs', lines 777:4-780:5
     Visibility: public -/
 @[rust_loop_body]
 def biquad.process_df1_cascade_f32_loop.body
@@ -6144,7 +6610,7 @@ def biquad.process_df1_cascade_f32_loop.body
   else ok (done (states, buf))
 
 /-- [conjure_dsp_lib::biquad::process_df1_cascade_f32]: loop 0:
-    Source: 'src/biquad.rs', lines 738:4-741:5
+    Source: 'src/biquad.rs', lines 777:4-780:5
     Visibility: public -/
 @[rust_loop]
 def biquad.process_df1_cascade_f32_loop
@@ -6158,7 +6624,7 @@ def biquad.process_df1_cascade_f32_loop
     (states, buf, k)
 
 /-- [conjure_dsp_lib::biquad::process_df1_cascade_f32]:
-    Source: 'src/biquad.rs', lines 736:0-742:1
+    Source: 'src/biquad.rs', lines 775:0-781:1
     Visibility: public -/
 @[reducible]
 def biquad.process_df1_cascade_f32
@@ -6169,7 +6635,7 @@ def biquad.process_df1_cascade_f32
   biquad.process_df1_cascade_f32_loop c states buf 0#usize
 
 /-- [conjure_dsp_lib::biquad::process_df1_varying_f32]: loop body 0:
-    Source: 'src/biquad.rs', lines 750:4-753:5
+    Source: 'src/biquad.rs', lines 789:4-792:5
     Visibility: public -/
 @[rust_loop_body]
 def biquad.process_df1_varying_f32_loop.body
@@ -6194,7 +6660,7 @@ def biquad.process_df1_varying_f32_loop.body
   else ok (done (state, buf))
 
 /-- [conjure_dsp_lib::biquad::process_df1_varying_f32]: loop 0:
-    Source: 'src/biquad.rs', lines 750:4-753:5
+    Source: 'src/biquad.rs', lines 789:4-792:5
     Visibility: public -/
 @[rust_loop]
 def biquad.process_df1_varying_f32_loop
@@ -6208,7 +6674,7 @@ def biquad.process_df1_varying_f32_loop
     (state, buf, i)
 
 /-- [conjure_dsp_lib::biquad::process_df1_varying_f32]:
-    Source: 'src/biquad.rs', lines 748:0-754:1
+    Source: 'src/biquad.rs', lines 787:0-793:1
     Visibility: public -/
 @[reducible]
 def biquad.process_df1_varying_f32
@@ -6219,7 +6685,7 @@ def biquad.process_df1_varying_f32
   biquad.process_df1_varying_f32_loop c state buf 0#usize
 
 /-- [conjure_dsp_lib::biquad::step_df1_fma_f64]:
-    Source: 'src/biquad.rs', lines 766:0-774:1
+    Source: 'src/biquad.rs', lines 805:0-813:1
     Visibility: public -/
 def biquad.step_df1_fma_f64
   (c : biquad.CoeffsF64) (state : biquad.Df1StateF64) (x : Float) :
@@ -6232,7 +6698,7 @@ def biquad.step_df1_fma_f64
   ok (y, { x1 := x, x2 := state.x1, y1 := y, y2 := state.y1 })
 
 /-- [conjure_dsp_lib::biquad::process_df1_fma_f64]: loop body 0:
-    Source: 'src/biquad.rs', lines 781:4-784:5
+    Source: 'src/biquad.rs', lines 820:4-823:5
     Visibility: public -/
 @[rust_loop_body]
 def biquad.process_df1_fma_f64_loop.body
@@ -6252,7 +6718,7 @@ def biquad.process_df1_fma_f64_loop.body
   else ok (done (state, buf))
 
 /-- [conjure_dsp_lib::biquad::process_df1_fma_f64]: loop 0:
-    Source: 'src/biquad.rs', lines 781:4-784:5
+    Source: 'src/biquad.rs', lines 820:4-823:5
     Visibility: public -/
 @[rust_loop]
 def biquad.process_df1_fma_f64_loop
@@ -6266,7 +6732,7 @@ def biquad.process_df1_fma_f64_loop
     (state, buf, i)
 
 /-- [conjure_dsp_lib::biquad::process_df1_fma_f64]:
-    Source: 'src/biquad.rs', lines 779:0-785:1
+    Source: 'src/biquad.rs', lines 818:0-824:1
     Visibility: public -/
 @[reducible]
 def biquad.process_df1_fma_f64
@@ -6276,7 +6742,7 @@ def biquad.process_df1_fma_f64
   biquad.process_df1_fma_f64_loop c state buf 0#usize
 
 /-- [conjure_dsp_lib::biquad::process_df1_cascade_fma_f64]: loop body 0:
-    Source: 'src/biquad.rs', lines 793:4-796:5
+    Source: 'src/biquad.rs', lines 832:4-835:5
     Visibility: public -/
 @[rust_loop_body]
 def biquad.process_df1_cascade_fma_f64_loop.body
@@ -6301,7 +6767,7 @@ def biquad.process_df1_cascade_fma_f64_loop.body
   else ok (done (states, buf))
 
 /-- [conjure_dsp_lib::biquad::process_df1_cascade_fma_f64]: loop 0:
-    Source: 'src/biquad.rs', lines 793:4-796:5
+    Source: 'src/biquad.rs', lines 832:4-835:5
     Visibility: public -/
 @[rust_loop]
 def biquad.process_df1_cascade_fma_f64_loop
@@ -6315,7 +6781,7 @@ def biquad.process_df1_cascade_fma_f64_loop
     (states, buf, k)
 
 /-- [conjure_dsp_lib::biquad::process_df1_cascade_fma_f64]:
-    Source: 'src/biquad.rs', lines 791:0-797:1
+    Source: 'src/biquad.rs', lines 830:0-836:1
     Visibility: public -/
 @[reducible]
 def biquad.process_df1_cascade_fma_f64
@@ -6326,7 +6792,7 @@ def biquad.process_df1_cascade_fma_f64
   biquad.process_df1_cascade_fma_f64_loop c states buf 0#usize
 
 /-- [conjure_dsp_lib::biquad::process_df1_varying_fma_f64]: loop body 0:
-    Source: 'src/biquad.rs', lines 805:4-808:5
+    Source: 'src/biquad.rs', lines 844:4-847:5
     Visibility: public -/
 @[rust_loop_body]
 def biquad.process_df1_varying_fma_f64_loop.body
@@ -6351,7 +6817,7 @@ def biquad.process_df1_varying_fma_f64_loop.body
   else ok (done (state, buf))
 
 /-- [conjure_dsp_lib::biquad::process_df1_varying_fma_f64]: loop 0:
-    Source: 'src/biquad.rs', lines 805:4-808:5
+    Source: 'src/biquad.rs', lines 844:4-847:5
     Visibility: public -/
 @[rust_loop]
 def biquad.process_df1_varying_fma_f64_loop
@@ -6365,7 +6831,7 @@ def biquad.process_df1_varying_fma_f64_loop
     (state, buf, i)
 
 /-- [conjure_dsp_lib::biquad::process_df1_varying_fma_f64]:
-    Source: 'src/biquad.rs', lines 803:0-809:1
+    Source: 'src/biquad.rs', lines 842:0-848:1
     Visibility: public -/
 @[reducible]
 def biquad.process_df1_varying_fma_f64
@@ -6376,7 +6842,7 @@ def biquad.process_df1_varying_fma_f64
   biquad.process_df1_varying_fma_f64_loop c state buf 0#usize
 
 /-- [conjure_dsp_lib::biquad::step_df1_fma_f32]:
-    Source: 'src/biquad.rs', lines 821:0-829:1
+    Source: 'src/biquad.rs', lines 860:0-868:1
     Visibility: public -/
 def biquad.step_df1_fma_f32
   (c : biquad.CoeffsF32) (state : biquad.Df1StateF32) (x : Float32) :
@@ -6389,7 +6855,7 @@ def biquad.step_df1_fma_f32
   ok (y, { x1 := x, x2 := state.x1, y1 := y, y2 := state.y1 })
 
 /-- [conjure_dsp_lib::biquad::process_df1_fma_f32]: loop body 0:
-    Source: 'src/biquad.rs', lines 836:4-839:5
+    Source: 'src/biquad.rs', lines 875:4-878:5
     Visibility: public -/
 @[rust_loop_body]
 def biquad.process_df1_fma_f32_loop.body
@@ -6409,7 +6875,7 @@ def biquad.process_df1_fma_f32_loop.body
   else ok (done (state, buf))
 
 /-- [conjure_dsp_lib::biquad::process_df1_fma_f32]: loop 0:
-    Source: 'src/biquad.rs', lines 836:4-839:5
+    Source: 'src/biquad.rs', lines 875:4-878:5
     Visibility: public -/
 @[rust_loop]
 def biquad.process_df1_fma_f32_loop
@@ -6423,7 +6889,7 @@ def biquad.process_df1_fma_f32_loop
     (state, buf, i)
 
 /-- [conjure_dsp_lib::biquad::process_df1_fma_f32]:
-    Source: 'src/biquad.rs', lines 834:0-840:1
+    Source: 'src/biquad.rs', lines 873:0-879:1
     Visibility: public -/
 @[reducible]
 def biquad.process_df1_fma_f32
@@ -6433,7 +6899,7 @@ def biquad.process_df1_fma_f32
   biquad.process_df1_fma_f32_loop c state buf 0#usize
 
 /-- [conjure_dsp_lib::biquad::process_df1_cascade_fma_f32]: loop body 0:
-    Source: 'src/biquad.rs', lines 848:4-851:5
+    Source: 'src/biquad.rs', lines 887:4-890:5
     Visibility: public -/
 @[rust_loop_body]
 def biquad.process_df1_cascade_fma_f32_loop.body
@@ -6458,7 +6924,7 @@ def biquad.process_df1_cascade_fma_f32_loop.body
   else ok (done (states, buf))
 
 /-- [conjure_dsp_lib::biquad::process_df1_cascade_fma_f32]: loop 0:
-    Source: 'src/biquad.rs', lines 848:4-851:5
+    Source: 'src/biquad.rs', lines 887:4-890:5
     Visibility: public -/
 @[rust_loop]
 def biquad.process_df1_cascade_fma_f32_loop
@@ -6472,7 +6938,7 @@ def biquad.process_df1_cascade_fma_f32_loop
     (states, buf, k)
 
 /-- [conjure_dsp_lib::biquad::process_df1_cascade_fma_f32]:
-    Source: 'src/biquad.rs', lines 846:0-852:1
+    Source: 'src/biquad.rs', lines 885:0-891:1
     Visibility: public -/
 @[reducible]
 def biquad.process_df1_cascade_fma_f32
@@ -6483,7 +6949,7 @@ def biquad.process_df1_cascade_fma_f32
   biquad.process_df1_cascade_fma_f32_loop c states buf 0#usize
 
 /-- [conjure_dsp_lib::biquad::process_df1_varying_fma_f32]: loop body 0:
-    Source: 'src/biquad.rs', lines 860:4-863:5
+    Source: 'src/biquad.rs', lines 899:4-902:5
     Visibility: public -/
 @[rust_loop_body]
 def biquad.process_df1_varying_fma_f32_loop.body
@@ -6508,7 +6974,7 @@ def biquad.process_df1_varying_fma_f32_loop.body
   else ok (done (state, buf))
 
 /-- [conjure_dsp_lib::biquad::process_df1_varying_fma_f32]: loop 0:
-    Source: 'src/biquad.rs', lines 860:4-863:5
+    Source: 'src/biquad.rs', lines 899:4-902:5
     Visibility: public -/
 @[rust_loop]
 def biquad.process_df1_varying_fma_f32_loop
@@ -6522,7 +6988,7 @@ def biquad.process_df1_varying_fma_f32_loop
     (state, buf, i)
 
 /-- [conjure_dsp_lib::biquad::process_df1_varying_fma_f32]:
-    Source: 'src/biquad.rs', lines 858:0-864:1
+    Source: 'src/biquad.rs', lines 897:0-903:1
     Visibility: public -/
 @[reducible]
 def biquad.process_df1_varying_fma_f32
@@ -7734,14 +8200,14 @@ def clip.process_arctan_f32
   clip.process_arctan_f32_loop pre post buf 0#usize
 
 /-- [conjure_dsp_lib::complex::{impl core::clone::Clone for conjure_dsp_lib::complex::ComplexF64}::clone]:
-    Source: 'src/complex.rs', lines 231:9-231:14
+    Source: 'src/complex.rs', lines 269:9-269:14
     Visibility: public -/
 def complex.ComplexF64.Insts.CoreCloneClone.clone
   (self : complex.ComplexF64) : Result complex.ComplexF64 := do
   ok self
 
 /-- Trait implementation: [conjure_dsp_lib::complex::{impl core::clone::Clone for conjure_dsp_lib::complex::ComplexF64}]
-    Source: 'src/complex.rs', lines 231:9-231:14 -/
+    Source: 'src/complex.rs', lines 269:9-269:14 -/
 @[reducible]
 def complex.ComplexF64.Insts.CoreCloneClone : core.clone.Clone
   complex.ComplexF64 := {
@@ -7749,7 +8215,7 @@ def complex.ComplexF64.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [conjure_dsp_lib::complex::{impl core::marker::Copy for conjure_dsp_lib::complex::ComplexF64}]
-    Source: 'src/complex.rs', lines 231:16-231:20 -/
+    Source: 'src/complex.rs', lines 269:16-269:20 -/
 @[reducible]
 def complex.ComplexF64.Insts.CoreMarkerCopy : core.marker.Copy
   complex.ComplexF64 := {
@@ -7757,14 +8223,14 @@ def complex.ComplexF64.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- Trait implementation: [conjure_dsp_lib::complex::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::complex::ComplexF64}]
-    Source: 'src/complex.rs', lines 231:38-231:47 -/
+    Source: 'src/complex.rs', lines 269:38-269:47 -/
 @[reducible]
 def complex.ComplexF64.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq complex.ComplexF64 := {
 }
 
 /-- [conjure_dsp_lib::complex::{impl core::cmp::PartialEq<conjure_dsp_lib::complex::ComplexF64> for conjure_dsp_lib::complex::ComplexF64}::eq]:
-    Source: 'src/complex.rs', lines 231:38-231:47
+    Source: 'src/complex.rs', lines 269:38-269:47
     Visibility: public -/
 def complex.ComplexF64.Insts.CoreCmpPartialEqComplexF64.eq
   (self : complex.ComplexF64) (other : complex.ComplexF64) : Result Bool := do
@@ -7773,7 +8239,7 @@ def complex.ComplexF64.Insts.CoreCmpPartialEqComplexF64.eq
   else ok false
 
 /-- Trait implementation: [conjure_dsp_lib::complex::{impl core::cmp::PartialEq<conjure_dsp_lib::complex::ComplexF64> for conjure_dsp_lib::complex::ComplexF64}]
-    Source: 'src/complex.rs', lines 231:38-231:47 -/
+    Source: 'src/complex.rs', lines 269:38-269:47 -/
 @[reducible]
 def complex.ComplexF64.Insts.CoreCmpPartialEqComplexF64 : core.cmp.PartialEq
   complex.ComplexF64 complex.ComplexF64 := {
@@ -7781,14 +8247,14 @@ def complex.ComplexF64.Insts.CoreCmpPartialEqComplexF64 : core.cmp.PartialEq
 }
 
 /-- [conjure_dsp_lib::complex::{impl core::clone::Clone for conjure_dsp_lib::complex::ComplexF32}::clone]:
-    Source: 'src/complex.rs', lines 240:9-240:14
+    Source: 'src/complex.rs', lines 278:9-278:14
     Visibility: public -/
 def complex.ComplexF32.Insts.CoreCloneClone.clone
   (self : complex.ComplexF32) : Result complex.ComplexF32 := do
   ok self
 
 /-- Trait implementation: [conjure_dsp_lib::complex::{impl core::clone::Clone for conjure_dsp_lib::complex::ComplexF32}]
-    Source: 'src/complex.rs', lines 240:9-240:14 -/
+    Source: 'src/complex.rs', lines 278:9-278:14 -/
 @[reducible]
 def complex.ComplexF32.Insts.CoreCloneClone : core.clone.Clone
   complex.ComplexF32 := {
@@ -7796,7 +8262,7 @@ def complex.ComplexF32.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [conjure_dsp_lib::complex::{impl core::marker::Copy for conjure_dsp_lib::complex::ComplexF32}]
-    Source: 'src/complex.rs', lines 240:16-240:20 -/
+    Source: 'src/complex.rs', lines 278:16-278:20 -/
 @[reducible]
 def complex.ComplexF32.Insts.CoreMarkerCopy : core.marker.Copy
   complex.ComplexF32 := {
@@ -7804,14 +8270,14 @@ def complex.ComplexF32.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- Trait implementation: [conjure_dsp_lib::complex::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::complex::ComplexF32}]
-    Source: 'src/complex.rs', lines 240:38-240:47 -/
+    Source: 'src/complex.rs', lines 278:38-278:47 -/
 @[reducible]
 def complex.ComplexF32.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq complex.ComplexF32 := {
 }
 
 /-- [conjure_dsp_lib::complex::{impl core::cmp::PartialEq<conjure_dsp_lib::complex::ComplexF32> for conjure_dsp_lib::complex::ComplexF32}::eq]:
-    Source: 'src/complex.rs', lines 240:38-240:47
+    Source: 'src/complex.rs', lines 278:38-278:47
     Visibility: public -/
 def complex.ComplexF32.Insts.CoreCmpPartialEqComplexF32.eq
   (self : complex.ComplexF32) (other : complex.ComplexF32) : Result Bool := do
@@ -7820,7 +8286,7 @@ def complex.ComplexF32.Insts.CoreCmpPartialEqComplexF32.eq
   else ok false
 
 /-- Trait implementation: [conjure_dsp_lib::complex::{impl core::cmp::PartialEq<conjure_dsp_lib::complex::ComplexF32> for conjure_dsp_lib::complex::ComplexF32}]
-    Source: 'src/complex.rs', lines 240:38-240:47 -/
+    Source: 'src/complex.rs', lines 278:38-278:47 -/
 @[reducible]
 def complex.ComplexF32.Insts.CoreCmpPartialEqComplexF32 : core.cmp.PartialEq
   complex.ComplexF32 complex.ComplexF32 := {
@@ -7828,27 +8294,27 @@ def complex.ComplexF32.Insts.CoreCmpPartialEqComplexF32 : core.cmp.PartialEq
 }
 
 /-- [conjure_dsp_lib::complex::{conjure_dsp_lib::complex::ComplexF64}::new]:
-    Source: 'src/complex.rs', lines 251:4-253:5
+    Source: 'src/complex.rs', lines 289:4-291:5
     Visibility: public -/
 def complex.ComplexF64.new
   (re : Float) (im : Float) : Result complex.ComplexF64 := do
   ok { re, im }
 
 /-- [conjure_dsp_lib::complex::{conjure_dsp_lib::complex::ComplexF32}::new]:
-    Source: 'src/complex.rs', lines 259:4-261:5
+    Source: 'src/complex.rs', lines 297:4-299:5
     Visibility: public -/
 def complex.ComplexF32.new
   (re : Float32) (im : Float32) : Result complex.ComplexF32 := do
   ok { re, im }
 
 /-- [conjure_dsp_lib::complex::conj_f64]:
-    Source: 'src/complex.rs', lines 294:0-299:1
+    Source: 'src/complex.rs', lines 332:0-337:1
     Visibility: public -/
 def complex.conj_f64 (z : complex.ComplexF64) : Result complex.ComplexF64 := do
   ok { z with im := (Float.neg z.im) }
 
 /-- [conjure_dsp_lib::complex::mul_fma_f64]:
-    Source: 'src/complex.rs', lines 334:0-339:1
+    Source: 'src/complex.rs', lines 372:0-377:1
     Visibility: public -/
 def complex.mul_fma_f64
   (z : complex.ComplexF64) (w : complex.ComplexF64) :
@@ -7859,14 +8325,14 @@ def complex.mul_fma_f64
   ok { re := fl, im := fl1 }
 
 /-- [conjure_dsp_lib::complex::{impl core::clone::Clone for conjure_dsp_lib::complex::QuadRootsF64}::clone]:
-    Source: 'src/complex.rs', lines 373:9-373:14
+    Source: 'src/complex.rs', lines 411:9-411:14
     Visibility: public -/
 def complex.QuadRootsF64.Insts.CoreCloneClone.clone
   (self : complex.QuadRootsF64) : Result complex.QuadRootsF64 := do
   ok self
 
 /-- Trait implementation: [conjure_dsp_lib::complex::{impl core::clone::Clone for conjure_dsp_lib::complex::QuadRootsF64}]
-    Source: 'src/complex.rs', lines 373:9-373:14 -/
+    Source: 'src/complex.rs', lines 411:9-411:14 -/
 @[reducible]
 def complex.QuadRootsF64.Insts.CoreCloneClone : core.clone.Clone
   complex.QuadRootsF64 := {
@@ -7874,7 +8340,7 @@ def complex.QuadRootsF64.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [conjure_dsp_lib::complex::{impl core::marker::Copy for conjure_dsp_lib::complex::QuadRootsF64}]
-    Source: 'src/complex.rs', lines 373:16-373:20 -/
+    Source: 'src/complex.rs', lines 411:16-411:20 -/
 @[reducible]
 def complex.QuadRootsF64.Insts.CoreMarkerCopy : core.marker.Copy
   complex.QuadRootsF64 := {
@@ -7882,14 +8348,14 @@ def complex.QuadRootsF64.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- Trait implementation: [conjure_dsp_lib::complex::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::complex::QuadRootsF64}]
-    Source: 'src/complex.rs', lines 373:29-373:38 -/
+    Source: 'src/complex.rs', lines 411:29-411:38 -/
 @[reducible]
 def complex.QuadRootsF64.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq complex.QuadRootsF64 := {
 }
 
 /-- [conjure_dsp_lib::complex::{impl core::cmp::PartialEq<conjure_dsp_lib::complex::QuadRootsF64> for conjure_dsp_lib::complex::QuadRootsF64}::eq]:
-    Source: 'src/complex.rs', lines 373:29-373:38
+    Source: 'src/complex.rs', lines 411:29-411:38
     Visibility: public -/
 def complex.QuadRootsF64.Insts.CoreCmpPartialEqQuadRootsF64.eq
   (self : complex.QuadRootsF64) (other : complex.QuadRootsF64) :
@@ -7906,21 +8372,39 @@ def complex.QuadRootsF64.Insts.CoreCmpPartialEqQuadRootsF64.eq
   else ok false
 
 /-- Trait implementation: [conjure_dsp_lib::complex::{impl core::cmp::PartialEq<conjure_dsp_lib::complex::QuadRootsF64> for conjure_dsp_lib::complex::QuadRootsF64}]
-    Source: 'src/complex.rs', lines 373:29-373:38 -/
+    Source: 'src/complex.rs', lines 411:29-411:38 -/
 @[reducible]
 def complex.QuadRootsF64.Insts.CoreCmpPartialEqQuadRootsF64 :
   core.cmp.PartialEq complex.QuadRootsF64 complex.QuadRootsF64 := {
   eq := complex.QuadRootsF64.Insts.CoreCmpPartialEqQuadRootsF64.eq
 }
 
+/-- [conjure_dsp_lib::complex::add_f32]:
+    Source: 'src/complex.rs', lines 592:0-597:1
+    Visibility: public -/
+def complex.add_f32
+  (z : complex.ComplexF32) (w : complex.ComplexF32) :
+  Result complex.ComplexF32
+  := do
+  ok { re := (Float32.add z.re w.re), im := (Float32.add z.im w.im) }
+
+/-- [conjure_dsp_lib::complex::sub_f32]:
+    Source: 'src/complex.rs', lines 601:0-606:1
+    Visibility: public -/
+def complex.sub_f32
+  (z : complex.ComplexF32) (w : complex.ComplexF32) :
+  Result complex.ComplexF32
+  := do
+  ok { re := (Float32.sub z.re w.re), im := (Float32.sub z.im w.im) }
+
 /-- [conjure_dsp_lib::complex::conj_f32]:
-    Source: 'src/complex.rs', lines 481:0-486:1
+    Source: 'src/complex.rs', lines 619:0-624:1
     Visibility: public -/
 def complex.conj_f32 (z : complex.ComplexF32) : Result complex.ComplexF32 := do
   ok { z with im := (Float32.neg z.im) }
 
 /-- [conjure_dsp_lib::complex::mul_fma_f32]:
-    Source: 'src/complex.rs', lines 521:0-526:1
+    Source: 'src/complex.rs', lines 659:0-664:1
     Visibility: public -/
 def complex.mul_fma_f32
   (z : complex.ComplexF32) (w : complex.ComplexF32) :
@@ -7932,14 +8416,14 @@ def complex.mul_fma_f32
   ok { re := fl, im := fl1 }
 
 /-- [conjure_dsp_lib::complex::{impl core::clone::Clone for conjure_dsp_lib::complex::QuadRootsF32}::clone]:
-    Source: 'src/complex.rs', lines 557:9-557:14
+    Source: 'src/complex.rs', lines 695:9-695:14
     Visibility: public -/
 def complex.QuadRootsF32.Insts.CoreCloneClone.clone
   (self : complex.QuadRootsF32) : Result complex.QuadRootsF32 := do
   ok self
 
 /-- Trait implementation: [conjure_dsp_lib::complex::{impl core::clone::Clone for conjure_dsp_lib::complex::QuadRootsF32}]
-    Source: 'src/complex.rs', lines 557:9-557:14 -/
+    Source: 'src/complex.rs', lines 695:9-695:14 -/
 @[reducible]
 def complex.QuadRootsF32.Insts.CoreCloneClone : core.clone.Clone
   complex.QuadRootsF32 := {
@@ -7947,7 +8431,7 @@ def complex.QuadRootsF32.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [conjure_dsp_lib::complex::{impl core::marker::Copy for conjure_dsp_lib::complex::QuadRootsF32}]
-    Source: 'src/complex.rs', lines 557:16-557:20 -/
+    Source: 'src/complex.rs', lines 695:16-695:20 -/
 @[reducible]
 def complex.QuadRootsF32.Insts.CoreMarkerCopy : core.marker.Copy
   complex.QuadRootsF32 := {
@@ -7955,14 +8439,14 @@ def complex.QuadRootsF32.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- Trait implementation: [conjure_dsp_lib::complex::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::complex::QuadRootsF32}]
-    Source: 'src/complex.rs', lines 557:29-557:38 -/
+    Source: 'src/complex.rs', lines 695:29-695:38 -/
 @[reducible]
 def complex.QuadRootsF32.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq complex.QuadRootsF32 := {
 }
 
 /-- [conjure_dsp_lib::complex::{impl core::cmp::PartialEq<conjure_dsp_lib::complex::QuadRootsF32> for conjure_dsp_lib::complex::QuadRootsF32}::eq]:
-    Source: 'src/complex.rs', lines 557:29-557:38
+    Source: 'src/complex.rs', lines 695:29-695:38
     Visibility: public -/
 def complex.QuadRootsF32.Insts.CoreCmpPartialEqQuadRootsF32.eq
   (self : complex.QuadRootsF32) (other : complex.QuadRootsF32) :
@@ -7979,12 +8463,127 @@ def complex.QuadRootsF32.Insts.CoreCmpPartialEqQuadRootsF32.eq
   else ok false
 
 /-- Trait implementation: [conjure_dsp_lib::complex::{impl core::cmp::PartialEq<conjure_dsp_lib::complex::QuadRootsF32> for conjure_dsp_lib::complex::QuadRootsF32}]
-    Source: 'src/complex.rs', lines 557:29-557:38 -/
+    Source: 'src/complex.rs', lines 695:29-695:38 -/
 @[reducible]
 def complex.QuadRootsF32.Insts.CoreCmpPartialEqQuadRootsF32 :
   core.cmp.PartialEq complex.QuadRootsF32 complex.QuadRootsF32 := {
   eq := complex.QuadRootsF32.Insts.CoreCmpPartialEqQuadRootsF32.eq
 }
+
+/-- [conjure_dsp_lib::complex::sqrt_f32]:
+    Source: 'src/complex.rs', lines 709:0-732:1
+    Visibility: public -/
+def complex.sqrt_f32 (w : complex.ComplexF32) : Result complex.ComplexF32 := do
+  if w.re == (Float32.ofBits 0)
+  then
+    if w.im == (Float32.ofBits 0)
+    then ok { w with re := (Float32.ofBits 0) }
+    else
+      let fl ← lift (core.f32.abs w.re)
+      let fl1 ← libm.math.hypotf.hypotf w.re w.im
+      let t ←
+        libm.math.sqrt.sqrtf (Float32.div (Float32.add fl fl1)
+          (Float32.ofBits 1073741824))
+      if w.re >= (Float32.ofBits 0)
+      then
+        ok
+          {
+            re := t,
+            im :=
+              (Float32.div w.im (Float32.mul (Float32.ofBits 1073741824) t))
+          }
+      else
+        let fl2 ← lift (core.f32.abs w.im)
+        if w.im < (Float32.ofBits 0)
+        then
+          ok
+            {
+              re :=
+                (Float32.div fl2 (Float32.mul (Float32.ofBits 1073741824) t)),
+              im := (Float32.neg t)
+            }
+        else
+          if w.im == (Float32.ofBits 0)
+          then
+            let b ← core.f32.is_sign_negative w.im
+            if b
+            then
+              ok
+                {
+                  re :=
+                    (Float32.div
+                      fl2
+                      (Float32.mul
+                      (Float32.ofBits 1073741824)
+                      t)),
+                  im := (Float32.neg t)
+                }
+            else
+              ok
+                {
+                  re :=
+                    (Float32.div
+                      fl2
+                      (Float32.mul
+                      (Float32.ofBits 1073741824)
+                      t)),
+                  im := t
+                }
+          else
+            ok
+              {
+                re :=
+                  (Float32.div fl2 (Float32.mul (Float32.ofBits 1073741824) t)),
+                im := t
+              }
+  else
+    let fl ← lift (core.f32.abs w.re)
+    let fl1 ← libm.math.hypotf.hypotf w.re w.im
+    let t ←
+      libm.math.sqrt.sqrtf (Float32.div (Float32.add fl fl1)
+        (Float32.ofBits 1073741824))
+    if w.re >= (Float32.ofBits 0)
+    then
+      ok
+        {
+          re := t,
+          im := (Float32.div w.im (Float32.mul (Float32.ofBits 1073741824) t))
+        }
+    else
+      let fl2 ← lift (core.f32.abs w.im)
+      if w.im < (Float32.ofBits 0)
+      then
+        ok
+          {
+            re := (Float32.div fl2 (Float32.mul (Float32.ofBits 1073741824) t)),
+            im := (Float32.neg t)
+          }
+      else
+        if w.im == (Float32.ofBits 0)
+        then
+          let b ← core.f32.is_sign_negative w.im
+          if b
+          then
+            ok
+              {
+                re :=
+                  (Float32.div fl2 (Float32.mul (Float32.ofBits 1073741824) t)),
+                im := (Float32.neg t)
+              }
+          else
+            ok
+              {
+                re :=
+                  (Float32.div fl2 (Float32.mul (Float32.ofBits 1073741824) t)),
+                im := t
+              }
+        else
+          ok
+            {
+              re :=
+                (Float32.div fl2 (Float32.mul (Float32.ofBits 1073741824) t)),
+              im := t
+            }
 
 /-- [conjure_dsp_lib::compressor::{impl core::clone::Clone for conjure_dsp_lib::compressor::ParamsF64}::clone]:
     Source: 'src/compressor.rs', lines 120:9-120:14
@@ -18790,7 +19389,7 @@ def output_stage.process_f32
   output_stage.process_f32_loop state left right n 0#usize
 
 /-- [conjure_dsp_lib::prototype::pair_angle_f64]:
-    Source: 'src/prototype.rs', lines 319:0-321:1 -/
+    Source: 'src/prototype.rs', lines 322:0-324:1 -/
 def prototype.pair_angle_f64
   (n : Std.Usize) (i : Std.Usize) : Result Float := do
   let i1 ← 2#usize * i
@@ -18801,7 +19400,7 @@ def prototype.pair_angle_f64
     (Float.ofBits 4611686018427387904) fl1))
 
 /-- [conjure_dsp_lib::prototype::pole_count]:
-    Source: 'src/prototype.rs', lines 313:0-315:1 -/
+    Source: 'src/prototype.rs', lines 316:0-318:1 -/
 def prototype.pole_count (n : Std.Usize) : Result Std.Usize := do
   let i ← n / 2#usize
   let i1 ← n % 2#usize
@@ -18873,17 +19472,6 @@ def prototype.butterworth.butterworth_f64
         ok ((Float.ofBits 4607182418800017408), poles2)
       else ok ((Float.ofBits 4607182418800017408), poles1)
 
-/-- [conjure_dsp_lib::prototype::pair_angle_f32]:
-    Source: 'src/prototype.rs', lines 325:0-327:1 -/
-def prototype.pair_angle_f32
-  (n : Std.Usize) (i : Std.Usize) : Result Float32 := do
-  let i1 ← 2#usize * i
-  let i2 ← i1 + 1#usize
-  let fl ← lift (UScalar.toFloat32 i2)
-  let fl1 ← lift (UScalar.toFloat32 n)
-  ok (Float32.div (Float32.mul core.f32.consts.PI fl) (Float32.mul
-    (Float32.ofBits 1073741824) fl1))
-
 /-- [conjure_dsp_lib::prototype::butterworth::butterworth_f32]: loop body 0:
     Source: 'src/prototype/butterworth.rs', lines 42:4-49:5
     Visibility: public -/
@@ -18896,12 +19484,11 @@ def prototype.butterworth.butterworth_f32_loop.body
   := do
   if i < pairs
   then
-    let theta ← prototype.pair_angle_f32 n i
-    let fl ← libm.math.sinf.sinf theta
-    let fl1 ← libm.math.cosf.cosf theta
-    let s ←
-      Slice.update poles i ({ re := (Float32.neg fl), im := fl1 } :
-        complex.ComplexF32)
+    let theta ← prototype.pair_angle_f64 n i
+    let fl ← libm.math.sin.sin theta
+    let fl1 ← libm.math.cos.cos theta
+    let cf ← complex.narrow { re := (Float.neg fl), im := fl1 }
+    let s ← Slice.update poles i cf
     let i1 ← i + 1#usize
     ok (cont (s, i1))
   else ok (done poles)
@@ -18949,7 +19536,7 @@ def prototype.butterworth.butterworth_f32
       else ok ((Float32.ofBits 1065353216), poles1)
 
 /-- [conjure_dsp_lib::prototype::ripple_factor_f64]:
-    Source: 'src/prototype.rs', lines 332:0-334:1 -/
+    Source: 'src/prototype.rs', lines 329:0-331:1 -/
 def prototype.ripple_factor_f64 (db : Float) : Result Float := do
   let fl ←
     libm.math.expm1.expm1 (Float.div (Float.mul db core.f64.consts.LN_10)
@@ -19183,47 +19770,39 @@ def prototype.chebyshev.chebyshev2_f64
             (Float.ofBits 4607182418800017408) sh))), poles2, zeros1)
         else ok (g, poles1, zeros1)
 
-/-- [conjure_dsp_lib::prototype::ripple_factor_f32]:
-    Source: 'src/prototype.rs', lines 338:0-340:1 -/
-def prototype.ripple_factor_f32 (db : Float32) : Result Float32 := do
-  let fl ←
-    libm.math.expm1f.expm1f (Float32.div (Float32.mul db core.f32.consts.LN_10)
-      (Float32.ofBits 1092616192))
-  libm.math.sqrt.sqrtf fl
-
 /-- [conjure_dsp_lib::prototype::chebyshev::chebyshev1_f32]: loop body 0:
-    Source: 'src/prototype/chebyshev.rs', lines 103:4-110:5
+    Source: 'src/prototype/chebyshev.rs', lines 104:4-111:5
     Visibility: public -/
 @[rust_loop_body]
 def prototype.chebyshev.chebyshev1_f32_loop.body
-  (n : Std.Usize) (sh : Float32) (ch : Float32) (pairs : Std.Usize)
-  (poles : Slice complex.ComplexF32) (g : Float32) (i : Std.Usize) :
-  Result (ControlFlow ((Slice complex.ComplexF32) × Float32 × Std.Usize)
-    ((Slice complex.ComplexF32) × Float32))
+  (n : Std.Usize) (sh : Float) (ch : Float) (pairs : Std.Usize)
+  (poles : Slice complex.ComplexF32) (g : Float) (i : Std.Usize) :
+  Result (ControlFlow ((Slice complex.ComplexF32) × Float × Std.Usize)
+    ((Slice complex.ComplexF32) × Float))
   := do
   if i < pairs
   then
-    let theta ← prototype.pair_angle_f32 n i
-    let fl ← libm.math.sinf.sinf theta
-    let fl1 ← libm.math.cosf.cosf theta
-    let s ←
-      Slice.update poles i
-        ({ re := (Float32.neg (Float32.mul sh fl)), im := (Float32.mul ch fl1)
-         } : complex.ComplexF32)
+    let theta ← prototype.pair_angle_f64 n i
+    let fl ← libm.math.sin.sin theta
+    let fl1 ← libm.math.cos.cos theta
+    let cf ←
+      complex.narrow
+        { re := (Float.neg (Float.mul sh fl)), im := (Float.mul ch fl1) }
+    let s ← Slice.update poles i cf
     let i1 ← i + 1#usize
-    ok (cont (s, Float32.mul g (Float32.add (Float32.mul (Float32.neg
-      (Float32.mul sh fl)) (Float32.neg (Float32.mul sh fl))) (Float32.mul
-      (Float32.mul ch fl1) (Float32.mul ch fl1))), i1))
+    ok (cont (s, Float.mul g (Float.add (Float.mul (Float.neg (Float.mul sh
+      fl)) (Float.neg (Float.mul sh fl))) (Float.mul (Float.mul ch fl1)
+      (Float.mul ch fl1))), i1))
   else ok (done (poles, g))
 
 /-- [conjure_dsp_lib::prototype::chebyshev::chebyshev1_f32]: loop 0:
-    Source: 'src/prototype/chebyshev.rs', lines 103:4-110:5
+    Source: 'src/prototype/chebyshev.rs', lines 104:4-111:5
     Visibility: public -/
 @[rust_loop]
 def prototype.chebyshev.chebyshev1_f32_loop
-  (n : Std.Usize) (poles : Slice complex.ComplexF32) (sh : Float32)
-  (ch : Float32) (g : Float32) (pairs : Std.Usize) (i : Std.Usize) :
-  Result ((Slice complex.ComplexF32) × Float32)
+  (n : Std.Usize) (poles : Slice complex.ComplexF32) (sh : Float) (ch : Float)
+  (g : Float) (pairs : Std.Usize) (i : Std.Usize) :
+  Result ((Slice complex.ComplexF32) × Float)
   := do
   loop
     (fun (poles1, g1, i1) => prototype.chebyshev.chebyshev1_f32_loop.body n sh
@@ -19231,7 +19810,7 @@ def prototype.chebyshev.chebyshev1_f32_loop
     (poles, g, i)
 
 /-- [conjure_dsp_lib::prototype::chebyshev::chebyshev1_f32]:
-    Source: 'src/prototype/chebyshev.rs', lines 87:0-117:1
+    Source: 'src/prototype/chebyshev.rs', lines 88:0-118:1
     Visibility: public -/
 def prototype.chebyshev.chebyshev1_f32
   (n : Std.Usize) (ripple_db : Float32) (poles : Slice complex.ComplexF32) :
@@ -19245,126 +19824,133 @@ def prototype.chebyshev.chebyshev1_f32
     if i < i1
     then ok ((Float32.ofBits 0), poles)
     else
-      let eps ← prototype.ripple_factor_f32 ripple_db
-      let fl ←
-        libm.math.asinhf.asinhf (Float32.div (Float32.ofBits 1065353216) eps)
-      let fl1 ← lift (UScalar.toFloat32 n)
-      let sh ← libm.math.sinhf.sinhf (Float32.div fl fl1)
-      let ch ← libm.math.coshf.coshf (Float32.div fl fl1)
+      let fl ← lift (Float32.castToFloat ripple_db)
+      let eps ← prototype.ripple_factor_f64 fl
+      let fl1 ←
+        libm.math.asinh.asinh (Float.div (Float.ofBits 4607182418800017408)
+          eps)
+      let fl2 ← lift (UScalar.toFloat n)
+      let sh ← libm.math.sinh.sinh (Float.div fl1 fl2)
+      let ch ← libm.math.cosh.cosh (Float.div fl1 fl2)
       let i2 ← n % 2#usize
       let g ←
         if i2 = 1#usize
-        then ok (Float32.ofBits 1065353216)
+        then ok (Float.ofBits 4607182418800017408)
         else
           do
-          let fl2 ←
-            libm.math.sqrt.sqrtf (Float32.add (Float32.ofBits 1065353216)
-              (Float32.mul eps eps))
-          ok (Float32.div (Float32.ofBits 1065353216) fl2)
+          let fl3 ←
+            libm.math.sqrt.sqrt (Float.add (Float.ofBits 4607182418800017408)
+              (Float.mul eps eps))
+          ok (Float.div (Float.ofBits 4607182418800017408) fl3)
       let pairs ← n / 2#usize
       let (poles1, g1) ←
         prototype.chebyshev.chebyshev1_f32_loop n poles sh ch g pairs 0#usize
-      if i2 = 1#usize
-      then
-        let poles2 ←
-          Slice.update poles1 pairs
-            ({ re := (Float32.neg sh), im := (Float32.ofBits 0) } :
-            complex.ComplexF32)
-        ok (Float32.mul g1 (Float32.neg (Float32.neg sh)), poles2)
-      else ok (g1, poles1)
+      let (poles2, g2) ←
+        if i2 = 1#usize
+        then
+          do
+          let cf ←
+            complex.narrow { re := (Float.neg sh), im := (Float.ofBits 0) }
+          let s ← Slice.update poles1 pairs cf
+          ok (s, Float.mul g1 (Float.neg (Float.neg sh)))
+        else ok (poles1, g1)
+      let fl3 ← lift (Float.castToFloat32 g2)
+      ok (fl3, poles2)
 
 /-- [conjure_dsp_lib::prototype::chebyshev::chebyshev2_f32]: loop body 0:
-    Source: 'src/prototype/chebyshev.rs', lines 133:4-146:5
+    Source: 'src/prototype/chebyshev.rs', lines 134:4-147:5
     Visibility: public -/
 @[rust_loop_body]
 def prototype.chebyshev.chebyshev2_f32_loop.body
-  (n : Std.Usize) (pairs : Std.Usize) (sh : Float32) (ch : Float32)
-  (poles : Slice complex.ComplexF32) (zeros : Slice Float32) (g : Float32)
+  (n : Std.Usize) (pairs : Std.Usize) (sh : Float) (ch : Float)
+  (poles : Slice complex.ComplexF32) (zeros : Slice Float32) (g : Float)
   (i : Std.Usize) :
-  Result (ControlFlow ((Slice complex.ComplexF32) × (Slice Float32) × Float32
-    × Std.Usize) ((Slice complex.ComplexF32) × (Slice Float32) × Float32))
+  Result (ControlFlow ((Slice complex.ComplexF32) × (Slice Float32) × Float
+    × Std.Usize) ((Slice complex.ComplexF32) × (Slice Float32) × Float))
   := do
   if i < pairs
   then
-    let theta ← prototype.pair_angle_f32 n i
-    let c ← libm.math.cosf.cosf theta
-    let fl ← libm.math.sinf.sinf theta
-    let s ←
-      Slice.update poles i
-        ({
-           re :=
-             (Float32.div
-               (Float32.neg
-               (Float32.mul
-               sh
-               fl))
-               (Float32.add
-               (Float32.mul
-               (Float32.neg
-               (Float32.mul
-               sh
-               fl))
-               (Float32.neg
-               (Float32.mul
-               sh
-               fl)))
-               (Float32.mul
-               (Float32.mul
-               ch
-               c)
-               (Float32.mul
-               ch
-               c)))),
-           im :=
-             (Float32.div
-               (Float32.mul
-               ch
-               c)
-               (Float32.add
-               (Float32.mul
-               (Float32.neg
-               (Float32.mul
-               sh
-               fl))
-               (Float32.neg
-               (Float32.mul
-               sh
-               fl)))
-               (Float32.mul
-               (Float32.mul
-               ch
-               c)
-               (Float32.mul
-               ch
-               c))))
-         } : complex.ComplexF32)
-    let s1 ← Slice.update zeros i (Float32.div (Float32.ofBits 1065353216) c)
+    let theta ← prototype.pair_angle_f64 n i
+    let c ← libm.math.cos.cos theta
+    let fl ← libm.math.sin.sin theta
+    let cf ←
+      complex.narrow
+        {
+          re :=
+            (Float.div
+              (Float.neg
+              (Float.mul
+              sh
+              fl))
+              (Float.add
+              (Float.mul
+              (Float.neg
+              (Float.mul
+              sh
+              fl))
+              (Float.neg
+              (Float.mul
+              sh
+              fl)))
+              (Float.mul
+              (Float.mul
+              ch
+              c)
+              (Float.mul
+              ch
+              c)))),
+          im :=
+            (Float.div
+              (Float.mul
+              ch
+              c)
+              (Float.add
+              (Float.mul
+              (Float.neg
+              (Float.mul
+              sh
+              fl))
+              (Float.neg
+              (Float.mul
+              sh
+              fl)))
+              (Float.mul
+              (Float.mul
+              ch
+              c)
+              (Float.mul
+              ch
+              c))))
+        }
+    let s ← Slice.update poles i cf
+    let fl1 ←
+      lift (Float.castToFloat32 (Float.div (Float.ofBits 4607182418800017408)
+        c))
+    let s1 ← Slice.update zeros i fl1
     let i1 ← i + 1#usize
-    ok (cont (s, s1, Float32.mul g (Float32.div (Float32.add (Float32.mul
-      (Float32.div (Float32.neg (Float32.mul sh fl)) (Float32.add (Float32.mul
-      (Float32.neg (Float32.mul sh fl)) (Float32.neg (Float32.mul sh fl)))
-      (Float32.mul (Float32.mul ch c) (Float32.mul ch c)))) (Float32.div
-      (Float32.neg (Float32.mul sh fl)) (Float32.add (Float32.mul (Float32.neg
-      (Float32.mul sh fl)) (Float32.neg (Float32.mul sh fl))) (Float32.mul
-      (Float32.mul ch c) (Float32.mul ch c))))) (Float32.mul (Float32.div
-      (Float32.mul ch c) (Float32.add (Float32.mul (Float32.neg (Float32.mul sh
-      fl)) (Float32.neg (Float32.mul sh fl))) (Float32.mul (Float32.mul ch c)
-      (Float32.mul ch c)))) (Float32.div (Float32.mul ch c) (Float32.add
-      (Float32.mul (Float32.neg (Float32.mul sh fl)) (Float32.neg (Float32.mul
-      sh fl))) (Float32.mul (Float32.mul ch c) (Float32.mul ch c))))))
-      (Float32.mul (Float32.div (Float32.ofBits 1065353216) c) (Float32.div
-      (Float32.ofBits 1065353216) c))), i1))
+    ok (cont (s, s1, Float.mul g (Float.div (Float.add (Float.mul (Float.div
+      (Float.neg (Float.mul sh fl)) (Float.add (Float.mul (Float.neg (Float.mul
+      sh fl)) (Float.neg (Float.mul sh fl))) (Float.mul (Float.mul ch c)
+      (Float.mul ch c)))) (Float.div (Float.neg (Float.mul sh fl)) (Float.add
+      (Float.mul (Float.neg (Float.mul sh fl)) (Float.neg (Float.mul sh fl)))
+      (Float.mul (Float.mul ch c) (Float.mul ch c))))) (Float.mul (Float.div
+      (Float.mul ch c) (Float.add (Float.mul (Float.neg (Float.mul sh fl))
+      (Float.neg (Float.mul sh fl))) (Float.mul (Float.mul ch c) (Float.mul ch
+      c)))) (Float.div (Float.mul ch c) (Float.add (Float.mul (Float.neg
+      (Float.mul sh fl)) (Float.neg (Float.mul sh fl))) (Float.mul (Float.mul
+      ch c) (Float.mul ch c)))))) (Float.mul (Float.div
+      (Float.ofBits 4607182418800017408) c) (Float.div
+      (Float.ofBits 4607182418800017408) c))), i1))
   else ok (done (poles, zeros, g))
 
 /-- [conjure_dsp_lib::prototype::chebyshev::chebyshev2_f32]: loop 0:
-    Source: 'src/prototype/chebyshev.rs', lines 133:4-146:5
+    Source: 'src/prototype/chebyshev.rs', lines 134:4-147:5
     Visibility: public -/
 @[rust_loop]
 def prototype.chebyshev.chebyshev2_f32_loop
   (n : Std.Usize) (poles : Slice complex.ComplexF32) (zeros : Slice Float32)
-  (pairs : Std.Usize) (sh : Float32) (ch : Float32) (g : Float32)
-  (i : Std.Usize) :
-  Result ((Slice complex.ComplexF32) × (Slice Float32) × Float32)
+  (pairs : Std.Usize) (sh : Float) (ch : Float) (g : Float) (i : Std.Usize) :
+  Result ((Slice complex.ComplexF32) × (Slice Float32) × Float)
   := do
   loop
     (fun (poles1, zeros1, g1, i1) =>
@@ -19373,7 +19959,7 @@ def prototype.chebyshev.chebyshev2_f32_loop
     (poles, zeros, g, i)
 
 /-- [conjure_dsp_lib::prototype::chebyshev::chebyshev2_f32]:
-    Source: 'src/prototype/chebyshev.rs', lines 122:0-153:1
+    Source: 'src/prototype/chebyshev.rs', lines 123:0-154:1
     Visibility: public -/
 def prototype.chebyshev.chebyshev2_f32
   (n : Std.Usize) (stop_db : Float32) (poles : Slice complex.ComplexF32)
@@ -19393,27 +19979,36 @@ def prototype.chebyshev.chebyshev2_f32
       if i2 < pairs
       then ok ((Float32.ofBits 0), poles, zeros)
       else
-        let es ← prototype.ripple_factor_f32 stop_db
-        let fl ← libm.math.asinhf.asinhf es
-        let fl1 ← lift (UScalar.toFloat32 n)
-        let sh ← libm.math.sinhf.sinhf (Float32.div fl fl1)
-        let ch ← libm.math.coshf.coshf (Float32.div fl fl1)
+        let fl ← lift (Float32.castToFloat stop_db)
+        let es ← prototype.ripple_factor_f64 fl
+        let fl1 ← libm.math.asinh.asinh es
+        let fl2 ← lift (UScalar.toFloat n)
+        let sh ← libm.math.sinh.sinh (Float.div fl1 fl2)
+        let ch ← libm.math.cosh.cosh (Float.div fl1 fl2)
         let (poles1, zeros1, g) ←
           prototype.chebyshev.chebyshev2_f32_loop n poles zeros pairs sh ch
-            (Float32.ofBits 1065353216) 0#usize
+            (Float.ofBits 4607182418800017408) 0#usize
         let i3 ← n % 2#usize
-        if i3 = 1#usize
-        then
-          let poles2 ←
-            Slice.update poles1 pairs
-              ({
-                 re :=
-                   (Float32.neg (Float32.div (Float32.ofBits 1065353216) sh)),
-                 im := (Float32.ofBits 0)
-               } : complex.ComplexF32)
-          ok (Float32.mul g (Float32.neg (Float32.neg (Float32.div
-            (Float32.ofBits 1065353216) sh))), poles2, zeros1)
-        else ok (g, poles1, zeros1)
+        let (poles2, g1) ←
+          if i3 = 1#usize
+          then
+            do
+            let cf ←
+              complex.narrow
+                {
+                  re :=
+                    (Float.neg
+                      (Float.div
+                      (Float.ofBits 4607182418800017408)
+                      sh)),
+                  im := (Float.ofBits 0)
+                }
+            let s ← Slice.update poles1 pairs cf
+            ok (s, Float.mul g (Float.neg (Float.neg (Float.div
+              (Float.ofBits 4607182418800017408) sh))))
+          else ok (poles1, g)
+        let fl3 ← lift (Float.castToFloat32 g1)
+        ok (fl3, poles2, zeros1)
 
 /-- [conjure_dsp_lib::prototype::elliptic::theta_sums_f64]: loop body 0:
     Source: 'src/prototype/elliptic.rs', lines 37:4-50:5 -/
@@ -19898,433 +20493,8 @@ def prototype.elliptic.elliptic_f64
             poles2, zeros1)
         else ok (g1, poles1, zeros1)
 
-/-- [conjure_dsp_lib::prototype::elliptic::theta_sums_f32]: loop body 0:
-    Source: 'src/prototype/elliptic.rs', lines 204:4-217:5 -/
-@[rust_loop_body]
-def prototype.elliptic.theta_sums_f32_loop.body
-  (q2 : Float32) (s2 : Float32) (s3 : Float32) (s4 : Float32) (p2 : Float32)
-  (p3 : Float32) (r2 : Float32) (r3 : Float32) (m : Std.Usize) :
-  Result (ControlFlow (Float32 × Float32 × Float32 × Float32 × Float32 ×
-    Float32 × Float32 × Std.Usize) (Float32 × Float32 × Float32))
-  := do
-  if m <= 32#usize
-  then
-    if p3 != (Float32.ofBits 0)
-    then
-      let i ← m % 2#usize
-      let s41 ←
-        if i = 1#usize
-        then ok (Float32.sub s4 (Float32.mul p3 r3))
-        else ok (Float32.add s4 (Float32.mul p3 r3))
-      let m1 ← m + 1#usize
-      ok (cont (Float32.add s2 (Float32.mul p2 (Float32.mul r2 q2)),
-        Float32.add s3 (Float32.mul p3 r3), s41, Float32.mul p2 (Float32.mul r2
-        q2), Float32.mul p3 r3, Float32.mul r2 q2, Float32.mul r3 q2, m1))
-    else ok (done (s2, s3, s4))
-  else ok (done (s2, s3, s4))
-
-/-- [conjure_dsp_lib::prototype::elliptic::theta_sums_f32]: loop 0:
-    Source: 'src/prototype/elliptic.rs', lines 204:4-217:5 -/
-@[rust_loop]
-def prototype.elliptic.theta_sums_f32_loop
-  (q2 : Float32) (s2 : Float32) (s3 : Float32) (s4 : Float32) (p2 : Float32)
-  (p3 : Float32) (r2 : Float32) (r3 : Float32) (m : Std.Usize) :
-  Result (Float32 × Float32 × Float32)
-  := do
-  loop
-    (fun (s21, s31, s41, p21, p31, r21, r31, m1) =>
-      prototype.elliptic.theta_sums_f32_loop.body q2 s21 s31 s41 p21 p31 r21
-      r31 m1)
-    (s2, s3, s4, p2, p3, r2, r3, m)
-
-/-- [conjure_dsp_lib::prototype::elliptic::theta_sums_f32]:
-    Source: 'src/prototype/elliptic.rs', lines 194:0-219:1 -/
-@[reducible]
-def prototype.elliptic.theta_sums_f32
-  (q : Float32) : Result (Float32 × Float32 × Float32) := do
-  prototype.elliptic.theta_sums_f32_loop (Float32.mul q q)
-    (Float32.ofBits 1065353216) (Float32.ofBits 0) (Float32.ofBits 0)
-    (Float32.ofBits 1065353216) (Float32.ofBits 1065353216)
-    (Float32.ofBits 1065353216) q 1#usize
-
-/-- [conjure_dsp_lib::special::agm_f32]: loop body 0:
-    Source: 'src/special.rs', lines 234:4-240:5
-    Visibility: public -/
-@[rust_loop_body]
-def special.agm_f32_loop.body
-  (a : Float32) (b : Float32) (i : Std.Usize) :
-  Result (ControlFlow (Float32 × Float32 × Std.Usize) Float32)
-  := do
-  if i < 32#usize
-  then
-    if (Float32.sub a b) <= (Float32.mul core.f32.F32.EPSILON a)
-    then ok (done a)
-    else
-      let bn ← libm.math.sqrt.sqrtf (Float32.mul a b)
-      let i1 ← i + 1#usize
-      ok (cont (Float32.mul (Float32.ofBits 1056964608) (Float32.add a b), bn,
-        i1))
-  else ok (done a)
-
-/-- [conjure_dsp_lib::special::agm_f32]: loop 0:
-    Source: 'src/special.rs', lines 234:4-240:5
-    Visibility: public -/
-@[rust_loop]
-def special.agm_f32_loop
-  (a : Float32) (b : Float32) (i : Std.Usize) : Result Float32 := do
-  loop
-    (fun (a1, b1, i1) => special.agm_f32_loop.body a1 b1 i1)
-    (a, b, i)
-
-/-- [conjure_dsp_lib::special::agm_f32]:
-    Source: 'src/special.rs', lines 226:0-242:1
-    Visibility: public -/
-def special.agm_f32 (a : Float32) (b : Float32) : Result Float32 := do
-  if a == (Float32.ofBits 0)
-  then ok (Float32.ofBits 0)
-  else
-    if b == (Float32.ofBits 0)
-    then ok (Float32.ofBits 0)
-    else
-      let (a1, b1) ← if b > a
-                       then ok (b, a)
-                       else ok (a, b)
-      special.agm_f32_loop a1 b1 0#usize
-
-/-- [conjure_dsp_lib::special::ellipk_kp_f32]:
-    Source: 'src/special.rs', lines 254:0-256:1
-    Visibility: public -/
-def special.ellipk_kp_f32 (kp : Float32) : Result Float32 := do
-  let fl ← special.agm_f32 (Float32.ofBits 1065353216) kp
-  ok (Float32.div core.f32.consts.FRAC_PI_2 fl)
-
-/-- [conjure_dsp_lib::prototype::elliptic::degree_f32]:
-    Source: 'src/prototype/elliptic.rs', lines 222:0-247:1 -/
-def prototype.elliptic.degree_f32
-  (n : Std.Usize) (ripple_db : Float32) (stop_db : Float32) :
-  Result prototype.elliptic.DegreeF32
-  := do
-  let ep ← prototype.ripple_factor_f32 ripple_db
-  let es ← prototype.ripple_factor_f32 stop_db
-  let k1p ←
-    libm.math.sqrt.sqrtf (Float32.mul (Float32.sub (Float32.ofBits 1065353216)
-      (Float32.div ep es)) (Float32.add (Float32.ofBits 1065353216)
-      (Float32.div ep es)))
-  let kk1 ← special.ellipk_kp_f32 k1p
-  let kk1p ← special.ellipk_kp_f32 (Float32.div ep es)
-  let fl ← lift (UScalar.toFloat32 n)
-  let q ←
-    libm.math.expf.expf (Float32.neg (Float32.mul core.f32.consts.PI
-      (Float32.div kk1p (Float32.mul fl kk1))))
-  let (s2, s3, s4) ← prototype.elliptic.theta_sums_f32 q
-  let fl1 ← libm.math.sqrt.sqrtf q
-  ok
-    {
-      ep,
-      k1 := (Float32.div ep es),
-      k1p,
-      kk1,
-      k :=
-        (Float32.mul
-          (Float32.mul
-          (Float32.ofBits 1082130432)
-          fl1)
-          (Float32.mul
-          (Float32.div
-          s2
-          (Float32.add
-          (Float32.ofBits 1065353216)
-          (Float32.mul
-          (Float32.ofBits 1073741824)
-          s3)))
-          (Float32.div
-          s2
-          (Float32.add
-          (Float32.ofBits 1065353216)
-          (Float32.mul
-          (Float32.ofBits 1073741824)
-          s3))))),
-      kp :=
-        (Float32.mul
-          (Float32.div
-          (Float32.add
-          (Float32.ofBits 1065353216)
-          (Float32.mul
-          (Float32.ofBits 1073741824)
-          s4))
-          (Float32.add
-          (Float32.ofBits 1065353216)
-          (Float32.mul
-          (Float32.ofBits 1073741824)
-          s3)))
-          (Float32.div
-          (Float32.add
-          (Float32.ofBits 1065353216)
-          (Float32.mul
-          (Float32.ofBits 1073741824)
-          s4))
-          (Float32.add
-          (Float32.ofBits 1065353216)
-          (Float32.mul
-          (Float32.ofBits 1073741824)
-          s3)))),
-      kk :=
-        (Float32.mul
-          core.f32.consts.FRAC_PI_2
-          (Float32.mul
-          (Float32.add
-          (Float32.ofBits 1065353216)
-          (Float32.mul
-          (Float32.ofBits 1073741824)
-          s3))
-          (Float32.add
-          (Float32.ofBits 1065353216)
-          (Float32.mul
-          (Float32.ofBits 1073741824)
-          s3))))
-    }
-
-/-- [conjure_dsp_lib::prototype::elliptic::landen_f32]: loop body 0:
-    Source: 'src/prototype/elliptic.rs', lines 259:4-266:5 -/
-@[rust_loop_body]
-def prototype.elliptic.landen_f32_loop.body
-  (phi : Float32) (f : Float32) (m : Float32) (mp : Float32) (j : Std.Usize) :
-  Result (ControlFlow (Float32 × Float32 × Float32 × Float32 × Std.Usize)
-    (Float32 × Float32))
-  := do
-  if j < 16#usize
-  then
-    if (Float32.mul mp mp) <= (Float32.mul (Float32.ofBits 1056964608)
-      core.f32.F32.EPSILON)
-    then ok (done (phi, f))
-    else
-      let fl ← libm.math.sinf.sinf phi
-      let fl1 ← libm.math.asinf.asinf (Float32.mul m fl)
-      let fl2 ← libm.math.sqrt.sqrtf m
-      let j1 ← j + 1#usize
-      ok (cont (Float32.mul (Float32.ofBits 1056964608) (Float32.add phi fl1),
-        Float32.mul f (Float32.div (Float32.ofBits 1073741824) (Float32.add
-        (Float32.ofBits 1065353216) m)), Float32.div (Float32.mul
-        (Float32.ofBits 1073741824) fl2) (Float32.add
-        (Float32.ofBits 1065353216) m), Float32.mul (Float32.div mp
-        (Float32.add (Float32.ofBits 1065353216) m)) (Float32.div mp
-        (Float32.add (Float32.ofBits 1065353216) m)), j1))
-  else ok (done (phi, f))
-
-/-- [conjure_dsp_lib::prototype::elliptic::landen_f32]: loop 0:
-    Source: 'src/prototype/elliptic.rs', lines 259:4-266:5 -/
-@[rust_loop]
-def prototype.elliptic.landen_f32_loop
-  (phi : Float32) (f : Float32) (m : Float32) (mp : Float32) (j : Std.Usize) :
-  Result (Float32 × Float32)
-  := do
-  loop
-    (fun (phi1, f1, m1, mp1, j1) => prototype.elliptic.landen_f32_loop.body
-      phi1 f1 m1 mp1 j1)
-    (phi, f, m, mp, j)
-
-/-- [conjure_dsp_lib::prototype::elliptic::landen_f32]:
-    Source: 'src/prototype/elliptic.rs', lines 251:0-268:1 -/
-def prototype.elliptic.landen_f32
-  (ep : Float32) (k1 : Float32) (k1p : Float32) : Result Float32 := do
-  let phi ←
-    libm.math.atanf.atanf (Float32.div (Float32.ofBits 1065353216) ep)
-  let (phi1, f) ←
-    prototype.elliptic.landen_f32_loop phi (Float32.ofBits 1065353216) k1p k1
-      0#usize
-  let fl ← libm.math.tanf.tanf phi1
-  let fl1 ← libm.math.asinhf.asinhf fl
-  ok (Float32.mul f fl1)
-
-/-- [conjure_dsp_lib::special::jacobi::amplitude_f32]: loop body 0:
-    Source: 'src/special/jacobi.rs', lines 94:4-97:5 -/
-@[rust_loop_body]
-def special.jacobi.amplitude_f32_loop.body
-  (a : Array Float32 17#usize) (c : Array Float32 17#usize) (phi : Float32)
-  (n : Std.Usize) :
-  Result (ControlFlow (Float32 × Std.Usize) Float32)
-  := do
-  if n > 0#usize
-  then
-    let fl ← Array.index_usize c n
-    let fl1 ← Array.index_usize a n
-    let fl2 ← libm.math.sinf.sinf phi
-    let fl3 ← libm.math.asinf.asinf (Float32.mul (Float32.div fl fl1) fl2)
-    let n1 ← n - 1#usize
-    ok (cont (Float32.mul (Float32.ofBits 1056964608) (Float32.add phi fl3),
-      n1))
-  else ok (done phi)
-
-/-- [conjure_dsp_lib::special::jacobi::amplitude_f32]: loop 0:
-    Source: 'src/special/jacobi.rs', lines 94:4-97:5 -/
-@[rust_loop]
-def special.jacobi.amplitude_f32_loop
-  (a : Array Float32 17#usize) (c : Array Float32 17#usize) (phi : Float32)
-  (n : Std.Usize) :
-  Result Float32
-  := do
-  loop
-    (fun (phi1, n1) => special.jacobi.amplitude_f32_loop.body a c phi1 n1)
-    (phi, n)
-
-/-- [conjure_dsp_lib::special::jacobi::amplitude_f32]:
-    Source: 'src/special/jacobi.rs', lines 91:0-99:1 -/
-@[reducible]
-def special.jacobi.amplitude_f32
-  (phi : Float32) (n : Std.Usize) (a : Array Float32 17#usize)
-  (c : Array Float32 17#usize) :
-  Result Float32
-  := do
-  special.jacobi.amplitude_f32_loop a c phi n
-
-/-- [conjure_dsp_lib::special::jacobi::scale_f32]: loop body 0:
-    Source: 'src/special/jacobi.rs', lines 66:4-75:5 -/
-@[rust_loop_body]
-def special.jacobi.scale_f32_loop.body
-  (a : Array Float32 17#usize) (c : Array Float32 17#usize) (an : Float32)
-  (cn : Float32) (b : Float32) (two_n : Float32) (n : Std.Usize) :
-  Result (ControlFlow ((Array Float32 17#usize) × (Array Float32 17#usize) ×
-    Float32 × Float32 × Float32 × Float32 × Std.Usize) ((Array Float32
-    17#usize) × (Array Float32 17#usize) × Float32 × Std.Usize))
-  := do
-  if n < 16#usize
-  then
-    if cn <= (Float32.mul (Float32.mul (Float32.ofBits 1056964608)
-      core.f32.F32.EPSILON) an)
-    then ok (done (a, c, two_n, n))
-    else
-      let b1 ← libm.math.sqrt.sqrtf (Float32.mul an b)
-      let n1 ← n + 1#usize
-      let a1 ←
-        Array.update a n1 (Float32.mul (Float32.ofBits 1056964608) (Float32.add
-          an b))
-      let a2 ←
-        Array.update c n1 (Float32.mul (Float32.ofBits 1056964608) (Float32.sub
-          an b))
-      ok (cont (a1, a2, Float32.mul (Float32.ofBits 1056964608) (Float32.add an
-        b), Float32.mul (Float32.ofBits 1056964608) (Float32.sub an b), b1,
-        Float32.mul two_n (Float32.ofBits 1073741824), n1))
-  else ok (done (a, c, two_n, n))
-
-/-- [conjure_dsp_lib::special::jacobi::scale_f32]: loop 0:
-    Source: 'src/special/jacobi.rs', lines 66:4-75:5 -/
-@[rust_loop]
-def special.jacobi.scale_f32_loop
-  (a : Array Float32 17#usize) (c : Array Float32 17#usize) (an : Float32)
-  (cn : Float32) (b : Float32) (two_n : Float32) (n : Std.Usize) :
-  Result ((Array Float32 17#usize) × (Array Float32 17#usize) × Float32 ×
-    Std.Usize)
-  := do
-  loop
-    (fun (a1, c1, an1, cn1, b1, two_n1, n1) =>
-      special.jacobi.scale_f32_loop.body a1 c1 an1 cn1 b1 two_n1 n1)
-    (a, c, an, cn, b, two_n, n)
-
-/-- [conjure_dsp_lib::special::jacobi::scale_f32]:
-    Source: 'src/special/jacobi.rs', lines 55:0-77:1 -/
-def special.jacobi.scale_f32
-  (k : Float32) (kp : Float32) (a : Array Float32 17#usize)
-  (c : Array Float32 17#usize) :
-  Result ((Float32 × Std.Usize) × (Array Float32 17#usize) × (Array Float32
-    17#usize))
-  := do
-  let a1 ← Array.update a 0#usize (Float32.ofBits 1065353216)
-  let a2 ← Array.update c 0#usize k
-  let (a3, c1, two_n, n) ←
-    special.jacobi.scale_f32_loop a1 a2 (Float32.ofBits 1065353216) k kp
-      (Float32.ofBits 1065353216) 0#usize
-  ok ((two_n, n), a3, c1)
-
-/-- [conjure_dsp_lib::special::jacobi::jacobi_f32]:
-    Source: 'src/special/jacobi.rs', lines 195:0-213:1
-    Visibility: public -/
-def special.jacobi.jacobi_f32
-  (u : Float32) (k : Float32) (kp : Float32) :
-  Result special.jacobi.SnCnDnF32
-  := do
-  if kp == (Float32.ofBits 0)
-  then
-    let fl ← libm.math.coshf.coshf u
-    let fl1 ← libm.math.tanhf.tanhf u
-    ok
-      {
-        sn := fl1,
-        cn := (Float32.div (Float32.ofBits 1065353216) fl),
-        dn := (Float32.div (Float32.ofBits 1065353216) fl)
-      }
-  else
-    let a := Array.repeat 17#usize (Float32.ofBits 0)
-    let c := Array.repeat 17#usize (Float32.ofBits 0)
-    let ((two_n, n), a1, c1) ← special.jacobi.scale_f32 k kp a c
-    let fl ← Array.index_usize a1 n
-    let phi ←
-      special.jacobi.amplitude_f32 (Float32.mul (Float32.mul two_n fl) u) n a1
-        c1
-    let sn ← libm.math.sinf.sinf phi
-    let cn ← libm.math.cosf.cosf phi
-    let dn ←
-      libm.math.sqrt.sqrtf (Float32.add (Float32.mul kp kp) (Float32.mul
-        (Float32.mul k cn) (Float32.mul k cn)))
-    ok { sn, cn, dn }
-
-/-- [conjure_dsp_lib::prototype::elliptic::elliptic_pair_f32]:
-    Source: 'src/prototype/elliptic.rs', lines 271:0-279:1 -/
-def prototype.elliptic.elliptic_pair_f32
-  (x : Float32) (k : Float32) (kp : Float32) (o : special.jacobi.SnCnDnF32) :
-  Result (complex.ComplexF32 × Float32)
-  := do
-  let v ← special.jacobi.jacobi_f32 x k kp
-  ok
-    ({
-       re :=
-         (Float32.neg
-           (Float32.div
-           (Float32.mul
-           (Float32.mul
-           v.cn
-           v.dn)
-           (Float32.mul
-           o.sn
-           o.cn))
-           (Float32.add
-           (Float32.mul
-           o.cn
-           o.cn)
-           (Float32.mul
-           (Float32.mul
-           (Float32.mul
-           k
-           v.sn)
-           o.sn)
-           (Float32.mul
-           (Float32.mul
-           k
-           v.sn)
-           o.sn))))),
-       im :=
-         (Float32.div
-           (Float32.mul
-           v.sn
-           o.dn)
-           (Float32.add
-           (Float32.mul
-           o.cn
-           o.cn)
-           (Float32.mul
-           (Float32.mul
-           (Float32.mul
-           k
-           v.sn)
-           o.sn)
-           (Float32.mul
-           (Float32.mul
-           k
-           v.sn)
-           o.sn))))
-     }, Float32.div (Float32.ofBits 1065353216) (Float32.mul k v.sn))
-
 /-- [conjure_dsp_lib::prototype::elliptic::elliptic_selectivity_f32]:
-    Source: 'src/prototype/elliptic.rs', lines 284:0-289:1
+    Source: 'src/prototype/elliptic.rs', lines 186:0-191:1
     Visibility: public -/
 def prototype.elliptic.elliptic_selectivity_f32
   (n : Std.Usize) (ripple_db : Float32) (stop_db : Float32) :
@@ -20332,46 +20502,51 @@ def prototype.elliptic.elliptic_selectivity_f32
   := do
   if n = 0#usize
   then ok (Float32.ofBits 0)
-  else let df ← prototype.elliptic.degree_f32 n ripple_db stop_db
-       ok df.k
+  else
+    let fl ← lift (Float32.castToFloat ripple_db)
+    let fl1 ← lift (Float32.castToFloat stop_db)
+    let df ← prototype.elliptic.degree_f64 n fl fl1
+    ok (Float.castToFloat32 df.k)
 
 /-- [conjure_dsp_lib::prototype::elliptic::elliptic_f32]: loop body 0:
-    Source: 'src/prototype/elliptic.rs', lines 322:4-329:5
+    Source: 'src/prototype/elliptic.rs', lines 224:4-231:5
     Visibility: public -/
 @[rust_loop_body]
 def prototype.elliptic.elliptic_f32_loop.body
-  (n : Std.Usize) (pairs : Std.Usize) (fl : Float32) (fl1 : Float32)
-  (fl2 : Float32) (nf : Float32) (o : special.jacobi.SnCnDnF32)
-  (poles : Slice complex.ComplexF32) (zeros : Slice Float32) (g : Float32)
+  (n : Std.Usize) (pairs : Std.Usize) (fl : Float) (fl1 : Float) (fl2 : Float)
+  (nf : Float) (o : special.jacobi.SnCnDnF64)
+  (poles : Slice complex.ComplexF32) (zeros : Slice Float32) (g : Float)
   (i : Std.Usize) :
-  Result (ControlFlow ((Slice complex.ComplexF32) × (Slice Float32) × Float32
-    × Std.Usize) ((Slice complex.ComplexF32) × (Slice Float32) × Float32))
+  Result (ControlFlow ((Slice complex.ComplexF32) × (Slice Float32) × Float
+    × Std.Usize) ((Slice complex.ComplexF32) × (Slice Float32) × Float))
   := do
   if i < pairs
   then
     let i1 ← 2#usize * i
     let i2 ← i1 + 1#usize
     let i3 ← n - i2
-    let fl3 ← lift (UScalar.toFloat32 i3)
+    let fl3 ← lift (UScalar.toFloat i3)
     let (p, w) ←
-      prototype.elliptic.elliptic_pair_f32 (Float32.div (Float32.mul fl2 fl3)
-        nf) fl fl1 o
-    let s ← Slice.update poles i p
-    let s1 ← Slice.update zeros i w
+      prototype.elliptic.elliptic_pair_f64 (Float.div (Float.mul fl2 fl3) nf)
+        fl fl1 o
+    let cf ← complex.narrow p
+    let s ← Slice.update poles i cf
+    let fl4 ← lift (Float.castToFloat32 w)
+    let s1 ← Slice.update zeros i fl4
     let i4 ← i + 1#usize
-    ok (cont (s, s1, Float32.mul g (Float32.div (Float32.add (Float32.mul 
-      p.re p.re) (Float32.mul p.im p.im)) (Float32.mul w w)), i4))
+    ok (cont (s, s1, Float.mul g (Float.div (Float.add (Float.mul p.re 
+      p.re) (Float.mul p.im p.im)) (Float.mul w w)), i4))
   else ok (done (poles, zeros, g))
 
 /-- [conjure_dsp_lib::prototype::elliptic::elliptic_f32]: loop 0:
-    Source: 'src/prototype/elliptic.rs', lines 322:4-329:5
+    Source: 'src/prototype/elliptic.rs', lines 224:4-231:5
     Visibility: public -/
 @[rust_loop]
 def prototype.elliptic.elliptic_f32_loop
   (n : Std.Usize) (poles : Slice complex.ComplexF32) (zeros : Slice Float32)
-  (pairs : Std.Usize) (fl : Float32) (fl1 : Float32) (fl2 : Float32)
-  (nf : Float32) (o : special.jacobi.SnCnDnF32) (g : Float32) (i : Std.Usize) :
-  Result ((Slice complex.ComplexF32) × (Slice Float32) × Float32)
+  (pairs : Std.Usize) (fl : Float) (fl1 : Float) (fl2 : Float) (nf : Float)
+  (o : special.jacobi.SnCnDnF64) (g : Float) (i : Std.Usize) :
+  Result ((Slice complex.ComplexF32) × (Slice Float32) × Float)
   := do
   loop
     (fun (poles1, zeros1, g1, i1) => prototype.elliptic.elliptic_f32_loop.body
@@ -20379,7 +20554,7 @@ def prototype.elliptic.elliptic_f32_loop
     (poles, zeros, g, i)
 
 /-- [conjure_dsp_lib::prototype::elliptic::elliptic_f32]:
-    Source: 'src/prototype/elliptic.rs', lines 300:0-336:1
+    Source: 'src/prototype/elliptic.rs', lines 202:0-238:1
     Visibility: public -/
 def prototype.elliptic.elliptic_f32
   (n : Std.Usize) (ripple_db : Float32) (stop_db : Float32)
@@ -20399,36 +20574,42 @@ def prototype.elliptic.elliptic_f32
       if i2 < pairs
       then ok ((Float32.ofBits 0), poles, zeros)
       else
-        let t ← prototype.elliptic.degree_f32 n ripple_db stop_db
-        let nf ← lift (UScalar.toFloat32 n)
-        let fl ← prototype.elliptic.landen_f32 t.ep t.k1 t.k1p
+        let fl ← lift (Float32.castToFloat ripple_db)
+        let fl1 ← lift (Float32.castToFloat stop_db)
+        let t ← prototype.elliptic.degree_f64 n fl fl1
+        let nf ← lift (UScalar.toFloat n)
+        let fl2 ← prototype.elliptic.landen_f64 t.ep t.k1 t.k1p
         let o ←
-          special.jacobi.jacobi_f32 (Float32.mul fl (Float32.div t.kk
-            (Float32.mul nf t.kk1))) t.kp t.k
+          special.jacobi.jacobi_f64 (Float.mul fl2 (Float.div t.kk (Float.mul
+            nf t.kk1))) t.kp t.k
         let i3 ← n % 2#usize
         let g ←
           if i3 = 1#usize
-          then ok (Float32.ofBits 1065353216)
+          then ok (Float.ofBits 4607182418800017408)
           else
             do
-            let fl1 ←
-              libm.math.sqrt.sqrtf (Float32.add (Float32.ofBits 1065353216)
-                (Float32.mul t.ep t.ep))
-            ok (Float32.div (Float32.ofBits 1065353216) fl1)
+            let fl3 ←
+              libm.math.sqrt.sqrt (Float.add (Float.ofBits 4607182418800017408)
+                (Float.mul t.ep t.ep))
+            ok (Float.div (Float.ofBits 4607182418800017408) fl3)
         let (poles1, zeros1, g1) ←
           prototype.elliptic.elliptic_f32_loop n poles zeros pairs t.k 
             t.kp t.kk nf o g 0#usize
-        if i3 = 1#usize
-        then
-          let poles2 ←
-            Slice.update poles1 pairs
-              ({
-                 re := (Float32.neg (Float32.div o.sn o.cn)),
-                 im := (Float32.ofBits 0)
-               } : complex.ComplexF32)
-          ok (Float32.mul g1 (Float32.neg (Float32.neg (Float32.div o.sn
-            o.cn))), poles2, zeros1)
-        else ok (g1, poles1, zeros1)
+        let (poles2, g2) ←
+          if i3 = 1#usize
+          then
+            do
+            let cf ←
+              complex.narrow
+                {
+                  re := (Float.neg (Float.div o.sn o.cn)),
+                  im := (Float.ofBits 0)
+                }
+            let s ← Slice.update poles1 pairs cf
+            ok (s, Float.mul g1 (Float.neg (Float.neg (Float.div o.sn o.cn))))
+          else ok (poles1, g1)
+        let fl3 ← lift (Float.castToFloat32 g2)
+        ok (fl3, poles2, zeros1)
 
 /-- [conjure_dsp_lib::smoother::step_f64]:
     Source: 'src/smoother.rs', lines 75:0-77:1
@@ -20931,6 +21112,188 @@ def special.jacobi.SnCnDnF32.Insts.CoreCmpPartialEqSnCnDnF32 :
   core.cmp.PartialEq special.jacobi.SnCnDnF32 special.jacobi.SnCnDnF32 := {
   eq := special.jacobi.SnCnDnF32.Insts.CoreCmpPartialEqSnCnDnF32.eq
 }
+
+/-- [conjure_dsp_lib::special::jacobi::scale_f32]: loop body 0:
+    Source: 'src/special/jacobi.rs', lines 66:4-75:5 -/
+@[rust_loop_body]
+def special.jacobi.scale_f32_loop.body
+  (a : Array Float32 17#usize) (c : Array Float32 17#usize) (an : Float32)
+  (cn : Float32) (b : Float32) (two_n : Float32) (n : Std.Usize) :
+  Result (ControlFlow ((Array Float32 17#usize) × (Array Float32 17#usize) ×
+    Float32 × Float32 × Float32 × Float32 × Std.Usize) ((Array Float32
+    17#usize) × (Array Float32 17#usize) × Float32 × Std.Usize))
+  := do
+  if n < 16#usize
+  then
+    if cn <= (Float32.mul (Float32.mul (Float32.ofBits 1056964608)
+      core.f32.F32.EPSILON) an)
+    then ok (done (a, c, two_n, n))
+    else
+      let b1 ← libm.math.sqrt.sqrtf (Float32.mul an b)
+      let n1 ← n + 1#usize
+      let a1 ←
+        Array.update a n1 (Float32.mul (Float32.ofBits 1056964608) (Float32.add
+          an b))
+      let a2 ←
+        Array.update c n1 (Float32.mul (Float32.ofBits 1056964608) (Float32.sub
+          an b))
+      ok (cont (a1, a2, Float32.mul (Float32.ofBits 1056964608) (Float32.add an
+        b), Float32.mul (Float32.ofBits 1056964608) (Float32.sub an b), b1,
+        Float32.mul two_n (Float32.ofBits 1073741824), n1))
+  else ok (done (a, c, two_n, n))
+
+/-- [conjure_dsp_lib::special::jacobi::scale_f32]: loop 0:
+    Source: 'src/special/jacobi.rs', lines 66:4-75:5 -/
+@[rust_loop]
+def special.jacobi.scale_f32_loop
+  (a : Array Float32 17#usize) (c : Array Float32 17#usize) (an : Float32)
+  (cn : Float32) (b : Float32) (two_n : Float32) (n : Std.Usize) :
+  Result ((Array Float32 17#usize) × (Array Float32 17#usize) × Float32 ×
+    Std.Usize)
+  := do
+  loop
+    (fun (a1, c1, an1, cn1, b1, two_n1, n1) =>
+      special.jacobi.scale_f32_loop.body a1 c1 an1 cn1 b1 two_n1 n1)
+    (a, c, an, cn, b, two_n, n)
+
+/-- [conjure_dsp_lib::special::jacobi::scale_f32]:
+    Source: 'src/special/jacobi.rs', lines 55:0-77:1 -/
+def special.jacobi.scale_f32
+  (k : Float32) (kp : Float32) (a : Array Float32 17#usize)
+  (c : Array Float32 17#usize) :
+  Result ((Float32 × Std.Usize) × (Array Float32 17#usize) × (Array Float32
+    17#usize))
+  := do
+  let a1 ← Array.update a 0#usize (Float32.ofBits 1065353216)
+  let a2 ← Array.update c 0#usize k
+  let (a3, c1, two_n, n) ←
+    special.jacobi.scale_f32_loop a1 a2 (Float32.ofBits 1065353216) k kp
+      (Float32.ofBits 1065353216) 0#usize
+  ok ((two_n, n), a3, c1)
+
+/-- [conjure_dsp_lib::special::jacobi::amplitude_f32]: loop body 0:
+    Source: 'src/special/jacobi.rs', lines 94:4-97:5 -/
+@[rust_loop_body]
+def special.jacobi.amplitude_f32_loop.body
+  (a : Array Float32 17#usize) (c : Array Float32 17#usize) (phi : Float32)
+  (n : Std.Usize) :
+  Result (ControlFlow (Float32 × Std.Usize) Float32)
+  := do
+  if n > 0#usize
+  then
+    let fl ← Array.index_usize c n
+    let fl1 ← Array.index_usize a n
+    let fl2 ← libm.math.sinf.sinf phi
+    let fl3 ← libm.math.asinf.asinf (Float32.mul (Float32.div fl fl1) fl2)
+    let n1 ← n - 1#usize
+    ok (cont (Float32.mul (Float32.ofBits 1056964608) (Float32.add phi fl3),
+      n1))
+  else ok (done phi)
+
+/-- [conjure_dsp_lib::special::jacobi::amplitude_f32]: loop 0:
+    Source: 'src/special/jacobi.rs', lines 94:4-97:5 -/
+@[rust_loop]
+def special.jacobi.amplitude_f32_loop
+  (a : Array Float32 17#usize) (c : Array Float32 17#usize) (phi : Float32)
+  (n : Std.Usize) :
+  Result Float32
+  := do
+  loop
+    (fun (phi1, n1) => special.jacobi.amplitude_f32_loop.body a c phi1 n1)
+    (phi, n)
+
+/-- [conjure_dsp_lib::special::jacobi::amplitude_f32]:
+    Source: 'src/special/jacobi.rs', lines 91:0-99:1 -/
+@[reducible]
+def special.jacobi.amplitude_f32
+  (phi : Float32) (n : Std.Usize) (a : Array Float32 17#usize)
+  (c : Array Float32 17#usize) :
+  Result Float32
+  := do
+  special.jacobi.amplitude_f32_loop a c phi n
+
+/-- [conjure_dsp_lib::special::jacobi::jacobi_f32]:
+    Source: 'src/special/jacobi.rs', lines 195:0-213:1
+    Visibility: public -/
+def special.jacobi.jacobi_f32
+  (u : Float32) (k : Float32) (kp : Float32) :
+  Result special.jacobi.SnCnDnF32
+  := do
+  if kp == (Float32.ofBits 0)
+  then
+    let fl ← libm.math.coshf.coshf u
+    let fl1 ← libm.math.tanhf.tanhf u
+    ok
+      {
+        sn := fl1,
+        cn := (Float32.div (Float32.ofBits 1065353216) fl),
+        dn := (Float32.div (Float32.ofBits 1065353216) fl)
+      }
+  else
+    let a := Array.repeat 17#usize (Float32.ofBits 0)
+    let c := Array.repeat 17#usize (Float32.ofBits 0)
+    let ((two_n, n), a1, c1) ← special.jacobi.scale_f32 k kp a c
+    let fl ← Array.index_usize a1 n
+    let phi ←
+      special.jacobi.amplitude_f32 (Float32.mul (Float32.mul two_n fl) u) n a1
+        c1
+    let sn ← libm.math.sinf.sinf phi
+    let cn ← libm.math.cosf.cosf phi
+    let dn ←
+      libm.math.sqrt.sqrtf (Float32.add (Float32.mul kp kp) (Float32.mul
+        (Float32.mul k cn) (Float32.mul k cn)))
+    ok { sn, cn, dn }
+
+/-- [conjure_dsp_lib::special::agm_f32]: loop body 0:
+    Source: 'src/special.rs', lines 234:4-240:5
+    Visibility: public -/
+@[rust_loop_body]
+def special.agm_f32_loop.body
+  (a : Float32) (b : Float32) (i : Std.Usize) :
+  Result (ControlFlow (Float32 × Float32 × Std.Usize) Float32)
+  := do
+  if i < 32#usize
+  then
+    if (Float32.sub a b) <= (Float32.mul core.f32.F32.EPSILON a)
+    then ok (done a)
+    else
+      let bn ← libm.math.sqrt.sqrtf (Float32.mul a b)
+      let i1 ← i + 1#usize
+      ok (cont (Float32.mul (Float32.ofBits 1056964608) (Float32.add a b), bn,
+        i1))
+  else ok (done a)
+
+/-- [conjure_dsp_lib::special::agm_f32]: loop 0:
+    Source: 'src/special.rs', lines 234:4-240:5
+    Visibility: public -/
+@[rust_loop]
+def special.agm_f32_loop
+  (a : Float32) (b : Float32) (i : Std.Usize) : Result Float32 := do
+  loop
+    (fun (a1, b1, i1) => special.agm_f32_loop.body a1 b1 i1)
+    (a, b, i)
+
+/-- [conjure_dsp_lib::special::agm_f32]:
+    Source: 'src/special.rs', lines 226:0-242:1
+    Visibility: public -/
+def special.agm_f32 (a : Float32) (b : Float32) : Result Float32 := do
+  if a == (Float32.ofBits 0)
+  then ok (Float32.ofBits 0)
+  else
+    if b == (Float32.ofBits 0)
+    then ok (Float32.ofBits 0)
+    else
+      let (a1, b1) ← if b > a
+                       then ok (b, a)
+                       else ok (a, b)
+      special.agm_f32_loop a1 b1 0#usize
+
+/-- [conjure_dsp_lib::special::ellipk_kp_f32]:
+    Source: 'src/special.rs', lines 254:0-256:1
+    Visibility: public -/
+def special.ellipk_kp_f32 (kp : Float32) : Result Float32 := do
+  let fl ← special.agm_f32 (Float32.ofBits 1065353216) kp
+  ok (Float32.div core.f32.consts.FRAC_PI_2 fl)
 
 /-- [conjure_dsp_lib::special::ellipk_f64]:
     Source: 'src/special.rs', lines 261:0-263:1

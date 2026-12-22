@@ -1,6 +1,7 @@
 module
 
 public import ConjureDSPLib.Code.Funs
+public import ConjureDSPLib.Delay.Basic
 
 /-!
 # The magnitude-matched biquads in f64: what the translated Rust does
@@ -218,12 +219,7 @@ private theorem bind_eq {α β : Type} {x : Result α} {a : α} {f : α → Resu
     (hx : x = ok a) (hf : f a = y) : (do let v ← x; f v) = y := by
   rw [hx, bind_ok]; exact hf
 
-/-- A test between two results is the result of the test. -/
-private theorem ite_ok {α : Type} (c : Prop) [Decidable c] (a b : α) :
-    (if c then ok a else ok b : Result α) = ok (if c then a else b) := by
-  split <;> rfl
-
-/-- `ite_ok` for three results. -/
+/-- `delay.ite_ok` for three results. -/
 private theorem ite_ok₃ {α : Type} (c d : Prop) [Decidable c] [Decidable d] (x y z : α) :
     (if c then ok x else if d then ok y else ok z : Result α) =
       ok (if c then x else if d then y else z) := by
@@ -268,7 +264,7 @@ theorem matched.excess_eq (w0 zeta : Float) :
     matched.excess w0 zeta (matchedS0_f64 w0 zeta) (matchedE_f64 w0 zeta) (matchedM_f64 w0 zeta)
         (matchedPhi1_f64 w0) = ok (matchedExcess_f64 w0 zeta) := by
   simp only [matched.excess, libm.math.sin.sin, libm.math.sqrt.sqrt, bind_ok]
-  exact ite_ok _ _ _
+  exact delay.ite_ok _ _ _
 
 /-- `one_minus_e_squared` never fails and returns `matchedM_f64 w0 zeta`. -/
 theorem matched.one_minus_e_squared_eq (w0 zeta : Float) :
@@ -292,7 +288,7 @@ theorem matched.low_pass_square_eq (w0 zeta q : Float) :
     matched.low_pass_square q (2 * q * matchedD_f64 w0 zeta * matchedSin_f64 w0)
         (matchedS0_f64 w0 zeta) (matchedR_f64 w0 zeta) (matchedPhi0_f64 w0) (matchedPhi1_f64 w0) =
       ok (matchedLowPassSquare_f64 w0 zeta q) :=
-  ite_ok _ _ _
+  delay.ite_ok _ _ _
 
 /-- `nyquist_root` never fails and returns `matchedNyquistRoot_f64 f0 q`. -/
 theorem matched.nyquist_root_eq (f0 q : Float) :

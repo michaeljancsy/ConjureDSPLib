@@ -1,8 +1,8 @@
 //! The elliptic (Cauer) low-pass prototype. See [`elliptic_f64`].
 
-use super::{pole_count, ripple_factor_f32, ripple_factor_f64};
-use crate::complex::{ComplexF32, ComplexF64};
-use crate::special::{ellipk_kp_f32, ellipk_kp_f64, jacobi_f32, jacobi_f64, SnCnDnF32, SnCnDnF64};
+use super::{pole_count, ripple_factor_f64};
+use crate::complex::{narrow, ComplexF32, ComplexF64};
+use crate::special::{ellipk_kp_f64, jacobi_f64, SnCnDnF64};
 
 /// What steps 1 and 2 of [`elliptic_f64`] compute.
 struct DegreeF64 {
@@ -179,123 +179,25 @@ pub fn elliptic_f64(
     g
 }
 
-/// What steps 1 and 2 of [`elliptic_f32`] compute: the same as [`DegreeF64`] in `f32`.
-struct DegreeF32 {
-    ep: f32,
-    k1: f32,
-    k1p: f32,
-    kk1: f32,
-    k: f32,
-    kp: f32,
-    kk: f32,
-}
-
-/// The sums of the theta series: the same as [`theta_sums_f64`] in `f32`.
-fn theta_sums_f32(q: f32) -> (f32, f32, f32) {
-    let q2 = q * q;
-    let mut s2 = 1.0;
-    let mut s3 = 0.0;
-    let mut s4 = 0.0;
-    let mut p2 = 1.0;
-    let mut p3 = 1.0;
-    let mut r2 = 1.0;
-    let mut r3 = q;
-    let mut m: usize = 1;
-    while m <= 32 && p3 != 0.0 {
-        r2 *= q2;
-        p2 *= r2;
-        p3 *= r3;
-        r3 *= q2;
-        s2 += p2;
-        s3 += p3;
-        if m % 2 == 1 {
-            s4 -= p3;
-        } else {
-            s4 += p3;
-        }
-        m += 1;
-    }
-    (s2, s3, s4)
-}
-
-/// Steps 1 and 2 of [`elliptic_f32`]: the same as [`degree_f64`] in `f32`.
-fn degree_f32(n: usize, ripple_db: f32, stop_db: f32) -> DegreeF32 {
-    let ep = ripple_factor_f32(ripple_db);
-    let es = ripple_factor_f32(stop_db);
-    let k1 = ep / es;
-    let k1p = libm::sqrtf((1.0 - k1) * (1.0 + k1));
-    let kk1 = ellipk_kp_f32(k1p);
-    let kk1p = ellipk_kp_f32(k1);
-    let q = libm::expf(-(core::f32::consts::PI * (kk1p / ((n as f32) * kk1))));
-    let (s2, s3, s4) = theta_sums_f32(q);
-    let th3 = 1.0 + 2.0 * s3;
-    let th4 = 1.0 + 2.0 * s4;
-    let r = s2 / th3;
-    let k = (4.0 * libm::sqrtf(q)) * (r * r);
-    let t = th4 / th3;
-    let kp = t * t;
-    let kk = core::f32::consts::FRAC_PI_2 * (th3 * th3);
-    DegreeF32 {
-        ep,
-        k1,
-        k1p,
-        kk1,
-        k,
-        kp,
-        kk,
-    }
-}
-
-/// The elliptic integral of step 3 of [`elliptic_f32`]: the same as [`landen_f64`] in `f32`.
-#[allow(clippy::neg_cmp_op_on_partial_ord)]
-fn landen_f32(ep: f32, k1: f32, k1p: f32) -> f32 {
-    let mut phi = libm::atanf(1.0 / ep);
-    let mut f = 1.0;
-    let mut m = k1p;
-    let mut mp = k1;
-    let mut j: usize = 0;
-    // The test is written as `!(… <= …)`, not `… > …`, so that a NaN keeps the loop going to the
-    // cap.
-    while j < 16 && !(mp * mp <= 0.5 * f32::EPSILON) {
-        phi = 0.5 * (phi + libm::asinf(m * libm::sinf(phi)));
-        f *= 2.0 / (1.0 + m);
-        let r = mp / (1.0 + m);
-        mp = r * r;
-        m = (2.0 * libm::sqrtf(m)) / (1.0 + m);
-        j += 1;
-    }
-    f * libm::asinhf(libm::tanf(phi))
-}
-
-/// Step 5 of [`elliptic_f32`]: the same as [`elliptic_pair_f64`] in `f32`.
-fn elliptic_pair_f32(x: f32, k: f32, kp: f32, o: SnCnDnF32) -> (ComplexF32, f32) {
-    let v = jacobi_f32(x, k, kp);
-    let ks = k * v.sn;
-    let b = ks * o.sn;
-    let den = o.cn * o.cn + b * b;
-    let re = -(((v.cn * v.dn) * (o.sn * o.cn)) / den);
-    let im = (v.sn * o.dn) / den;
-    (ComplexF32 { re, im }, 1.0 / ks)
-}
-
-/// The selectivity `k` of the low-pass that [`elliptic_f32`] designs, in `f32`: the same as
-/// [`elliptic_selectivity_f64`] in `f32` (`prototype.elliptic_selectivity_f32_spec`). The limit in
-/// the documentation of [`elliptic_f32`] applies.
+/// The selectivity `k` of the low-pass that [`elliptic_f32`] designs, in `f32`: computed in `f64`
+/// as [`elliptic_selectivity_f64`] does, then rounded to `f32`
+/// (`prototype.elliptic_selectivity_f32_spec`). The limit in the documentation of [`elliptic_f32`]
+/// applies.
 pub fn elliptic_selectivity_f32(n: usize, ripple_db: f32, stop_db: f32) -> f32 {
     if n == 0 {
         return 0.0;
     }
-    degree_f32(n, ripple_db, stop_db).k
+    degree_f64(n, ripple_db as f64, stop_db as f64).k as f32
 }
 
-/// Poles and zeros of the elliptic low-pass of order `n`, in `f32`: the same as [`elliptic_f64`] in
-/// `f32`, with the `f32` functions of `libm` and of [`special`](crate::special)
+/// Poles and zeros of the elliptic low-pass of order `n`, in `f32`: computed in `f64` as
+/// [`elliptic_f64`] does, then each pole, each zero and the gain rounded to `f32`
 /// (`prototype.elliptic_f32_spec`).
 ///
 /// **Limit:** meant for designs with a nome `q` of at most 0.2 (see the module documentation).
 /// `elliptic_selectivity_f32(..) <= 0.982` keeps `q` within this limit: the stop band must start at
 /// least about 1.8 % above the pass band (measured, not proved). Past 0.2 the response at the band
-/// edges gets less accurate, and above about 0.45 it can be wrong altogether (measured, not
+/// edges gets less accurate, and above about 0.5 it can be wrong altogether (measured, not
 /// proved). Nothing is checked at run time (a property of the code, not proved).
 pub fn elliptic_f32(
     n: usize,
@@ -308,31 +210,31 @@ pub fn elliptic_f32(
     if n == 0 || poles.len() < pole_count(n) || zeros.len() < pairs {
         return 0.0;
     }
-    let t = degree_f32(n, ripple_db, stop_db);
-    let nf = n as f32;
-    let y = landen_f32(t.ep, t.k1, t.k1p) * (t.kk / (nf * t.kk1));
-    let o = jacobi_f32(y, t.kp, t.k);
+    let t = degree_f64(n, ripple_db as f64, stop_db as f64);
+    let nf = n as f64;
+    let y = landen_f64(t.ep, t.k1, t.k1p) * (t.kk / (nf * t.kk1));
+    let o = jacobi_f64(y, t.kp, t.k);
     let odd = n % 2 == 1;
     let mut g = if odd {
         1.0
     } else {
-        1.0 / libm::sqrtf(1.0 + t.ep * t.ep)
+        1.0 / libm::sqrt(1.0 + t.ep * t.ep)
     };
     let mut i = 0;
     while i < pairs {
-        let x = (t.kk * ((n - (2 * i + 1)) as f32)) / nf;
-        let (p, w) = elliptic_pair_f32(x, t.k, t.kp, o);
-        poles[i] = p;
-        zeros[i] = w;
+        let x = (t.kk * ((n - (2 * i + 1)) as f64)) / nf;
+        let (p, w) = elliptic_pair_f64(x, t.k, t.kp, o);
+        poles[i] = narrow(p);
+        zeros[i] = w as f32;
         g *= (p.re * p.re + p.im * p.im) / (w * w);
         i += 1;
     }
     if odd {
         let re = -(o.sn / o.cn);
-        poles[pairs] = ComplexF32 { re, im: 0.0 };
+        poles[pairs] = narrow(ComplexF64 { re, im: 0.0 });
         g *= -re;
     }
-    g
+    g as f32
 }
 
 #[cfg(test)]
@@ -555,40 +457,43 @@ mod tests {
         let case = (28, 3.0, 20.0);
         assert!(nome(case) > 0.7 && nome(case) < 0.8);
         assert!(design(case).edge_error(case.1, case.2) > 0.5);
-        let case = (29, 0.1, 60.0);
-        assert!(nome(case) > 0.45 && nome(case) < 0.55);
+        let case = (31, 3.0, 60.0);
+        assert!(nome(case) > 0.5 && nome(case) < 0.6);
         assert!(design_f32(case).edge_error(case.1, case.2) > 0.5);
     }
 
-    /// The error at the edges comes from the storage format: an `f64` design rounded to `f32` is
-    /// about as far off as the `f32` design.
+    /// Every `f32` value is the `f64` value of the same design rounded to `f32`, bit for bit.
     #[test]
-    fn rounding_a_design_costs_as_much() {
-        let (mut computed, mut rounded) = (0.0f64, 0.0f64);
+    fn f32_is_f64_rounded() {
         for n in 1..=32 {
             for r in RIPPLES {
                 for s in STOPS {
-                    let case = (n, r, s);
-                    if nome(case) <= 0.2 {
-                        let round = |x: f64| f64::from(x as f32);
-                        let d = design(case);
-                        let d = Design {
-                            n,
-                            gain: round(d.gain),
-                            poles: d.poles.map(|p| ComplexF64 {
-                                re: round(p.re),
-                                im: round(p.im),
-                            }),
-                            zeros: d.zeros.map(round),
-                            k: round(d.k),
-                        };
-                        rounded = rounded.max(d.edge_error(r, s));
-                        computed = computed.max(design_f32(case).edge_error(r, s));
+                    let (r, s) = (r as f32, s as f32);
+                    let case = (n, f64::from(r), f64::from(s));
+                    let (d, e) = (design(case), design_f32(case));
+                    let same = |x: f64, y: f64| {
+                        assert_eq!(f64::from(x as f32).to_bits(), y.to_bits(), "{case:?}");
+                    };
+                    same(d.gain, e.gain);
+                    same(d.k, e.k);
+                    for (p, q) in d.poles.iter().zip(&e.poles).take(pole_count(n)) {
+                        same(p.re, q.re);
+                        same(p.im, q.im);
+                    }
+                    for (z, w) in d.zeros.iter().zip(&e.zeros).take(n / 2) {
+                        same(*z, *w);
                     }
                 }
             }
         }
-        assert!(computed <= 2.0 * rounded, "{computed} {rounded}");
+    }
+
+    /// Order 20, 1 dB, 60 dB: the level at the edge of the pass band is within 0.0006 dB of -1 dB
+    /// from the stored `f32` values.
+    #[test]
+    fn high_order_edge_in_f32() {
+        let level = 10.0 * libm::log10(design_f32((20, 1.0, 60.0)).power(1.0));
+        assert!((level + 1.0).abs() <= 6e-4, "{level}");
     }
 
     #[test]
@@ -633,7 +538,7 @@ mod tests {
                     }
                     if q <= 0.2 {
                         let e = design_f32(case).edge_error(r, s);
-                        assert!(e <= 4e-3, "f32 {case:?} {q}: {e}");
+                        assert!(e <= 1e-3, "f32 {case:?} {q}: {e}");
                     }
                 }
             }
@@ -641,7 +546,7 @@ mod tests {
     }
 
     /// `kp` and `k`, the complementary moduli given to `jacobi`, stay above 0: `kp` for nomes up to
-    /// 0.93 (0.86 in `f32`), and `k` down to the smallest that the levels allow.
+    /// 0.93, and `k` down to the smallest that the levels allow.
     #[test]
     fn complementary_moduli_stay_above_zero() {
         let kp_f64 = |q: f64| {
@@ -649,16 +554,8 @@ mod tests {
             let t = (1.0 + 2.0 * s4) / (1.0 + 2.0 * s3);
             t * t
         };
-        let kp_f32 = |q: f32| {
-            let (_, s3, s4) = theta_sums_f32(q);
-            let t = (1.0 + 2.0 * s4) / (1.0 + 2.0 * s3);
-            t * t
-        };
         for i in 0..=93_000 {
             assert!(kp_f64(f64::from(i) * 1e-5) > 0.0);
-        }
-        for i in 0..=86_000 {
-            assert!(kp_f32(i as f32 * 1e-5) > 0.0);
         }
         // Beyond, they can be 0.
         assert_eq!(kp_f64(0.9370885), 0.0);
@@ -668,12 +565,6 @@ mod tests {
                     if nome((n, r, s)) <= 0.93 {
                         let t = degree_f64(n, r, s);
                         assert!(t.kp > 0.0 && t.k > 0.0, "{n} {r} {s}");
-                    }
-                }
-                for s in [3.5, 20.0, 200.0, 385.0] {
-                    if nome((n, r, s)) <= 0.86 {
-                        let t = degree_f32(n, r as f32, s as f32);
-                        assert!(t.kp > 0.0 && t.k > 0.0, "f32 {n} {r} {s}");
                     }
                 }
             }
@@ -693,26 +584,6 @@ mod tests {
         let (t2, t3, _) = theta_sums_f64(q);
         assert_rel(t2, s2, 1e-14, "S₂", (0, 0.0, 0.0));
         assert_rel(t3, s3, 1e-14, "S₃", (0, 0.0, 0.0));
-        let (t2, t3, _) = theta_sums_f32(q as f32);
-        assert_rel(f64::from(t2), s2, 1e-5, "S₂ in f32", (0, 0.0, 0.0));
-        assert_rel(f64::from(t3), s3, 1e-5, "S₃ in f32", (0, 0.0, 0.0));
-    }
-
-    #[test]
-    fn f32_agrees_with_f64() {
-        for case in CASES {
-            let (d, e) = (design(case), design_f32(case));
-            assert_rel(e.gain, d.gain, 2e-5, "gain", case);
-            assert_rel(e.k, d.k, 1e-6, "k", case);
-            for i in 0..pole_count(d.n) {
-                let (p, q) = (d.poles[i], e.poles[i]);
-                let diff = libm::hypot(p.re - q.re, p.im - q.im);
-                assert!(diff <= 2e-6 * libm::hypot(p.re, p.im), "{case:?} {diff}");
-            }
-            for i in 0..d.n / 2 {
-                assert_rel(e.zeros[i], d.zeros[i], 2e-6, "zero", case);
-            }
-        }
     }
 
     #[test]

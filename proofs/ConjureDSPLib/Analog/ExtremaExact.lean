@@ -47,7 +47,12 @@ For a section with real coefficients (`SectionReal`) and `u = ω²`, `|H(jω)|²
    `|H(j√u₀)|² = q²/(1 - 1/(4q²))` (`lowPass_peak_power`), and `u₀` is a strict local maximum
    of `v ↦ |H(j√v)|²` (`lowPass_peak_strictLocalMax`; `lowPass_q_facts`: `q > 1/√2` gives
    `q > 0` and `2q² > 1`).
-7. `allPass_statPoly_eq_zero`: for the all-pass `(1, -1/q, 1)/(1, 1/q, 1)`
+7. The operations of the code on real numbers: `statCoefs_real_eq`, its formulas for `p2`, `p1` and
+   `p0` are exactly the ones above; and the scaling of the section (`scaleSection_real`: frequency
+   by `r`, numerator by `a`, denominator by `b`, none zero), `statPoly_scaled` (`P` becomes
+   `a²b²r²·P(r²u)`, so its roots are divided by `r²`) and `power_real_scaled` (`|H|²` at `w` becomes
+   `(a/b)²` times that of the section at `r·w`).
+8. `allPass_statPoly_eq_zero`: for the all-pass `(1, -1/q, 1)/(1, 1/q, 1)`
    (`cookbook.allPass_real`), `P(u) = 0` for every `u` and `q`.
 
 Here `j` is the imaginary unit (Mathlib's `Complex.I`).
@@ -362,6 +367,40 @@ theorem statDeriv_quadRoot2_eq_neg (p2 p1 p0 : ℝ) (h2 : p2 ≠ 0)
 theorem linRoot_real_isRoot (p1 p0 : ℝ) (h1 : p1 ≠ 0) : p1 * (-p0 / p1) + p0 = 0 := by
   field_simp
   ring
+
+/-! ## The operations and the scaling of the code -/
+
+/-- **The code's formulas are `p2`, `p1` and `p0`**: with `c = n0·d2 - n2·d0`, for every section. -/
+theorem statCoefs_real_eq (s : SectionReal) :
+    (s.n2 * s.d1 - s.n1 * s.d2) * (s.n2 * s.d1 + s.n1 * s.d2) +
+        2 * ((s.n2 * s.d2) * (s.n0 * s.d2 - s.n2 * s.d0)) = statP2_real s ∧
+      -2 * ((s.n0 * s.d2 - s.n2 * s.d0) * (s.n2 * s.d0 + s.n0 * s.d2)) = statP1_real s ∧
+      (s.n1 * s.d0 - s.n0 * s.d1) * (s.n1 * s.d0 + s.n0 * s.d1) +
+        2 * ((s.n0 * s.d0) * (s.n0 * s.d2 - s.n2 * s.d0)) = statP0_real s := by
+  unfold statP2_real statP1_real statP0_real
+  refine ⟨by ring, by ring, by ring⟩
+
+/-- The section at `r` times the frequency, its numerator times `a` and its denominator times `b`:
+`(a·r²·n2, a·r·n1, a·n0)/(b·r²·d2, b·r·d1, b·d0)`. -/
+def scaleSection_real (r a b : ℝ) (s : SectionReal) : SectionReal :=
+  { n2 := s.n2 * (r ^ 2 * a), n1 := s.n1 * (r * a), n0 := s.n0 * a,
+    d2 := s.d2 * (r ^ 2 * b), d1 := s.d1 * (r * b), d0 := s.d0 * b }
+
+/-- **The scaled section's `P`** is `(a·b·r)²·P(r²·u)`: for nonzero `a`, `b` and `r`, its roots are
+those of `P` divided by `r²`. -/
+theorem statPoly_scaled (s : SectionReal) (r a b u : ℝ) :
+    statPoly (scaleSection_real r a b s) u = (a * b * r) ^ 2 * statPoly s (r ^ 2 * u) := by
+  unfold statPoly statP2_real statP1_real statP0_real scaleSection_real
+  ring
+
+/-- **The scaled section's power** at `w` is `(a/b)²` times the section's at `r·w`, for every `r`,
+`a` and `b` with `b ≠ 0`. -/
+theorem power_real_scaled (s : SectionReal) (r a b w : ℝ) (hb : b ≠ 0) :
+    power_real (scaleSection_real r a b s) w = (a / b) ^ 2 * power_real s (r * w) := by
+  have hb2 : b ^ 2 ≠ 0 := pow_ne_zero 2 hb
+  unfold power_real scaleSection_real
+  rw [div_pow, div_mul_div_comm, ← mul_div_mul_left _ _ (one_ne_zero (α := ℝ))]
+  congr 1 <;> ring
 
 /-! ## The low-pass -/
 

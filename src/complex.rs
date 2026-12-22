@@ -45,7 +45,7 @@
 //! never for the finite nonzero `m` here (worked out outside Lean, not proved: read from libm
 //! 0.2.16's `ilogb`).
 //!
-//! The `f32` functions are the same in `f32`, with `ilogbf` and `scalbnf`. Every function
+//! The `f32` functions of these are the same in `f32`, with `ilogbf` and `scalbnf`. Every function
 //! computes exactly the operations above and never panics, for any arguments
 //! (`complex.add_f64_eq`, `complex.sub_f64_eq`, `complex.neg_f64_eq`, `complex.conj_f64_eq`,
 //! `complex.scale_f64_eq`, `complex.norm_sqr_f64_eq`, `complex.mul_f64_eq`,
@@ -155,42 +155,66 @@
 //! **Roots of a quadratic.** [`quad_roots_f64`] returns the roots of `a·x² + b·x + c = 0` for
 //! complex `a`, `b`, `c`, in the form that avoids cancellation (W. H. Press, S. A. Teukolsky,
 //! W. T. Vetterling, B. P. Flannery, *Numerical Recipes in C*, 2nd ed., Cambridge University
-//! Press, 1992, §5.6, eqs. 5.6.4–5.6.5; W. Kahan, "On the Cost of Floating-Point Computation
-//! Without Extra-Precise Arithmetic", 2004, §1), with the operations above:
+//! Press, 1992, §5.6, eqs. 5.6.4–5.6.5), of coefficients scaled by powers of two, with the
+//! discriminant computed more precisely than `f64` (W. Kahan, "On the Cost of Floating-Point
+//! Computation Without Extra-Precise Arithmetic", 2004). With `e(z)` the exponent
+//! `ilogb(max(|z.re|, |z.im|))`, or -100000 when both parts are zero and 0 when one is infinite or
+//! NaN, and `z·2^n` meaning `scalbn` of both parts:
 //!
 //! ```text
 //! a == 0 (both parts):  b == 0 (both parts): count 0
-//!                       otherwise:           count 1, x1 = div(neg(c), b)
+//!                       otherwise:           count 1,
+//!                                            x1 = div(neg(c·2^-e(c)), b·2^-e(b))·2^(e(c)-e(b))
 //! otherwise, count 2:
-//!   d  = sub(mul(b, b), scale(mul(a, c), 4.0))         b² - 4ac
+//!   ea = e(a),  ec = e(c),  t = max(e(b), (ea + ec) / 2 rounded down)
+//!   a' = a·2^-ea,  b' = b·2^-t,  c' = c·2^-ec
+//!   d  = disc(a·2^(ec-2t), b', c')                      (b² - 4ac)·2^(-2t)
 //!   r  = sqrt(d)
-//!   s  = b.re * r.re + b.im * r.im                      Re(conj(b)·r)
-//!   t  = if s >= 0 { add(b, r) } else { sub(b, r) }
-//!   q  = scale(t, -0.5)                                 -(b ± r)/2
-//!   x1 = div(q, a)
-//!   x2 = if q == 0 (both parts) { (0, 0) } else { div(c, q) }
+//!   s  = b'.re * r.re + b'.im * r.im                    Re(conj(b')·r)
+//!   v  = if s >= 0 { add(b', r) } else { sub(b', r) }
+//!   q  = scale(v, -0.5)                                 -(b' ± r)/2
+//!   x1 = div(q, a')·2^(t-ea)
+//!   x2 = if q == 0 (both parts) { (0, 0) } else { div(c', q)·2^(ec-t) }
 //! ```
 //!
+//! `disc(a, b, c)` adds up the products of `b² - 4ac`, keeping the rounding error of every product
+//! and sum and adding them at the end (T. Ogita, S. M. Rump and S. Oishi, "Accurate sum and dot
+//! product", SIAM Journal on Scientific Computing 26(6), 1955–1988, 2005; the products by T. J.
+//! Dekker, "A floating-point technique for extending the available precision", Numerische
+//! Mathematik 18, 224–242, 1971):
+//!
+//! ```text
+//! split(x)        = (h, x - h)         with g = 134217729.0 * x,  h = g - (g - x)
+//! two_prod(x, y)  = (p, xl * yl - (((p - xh * yh) - xl * yh) - xh * yl))    with p = x * y
+//! two_sum(x, y)   = (s, y - (s - x))   if |x| >= |y|, else (s, x - (s - y)),  with s = x + y
+//! add(t, x, y)    = (s, t.1 + (e + f)) with (p, e) = two_prod(x, y),  (s, f) = two_sum(t.0, p)
+//!
+//! ar = -4.0 * a.re,  ai = 4.0 * a.im
+//! re: two_prod(b.re, b.re), then add (-b.im, b.im), (ar, c.re), (ai, c.im)
+//! im: two_prod(2.0 * b.re, b.im), then add (ar, c.im), (-ai, c.re)
+//! sum = im.0 + im.1,  plain = 2.0 * b.re * b.im - (a.re * c.im + a.im * c.re)
+//! disc = (re.0 + re.1, if sum == 0.0 && plain == 0.0 { plain } else { sum })
+//! ```
+//!
+//! `plain` only gives a zero its sign, which decides which root of a conjugate pair is `x1`.
+//!
 //! Roots that are not set are `(0, 0)`. The tests for zero are IEEE comparisons, so a part that is
-//! NaN counts as nonzero. The sign rule: `|b + r|² - |b - r|² = 4·Re(conj(b)·r)`, so the chosen `t`
-//! has `|t|² ≥ |b|² + |r|²`: `b ± r` does not cancel. In exact arithmetic `|t| ≥ |b|`, so
+//! NaN counts as nonzero. The sign rule: `|b + r|² - |b - r|² = 4·Re(conj(b)·r)`, so the chosen `v`
+//! has `|v|² ≥ |b|² + |r|²`: `b ± r` does not cancel. In exact arithmetic `|v| ≥ |b|`, so
 //! `|q| ≥ |b|/2` (`complex.norm_le_quadT_real`). For real `b` and `r` it picks the sign of `b`
 //! (worked out outside Lean, not proved). The second root uses `x1·x2 = c/a`. Real coefficients are
 //! passed as `ComplexF64 { re, im: 0.0 }`.
 //!
-//! Not fixed: when the two roots nearly coincide, `b² - 4ac` itself cancels, and the roots can lose
-//! up to half their digits (Kahan, §1; a standard result, not proved in Lean). Fixing that needs
-//! `b² - 4ac` computed more precisely than `f64`. Intended range: `b·b` and `4·a·c` are normal
-//! numbers, neither overflowing nor underflowing; outside it the roots can be wrong, for example
-//! `a = c = 1e-200`, `b = 0` gives `0` and `0` instead of `±i`, and `a = c = 1e200` gives roots
-//! with NaN parts (a property of the code, not proved; checked by the tests). With an infinite or
-//! NaN part in a coefficient, roots can be infinite or NaN (a property of the code, not proved).
+//! [`quad_roots_f32`] converts the coefficients to `f64`, calls [`quad_roots_f64`] and rounds each
+//! part of the roots to `f32` (`complex.quad_roots_f32_eq`). With an infinite or NaN part in a
+//! coefficient, roots can be infinite or NaN (a property of the code, not proved).
 //!
 //! Proved in Lean, under the assumptions in `proofs/README.md`:
 //!
 //! - **The operations.** [`sqrt_f64`] and [`quad_roots_f64`] compute exactly the operations above
-//!   and never panic, for any arguments (`complex.sqrt_f64_eq`, `complex.quad_roots_f64_eq` and
-//!   the `_f32` ones), assuming that libm's `sqrt`, `hypot`, `ilogb` and `scalbn` never panic.
+//!   and never panic, for any arguments (`complex.sqrt_f64_eq`, `complex.quad_roots_f64_eq`,
+//!   `complex.disc_f64_eq` and the `_f32` ones of the first two), assuming that libm's `sqrt`,
+//!   `hypot`, `ilogb` and `scalbn` never panic.
 //! - **Exact arithmetic.** With an exact square root and `hypot(x, y) = √(x² + y²)`, the square
 //!   root formula gives `ρ` with `ρ² = w` and `Re ρ ≥ 0`, and `Im ρ` has the sign of `y` when
 //!   `y ≠ 0` (`complex.csqrt_real_sq`, `complex.csqrt_real_re_nonneg`,
@@ -201,27 +225,41 @@
 //!   only when `b = c = 0` (`complex.quadX1_real_root`, `complex.quadX2_real_root`,
 //!   `complex.quadRoots_real_sum`, `complex.quadRoots_real_prod`,
 //!   `complex.quadQ_real_eq_zero`).
-//! - **Real coefficients give real roots.** Suppose `a`, `b`, `c` have finite real parts and
-//!   imaginary parts `+0` or `-0`, `a.re ≠ 0`, the computed `d` has a finite real part `D` with
-//!   `0 ≤ D ≤ f64::MAX / 2`, and the computed `q` has a finite real part. Then `count` is 2 and
-//!   both roots have imaginary part `+0` or `-0`, so `x.im == 0.0`
-//!   (`complex.cquadRoots_f64_real_im_zero`).
+//! - **The scaling** changes no root: in exact arithmetic the roots of the scaled coefficients,
+//!   scaled back, are `x1` and `x2` (`complex.quadRoots_scaled`).
+//! - **The discriminant is accurate however much cancels.** When every part of `a`, `b` and `c` is
+//!   finite, and 0 or of size from `2^-480` to `2^480`, both parts of `disc(a, b, c)` are finite;
+//!   the real part is within `u·|D| + 58·u²·M` of `D = b₁² - b₂² - 4a₁c₁ + 4a₂c₂`, with
+//!   `M = b₁² + b₂² + 4|a₁c₁| + 4|a₂c₂|`, and the imaginary part within `u·|D| + 34·u²·M` of
+//!   `D = 2b₁b₂ - 4a₁c₂ - 4a₂c₁`, with `M = 2|b₁b₂| + 4|a₁c₂| + 4|a₂c₁|` (`₁` marks a real part,
+//!   `₂` an imaginary part, and `u = 2^-53`; `complex.discr_f64_re_error`,
+//!   `complex.discr_f64_im_error`). They rest on three exact steps, each with its conditions on the
+//!   sizes of its arguments in the theorem: `h + l = x` with halves of at most 26 bits,
+//!   `p + e = x·y` and `s + e = x + y` (`complex.split_f64_exact`, `complex.two_prod_f64_exact`,
+//!   `complex.two_sum_f64_exact`).
+//! - **Real coefficients give real roots.** Suppose `a`, `b`, `c` have imaginary parts `+0` or `-0`
+//!   and `a.re` is finite and not 0. Suppose also that the real parts of `b'`, `a·2^(ec-2t)` and
+//!   `c'` are finite and at most `2^980` in size; `a'.re` is finite and not 0; the computed `d` has
+//!   a finite real part `D` with `0 ≤ D ≤ f64::MAX / 2`; and the computed `q` has a finite real
+//!   part. Then `count` is 2 and both roots have imaginary part `+0` or `-0`, so
+//!   `x.im == 0.0` (`complex.cquadRoots_f64_real_im_zero`); the `f32` roots then do too
+//!   (`complex.cquadRoots_f32_im_zero`).
 //!   The theorem also takes as hypotheses that libm's `sqrt` is correctly rounded on finite
 //!   arguments of at least 0, that `hypot(x, ±0)` is `|x|`, that `scalbn` of a zero is a zero,
-//!   and that `div`'s scaling of the divisor (`a`, and `q` when `q.re ≠ 0`) is exact with a
+//!   and that `div`'s scaling of the divisor (`a'`, and `q` when `q.re ≠ 0`) is exact with a
 //!   finite scaled denominator that is not tiny (`complex.SqrtRounded_f64`,
 //!   `complex.HypotOfZero_f64`, `complex.ScalbnKeepsZero_f64`, `complex.DividesExactly_f64`).
 //!
-//! No error bound is proved for the roots: their accuracy depends on how close together they are
-//! (Kahan, §1). The tests use pseudo-random coefficient parts of size about `2⁻³⁰` to `2³¹` in
-//! `f64` (`2⁻¹⁰` to `2¹¹` in `f32`). In them, each root `x` has
+//! No error bound is proved for the roots. The tests use pseudo-random coefficient parts of size
+//! about `2⁻³⁰` to `2³¹` in `f64` (`2⁻¹⁰` to `2¹¹` in `f32`). In them, each root `x` has
 //! `|a·x² + b·x + c| / (|a||x|² + |b||x| + |c|)` below `8ε`, `x1·x2` is within `8ε` of `c/a`
 //! relatively (`ε` the machine epsilon); and roots with whole-number parts below `2²⁰` (`2¹⁰` in
-//! `f32`), at least `(|x1| + |x2|)/4` apart, are computed within `8ε·|x|` (measured, not
-//! proved).
+//! `f32`), at least `(|x1| + |x2|)/4` apart, are computed within `8ε·|x|`; and
+//! `quad_roots_f64` computes the roots `m` and `m + 1` within `4ε` relatively for whole `m` up to
+//! `2²²` and a whole `a` up to 256 (measured, not proved).
 //!
-//! The `f32` functions are the same in `f32`, with libm's `sqrtf` and `hypotf`, and
-//! `f32::MIN_POSITIVE` in place of `f64::MIN_POSITIVE`.
+//! [`sqrt_f32`] is the same in `f32`, with libm's `sqrtf` and `hypotf`, and `f32::MIN_POSITIVE` in
+//! place of `f64::MIN_POSITIVE`.
 //!
 //! Nothing is checked at run time (a property of the code, not proved).
 //!
@@ -409,12 +447,105 @@ pub fn sqrt_f64(w: ComplexF64) -> ComplexF64 {
     }
 }
 
+/// The exponent that stands for a zero in [`exponent_f64`]: far below that of any `f64`, and far
+/// from the limits of `i32`.
+pub(crate) const ZERO_EXPONENT: i32 = -100_000;
+
+/// `2^27 + 1`, which splits an `f64` into two halves ([`split_f64`]).
+const SPLITTER_F64: f64 = 134_217_729.0;
+
+/// The exponent of the larger part of `z`, `ilogb(max(|re|, |im|))`; [`ZERO_EXPONENT`] when both
+/// parts are zero, and 0 when a part is infinite or NaN (`complex.exponent_f64_eq`).
+fn exponent_f64(z: ComplexF64) -> i32 {
+    if z.re.is_finite() && z.im.is_finite() {
+        if z.re == 0.0 && z.im == 0.0 {
+            ZERO_EXPONENT
+        } else {
+            libm::ilogb(z.re.abs().max(z.im.abs()))
+        }
+    } else {
+        0
+    }
+}
+
+/// Both parts of `z` times `2^n`, by libm's `scalbn` (`complex.scale_exponent_f64_eq`).
+fn scale_exponent_f64(z: ComplexF64, n: i32) -> ComplexF64 {
+    ComplexF64 {
+        re: libm::scalbn(z.re, n),
+        im: libm::scalbn(z.im, n),
+    }
+}
+
+/// `x` as `h + l`, exactly, each with at most 26 significant bits (`complex.split_f64_exact`).
+fn split_f64(x: f64) -> (f64, f64) {
+    let g = SPLITTER_F64 * x;
+    let h = g - (g - x);
+    (h, x - h)
+}
+
+/// The rounded product `p = x * y` and its rounding error `e`: `x·y = p + e` exactly, barring
+/// overflow and underflow (`complex.two_prod_f64_exact`).
+fn two_prod_f64(x: f64, y: f64) -> (f64, f64) {
+    let p = x * y;
+    let (xh, xl) = split_f64(x);
+    let (yh, yl) = split_f64(y);
+    let e = xl * yl - (((p - xh * yh) - xl * yh) - xh * yl);
+    (p, e)
+}
+
+/// The rounded sum `s = x + y` and its rounding error `e`: `x + y = s + e` exactly, barring
+/// overflow (`complex.two_sum_f64_exact`).
+fn two_sum_f64(x: f64, y: f64) -> (f64, f64) {
+    let s = x + y;
+    if x.abs() >= y.abs() {
+        (s, y - (s - x))
+    } else {
+        (s, x - (s - y))
+    }
+}
+
+/// Adds the product `x·y` to the sum `t.0`, and the rounding errors of the product and of the sum
+/// to `t.1` (`complex.add_product_f64_eq`).
+fn add_product_f64(t: (f64, f64), x: f64, y: f64) -> (f64, f64) {
+    let (p, e) = two_prod_f64(x, y);
+    let (s, f) = two_sum_f64(t.0, p);
+    (s, t.1 + (e + f))
+}
+
+/// `b² - 4ac`, with the rounding error of each product and sum added back (`complex.disc_f64_eq`).
+/// A zero imaginary part gets the sign that the plain formula gives it: it decides which root of a
+/// conjugate pair comes first. The exact operations are in the module documentation.
+fn disc_f64(a: ComplexF64, b: ComplexF64, c: ComplexF64) -> ComplexF64 {
+    let (ar, ai) = (-4.0 * a.re, 4.0 * a.im);
+    let re = two_prod_f64(b.re, b.re);
+    let re = add_product_f64(re, -b.im, b.im);
+    let re = add_product_f64(re, ar, c.re);
+    let re = add_product_f64(re, ai, c.im);
+    let im = two_prod_f64(2.0 * b.re, b.im);
+    let im = add_product_f64(im, ar, c.im);
+    let im = add_product_f64(im, -ai, c.re);
+    let sum = im.0 + im.1;
+    let plain = 2.0 * b.re * b.im - (a.re * c.im + a.im * c.re);
+    ComplexF64 {
+        re: re.0 + re.1,
+        im: if sum == 0.0 && plain == 0.0 {
+            plain
+        } else {
+            sum
+        },
+    }
+}
+
 /// The roots of `a·x² + b·x + c = 0`, in `f64` (`complex.quad_roots_f64_eq`). For `a ≠ 0`: with
 /// `d = b² - 4ac` and `r = sqrt(d)`, `q = -(b ± r)/2` with the sign that avoids cancellation,
 /// `x1 = q/a` and `x2 = c/q` (`0` when `q == 0`). For `a = 0`: `-c/b`, or no root when `b = 0`.
-/// The exact operations are in the module documentation.
+/// The coefficients are first scaled by powers of two, and `d` is computed with the rounding errors
+/// added back. The exact operations are in the module documentation.
 pub fn quad_roots_f64(a: ComplexF64, b: ComplexF64, c: ComplexF64) -> QuadRootsF64 {
     let zero = ComplexF64 { re: 0.0, im: 0.0 };
+    let eb = exponent_f64(b);
+    let ec = exponent_f64(c);
+    let cm = scale_exponent_f64(c, 0i32.wrapping_sub(ec));
     if a.re == 0.0 && a.im == 0.0 {
         if b.re == 0.0 && b.im == 0.0 {
             QuadRootsF64 {
@@ -423,27 +554,34 @@ pub fn quad_roots_f64(a: ComplexF64, b: ComplexF64, c: ComplexF64) -> QuadRootsF
                 x2: zero,
             }
         } else {
+            let bm = scale_exponent_f64(b, 0i32.wrapping_sub(eb));
             QuadRootsF64 {
                 count: 1,
-                x1: div_f64(neg_f64(c), b),
+                x1: scale_exponent_f64(div_f64(neg_f64(cm), bm), ec.wrapping_sub(eb)),
                 x2: zero,
             }
         }
     } else {
-        let d = sub_f64(mul_f64(b, b), scale_f64(mul_f64(a, c), 4.0));
+        let ea = exponent_f64(a);
+        let g = ea.wrapping_add(ec) >> 1;
+        let t = if eb >= g { eb } else { g };
+        let ad = scale_exponent_f64(a, ec.wrapping_sub(t).wrapping_sub(t));
+        let am = scale_exponent_f64(a, 0i32.wrapping_sub(ea));
+        let b1 = scale_exponent_f64(b, 0i32.wrapping_sub(t));
+        let d = disc_f64(ad, b1, cm);
         let r = sqrt_f64(d);
-        let s = b.re * r.re + b.im * r.im;
-        let t = if s >= 0.0 {
-            add_f64(b, r)
+        let s = b1.re * r.re + b1.im * r.im;
+        let u = if s >= 0.0 {
+            add_f64(b1, r)
         } else {
-            sub_f64(b, r)
+            sub_f64(b1, r)
         };
-        let q = scale_f64(t, -0.5);
-        let x1 = div_f64(q, a);
+        let q = scale_f64(u, -0.5);
+        let x1 = scale_exponent_f64(div_f64(q, am), t.wrapping_sub(ea));
         let x2 = if q.re == 0.0 && q.im == 0.0 {
             zero
         } else {
-            div_f64(c, q)
+            scale_exponent_f64(div_f64(cm, q), ec.wrapping_sub(t))
         };
         QuadRootsF64 { count: 2, x1, x2 }
     }
@@ -593,43 +731,31 @@ pub fn sqrt_f32(w: ComplexF32) -> ComplexF32 {
     }
 }
 
-/// The roots of `a·x² + b·x + c = 0`, in `f32` (`complex.quad_roots_f32_eq`). For `a ≠ 0`: with
-/// `d = b² - 4ac` and `r = sqrt(d)`, `q = -(b ± r)/2` with the sign that avoids cancellation,
-/// `x1 = q/a` and `x2 = c/q` (`0` when `q == 0`). For `a = 0`: `-c/b`, or no root when `b = 0`.
-/// The exact operations are in the module documentation.
+/// The roots of `a·x² + b·x + c = 0`, in `f32`: the coefficients converted to `f64` (exactly),
+/// [`quad_roots_f64`], and each part of the roots rounded to `f32`
+/// (`complex.quad_roots_f32_eq`).
 pub fn quad_roots_f32(a: ComplexF32, b: ComplexF32, c: ComplexF32) -> QuadRootsF32 {
-    let zero = ComplexF32 { re: 0.0, im: 0.0 };
-    if a.re == 0.0 && a.im == 0.0 {
-        if b.re == 0.0 && b.im == 0.0 {
-            QuadRootsF32 {
-                count: 0,
-                x1: zero,
-                x2: zero,
-            }
-        } else {
-            QuadRootsF32 {
-                count: 1,
-                x1: div_f32(neg_f32(c), b),
-                x2: zero,
-            }
-        }
-    } else {
-        let d = sub_f32(mul_f32(b, b), scale_f32(mul_f32(a, c), 4.0));
-        let r = sqrt_f32(d);
-        let s = b.re * r.re + b.im * r.im;
-        let t = if s >= 0.0 {
-            add_f32(b, r)
-        } else {
-            sub_f32(b, r)
-        };
-        let q = scale_f32(t, -0.5);
-        let x1 = div_f32(q, a);
-        let x2 = if q.re == 0.0 && q.im == 0.0 {
-            zero
-        } else {
-            div_f32(c, q)
-        };
-        QuadRootsF32 { count: 2, x1, x2 }
+    let r = quad_roots_f64(widen(a), widen(b), widen(c));
+    QuadRootsF32 {
+        count: r.count,
+        x1: narrow(r.x1),
+        x2: narrow(r.x2),
+    }
+}
+
+/// `z` with each part converted to `f64` (`complex.widen_eq`).
+pub(crate) fn widen(z: ComplexF32) -> ComplexF64 {
+    ComplexF64 {
+        re: z.re as f64,
+        im: z.im as f64,
+    }
+}
+
+/// `z` with each part rounded to `f32` (`complex.narrow_eq`).
+pub(crate) fn narrow(z: ComplexF64) -> ComplexF32 {
+    ComplexF32 {
+        re: z.re as f32,
+        im: z.im as f32,
     }
 }
 
@@ -1166,12 +1292,103 @@ mod tests {
         assert_eq!((r.count, r.x1, r.x2), (1, c32(2.0, -1.0), z));
         let r = quad_roots_f32(z, z, c32(1.0, 0.0));
         assert_eq!((r.count, r.x1, r.x2), (0, z, z));
-        // Outside the intended range: underflow gives 0 and 0, not ±i; overflow gives NaN parts.
-        let (tiny, huge) = (c64(1e-200, 0.0), c64(1e200, 0.0));
-        let r = quad_roots_f64(tiny, c64(0.0, 0.0), tiny);
-        assert!(r.x1.re == 0.0 && r.x1.im == 0.0 && r.x2.re == 0.0 && r.x2.im == 0.0);
-        let r = quad_roots_f64(huge, c64(0.0, 0.0), huge);
-        assert!(r.x1.re.is_nan() && r.x2.re.is_nan());
+    }
+
+    /// Real coefficients.
+    fn real_roots_f64(a: f64, b: f64, c: f64) -> QuadRootsF64 {
+        quad_roots_f64(c64(a, 0.0), c64(b, 0.0), c64(c, 0.0))
+    }
+
+    /// The roots of a conjugate pair come in the order that the plain formula `b*b - 4*(a*c)`
+    /// gives, for every sign of the coefficients and of their zero imaginary parts.
+    #[test]
+    fn order_of_conjugate_pairs() {
+        fn plain(a: ComplexF64, b: ComplexF64, c: ComplexF64) -> (ComplexF64, ComplexF64) {
+            let d = sub_f64(mul_f64(b, b), scale_f64(mul_f64(a, c), 4.0));
+            let r = sqrt_f64(d);
+            let s = b.re * r.re + b.im * r.im;
+            let t = if s >= 0.0 {
+                add_f64(b, r)
+            } else {
+                sub_f64(b, r)
+            };
+            let q = scale_f64(t, -0.5);
+            (div_f64(q, a), div_f64(c, q))
+        }
+        let mut pairs = 0;
+        for a in [0.7, 1.0, 3.3, 1e3] {
+            for c in [0.4, 1.0, 7.1, 2e-3] {
+                for p in [0.0, 0.1, 0.5, 0.9] {
+                    let b = p * libm::sqrt(4.0 * a * c);
+                    for signs in 0..32 {
+                        let sign = |bit: i32| if signs >> bit & 1 == 0 { 1.0 } else { -1.0 };
+                        let a = ComplexF64::new(sign(0) * a, sign(1) * 0.0);
+                        let b = ComplexF64::new(sign(2) * b, sign(3) * 0.0);
+                        let c = ComplexF64::new(sign(0) * c, sign(4) * 0.0);
+                        let (y1, y2) = plain(a, b, c);
+                        let r = quad_roots_f64(a, b, c);
+                        assert!(y1.im != 0.0 && y1.im * y2.im < 0.0);
+                        assert!(
+                            r.x1.im * y1.im > 0.0 && r.x2.im * y2.im > 0.0,
+                            "{a:?} {b:?} {c:?}"
+                        );
+                        let r = quad_roots_f32(narrow(a), narrow(b), narrow(c));
+                        assert!(r.x1.im as f64 * y1.im > 0.0 && r.x2.im as f64 * y2.im > 0.0);
+                        pairs += 1;
+                    }
+                }
+            }
+        }
+        assert_eq!(pairs, 2048);
+    }
+
+    /// W. Kahan's example, *On the Cost of Floating-Point Computation Without Extra-Precise
+    /// Arithmetic*, 2004: the roots are 1.000000028975958… and 1. And the same shape in `f32`.
+    #[test]
+    fn nearly_equal_roots() {
+        let r = real_roots_f64(94906265.625, -2.0 * 94906267.0, 94906268.375);
+        assert!(roots_are64(r, (1.000000028975958, 0.0), (1.0, 0.0)));
+
+        let (a, b, c) = (4097.3f32, -8199.0f32, 4101.7f32);
+        let (x, y, z) = (a as f64, b as f64, c as f64);
+        let d = libm::sqrt(y * y - 4.0 * x * z);
+        let r = quad_roots_f32(c32(a, 0.0), c32(b, 0.0), c32(c, 0.0));
+        let near = |p: ComplexF32, x: f64| (p.re as f64 - x).abs() <= f32::EPSILON as f64;
+        assert!(near(r.x1, (d - y) / (2.0 * x)) && near(r.x2, (-d - y) / (2.0 * x)));
+    }
+
+    /// Whole-number roots `m`, `m + 1` times a whole number `a`, with exact coefficients of at
+    /// most 53 bits: both roots within `4·ε`.
+    #[test]
+    fn neighboring_whole_roots() {
+        let mut rng = Rng(63);
+        for _ in 0..50_000 {
+            let m = (rng.next() >> 42) as f64 + 1.0;
+            let a = (rng.next() >> 56) as f64 + 1.0;
+            let r = real_roots_f64(a, -a * (2.0 * m + 1.0), a * (m * (m + 1.0)));
+            assert!(roots_are64(r, (m, 0.0), (m + 1.0, 0.0)), "{a} {m}");
+        }
+    }
+
+    /// Scaling the coefficients, or the unknown, far outside the range where `b²` and `4ac` are
+    /// finite and nonzero.
+    #[test]
+    fn very_large_and_small_coefficients() {
+        for s in [1e200, 1e-200, 1e300, 1e-290] {
+            let r = real_roots_f64(s, 0.0, s);
+            assert!(roots_are64(r, (0.0, 1.0), (0.0, -1.0)));
+            let r = real_roots_f64(s, -3.0 * s, 2.0 * s);
+            assert!(roots_are64(r, (1.0, 0.0), (2.0, 0.0)));
+        }
+        // x² - 3e150·x + 2e300 and 1e300·x² - 3e150·x + 2.
+        let r = real_roots_f64(1.0, -3e150, 2e300);
+        assert!(roots_are64(r, (1e150, 0.0), (2e150, 0.0)));
+        let r = real_roots_f64(1e300, -3e150, 2.0);
+        assert!(roots_are64(r, (1e-150, 0.0), (2e-150, 0.0)));
+        for s in [1e30f32, 1e-30] {
+            let r = quad_roots_f32(c32(s, 0.0), c32(-3.0 * s, 0.0), c32(2.0 * s, 0.0));
+            assert!(roots_are32(r, (1.0, 0.0), (2.0, 0.0)));
+        }
     }
 
     /// `|a·x² + b·x + c| / (|a||x|² + |b||x| + |c|)`, in f64 (exact enough for f32 roots).

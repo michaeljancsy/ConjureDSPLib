@@ -35,7 +35,7 @@ structure allpass1.StateF32 where
   y1 : Float32
 
 /-- [conjure_dsp_lib::analog::SectionF64]
-    Source: 'src/analog.rs', lines 258:0-271:1
+    Source: 'src/analog.rs', lines 256:0-269:1
     Visibility: public -/
 structure analog.SectionF64 where
   n2 : Float
@@ -46,7 +46,7 @@ structure analog.SectionF64 where
   d0 : Float
 
 /-- [conjure_dsp_lib::analog::SectionF32]
-    Source: 'src/analog.rs', lines 276:0-289:1
+    Source: 'src/analog.rs', lines 274:0-287:1
     Visibility: public -/
 structure analog.SectionF32 where
   n2 : Float32
@@ -57,7 +57,7 @@ structure analog.SectionF32 where
   d0 : Float32
 
 /-- [conjure_dsp_lib::analog::extrema::ExtremumF64]
-    Source: 'src/analog/extrema.rs', lines 8:0-15:1
+    Source: 'src/analog/extrema.rs', lines 9:0-16:1
     Visibility: public -/
 structure analog.extrema.ExtremumF64 where
   w : Float
@@ -65,7 +65,7 @@ structure analog.extrema.ExtremumF64 where
   is_peak : Bool
 
 /-- [conjure_dsp_lib::analog::extrema::ExtremumF32]
-    Source: 'src/analog/extrema.rs', lines 19:0-26:1
+    Source: 'src/analog/extrema.rs', lines 20:0-27:1
     Visibility: public -/
 structure analog.extrema.ExtremumF32 where
   w : Float32
@@ -73,34 +73,40 @@ structure analog.extrema.ExtremumF32 where
   is_peak : Bool
 
 /-- [conjure_dsp_lib::analog::extrema::ExtremaF64]
-    Source: 'src/analog/extrema.rs', lines 32:0-37:1
+    Source: 'src/analog/extrema.rs', lines 33:0-38:1
     Visibility: public -/
 structure analog.extrema.ExtremaF64 where
   count : Std.Usize
   e : Array analog.extrema.ExtremumF64 2#usize
 
 /-- [conjure_dsp_lib::analog::extrema::ExtremaF32]
-    Source: 'src/analog/extrema.rs', lines 41:0-46:1
+    Source: 'src/analog/extrema.rs', lines 42:0-47:1
     Visibility: public -/
 structure analog.extrema.ExtremaF32 where
   count : Std.Usize
   e : Array analog.extrema.ExtremumF32 2#usize
 
+/-- [conjure_dsp_lib::analog::extrema::NormalizedF64]
+    Source: 'src/analog/extrema.rs', lines 264:0-272:1 -/
+structure analog.extrema.NormalizedF64 where
+  s : analog.SectionF64
+  k : Std.I32
+  g : Std.I32
+
 /-- [conjure_dsp_lib::analog::extrema::RootsF64]
-    Source: 'src/analog/extrema.rs', lines 206:0-211:1 -/
+    Source: 'src/analog/extrema.rs', lines 322:0-327:1 -/
 structure analog.extrema.RootsF64 where
   ua : Float
   pa : Bool
   ub : Float
   pb : Bool
 
-/-- [conjure_dsp_lib::analog::extrema::RootsF32]
-    Source: 'src/analog/extrema.rs', lines 214:0-219:1 -/
-structure analog.extrema.RootsF32 where
-  ua : Float32
-  pa : Bool
-  ub : Float32
-  pb : Bool
+/-- [conjure_dsp_lib::analog::extrema::StationaryF64]
+    Source: 'src/analog/extrema.rs', lines 298:0-302:1 -/
+structure analog.extrema.StationaryF64 where
+  p2 : Float
+  p1 : Float
+  p0 : Float
 
 /-- [conjure_dsp_lib::analog::transform::FactorsF64]
     Source: 'src/analog/transform.rs', lines 61:0-66:1 -/
@@ -111,14 +117,14 @@ structure analog.transform.FactorsF64 where
   f0 : Float
 
 /-- [conjure_dsp_lib::complex::ComplexF64]
-    Source: 'src/complex.rs', lines 232:0-237:1
+    Source: 'src/complex.rs', lines 270:0-275:1
     Visibility: public -/
 structure complex.ComplexF64 where
   re : Float
   im : Float
 
 /-- [conjure_dsp_lib::complex::QuadRootsF64]
-    Source: 'src/complex.rs', lines 374:0-381:1
+    Source: 'src/complex.rs', lines 412:0-419:1
     Visibility: public -/
 structure complex.QuadRootsF64 where
   count : Std.Usize
@@ -134,14 +140,14 @@ structure analog.transform.FactorsF32 where
   f0 : Float32
 
 /-- [conjure_dsp_lib::complex::ComplexF32]
-    Source: 'src/complex.rs', lines 241:0-246:1
+    Source: 'src/complex.rs', lines 279:0-284:1
     Visibility: public -/
 structure complex.ComplexF32 where
   re : Float32
   im : Float32
 
 /-- [conjure_dsp_lib::complex::QuadRootsF32]
-    Source: 'src/complex.rs', lines 558:0-565:1
+    Source: 'src/complex.rs', lines 696:0-703:1
     Visibility: public -/
 structure complex.QuadRootsF32 where
   count : Std.Usize
@@ -149,7 +155,7 @@ structure complex.QuadRootsF32 where
   x2 : complex.ComplexF32
 
 /-- [conjure_dsp_lib::biquad::CoeffsF64]
-    Source: 'src/biquad.rs', lines 369:0-380:1
+    Source: 'src/biquad.rs', lines 382:0-393:1
     Visibility: public -/
 structure biquad.CoeffsF64 where
   b0 : Float
@@ -159,7 +165,7 @@ structure biquad.CoeffsF64 where
   a2 : Float
 
 /-- [conjure_dsp_lib::biquad::CoeffsF32]
-    Source: 'src/biquad.rs', lines 474:0-485:1
+    Source: 'src/biquad.rs', lines 501:0-512:1
     Visibility: public -/
 structure biquad.CoeffsF32 where
   b0 : Float32
@@ -169,21 +175,21 @@ structure biquad.CoeffsF32 where
   a2 : Float32
 
 /-- [conjure_dsp_lib::biquad::StateF64]
-    Source: 'src/biquad.rs', lines 445:0-450:1
+    Source: 'src/biquad.rs', lines 472:0-477:1
     Visibility: public -/
 structure biquad.StateF64 where
   s1 : Float
   s2 : Float
 
 /-- [conjure_dsp_lib::biquad::StateF32]
-    Source: 'src/biquad.rs', lines 533:0-538:1
+    Source: 'src/biquad.rs', lines 572:0-577:1
     Visibility: public -/
 structure biquad.StateF32 where
   s1 : Float32
   s2 : Float32
 
 /-- [conjure_dsp_lib::biquad::Df1StateF64]
-    Source: 'src/biquad.rs', lines 632:0-641:1
+    Source: 'src/biquad.rs', lines 671:0-680:1
     Visibility: public -/
 structure biquad.Df1StateF64 where
   x1 : Float
@@ -192,7 +198,7 @@ structure biquad.Df1StateF64 where
   y2 : Float
 
 /-- [conjure_dsp_lib::biquad::Df1StateF32]
-    Source: 'src/biquad.rs', lines 696:0-705:1
+    Source: 'src/biquad.rs', lines 735:0-744:1
     Visibility: public -/
 structure biquad.Df1StateF32 where
   x1 : Float32
@@ -373,17 +379,6 @@ structure special.jacobi.SnCnDnF64 where
   sn : Float
   cn : Float
   dn : Float
-
-/-- [conjure_dsp_lib::prototype::elliptic::DegreeF32]
-    Source: 'src/prototype/elliptic.rs', lines 183:0-191:1 -/
-structure prototype.elliptic.DegreeF32 where
-  ep : Float32
-  k1 : Float32
-  k1p : Float32
-  kk1 : Float32
-  k : Float32
-  kp : Float32
-  kk : Float32
 
 /-- [conjure_dsp_lib::special::jacobi::SnCnDnF32]
     Source: 'src/special/jacobi.rs', lines 17:0-24:1

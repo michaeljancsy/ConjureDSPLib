@@ -170,15 +170,13 @@
 //! buffer; sections of `out` past that number are left as they were. A `proto` longer than
 //! `usize::MAX / 2` gives `usize::MAX` for the band-pass and writes nothing.
 //!
-//! **Intended range.** Finite coefficients, `w0 > 0`, `q > 0`, and sections either first-order
-//! with `d1 ≠ 0` or second-order with `d2 ≠ 0`; for the band-pass, the products in
-//! [`complex::quad_roots_f64`] must stay in its intended range (normal numbers). Outside it the
-//! results may be infinite or NaN; nothing is checked at run time (a property of the code, not
-//! proved). For example, `w0 * w0` overflows to `+∞` for `w0` above about `1.3e154` (`1.8e19` in
-//! `f32`), and `q = 0` gives `b = ±∞` (follows from IEEE 754 rounding, not proved); `d2 = 0` with
-//! `n2 ≠ 0` is treated as second-order, and then `X`'s `d2` is 0 and its `d1`, `d0` are each zero
-//! or NaN, so its response is infinite or NaN (a property of the code, not proved; checked by the
-//! tests for one finite case).
+//! **Intended range.** Finite coefficients, `w0 > 0`, `q > 0`, and sections either first-order with
+//! `d1 ≠ 0` or second-order with `d2 ≠ 0`. Outside it the results may be infinite or NaN; nothing
+//! is checked at run time (a property of the code, not proved). For example, `w0 * w0` overflows to
+//! `+∞` for `w0` above about `1.3e154` (`1.8e19` in `f32`), and `q = 0` gives `b = ±∞` (follows
+//! from IEEE 754 rounding, not proved); `d2 = 0` with `n2 ≠ 0` is treated as second-order, and then
+//! `X`'s `d2` is 0 and its `d1`, `d0` are each zero or NaN, so its response is infinite or NaN (a
+//! property of the code, not proved; checked by the tests for one finite case).
 //!
 //! **Accuracy (measured, not proved).** At the sections, `w0`, `q` and frequencies the tests list,
 //! each transform's `|H(jω)|²` is within a relative `1e-13` of the prototype's for low-pass and

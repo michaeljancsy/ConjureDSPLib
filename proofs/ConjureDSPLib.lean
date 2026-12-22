@@ -81,6 +81,7 @@ public import ConjureDSPLib.Biquad.Fma
 public import ConjureDSPLib.Biquad.FmaF64
 public import ConjureDSPLib.Biquad.FmaF32
 public import ConjureDSPLib.Biquad.Exact
+public import ConjureDSPLib.Biquad.FirstOrder
 public import ConjureDSPLib.Biquad.CookbookExact
 public import ConjureDSPLib.Biquad.CookbookF64
 public import ConjureDSPLib.Biquad.CookbookF32
@@ -169,6 +170,9 @@ public import ConjureDSPLib.Complex.SpecF32
 public import ConjureDSPLib.Complex.BridgeF64
 public import ConjureDSPLib.Complex.BridgeF32
 public import ConjureDSPLib.Complex.RootsExact
+public import ConjureDSPLib.Complex.ErrorFree
+public import ConjureDSPLib.Complex.DiscF64
+public import ConjureDSPLib.CastFloat
 public import ConjureDSPLib.Complex.RootsF64
 public import ConjureDSPLib.Complex.RootsF32
 public import ConjureDSPLib.Analog.Basic
@@ -186,6 +190,7 @@ public import ConjureDSPLib.Analog.CookbookF32
 public import ConjureDSPLib.Analog.ExtremaExact
 public import ConjureDSPLib.Analog.ExtremaF64
 public import ConjureDSPLib.Analog.ExtremaF32
+public import ConjureDSPLib.Analog.ExtremaRangeF64
 public import ConjureDSPLib.Analog.SlopeExact
 public import ConjureDSPLib.Analog.SlopeF64
 public import ConjureDSPLib.Analog.SlopeF32

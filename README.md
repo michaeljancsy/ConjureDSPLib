@@ -478,19 +478,20 @@ In brief; the full list is in
   like Lean's `Float.fma` / `Float32.fma`: done by the processor's instruction or by the
   platform's software routine.
 - **libm.** The one dependency, `libm` 0.2.16, is not translated. Its `tan`, `pow`, `sqrt`, `hypot`,
-  `ilogb`, `scalbn`, `cos`, `sin`, `ceil`, `asinh`, `sinh`, `tanh` and `atan` (and `tanf`, `powf`, `sqrtf`,
-  `hypotf`, `ilogbf`, `scalbnf`, `cosf`, `sinf`, `ceilf`, `asinhf`, `sinhf`, `tanhf`, `atanf`) are modeled as
-  unknown functions that always return, and return the same float for the same arguments. The proofs
-  hold whatever values these functions return, so they don't depend on `libm`'s accuracy; that
-  accuracy is not proved here either. The exceptions, each stated as a hypothesis of the theorems
-  that need it: the error bounds of complex division take that `scalbn` scales exactly where the
-  division calls it, and the theorem that real coefficients give roots with imaginary part `±0`
-  takes that `sqrt` is correctly rounded, that `hypot(x, ±0)` is `|x|`, that `scalbn` keeps zeros,
-  and that `scalbn` scales exactly where the division calls it (`ScalesExactly`); the error bounds
-  of the arithmetic-geometric mean and of `K` take that `sqrt` is correctly rounded; and the
-  theorems on the order and the error of `analog::band_edges_*` take, for the order, that `sqrt`
-  returns a finite value of at least 1 for every finite argument of at least 1, and for the error,
-  that it is correctly rounded. That libm gives the same results on every platform is not proved.
+  `ilogb`, `scalbn`, `cos`, `sin`, `ceil`, `asinh`, `sinh`, `tanh` and `atan` (and `tanf`, `powf`,
+  `sqrtf`, `hypotf`, `ilogbf`, `scalbnf`, `cosf`, `sinf`, `ceilf`, `asinhf`, `sinhf`, `tanhf`,
+  `atanf`) are modeled as unknown functions that always return, and return the same float for the
+  same arguments. The proofs hold whatever values these functions return, so they don't depend on
+  `libm`'s accuracy; that accuracy is not proved here either. The exceptions, each stated as a
+  hypothesis of the theorems that need it: the error bounds of complex division take that `scalbn`
+  scales exactly where the division calls it, and the theorem that real coefficients give roots with
+  imaginary part `±0` takes that `sqrt` is correctly rounded, that `hypot(x, ±0)` is `|x|`, that
+  `scalbn` keeps zeros, and that `scalbn` scales exactly where the division calls it
+  (`ScalesExactly`); the error bounds of the arithmetic-geometric mean and of `K` take that `sqrt`
+  is correctly rounded; and the theorems on the order and the error of `analog::band_edges_*` take,
+  for the order, that `sqrt` returns a finite value of at least 1 for every finite argument of at
+  least 1, and for the error, that it is correctly rounded. That libm gives the same results on
+  every platform is not proved.
 - **Filter design.** The frequency responses of the SVF design functions' coefficients are not
   proved, nor the all-pass filter's (that its level is the same at every frequency, and that
   `allpass1::coeff_*` gives a 90° phase shift at the corner frequency), nor that those

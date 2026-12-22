@@ -68,7 +68,8 @@ shared by both precisions, and the design functions of `halfband`, which are `f6
   `downsample_split`, which also returns the upper half-band; in slices or one sample at a time
   (the `_step` ones). The design functions, in `f64`, give the coefficients for a stop-band
   attenuation and a transition width (`design_f64`) or for a number of coefficients
-  (`design_for_count_f64`). A port of HIIR 1.50 by Laurent de Soras.
+  (`design_for_count_f64`). A port of HIIR 1.50 by Laurent de Soras, with different formulas in the
+  design functions.
 - `delay`: delay line of a whole number of samples, in a buffer the caller owns; a block at a time
   (`process`), or one sample at a time, reading before writing, for feedback (`read`, `write`);
   and reads between samples, by four-point cubic Lagrange interpolation (`read_interp`), also
@@ -322,7 +323,7 @@ substitute for them.
 | `biquad`, direct form I (`*_df1_*`) | Computes exactly the stated operations; the new state is the last two inputs and outputs, whatever the coefficients; with one set of coefficients per sample, every output is the step's formula applied to the actual previous inputs and outputs; two blocks in turn give the outputs and final state of one (with per-sample coefficients, when the first block has one set per sample); a cascade is its sections in turn; for one section with fixed coefficients, whole-block error bound against the textbook recurrence (*) |
 | `svf` | Design functions compute exactly the stated operations (libm modeled, see below); whole-block error bound (*) |
 | `svf_smoothed` | With `P` the control period (1 if it is 0): two blocks in turn, with the same sample rate and control period, give the outputs and final state of one; the coefficients are recomputed only at the sample that finds the countdown at 0, then every `P` samples; each run between two redesigns is exactly `svf::process` with that run's coefficients; from the first redesign at which every smoother has landed, the coefficients are those designed at the targets, bit for bit (a NaN is only known to stay NaN), when every smoother at rest at the start has its value equal to its target bit for bit; `ramp_steps` is at most `max_steps`. In exact arithmetic, without input, the sum of the squares of the filter's two state values never grows, however the coefficients change, when at every sample `g ≥ 0`, `k ≥ 0` and `d` is exact. No error bound across redesigns |
-| `halfband` | Processing: error bound for every output of a block of any length, from a zero state, against exact arithmetic; with finite coefficients, when the state holds a constant `v` (finite, not `-0.0`), an input of `v` is kept exactly (down, also when `v + v` is finite). In exact arithmetic: the two chains are the polyphase form of the half-band filter `H`; the powers of the low and high bands add up to 1; `H` is 1 at 0 and 0 at half the higher sample rate; up then down is an all-pass filter; the poles are inside the unit circle for coefficients below 1 in size. The design functions compute exactly the stated operations (libm modeled, see below); nothing about the filters they give |
+| `halfband` | Processing: error bound for every output of a block of any length, from a zero state, against exact arithmetic; with finite coefficients, when the state holds a constant `v` (finite, not `-0.0`), an input of `v` is kept exactly (down, also when `v + v` is finite). In exact arithmetic: the two chains are the polyphase form of the half-band filter `H`; the powers of the low and high bands add up to 1; `H` is 1 at 0 and 0 at half the higher sample rate; up then down is an all-pass filter; the poles are inside the unit circle for coefficients below 1 in size. The design functions compute exactly the stated operations (libm modeled, see below); in exact arithmetic, for a transition width between 0 and 1/2, their formulas give coefficients in `(0, 1)`, in increasing order, so the poles are inside the unit circle |
 | `delay` | Exact outputs for any buffer, position and delay; splitting a block changes nothing; reading then writing one sample matches a one-sample block when the delay used is at least 1 (a delay of at least 1 and a buffer of at least 2 samples); the interpolated read computes exactly the stated formula, and at a whole-number delay from 2 to `L - 2` returns the value of the sample `read` returns (a buffer of at most 2^53 samples in `f64`, 2^24 in `f32`, the delay and every sample finite); the read from delay 0 returns the input at a delay of 0 or below, `-∞` or NaN (a buffer of at least 5 samples), and from delay 2 up returns exactly what the interpolated read returns (a finite delay of at least 2, or `+∞`) |
 | `compressor` | Computes exactly the stated operations (libm modeled, see below); below the knee, the curve returns its input and the gain reduction is exactly 0, for every input level, `-∞` included; with an infinite ratio, above the knee, the curve returns exactly the threshold (a threshold other than `-0`, and a finite difference from it); one step of either detector keeps a state of at least 0 at least 0 (inputs of at least 0, coefficients in `[0, 1]`, sizes up to a stated limit); over a run of any length, every value of the smoothed gain reduction is within a stated bound of the same detector in exact arithmetic (coefficients in `[0, 1)`, sizes up to a stated limit, and a condition that links the coefficients and the sizes, which in `f32` fails for very long times). In exact arithmetic, for a ratio of at least 1 or infinite: the curve never decreases and is at most its input (a knee width of at least 0), and has a continuous slope when the knee width is above 0; one smoother reaches `1 - 1/e` of a step after its time constant; both detectors settle on a constant input; nothing about the accuracy of the decibel conversions or the gain |
 | `limiter` | **No clipping:** in exact arithmetic (`T > 0`, `0 < a ≤ 1`, `a_release ≤ a`, `β = (1 - a)^(N + 1)`, starting from silence) no output is above the threshold `T` in size; the computed output, which rounding can take above `T` (measured, not proved), is at most `T·(1 + 20·(N + 1)·u)` (`u = 2^-53`, `2^-24` in `f32`; for finite inputs, `β` from `beta` and at most 1/2, a start from silence, and ranges for `T`, `a`, `a_release`, `N` and the inputs). Each output is the input from `N` samples earlier times a gain, exactly that input when `T = +∞` (buffers not empty; a NaN is only known to stay NaN); the gain is between 0 and 1 for a threshold and a level of at least 0; splitting a block changes nothing |
@@ -488,7 +489,11 @@ noted.
   `halfband.upsample_real_polyphase`, `halfband.downsample_split_real_polyphase`,
   `halfband.round_trip_real`, `halfband.power_complementary_real`, `halfband.transfer_real_dc`,
   `halfband.transfer_real_nyquist`, `halfband.normSq_transfer_real_quarter`,
-  `halfband.pole_real_norm_lt_one`.
+  `halfband.pole_real_norm_lt_one`, `halfband.coeff_real_mem_Ioo`,
+  `halfband.coeff_real_strictMonoOn`, `halfband.design_real_pole_norm_lt_one`,
+  `halfband.logNome_real_eq_hiir`, `halfband.logNome_real_neg`,
+  `halfband.modulusLogNome_real_landen`, `halfband.descend_real_landen`,
+  `halfband.coeffOf_real_eq`.
 - `delay`: `delay.process_f64_ok`, `delay.process_f64_spec`, `delay.process_f64_append`;
   one sample at a time, `delay.read_f64_spec`, `delay.write_f64_spec`,
   `delay.read_write_f64_eq_process`; between samples, `delay.read_interp_f64_ok`,
@@ -711,12 +716,11 @@ In brief; the full list is in
   the response is to the analog prototype's away from the matching frequencies is not proved. The
   `f32` gain is inaccurate at low cutoffs: at 10 Hz with `Q` = 10 and a 48 kHz rate, a 20 dB peaking
   EQ is 4.6 dB too low at its center (measured, not proved).
-- **Half-band filters.** That the coefficients of `halfband::design_*` give the attenuation and the
-  transition width asked for, and that they lie in `[0, 1)`, is measured, not proved. With a narrow
-  transition and many coefficients the attenuation falls short of the designed one: 24 coefficients
-  at a transition of 0.001 reach 98.98 dB, where `attenuation_f64` gives 140.87 dB (measured, not
-  proved); the limits are in the module's documentation. The error bound is from a zero state, for
-  the unfused `upsample_*` and `downsample_*`; none is proved for the high band.
+- **Half-band filters.** That the formulas of `halfband::design_*` give the attenuation and the
+  transition width asked for is a standard result, not proved in Lean. That the stored coefficients
+  do, apart from rounding, and that they lie in `(0, 1)`, is measured, not proved; the module's
+  documentation gives the grid and the size of the rounding. The error bound is from a zero state,
+  for the unfused `upsample_*` and `downsample_*`; none is proved for the high band.
 - **Interpolated delay read.** What `delay::read_interp_*` and `delay::read_interp_with_input_*`
   compute is proved exactly, and the size of the formula in exact arithmetic; no bound on the
   rounded result is proved.

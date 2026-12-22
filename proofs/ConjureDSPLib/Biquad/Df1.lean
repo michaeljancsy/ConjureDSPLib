@@ -15,7 +15,8 @@ to output and new state), so they serve `f64` and `f32`, fused and unfused, alik
 - `df1Run_append`, `df1RunVarying_append`, `df1RunCascade_append`: two blocks in turn equal their
   concatenation;
 - `df1RunCascade_append_sections`: a cascade is its first sections followed by the others;
-- `df1Run_eq_varying`: fixed coefficients are the same coefficients at every sample;
+- `df1Run_eq_varying`, `df1RunVarying_const`: fixed coefficients are the same coefficients at every
+  sample;
 - `df1RunVarying_signal`: when the new state is `(x, old x1, y, old y1)`, every output is the
   difference equation applied to the actual previous inputs and outputs, and the final state is
   the last two of each.
@@ -94,6 +95,12 @@ theorem df1Run_eq_varying (step : C → S → F → F × S) (c : C) (s : S) (xs 
   induction xs generalizing s with
   | nil => rfl
   | cons x xs ih => simp [df1Run, df1RunVarying, List.replicate_succ, ih]
+
+/-- One set of coefficients per sample, all equal to `c`, is running with `c` throughout. -/
+theorem df1RunVarying_const {C S F : Type} (flt : C → S → F → F × S) (c : C) (cs : List C)
+    (s : S) (xs : List F) (hlen : cs.length = xs.length) (h : ∀ a ∈ cs, a = c) :
+    df1RunVarying flt cs s xs = df1Run (flt c) s xs := by
+  rw [df1Run_eq_varying, ← hlen, List.eq_replicate_of_mem h, List.length_replicate]
 
 /-- Samples after the last coefficients are returned unchanged. -/
 theorem df1RunVarying_drop (step : C → S → F → F × S) (cs : List C) (s : S) (xs : List F) :

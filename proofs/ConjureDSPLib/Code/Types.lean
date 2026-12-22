@@ -200,6 +200,14 @@ structure biquad.Df1StateF32 where
   y1 : Float32
   y2 : Float32
 
+/-- [conjure_dsp_lib::bypass::Curve]
+    Source: 'src/bypass.rs', lines 92:0-100:1
+    Visibility: public -/
+@[discriminant isize]
+inductive bypass.Curve where
+| Linear : bypass.Curve
+| EqualPower : bypass.Curve
+
 /-- [conjure_dsp_lib::linear_smoother::StateF64]
     Source: 'src/linear_smoother.rs', lines 54:0-63:1
     Visibility: public -/
@@ -208,6 +216,14 @@ structure linear_smoother.StateF64 where
   step : Float
   remaining : Std.Usize
   target : Float
+
+/-- [conjure_dsp_lib::bypass::BypassStateF64]
+    Source: 'src/bypass.rs', lines 105:0-112:1
+    Visibility: public -/
+structure bypass.BypassStateF64 where
+  fade : linear_smoother.StateF64
+  curve : bypass.Curve
+  dry_position : Std.Usize
 
 /-- [conjure_dsp_lib::linear_smoother::StateF32]
     Source: 'src/linear_smoother.rs', lines 68:0-77:1
@@ -218,14 +234,52 @@ structure linear_smoother.StateF32 where
   remaining : Std.Usize
   target : Float32
 
+/-- [conjure_dsp_lib::bypass::BypassStateF32]
+    Source: 'src/bypass.rs', lines 117:0-124:1
+    Visibility: public -/
+structure bypass.BypassStateF32 where
+  fade : linear_smoother.StateF32
+  curve : bypass.Curve
+  dry_position : Std.Usize
+
 /-- [conjure_dsp_lib::noise::LcgState]
     Source: 'src/noise.rs', lines 66:0-69:1
     Visibility: public -/
 structure noise.LcgState where
   s : Std.U32
 
+/-- [conjure_dsp_lib::special::jacobi::SnCnDnF64]
+    Source: 'src/special/jacobi.rs', lines 6:0-13:1
+    Visibility: public -/
+structure special.jacobi.SnCnDnF64 where
+  sn : Float
+  cn : Float
+  dn : Float
+
+/-- [conjure_dsp_lib::special::jacobi::SnCnDnF32]
+    Source: 'src/special/jacobi.rs', lines 17:0-24:1
+    Visibility: public -/
+structure special.jacobi.SnCnDnF32 where
+  sn : Float32
+  cn : Float32
+  dn : Float32
+
+/-- [conjure_dsp_lib::svf::Shape]
+    Source: 'src/svf.rs', lines 79:0-96:1
+    Visibility: public -/
+@[discriminant isize]
+inductive svf.Shape where
+| LowPass : svf.Shape
+| HighPass : svf.Shape
+| BandPass : svf.Shape
+| Notch : svf.Shape
+| AllPass : svf.Shape
+| Bell : svf.Shape
+| LowShelf : svf.Shape
+| HighShelf : svf.Shape
+
 /-- [conjure_dsp_lib::svf::CoeffsF64]
-    Source: 'src/svf.rs', lines 77:0-91:1
+    Source: 'src/svf.rs', lines 100:0-114:1
     Visibility: public -/
 structure svf.CoeffsF64 where
   g : Float
@@ -236,14 +290,14 @@ structure svf.CoeffsF64 where
   m_lp : Float
 
 /-- [conjure_dsp_lib::svf::StateF64]
-    Source: 'src/svf.rs', lines 188:0-193:1
+    Source: 'src/svf.rs', lines 227:0-232:1
     Visibility: public -/
 structure svf.StateF64 where
   s1 : Float
   s2 : Float
 
 /-- [conjure_dsp_lib::svf::CoeffsF32]
-    Source: 'src/svf.rs', lines 220:0-234:1
+    Source: 'src/svf.rs', lines 259:0-273:1
     Visibility: public -/
 structure svf.CoeffsF32 where
   g : Float32
@@ -254,10 +308,34 @@ structure svf.CoeffsF32 where
   m_lp : Float32
 
 /-- [conjure_dsp_lib::svf::StateF32]
-    Source: 'src/svf.rs', lines 331:0-336:1
+    Source: 'src/svf.rs', lines 386:0-391:1
     Visibility: public -/
 structure svf.StateF32 where
   s1 : Float32
   s2 : Float32
+
+/-- [conjure_dsp_lib::svf_smoothed::SmoothedSvfF64]
+    Source: 'src/svf_smoothed.rs', lines 106:0-122:1
+    Visibility: public -/
+structure svf_smoothed.SmoothedSvfF64 where
+  shape : svf.Shape
+  cutoff_hz : linear_smoother.StateF64
+  q : linear_smoother.StateF64
+  gain_db : linear_smoother.StateF64
+  coeffs : svf.CoeffsF64
+  filter : svf.StateF64
+  countdown : Std.Usize
+
+/-- [conjure_dsp_lib::svf_smoothed::SmoothedSvfF32]
+    Source: 'src/svf_smoothed.rs', lines 224:0-240:1
+    Visibility: public -/
+structure svf_smoothed.SmoothedSvfF32 where
+  shape : svf.Shape
+  cutoff_hz : linear_smoother.StateF32
+  q : linear_smoother.StateF32
+  gain_db : linear_smoother.StateF32
+  coeffs : svf.CoeffsF32
+  filter : svf.StateF32
+  countdown : Std.Usize
 
 end conjure_dsp_lib

@@ -73,7 +73,10 @@ Every module has `f32` and `f64` versions (functions end in `_f32` / `_f64`, typ
   high-pass (`lp_to_hp`, `s → ω₀/s`) and band-pass with center `ω₀` and quality factor `Q`
   (`lp_to_bp`, `s → (s² + ω₀²)/(B·s)` with `B = ω₀/Q`, two sections for each second-order one;
   `bp_sections_needed` counts them), and the prototype's sections from one pole per conjugate
-  pair, a real pole and zeros on the axis (`sections_from_poles`).
+  pair, a real pole and zeros on the axis (`sections_from_poles`); and the two edge frequencies of
+  a band from its center `ω₀` and `Q` (`band_edges`: geometric mean `ω₀`, difference `ω₀/Q`) and
+  back (`q_from_edges`), and its bandwidth in octaves from `Q` and back (`octaves_from_q`,
+  `q_from_octaves`).
 - `analog::cookbook`: the analog prototype sections of R. Bristow-Johnson's *Audio EQ Cookbook*,
   normalized to 1 rad/s: low-pass, high-pass, two band-passes, notch, all-pass, peaking EQ, low
   shelf and high shelf, from a quality factor `Q` and (for the last three) a gain in decibels
@@ -240,6 +243,7 @@ substitute for them.
 | `analog` (`fractional_slope`) | When libm's `pow` returns exactly 1 for `r^(-α)` (`r` the spacing ratio of the poles), every section's numerator equals its denominator, bit for bit (a NaN is only known to stay NaN); in exact arithmetic, for a first pole `w_first > 0` and `r > 0`: gain 1 at DC, real negative poles and zeros, every section stable; for `r > 1` and `0 < \|α\| < 1`, the poles and zeros interleave; how close the slope is to `α` is measured, not proved |
 | `analog` (`butterworth_low_shelf`) | Computes exactly the stated operations (libm modeled, see below) and leaves `out` unchanged when it is too short; when libm's `pow` returns exactly 1 (0 dB), every section's numerator equals its denominator, bit for bit (a NaN is only known to stay NaN). In exact arithmetic, for a gain `g > 0` and an order `M ≥ 1`: gain `g` at DC, tending to 1 as `\|s\| → ∞`, `\|H(jω)\|² = (ω^(2M) + g²)/(ω^(2M) + 1)`, and every section stable; no error bound for the computed sections |
 | `analog` (transforms) | Each function computes exactly the stated operations (libm modeled, see below) and leaves `out` unchanged when it is too short. In exact arithmetic, with `H_in` the prototype section's `H` and `H_out` the output's, where the prototype's denominator at the substituted point is nonzero: the low-pass section has `H_out(s) = H_in(s/ω₀)` and the high-pass `H_out(s) = H_in(ω₀/s)` (`ω₀ ≠ 0`, and `s ≠ 0` for the high-pass); the band-pass section of a first-order section, and the product of the two of a second-order section (given exact roots of the quadratics the code solves and `d2 ≠ 0`), equal `H_in((s² + ω₀²)/(B·s))` (`B ≠ 0`, `s ≠ 0`), so at `s = jω` they equal `H_in(j·Q(ω/ω₀ - ω₀/ω))` (`ω`, `ω₀`, `Q` nonzero); from poles, the denominator of a pair with pole `p` is `(s - p)(s - conj p)` and its numerator with a zero `z` is `(s - jz)(s + jz)`; no error bound for the computed sections |
+| `analog` (band edges) | Each function computes exactly the stated operations (libm modeled, see below). For finite `ω₀ > 0` and `Q > 0` without overflow, the computed edges are in order, lower edge ≤ `ω₀` ≤ upper edge (if libm's `sqrt` returns a finite value of at least 1 for every finite argument of at least 1), and each is within a stated bound of the exact edge (if libm's `sqrt` is correctly rounded). In exact arithmetic, for `ω₀ > 0` and `Q > 0`: the edges have product `ω₀²` and difference `ω₀/Q`; the bandwidth in octaves is `(2/ln 2)·asinh(1/(2Q))`; each conversion undoes the other (from a bandwidth other than 0, or from positive edges, lower below upper); the band-pass section made from a prototype has the prototype's response at `-1` and `+1` rad/s at the two edges (where that is defined, and for a second-order section given exact roots and `d2 ≠ 0`); and at the edges the Cookbook's band-passes have half their center power, and its peaking EQ half its center gain in decibels |
 | `analog::cookbook` | Each function computes exactly the stated operations (libm modeled, see below); exact facts for the all-pass, the notch and the 0 dB peaking EQ (given an exact `pow`); in exact arithmetic (for `Q > 0` and `A > 0`), each section's value or level at `ω = 1`, the all-pass's level 1 at every `ω`, and the peaking EQ's and shelves' values at `ω = 0` and as `ω → ∞`; nothing about the stored coefficients' responses |
 | `prototype` | Computes exactly the stated operations (libm modeled, see below); writes nothing and returns 0 for order 0 or a slice that is too short. In exact arithmetic, for order `n ≥ 1`, the Butterworth formula's poles lie on the unit circle, those of the pairs in the left half-plane with positive imaginary part, and are the published `e^(j(2k+n-1)π/(2n))` (`k` from 1), and with the stored layout they give `\|H(jω)\|² = 1/(1 + ω^(2n))`; no error bound for the stored poles |
 | `noise` | Each value is exactly `(r - 16384)/16384` for the generator's output `r`, the same `r` as the C standard's example; from a state below `2^31` (every state after `new` or one step), the state repeats after exactly `2^31` steps; exact mean and mean square over those steps; how often each low bit of the state repeats |
@@ -253,8 +257,9 @@ substitute for them.
 (`biquad::CoeffsF64::bilinear*` and the `f32` ones), `allpass1::coeff_*`,
 `crossfade::equal_power_*`, `output_stage`, `complex::sqrt_*`, `complex::quad_roots_*`,
 `analog::extrema_*`, `analog::fractional_slope_*`, `analog::butterworth_low_shelf_*`,
-`analog::lp_to_bp_*`, `analog::cookbook`, `prototype`, `special::agm_*` and `special::ellipk*`,
-"never fails" assumes libm's functions never panic.
+`analog::lp_to_bp_*`, `analog::band_edges_*`, `analog::q_from_edges_*`,
+`analog::octaves_from_q_*`, `analog::q_from_octaves_*`, `analog::cookbook`, `prototype`,
+`special::agm_*` and `special::ellipk*`, "never fails" assumes libm's functions never panic.
 
 (*) Given a contraction for the stored coefficients: a way of measuring the filter's two state
 values under which each step, without input, multiplies the measure by at most a fixed factor
@@ -376,7 +381,12 @@ In the namespace `conjure_dsp_lib`; each `_f64` theorem here has an `_f32` count
   `analog.bpFirst_real_transfer`, `analog.bpSecond_real_transfer`, `analog.bpFirst_real_axis`,
   `analog.bpSecond_real_axis`, `analog.poleSection_real_pair_den`,
   `analog.poleSection_real_zero_num`, `analog.poleSection_real_real_den`,
-  `analog.gainNum_real_transfer`.
+  `analog.gainNum_real_transfer`; band edges, `analog.band_edges_f64_eq`,
+  `analog.q_from_edges_f64_eq`, `analog.octaves_from_q_f64_eq`, `analog.q_from_octaves_f64_eq`,
+  `analog.band_edges_f64_order`, `analog.band_edges_f64_error`; in exact arithmetic,
+  `analog.bandEdges_real_mul`, `analog.bandEdges_real_sub`, `analog.bandEdges_real_octaves`,
+  `analog.qFromEdges_bandEdges_real`, `analog.bpFirst_real_at_edges`,
+  `analog.cookbook.peaking_real_db_at_edges`.
 - `analog::cookbook`: `analog.cookbook.low_pass_f64_eq` (and one for each other function),
   `analog.cookbook.all_pass_f64_num_eq_den`, `analog.cookbook.notch_f64_num`,
   `analog.cookbook.peaking_f64_num_eq_den`; in exact arithmetic,
@@ -435,16 +445,19 @@ In brief; the full list is in
   like Lean's `Float.fma` / `Float32.fma`: done by the processor's instruction or by the
   platform's software routine.
 - **libm.** The one dependency, `libm` 0.2.16, is not translated. Its `tan`, `pow`, `sqrt`, `hypot`,
-  `ilogb`, `scalbn`, `cos` and `sin` (and `tanf`, `powf`, `sqrtf`, `hypotf`, `ilogbf`, `scalbnf`,
-  `cosf`, `sinf`) are modeled as unknown functions that always return, and return the same float for
-  the same arguments. The proofs hold whatever values these functions return, so they don't depend
-  on `libm`'s accuracy; that accuracy is not proved here either. The exceptions, each stated as a
-  hypothesis of the theorems that need it: the error bounds of complex division take that `scalbn`
-  scales exactly where the division calls it, and the theorem that real coefficients give roots with
-  imaginary part `±0` takes that `sqrt` is correctly rounded, that `hypot(x, ±0)` is `|x|`, that
-  `scalbn` keeps zeros, and that `scalbn` scales exactly where the division calls it
-  (`ScalesExactly`); the error bounds of the arithmetic-geometric mean and of `K` take that `sqrt`
-  is correctly rounded. That libm gives the same results on every platform is not proved.
+  `ilogb`, `scalbn`, `cos`, `sin`, `asinh` and `sinh` (and `tanf`, `powf`, `sqrtf`, `hypotf`,
+  `ilogbf`, `scalbnf`, `cosf`, `sinf`, `asinhf`, `sinhf`) are modeled as unknown functions that
+  always return, and return the same float for the same arguments. The proofs hold whatever values
+  these functions return, so they don't depend on `libm`'s accuracy; that accuracy is not proved
+  here either. The exceptions, each stated as a hypothesis of the theorems that need it: the error
+  bounds of complex division take that `scalbn` scales exactly where the division calls it, and the
+  theorem that real coefficients give roots with imaginary part `±0` takes that `sqrt` is correctly
+  rounded, that `hypot(x, ±0)` is `|x|`, that `scalbn` keeps zeros, and that `scalbn` scales exactly
+  where the division calls it (`ScalesExactly`); the error bounds of the arithmetic-geometric mean
+  and of `K` take that `sqrt` is correctly rounded; and the theorems on the order and the error of
+  `analog::band_edges_*` take, for the order, that `sqrt` returns a finite value of at least 1 for
+  every finite argument of at least 1, and for the error, that it is correctly rounded. That libm
+  gives the same results on every platform is not proved.
 - **Filter design.** The frequency responses of the SVF design functions' coefficients are not
   proved, nor the all-pass filter's (that its level is the same at every frequency, and that
   `allpass1::coeff_*` gives a 90° phase shift at the corner frequency), nor that those
@@ -514,6 +527,9 @@ In brief; the full list is in
   on computed roots, for which none is proved. Their accuracy in the tests is measured, not
   proved. Where each prototype pole goes under the band-pass substitution is worked out outside
   Lean, not proved.
+- **Band edges.** No error bound is proved for `analog::q_from_edges_*`, `octaves_from_q_*` and
+  `q_from_octaves_*`; their accuracy in the tests is measured, not proved. The relations are for
+  analog sections: a bilinear transform moves the edges (a standard result, not proved in Lean).
 - **Cookbook sections.** The responses of `analog::cookbook`'s formulas are proved in exact
   arithmetic, not those of the stored coefficients, which depend on libm's `pow` and `sqrt`; that
   they are close at the frequencies tested is measured, not proved.

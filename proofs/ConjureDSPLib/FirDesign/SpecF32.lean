@@ -104,7 +104,7 @@ theorem swap_halves_f32_spec (t : Slice Float32) (h : ℕ) (ht : t.length = 2 * 
       exact ite_eq_left (by omega)
   · refine ⟨rfl, Nat.zero_le _, ?_⟩
     funext k
-    exact (ite_eq_right (by simp; omega)).symm
+    exact (ite_eq_right (by simp)).symm
 
 /-- The last loop: never fails, and element `i` becomes `(kernel[i] * m) * window[i]`. -/
 theorem kernel_from_spectrum_f32_loop_spec (window kernel : Slice Float32) (n : Std.Usize)
@@ -162,7 +162,7 @@ theorem kernel_from_spectrum_f32_eq (spectrum window kernel scratch trig : Slice
   simp only at hb hk1 hs1
   subst hb
   rw [hr, bind_ok]
-  simp only [↓reduceIte]
+  simp only [uncurry_apply_pair, ↓reduceIte]
   have hk1l : k1.length = 2 ^ bits := by
     have := congrArg List.length hk1
     simpa [hsp] using this
@@ -173,7 +173,7 @@ theorem kernel_from_spectrum_f32_eq (spectrum window kernel scratch trig : Slice
       (gain.castNat_f64 k2.len.val)) = rescaleFactor_f32 (2 ^ bits) := by rw [← hk2l']; simp; rfl
   rw [hm]
   step with kernel_from_spectrum_f32_loop_spec as ⟨k3, hk3l, hk3⟩
-  refine ⟨eq_map_range (by omega) fun k hk => ?_, hs1⟩
+  refine ⟨eq_map_range (hk3l.trans hk2l') fun k hk => ?_, hs1⟩
   have hlt := Nat.mod_lt (k + 2 ^ bits / 2) (show 0 < 2 ^ bits by positivity)
   rw [hk3 k (by omega), hk2 k (by omega), ← h2, kernelOf, centered, centered, hk1, hsp,
     vals_eq _ _ (by simpa using hlt), List.getElem_map, List.getElem_range]
@@ -265,8 +265,10 @@ theorem linear_phase_f32_eq (amplitude window kernel spectrum scratch trig : Sli
   obtain ⟨⟨b, k1, c1⟩, hr, hb, hk1, hc1⟩ := delay.exists_ok_of_spec
     (kernel_from_spectrum_f32_eq s1 window kernel scratch trig bits h1 hbits hk hs1l hw hs ht)
   simp only at hb hk1 hc1
-  rw [hr, bind_ok, WP.spec_ok]
-  refine ⟨hb, ?_, by omega, hc1⟩
+  rw [hr, bind_ok]
+  change WP.spec (ok (b, k1, s1, c1)) _
+  rw [WP.spec_ok]
+  refine ⟨hb, ?_, hs1l.trans hsp.symm, hc1⟩
   rw [hk1]
   refine List.map_congr_left fun i _ => ?_
   rw [linearPhase, kernelOf, kernelOf, centered, centered,
@@ -317,7 +319,7 @@ theorem linear_phase_f32_invalid (amplitude window kernel spectrum scratch trig 
       (by omega) (by simpa using c4))
   have hsl' : s1.length = kernel.length := by simpa using hsl
   rw [hs, bind_ok, kernel_from_spectrum_f32_invalid s1 window kernel scratch trig ?_]
-  · exact ⟨s1, by omega, rfl⟩
+  · exact ⟨s1, by omega, by rw [bind_ok]; rfl⟩
   · rw [hsl']
     rintro ⟨hv, -, h5, h6⟩
     exact h ⟨by omega, hv, c2, c3, c4, h5, h6⟩
@@ -330,7 +332,7 @@ theorem linear_phase_f32_ok (amplitude window kernel spectrum scratch trig : Sli
   · obtain ⟨h2, ⟨bits, hb, hn⟩, ha, hw, hsp, hs, ht⟩ := h
     have h1 : 1 ≤ bits := by
       rcases Nat.eq_zero_or_pos bits with rfl | h0
-      · simp at hn; omega
+      · rw [hn] at h2; norm_num at h2
       · exact h0
     rw [hn] at ha hw hsp hs ht
     obtain ⟨r, hr, _⟩ := delay.exists_ok_of_spec

@@ -7031,7 +7031,7 @@ def fir_design.hann_periodic_f64
   fir_design.hann_periodic_f64_loop window n 0#usize
 
 /-- [conjure_dsp_lib::fir_design::swap_halves_f64]: loop body 0:
-    Source: 'src/fir_design.rs', lines 178:4-183:5 -/
+    Source: 'src/fir_design.rs', lines 178:4-184:5 -/
 @[rust_loop_body]
 def fir_design.swap_halves_f64_loop.body
   (half : Std.Usize) (t : Slice Float) (i : Std.Usize) :
@@ -7041,15 +7041,15 @@ def fir_design.swap_halves_f64_loop.body
   then
     let low ← Slice.index_usize t i
     let i1 ← i + half
-    let fl ← Slice.index_usize t i1
-    let t1 ← Slice.update t i fl
+    let high ← Slice.index_usize t i1
+    let t1 ← Slice.update t i high
     let s ← Slice.update t1 i1 low
     let i2 ← i + 1#usize
     ok (cont (s, i2))
   else ok (done t)
 
 /-- [conjure_dsp_lib::fir_design::swap_halves_f64]: loop 0:
-    Source: 'src/fir_design.rs', lines 178:4-183:5 -/
+    Source: 'src/fir_design.rs', lines 178:4-184:5 -/
 @[rust_loop]
 def fir_design.swap_halves_f64_loop
   (t : Slice Float) (half : Std.Usize) (i : Std.Usize) :
@@ -7060,7 +7060,7 @@ def fir_design.swap_halves_f64_loop
     (t, i)
 
 /-- [conjure_dsp_lib::fir_design::swap_halves_f64]:
-    Source: 'src/fir_design.rs', lines 175:0-184:1 -/
+    Source: 'src/fir_design.rs', lines 175:0-185:1 -/
 def fir_design.swap_halves_f64 (t : Slice Float) : Result (Slice Float) := do
   let i := Slice.len t
   let half ← i / 2#usize
@@ -7184,7 +7184,7 @@ def fir_design.linear_phase_f64
           ok (b, kernel1, spectrum1, scratch1)
 
 /-- [conjure_dsp_lib::fir_design::hann_periodic_f32]: loop body 0:
-    Source: 'src/fir_design.rs', lines 192:4-195:5
+    Source: 'src/fir_design.rs', lines 193:4-196:5
     Visibility: public -/
 @[rust_loop_body]
 def fir_design.hann_periodic_f32_loop.body
@@ -7206,7 +7206,7 @@ def fir_design.hann_periodic_f32_loop.body
   else ok (done window)
 
 /-- [conjure_dsp_lib::fir_design::hann_periodic_f32]: loop 0:
-    Source: 'src/fir_design.rs', lines 192:4-195:5
+    Source: 'src/fir_design.rs', lines 193:4-196:5
     Visibility: public -/
 @[rust_loop]
 def fir_design.hann_periodic_f32_loop
@@ -7218,7 +7218,7 @@ def fir_design.hann_periodic_f32_loop
     (window, i)
 
 /-- [conjure_dsp_lib::fir_design::hann_periodic_f32]:
-    Source: 'src/fir_design.rs', lines 189:0-196:1
+    Source: 'src/fir_design.rs', lines 190:0-197:1
     Visibility: public -/
 def fir_design.hann_periodic_f32
   (window : Slice Float32) : Result (Slice Float32) := do
@@ -7226,7 +7226,7 @@ def fir_design.hann_periodic_f32
   fir_design.hann_periodic_f32_loop window n 0#usize
 
 /-- [conjure_dsp_lib::fir_design::swap_halves_f32]: loop body 0:
-    Source: 'src/fir_design.rs', lines 258:4-263:5 -/
+    Source: 'src/fir_design.rs', lines 259:4-265:5 -/
 @[rust_loop_body]
 def fir_design.swap_halves_f32_loop.body
   (half : Std.Usize) (t : Slice Float32) (i : Std.Usize) :
@@ -7236,15 +7236,15 @@ def fir_design.swap_halves_f32_loop.body
   then
     let low ← Slice.index_usize t i
     let i1 ← i + half
-    let fl ← Slice.index_usize t i1
-    let t1 ← Slice.update t i fl
+    let high ← Slice.index_usize t i1
+    let t1 ← Slice.update t i high
     let s ← Slice.update t1 i1 low
     let i2 ← i + 1#usize
     ok (cont (s, i2))
   else ok (done t)
 
 /-- [conjure_dsp_lib::fir_design::swap_halves_f32]: loop 0:
-    Source: 'src/fir_design.rs', lines 258:4-263:5 -/
+    Source: 'src/fir_design.rs', lines 259:4-265:5 -/
 @[rust_loop]
 def fir_design.swap_halves_f32_loop
   (t : Slice Float32) (half : Std.Usize) (i : Std.Usize) :
@@ -7255,7 +7255,7 @@ def fir_design.swap_halves_f32_loop
     (t, i)
 
 /-- [conjure_dsp_lib::fir_design::swap_halves_f32]:
-    Source: 'src/fir_design.rs', lines 255:0-264:1 -/
+    Source: 'src/fir_design.rs', lines 256:0-266:1 -/
 def fir_design.swap_halves_f32
   (t : Slice Float32) : Result (Slice Float32) := do
   let i := Slice.len t
@@ -7263,7 +7263,7 @@ def fir_design.swap_halves_f32
   fir_design.swap_halves_f32_loop t half 0#usize
 
 /-- [conjure_dsp_lib::fir_design::kernel_from_spectrum_f32]: loop body 0:
-    Source: 'src/fir_design.rs', lines 247:4-250:5 -/
+    Source: 'src/fir_design.rs', lines 248:4-251:5 -/
 @[rust_loop_body]
 def fir_design.kernel_from_spectrum_f32_loop.body
   (window : Slice Float32) (n : Std.Usize) (inv_n : Float32)
@@ -7280,7 +7280,7 @@ def fir_design.kernel_from_spectrum_f32_loop.body
   else ok (done kernel)
 
 /-- [conjure_dsp_lib::fir_design::kernel_from_spectrum_f32]: loop 0:
-    Source: 'src/fir_design.rs', lines 247:4-250:5 -/
+    Source: 'src/fir_design.rs', lines 248:4-251:5 -/
 @[rust_loop]
 def fir_design.kernel_from_spectrum_f32_loop
   (window : Slice Float32) (kernel : Slice Float32) (n : Std.Usize)
@@ -7293,7 +7293,7 @@ def fir_design.kernel_from_spectrum_f32_loop
     (kernel, i)
 
 /-- [conjure_dsp_lib::fir_design::kernel_from_spectrum_f32]:
-    Source: 'src/fir_design.rs', lines 233:0-252:1 -/
+    Source: 'src/fir_design.rs', lines 234:0-253:1 -/
 def fir_design.kernel_from_spectrum_f32
   (spectrum : Slice Float32) (window : Slice Float32) (kernel : Slice Float32)
   (scratch : Slice Float32) (trig : Slice Float32) :
@@ -7315,7 +7315,7 @@ def fir_design.kernel_from_spectrum_f32
   else ok (false, kernel1, scratch1)
 
 /-- [conjure_dsp_lib::fir_design::linear_phase_f32]: loop body 0:
-    Source: 'src/fir_design.rs', lines 223:4-226:5
+    Source: 'src/fir_design.rs', lines 224:4-227:5
     Visibility: public -/
 @[rust_loop_body]
 def fir_design.linear_phase_f32_loop.body
@@ -7335,7 +7335,7 @@ def fir_design.linear_phase_f32_loop.body
   else ok (done spectrum)
 
 /-- [conjure_dsp_lib::fir_design::linear_phase_f32]: loop 0:
-    Source: 'src/fir_design.rs', lines 223:4-226:5
+    Source: 'src/fir_design.rs', lines 224:4-227:5
     Visibility: public -/
 @[rust_loop]
 def fir_design.linear_phase_f32_loop
@@ -7349,7 +7349,7 @@ def fir_design.linear_phase_f32_loop
     (spectrum, k)
 
 /-- [conjure_dsp_lib::fir_design::linear_phase_f32]:
-    Source: 'src/fir_design.rs', lines 209:0-228:1
+    Source: 'src/fir_design.rs', lines 210:0-229:1
     Visibility: public -/
 def fir_design.linear_phase_f32
   (amplitude : Slice Float32) (window : Slice Float32) (kernel : Slice Float32)

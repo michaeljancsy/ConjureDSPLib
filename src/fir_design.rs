@@ -2,19 +2,19 @@
 //! magnitude follows a target given at the `n/2 + 1` frequencies `2πk/n`, `n = 2^bits` with
 //! `1 ≤ bits ≤ 30`; and the periodic Hann window.
 //!
-//! The filter is `y[t] = Σ_{i=0}^{n-1} kernel[i]·x[t-i]`. [`linear_phase_f64`] takes the target
+//! The filter is `y[p] = Σ_{i=0}^{n-1} kernel[i]·x[p-i]`. [`linear_phase_f64`] takes the target
 //! `amplitude[k]`, `k = 0 … n/2` (a magnitude, so normally `≥ 0`), and a window `window[i]`, and
 //! computes, with [`fft_real`](crate::fft_real)'s inverse FFT:
 //!
 //! 1. `spectrum[k] = amplitude[k]` for `0 ≤ k ≤ n/2`, and `0.0` for `n/2 < k < n`: the target with
 //!    zero phase, in the FFT's layout.
-//! 2. `t = inverse(spectrum)`, unscaled ([`inverse_f64`](crate::fft_real::inverse_f64)).
+//! 2. `t = inverse(spectrum)`, unscaled ([`inverse_f64`]).
 //! 3. `t[i] ↔ t[i + n/2]` for `0 ≤ i < n/2`: a circular shift by `n/2`, which centers the response.
 //! 4. `kernel[i] = (t[i] * inv_n) * window[i]`, with `inv_n = 1.0 / (n as f64)`, rounded to
 //!    `f32` in the `f32` version.
 //!
 //! The periodic Hann window ([`hann_periodic_f64`]) is `w[i] = 1/2 - 1/2·cos(2πi/n)`: 0 at
-//! `i = 0`, 1 at `i = n/2`, and symmetric about `n/2` in exact arithmetic
+//! `i = 0`, 1 at `i = n/2` (for even `n`), and symmetric about `n/2`, in exact arithmetic
 //! (`fir_design.hann_real_zero`, `fir_design.hann_real_half`, `fir_design.hann_real_symm`).
 //!
 //! ```
@@ -54,9 +54,9 @@
 //!
 //! - **Without a window** (every `window[i] = 1`), `K[k] = (-1)^k·amplitude[k]` for `0 ≤ k ≤ n/2`
 //!   (`fir_design.linearPhase_real_dft`): the filter has the target's magnitude at those
-//!   frequencies, with a delay of `n/2` samples. Between them it need not follow the target. The
-//!   kernel is symmetric about `n/2`: `kernel[n-i] = kernel[i]` for `0 < i < n`
-//!   (`fir_design.linearPhase_real_symm`).
+//!   frequencies, with a delay of `n/2` samples. Between them it need not follow the target
+//!   (worked out outside Lean, not proved). The kernel is symmetric about `n/2`:
+//!   `kernel[n-i] = kernel[i]` for `0 < i < n` (`fir_design.linearPhase_real_symm`).
 //! - **With the Hann window**, for `0 ≤ k ≤ n/2`,
 //!   `K[k] = (-1)^k·(amplitude[k]/2 + amplitude[k-1]/4 + amplitude[k+1]/4)`, where
 //!   `amplitude[-1]` stands for `amplitude[1]` and `amplitude[n/2+1]` for `amplitude[n/2-1]`
@@ -177,7 +177,8 @@ fn swap_halves_f64(t: &mut [f64]) {
     let mut i = 0;
     while i < half {
         let low = t[i];
-        t[i] = t[i + half];
+        let high = t[i + half];
+        t[i] = high;
         t[i + half] = low;
         i += 1;
     }
@@ -257,7 +258,8 @@ fn swap_halves_f32(t: &mut [f32]) {
     let mut i = 0;
     while i < half {
         let low = t[i];
-        t[i] = t[i + half];
+        let high = t[i + half];
+        t[i] = high;
         t[i + half] = low;
         i += 1;
     }

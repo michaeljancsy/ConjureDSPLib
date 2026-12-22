@@ -10,8 +10,8 @@ public import ConjureDSPLib.Code.Funs
 1. `mapBody`, `mapLoop_spec`: a loop that replaces every sample `x` of a slice by `g x`, one index
    at a time, never fails and gives `List.map g`.
 2. Lean's float model: `unpacked_neg_div` (dividing a negated value negates the quotient),
-   `unpack_pack_neg` (packing commutes with negation) and `unpacked_le_neg_neg` (negating both sides
-   turns `≤` around).
+   `unpack_pack_neg` (packing commutes with negation), `unpacked_le_neg_neg` (negating both sides
+   turns `≤` around) and `sign_neg_apply` (applying a negated sign to an integer negates it).
 3. `abs_roundAt_sub_le_of_abs_le`: rounding a number at most `2^e` in size moves it by at most half
    of `2^(e - p)`, `p` the format's precision; `exists_int_mul_of_genericFormat` and
    `exists_int_mul_minSubnormal`: a value on a format's grid is a whole multiple of the grid's
@@ -89,6 +89,12 @@ section Model
 
 open Float.Model (UnpackedFloat Format)
 open Float.Model.UnpackedFloat
+
+/-- Applying a negated sign to an integer negates it. -/
+theorem sign_neg_apply (s : UnpackedFloat.Sign) (n : ℤ) : (-s).apply n = -s.apply n := by
+  cases s
+  · exact (neg_neg n).symm
+  · rfl
 
 /-- Dividing signs: negating the first negates the quotient. -/
 theorem sign_neg_div (a b : UnpackedFloat.Sign) : (-a) / b = -(a / b) := by

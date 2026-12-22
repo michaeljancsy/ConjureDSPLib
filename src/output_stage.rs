@@ -94,8 +94,9 @@
 //!   `(1, 0)` and `(0, 1)` (`output_stage.constantPower_real_left`,
 //!   `output_stage.constantPower_real_right`). For every `p` that is not NaN both computed gains
 //!   are finite and in `[0, 1]`, if libm's `sin` gives a finite value in `[0, 1]` for every finite
-//!   number from 0 to 2 (`output_stage.constantPower_f64_range`). The gains at `-p` are those at
-//!   `p` exchanged, bit for bit (`output_stage.constantPower_f64_neg`).
+//!   number from 0 to 2 (`output_stage.constantPower_f64_range`). For every `p` that is
+//!   not NaN the gains at `-p` are those at `p` exchanged, bit for bit
+//!   (`output_stage.constantPower_f64_neg`).
 //! - **Transparent at rest.** With no glide in progress, the gain at `1.0`, both polarities at
 //!   `1.0` and a `Balance` position of `±0.0`, `process_f64` leaves the state and every sample as
 //!   they were, bit for bit (a NaN sample is only known to stay NaN)
@@ -111,8 +112,11 @@
 //!
 //! Not proved: how close the squares of the computed constant-power gains come to adding to 1,
 //! which depends on libm's accuracy (at the 20,001 positions `k/10000` with `|k| <= 10000` they add
-//! to 1 within `4e-16` in `f64` and `3e-7` in `f32`; measured, not proved). Nothing is claimed
-//! about perceived position or loudness, or about which glide length is inaudible.
+//! to 1 within `4e-16` in `f64` and `3e-7` in `f32`; measured, not proved). That libm's
+//! `sin` and `sinf` stay in `[0, 1]` from 0 to 2 is not proved either; they do at the points
+//! `k/500000` for `k` from 0 to 1,000,000, and at the 100,000 `f64` (`f32`) on each side of the one
+//! nearest `π/2` (measured, not proved). Nothing is claimed about perceived position or loudness,
+//! or about which glide length is inaudible.
 //!
 //! **NaN.** With `Balance`, a NaN position gives the gains `(1, 1)`
 //! (`output_stage.balance_f64_nan`). With `ConstantPower` it gives NaN gains, because
@@ -296,7 +300,7 @@ mod tests {
     /// constant-power gains and `$power_tol` that of the sum of their squares.
     macro_rules! output_stage_tests {
         ($name:ident, $t:ident, $smoother:ident, $state:ident, $set:ident, $gains:ident,
-         $process:ident, $tol:expr, $power_tol:expr) => {
+         $process:ident, $sin:path, $tol:expr, $power_tol:expr) => {
             mod $name {
                 use super::*;
                 use linear_smoother::{$set, $smoother};
@@ -367,6 +371,22 @@ mod tests {
                     for p in [1.0, 7.0, <$t>::INFINITY] {
                         let (l, r) = $gains(PanLaw::ConstantPower, p);
                         assert_eq!((l.to_bits(), r), (0, 1.0));
+                    }
+                }
+
+                /// What the proof that the gains are in `[0, 1]` assumes of libm.
+                #[test]
+                fn sine_is_in_range_from_0_to_2() {
+                    let check = |x: $t| {
+                        let y = $sin(x);
+                        assert!((0.0..=1.0).contains(&y), "{x}: {y}");
+                    };
+                    for k in 0..=1_000_000 {
+                        check(k as $t / 500_000.0);
+                    }
+                    let top = (core::f64::consts::FRAC_PI_2 as $t).to_bits();
+                    for bits in top - 100_000..=top + 100_000 {
+                        check(<$t>::from_bits(bits));
                     }
                 }
 
@@ -548,6 +568,7 @@ mod tests {
         set_target_f64,
         pan_gains_f64,
         process_f64,
+        libm::sin,
         2.5e-16,
         4e-16
     );
@@ -559,6 +580,7 @@ mod tests {
         set_target_f32,
         pan_gains_f32,
         process_f32,
+        libm::sinf,
         1.2e-7,
         3e-7
     );

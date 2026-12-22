@@ -45,12 +45,6 @@ theorem unpacked_div_neg (spec : Float.Model.Format) (x y : UnpackedFloat) :
   cases x <;> cases y <;>
     simp only [UnpackedFloat.div, UnpackedFloat.neg, sign_div_neg, clip.roundWithAccuracy_neg]
 
-/-- Applying a negated sign to an integer negates it. -/
-theorem sign_neg_apply (s : UnpackedFloat.Sign) (n : ℤ) : (-s).apply n = -s.apply n := by
-  cases s
-  · exact (neg_neg n).symm
-  · rfl
-
 /-! ## Real numbers -/
 
 /-- One step of the second loop in exact arithmetic: `(s, c, d)` at step `n` from those at step
@@ -94,7 +88,8 @@ theorem landen_real_sq {a b A : ℝ} {v : ℝ × ℝ × ℝ} (hb : 0 < b) (hab :
     ring
 
 /-- **One step keeps the differential equations.** For `0 < b ≤ a` and `A = (a + b)/2`, if
-functions with `s² + c² = 1` have at `u` the derivatives `A·c·d`, `-(A·s·d)` and
+functions with `s² + c² = 1` everywhere and `(A·d)² = a·b·s² + A²·c²` at `u` have at `u` the
+derivatives `A·c·d`, `-(A·s·d)` and
 `-(((a - b)/2)²/A·(s·c))`, then the new values have the derivatives `a·c·d`, `-(a·s·d)` and
 `-((a² - b²)/a·(s·c))`. With `a = 1` and `b = k'` these are `sn' = cn·dn`, `cn' = -sn·dn` and
 `dn' = -k²·sn·cn` for `k² + k'² = 1`. -/

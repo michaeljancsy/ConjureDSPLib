@@ -79,8 +79,11 @@
 //! The harmonics that Vicanek's eqs. (9), (21) and (32) give for the other three curves are a
 //! standard result, not proved in Lean; the tests compare them with the harmonics measured.
 //!
-//! Not proved either: that the computed curves never decrease. On a grid of spacing 1/4096 from -4
-//! to 4 none of them does (measured, not proved).
+//! **Small decreases.** From one number to the next larger one, rounding can make the computed
+//! `tanh` and algebraic curves decrease, and in `f32` the `arctan` curve too: the tests list
+//! examples. No decrease of the computed cubic was found between neighbors, over every `f32` from
+//! 1/4 to 1 and 200,000 pseudo-random `f64` between 0 and 1. On a grid of spacing 1/4096 from -4 to
+//! 4 none of the four curves decreases (all measured, not proved).
 //!
 //! Intended arguments: finite `x`, `pre` and `post`, with `pre·x` of any size. Outside that, a NaN
 //! sample gives NaN, and an infinite `pre * x` gives the curve's limit (`±2/3` or `±1`) for the
@@ -413,6 +416,39 @@ mod tests {
             let any = (rng.next() >> 40) as f32 / (1u32 << 24) as f32;
             assert!(cubic_f32(near) <= TWO_THIRDS_F32 && cubic_f32(any) <= TWO_THIRDS_F32);
         }
+    }
+
+    #[test]
+    fn cubic_never_decreases_between_neighbors() {
+        let mut last = cubic_f32(0.25);
+        for bits in 0.25f32.to_bits() + 1..=1.0f32.to_bits() {
+            let y = cubic_f32(f32::from_bits(bits));
+            assert!(y >= last, "{}", f32::from_bits(bits));
+            last = y;
+        }
+        let mut rng = Rng(0xD1B5_4A32_D192_ED03);
+        for _ in 0..200_000 {
+            let v = (rng.next() >> 11) as f64 / (1u64 << 53) as f64;
+            assert!(cubic_f64(v.next_up()) >= cubic_f64(v), "{v}");
+        }
+    }
+
+    /// Rounding makes these curves decrease from each of these numbers to the next larger one.
+    #[test]
+    fn examples_of_small_decreases() {
+        for v in [0.3132107737397878, 0.2809653391268392] {
+            assert!(tanh_f64(f64::next_up(v)) < tanh_f64(v), "tanh {v}");
+        }
+        for v in [1.8163136813028984, 3.287580590594295] {
+            assert!(algebraic_f64(f64::next_up(v)) < algebraic_f64(v), "{v}");
+        }
+        for v in [0.25607017, 0.2561434] {
+            assert!(tanh_f32(f32::next_up(v)) < tanh_f32(v), "tanh {v}");
+        }
+        for v in [0.00042286393, 1.0002441] {
+            assert!(algebraic_f32(f32::next_up(v)) < algebraic_f32(v), "{v}");
+        }
+        assert!(arctan_f32(42722824.0f32.next_up()) < arctan_f32(42722824.0));
     }
 
     #[test]

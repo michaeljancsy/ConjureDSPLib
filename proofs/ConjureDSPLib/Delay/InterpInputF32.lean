@@ -153,8 +153,8 @@ theorem interpPointIn_f32_spec (buffer : Slice Float32) (delay : Float32) (i : S
     · have h0 : (Float32.toUScalar .Usize delay).val = 0 := by scalar_tac
       simp only [bind_ok, WP.spec_ok, usize_toFloat32_eq_castNat_f32, h0]
       exact ⟨rfl, rfl⟩
-    · have h0 : max (Float32.toUScalar .Usize delay).val 1 = (Float32.toUScalar .Usize delay).val := by
-        scalar_tac
+    · have h0 : max (Float32.toUScalar .Usize delay).val 1 =
+          (Float32.toUScalar .Usize delay).val := by scalar_tac
       simp only [bind_ok, WP.spec_ok, usize_toFloat32_eq_castNat_f32, h0]
       exact ⟨trivial, rfl⟩
 

@@ -139,10 +139,10 @@ fn descend_f32(v: SnCnDnF32, n: usize, a: &[f32; 17], b: &[f32; 17]) -> SnCnDnF3
 /// sn = s_0,  cn = c_0,  dn = d_0
 /// ```
 ///
-/// With `k_1 = (a_n - b_n)/(a_n + b_n)` and `s² + c² = 1` the step is *NIST Digital Library of
-/// Mathematical Functions* (DLMF), §22.7(i), <https://dlmf.nist.gov/22.7>, eqs. 22.7.1 to 22.7.4.
-/// It is also the recursion of R. Bulirsch, "Numerical calculation of elliptic integrals and
-/// elliptic functions", *Numerische Mathematik* 7 (1965), 78-90,
+/// With `k_1 = (a_n - b_n)/(a_n + b_n)`, `s² + c² = 1` and `d² = 1 - k_1²·s²` the step is *NIST
+/// Digital Library of Mathematical Functions* (DLMF), §22.7(i), <https://dlmf.nist.gov/22.7>, eqs.
+/// 22.7.1 to 22.7.4. It is also the recursion of R. Bulirsch, "Numerical calculation of elliptic
+/// integrals and elliptic functions", *Numerische Mathematik* 7 (1965), 78-90,
 /// <https://doi.org/10.1007/BF01397975>, which carries `c_n/s_n` in place of `s_n` and `c_n`. That
 /// the values tend to the Jacobi functions as `N` grows is a standard result, not proved in Lean.
 /// No step subtracts except in `a_n - b_n`, so `cn` and `dn` keep their accuracy for `k` near 1
@@ -162,10 +162,11 @@ fn descend_f32(v: SnCnDnF32, n: usize, a: &[f32; 17], b: &[f32; 17]) -> SnCnDnF3
 ///    `dn = (c2 + b[n - 1] * s2) / (c2 + a[n - 1] * s2)`; `n = n - 1`.
 ///
 /// `sqrt`, `sin`, `cos`, `tanh` and `cosh` are `libm`'s. `k` is used only to decide whether the
-/// first step is needed. The number of steps `N` and the numbers `a_n`, `b_n` depend only on `k`
-/// and `kp` (`special.jacobi_f64_eq`, with `special.jacobiSteps_f64`). Over `kp = 10^(-0.01·i)`,
-/// `i` from 0 to 30000, the largest `N` is 14, and in `f32`, `i` from 0 to 3700, it is 10
-/// (measured, not proved).
+/// first step is needed; a NaN `k` takes it, like any `k > 2^-53`, so it does not make the results
+/// NaN (a property of the code, not proved). The number of steps `N` and the numbers `a_n`, `b_n`
+/// depend only on `k` and `kp` (`special.jacobi_f64_eq`, with `special.jacobiSteps_f64`). Over
+/// `kp = 10^(-0.01·i)`, `i` from 0 to 30000, the largest `N` is 14, and in `f32`, `i` from 0 to
+/// 3700, it is 10 (measured, not proved).
 ///
 /// **Intended arguments:** `0 <= k <= 1`, `0 <= kp <= 1` with `kp = √(1 - k²)`, and `|u| <= 4K(k)`
 /// (any `u` for `k = 1`). Nothing is checked at run time: when `k² + k'² = 1` does not hold, the
@@ -185,10 +186,11 @@ fn descend_f32(v: SnCnDnF32, n: usize, a: &[f32; 17], b: &[f32; 17]) -> SnCnDnF3
 /// - **One step in exact arithmetic**, for real `0 < b_n <= a_n`. If `s² + c² = 1` and
 ///   `(A·d)² = a_n·b_n·s² + A²·c²` at step `n + 1`, then at step `n` `s² + c² = 1` and
 ///   `(a_n·d)² = b_n²·s² + a_n²·c²` (`special.landen_real_sq`); at step 0 that is
-///   `dn² = 1 - k²·sn²`. If at step `n + 1` the derivatives of `s`, `c` and `d` by `u` are
-///   `A·c·d`, `-A·s·d` and `-(((a_n - b_n)/2)²/A)·s·c`, then at step `n` they are `a_n·c·d`,
-///   `-a_n·s·d` and `-((a_n² - b_n²)/a_n)·s·c` (`special.landen_real_hasDerivAt`); at step 0 these
-///   are the differential equations of `sn`, `cn` and `dn`, DLMF Table 22.13.1.
+///   `dn² = 1 - k²·sn²`. If at step `n + 1` the two relations above hold there for every `u` and
+///   the derivatives of `s`, `c` and `d` by `u` are `A·c·d`, `-A·s·d` and
+///   `-(((a_n - b_n)/2)²/A)·s·c`, then at step `n` they are `a_n·c·d`, `-a_n·s·d` and
+///   `-((a_n² - b_n²)/a_n)·s·c` (`special.landen_real_hasDerivAt`); at step 0 these are the
+///   differential equations of `sn`, `cn` and `dn`, DLMF Table 22.13.1.
 ///
 /// **Accuracy** (measured, not proved), against 700-bit arithmetic, for `kp = 10^(-0.2·j)`, `j`
 /// from 0 to 100, `k = √(1 - kp²)` rounded, and `u = 4K·i/600`, `i` from 0 to 600: the absolute
@@ -477,8 +479,8 @@ mod tests {
     }
 
     /// `k'`, `u` and `sn`, `cn`, `dn` for `k = √(1 - k'²)` on each line, computed with mpmath in at
-    /// least 260-bit arithmetic for these exact `k'` and `u`: part of the grid of the accuracy figures in
-    /// the documentation of `jacobi_f64`, with the points of the largest errors.
+    /// least 260-bit arithmetic for these exact `k'` and `u`: part of the grid of the accuracy
+    /// figures in the documentation of `jacobi_f64`, with the points of the largest errors.
     const REFERENCE_F64: &str = "
 1.0 0.6283185307179586 5.87785252292473137e-01 8.09016994374947451e-01 1.00000000000000000e+00
 1.0 1.5707963267948966 1.00000000000000000e+00 6.12323399573676604e-17 1.00000000000000000e+00

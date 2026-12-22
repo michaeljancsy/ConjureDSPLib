@@ -353,7 +353,8 @@ theorem roundAt_two_f64 : Model.roundAt FloatFormat.binary64 2 = 2 := by
 theorem fracPi4_f64 : core.f64.consts.FRAC_PI_4.isFinite = true ∧
     0 ≤ real_f64 core.f64.consts.FRAC_PI_4 ∧ real_f64 core.f64.consts.FRAC_PI_4 ≤ 1 := by
   have h : real_f64 core.f64.consts.FRAC_PI_4 = 7074237752028440 / 2 ^ 53 := by
-    rw [special.real_f64_of_unpack (m := 7074237752028440) (e := -53) (h := by norm_num) rfl]; norm_num
+    rw [special.real_f64_of_unpack (m := 7074237752028440) (e := -53) (h := by norm_num) rfl]
+    norm_num
   rw [h]
   exact ⟨by decide, by norm_num, by norm_num⟩
 

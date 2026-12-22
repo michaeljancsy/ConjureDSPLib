@@ -1,14 +1,15 @@
 module
 
 public import ConjureDSPLib.Complex.Basic
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 
 /-!
-# The elliptic prototype's poles from the Jacobi functions, in exact arithmetic
+# The elliptic prototype's formulas, in exact arithmetic
 
-About the algebra of one pole, on real numbers. `s`, `c`, `d` stand for `sn`, `cn`, `dn` at the
-pair's point `x`, with modulus `k`, and `s₁`, `c₁`, `d₁` for those at the offset `y`, with the
-complementary modulus. Mathlib has no Jacobi elliptic functions, so they are arbitrary real numbers
-here. This file proves:
+About one Landen step and the algebra of one pole, on real numbers. `s`, `c`, `d` stand for `sn`,
+`cn`, `dn` at the pair's point `x`, with modulus `k`, and `s₁`, `c₁`, `d₁` for those at the offset
+`y`, with the complementary modulus. Mathlib has no Jacobi elliptic functions, so they are arbitrary
+real numbers here. This file proves:
 
 1. `ellipticPole_real_eq_sn`: for `c₁ ≠ 0`, the formula the code uses (`ellipticPole_real`) is `j`
    times the addition theorem's expression for `sn(x + jy)` (DLMF 22.8.1), after Jacobi's imaginary
@@ -16,6 +17,8 @@ here. This file proves:
    is `-s₁/c₁` (`ellipticPole_real_middle`).
 2. `ellipticPole_real_re_neg`, `ellipticPole_real_im_pos`: its real part is negative when `c`, `d`,
    `s₁` and `c₁` are above 0, and its imaginary part is positive when `s`, `c₁` and `d₁` are.
+3. `landenTan_real_eq`: the code's formula for the tangent of the angle after an ascending Landen
+   step.
 -/
 
 @[expose] public section
@@ -82,6 +85,41 @@ theorem ellipticPole_real_re_neg (k s : ℝ) {c d s₁ c₁ : ℝ} (d₁ : ℝ) 
 theorem ellipticPole_real_im_pos (k c d s₁ : ℝ) {s c₁ d₁ : ℝ} (hs : 0 < s) (hc₁ : 0 < c₁)
     (hd₁ : 0 < d₁) : 0 < (ellipticPole_real k s c d s₁ c₁ d₁).im :=
   div_pos (by positivity) (ellipticPole_real_den_pos k s s₁ hc₁.ne')
+
+/-- **The Landen step on the tangent.** For `-π/2 < φ < π/2`, `0 ≤ m ≤ 1` and `m² + m'² = 1`, the
+tangent of the new angle `(φ + arcsin(m·sin φ))/2` is `(1 + m)·t/(1 + √(1 + (m'·t)²))`, with
+`t = tan φ`: no angle is needed. -/
+theorem landenTan_real_eq {φ m m' : ℝ} (h1 : -(Real.pi / 2) < φ) (h2 : φ < Real.pi / 2)
+    (h0 : 0 ≤ m) (hm : m ≤ 1) (h : m ^ 2 + m' ^ 2 = 1) :
+    Real.tan ((φ + Real.arcsin (m * Real.sin φ)) / 2) =
+      (1 + m) * Real.tan φ / (1 + √(1 + (m' * Real.tan φ) ^ 2)) := by
+  have hc : 0 < Real.cos φ := Real.cos_pos_of_mem_Ioo ⟨h1, h2⟩
+  have hsc := Real.sin_sq_add_cos_sq φ
+  have hs := abs_le.mp (Real.abs_sin_le_one φ)
+  have hψ : Real.sin (Real.arcsin (m * Real.sin φ)) = m * Real.sin φ :=
+    Real.sin_arcsin (by nlinarith) (by nlinarith)
+  have hC0 : 0 ≤ Real.cos (Real.arcsin (m * Real.sin φ)) := Real.cos_arcsin_nonneg _
+  have hC := Real.sin_sq_add_cos_sq (Real.arcsin (m * Real.sin φ))
+  rw [hψ] at hC
+  generalize Real.arcsin (m * Real.sin φ) = ψ at *
+  -- The square root is `cos ψ / cos φ`.
+  have hr : √(1 + (m' * Real.tan φ) ^ 2) = Real.cos ψ / Real.cos φ := by
+    rw [Real.sqrt_eq_iff_mul_self_eq (by positivity) (by positivity), Real.tan_eq_sin_div_cos]
+    field_simp
+    linear_combination hsc - hC + Real.sin φ ^ 2 * h
+  -- Sums to products.
+  have s1 := Real.sin_add_sin φ ψ
+  have s2 := Real.cos_add_cos φ ψ
+  have hp : 0 < 2 * Real.cos ((φ + ψ) / 2) * Real.cos ((φ - ψ) / 2) := by rw [← s2]; linarith
+  have hx : Real.cos ((φ + ψ) / 2) ≠ 0 := by rintro hx; simp [hx] at hp
+  have hy : Real.cos ((φ - ψ) / 2) ≠ 0 := by rintro hy; simp [hy] at hp
+  rw [hr, Real.tan_eq_sin_div_cos, Real.tan_eq_sin_div_cos φ]
+  have hd : 0 < Real.cos φ + Real.cos ψ := by linarith
+  have t1 : (1 + m) * (Real.sin φ / Real.cos φ) / (1 + Real.cos ψ / Real.cos φ) =
+      (Real.sin φ + Real.sin ψ) / (Real.cos φ + Real.cos ψ) := by
+    rw [hψ]; field_simp
+  rw [t1, s1, s2]
+  field_simp
 
 end conjure_dsp_lib.prototype
 

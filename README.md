@@ -563,7 +563,8 @@ noted.
   `prototype.chebyshev1_real_power`, `prototype.chebyshev2Pole_real_re_neg`,
   `prototype.chebyshev2_real_power`; `prototype.elliptic_f64_spec`,
   `prototype.elliptic_selectivity_f64_spec`, `prototype.thetaSteps_f64_le`,
-  `prototype.landenSteps_f64_le`; in exact arithmetic, `prototype.ellipticPole_real_eq_sn`.
+  `prototype.landenSteps_f64_le`; in exact arithmetic, `prototype.landenTan_real_eq`,
+  `prototype.ellipticPole_real_eq_sn`.
 - `fft_real`: `fft_real.forward_f64_eq`, `fft_real.inverse_f64_eq`, `fft_real.init_trig_f64_eq`,
   `fft_real.rescale_f64_eq` (and the `_ok` ones, and `_invalid` for the first three),
   `fft_real.rescale_f64_exact`, `fft_real.forward_f64_neg`, `fft_real.inverse_f64_neg`; in exact
@@ -656,10 +657,10 @@ In brief; the full list is in
   like Lean's `Float.fma` / `Float32.fma`: done by the processor's instruction or by the
   platform's software routine.
 - **libm.** The one dependency, `libm` 0.2.16, is not translated. Its `tan`, `pow`, `sqrt`, `hypot`,
-  `ilogb`, `scalbn`, `cos`, `sin`, `ceil`, `expm1`, `asinh`, `sinh`, `cosh`, `tanh`, `atan`, `asin`,
-  `exp`, `log`, `log10` and `exp10` (and `tanf`, `powf`, `sqrtf`, `hypotf`, `ilogbf`, `scalbnf`,
-  `cosf`, `sinf`, `ceilf`, `expm1f`, `asinhf`, `sinhf`, `coshf`, `tanhf`, `atanf`, `asinf`, `expf`,
-  `log10f`, `exp10f`) are modeled as unknown functions that always return, and return the same float
+  `ilogb`, `scalbn`, `cos`, `sin`, `ceil`, `expm1`, `asinh`, `sinh`, `cosh`, `tanh`, `atan`, `exp`,
+  `log`, `log10` and `exp10` (and `tanf`, `powf`, `sqrtf`, `hypotf`, `ilogbf`, `scalbnf`, `cosf`,
+  `sinf`, `ceilf`, `expm1f`, `asinhf`, `sinhf`, `coshf`, `tanhf`, `atanf`, `expf`, `log10f`,
+  `exp10f`) are modeled as unknown functions that always return, and return the same float
   for the same arguments. The proofs hold whatever values these functions return, so they don't
   depend on `libm`'s accuracy; that accuracy is not proved here either. The exceptions, each stated
   as a hypothesis of the theorems that need it: the error bounds of complex division take that
@@ -668,12 +669,14 @@ In brief; the full list is in
   `|x|`, that `scalbn` keeps zeros, and that `scalbn` scales exactly where the division calls it
   (`ScalesExactly`); the error bounds of the arithmetic-geometric mean and of `K` take that `sqrt`
   is correctly rounded; for `special::jacobi_*`, the theorems about `-u` take that `sin` and `tanh`
-  are odd and that `cos` and `cosh` are even; the values of
-  the Kaiser window at its center and ends take that `sqrt` gives 1 for 1 and 0 for 0; the theorems
-  on the order and the error of `analog::band_edges_*` take, for the order, that `sqrt` returns a
-  finite value of at least 1 for every finite argument of at least 1, and for the error, that it is
-  correctly rounded; and the theorem that the compressor does not reduce silence takes that `log10`
-  returns `-∞` for it. That libm gives the same results on every platform is not proved.
+  are odd and that `cos` and `cosh` are even; that the constant-power gains of `output_stage` are in
+  `[0, 1]` takes that `sin` is finite and in `[0, 1]` for every finite number from 0 to 2; the
+  values of the Kaiser window at its center and ends take that `sqrt` gives 1 for 1 and 0 for 0; the
+  theorems on the order and the error of `analog::band_edges_*` take, for the order, that `sqrt`
+  returns a finite value of at least 1 for every finite argument of at least 1, and for the error,
+  that it is correctly rounded; and the theorem that the compressor does not reduce silence takes
+  that `log10` returns `-∞` for it. That libm gives the same results on every platform is not
+  proved.
 - **Filter design.** The frequency responses of the SVF design functions' coefficients are not
   proved, nor that `allpass1::coeff_*` gives a 90° phase shift at the corner frequency, nor that
   those coefficients are stable or meet the error bounds' conditions at every cutoff (the low-pass
@@ -755,7 +758,9 @@ In brief; the full list is in
   position or loudness, or about clicks.
 - **Soft clippers.** Nothing about the values of the computed `tanh` and `arctan` curves is proved,
   and of the computed algebraic curve only that it is odd: they depend on libm's `tanh`, `atan` and
-  `sqrt`. That the computed curves never decrease is not proved. The harmonics the `tanh`, algebraic
+  `sqrt`. From one number to the next, rounding can make the computed `tanh` and
+  algebraic curves decrease, and in `f32` the `arctan` curve too (measured, not proved); that the
+  computed cubic never decreases is not proved. The harmonics the `tanh`, algebraic
   and `arctan` curves give a sine (M. Vicanek, "Waveshaper Harmonics", 2021) are a standard result,
   not proved in Lean. The clippers do not limit aliasing (a property of the code, not proved).
 - **Complex numbers.** The normwise error bounds of the product published by Brent, Percival

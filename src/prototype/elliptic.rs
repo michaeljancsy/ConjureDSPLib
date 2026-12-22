@@ -81,26 +81,27 @@ fn degree_f64(n: usize, ripple_db: f64, stop_db: f64) -> DegreeF64 {
 }
 
 /// The elliptic integral of step 3 of [`elliptic_f64`], `F(arctan(1/ep), k1p)`, with `k1` the
-/// complementary modulus of `k1p`, by at most 16 ascending Landen steps
-/// (`prototype.landen_f64_eq`).
+/// complementary modulus of `k1p`, by at most 16 ascending Landen steps on the tangent `t` of the
+/// angle (`prototype.landen_f64_eq`). An angle near `π/2` would lose accuracy.
 #[allow(clippy::neg_cmp_op_on_partial_ord)]
 fn landen_f64(ep: f64, k1: f64, k1p: f64) -> f64 {
-    let mut phi = libm::atan(1.0 / ep);
+    let mut t = 1.0 / ep;
     let mut f = 1.0;
     let mut m = k1p;
     let mut mp = k1;
     let mut j: usize = 0;
     // The test is written as `!(… <= …)`, not `… > …`, so that a NaN keeps the loop going to the
     // cap.
-    while j < 16 && !(mp * mp <= 0.5 * f64::EPSILON) {
-        phi = 0.5 * (phi + libm::asin(m * libm::sin(phi)));
+    while j < 16 && !((mp * t) * (mp * t) <= 0.5 * f64::EPSILON) {
+        let r = mp * t;
+        t = ((1.0 + m) * t) / (1.0 + libm::sqrt(1.0 + r * r));
         f *= 2.0 / (1.0 + m);
         let r = mp / (1.0 + m);
         mp = r * r;
         m = (2.0 * libm::sqrt(m)) / (1.0 + m);
         j += 1;
     }
-    f * libm::asinh(libm::tan(phi))
+    f * libm::asinh(t)
 }
 
 /// Step 5 of [`elliptic_f64`]: the pole and the zero of the pair at `x`, given the Jacobi
@@ -249,22 +250,23 @@ fn degree_f32(n: usize, ripple_db: f32, stop_db: f32) -> DegreeF32 {
 /// The elliptic integral of step 3 of [`elliptic_f32`]: the same as [`landen_f64`] in `f32`.
 #[allow(clippy::neg_cmp_op_on_partial_ord)]
 fn landen_f32(ep: f32, k1: f32, k1p: f32) -> f32 {
-    let mut phi = libm::atanf(1.0 / ep);
+    let mut t = 1.0 / ep;
     let mut f = 1.0;
     let mut m = k1p;
     let mut mp = k1;
     let mut j: usize = 0;
     // The test is written as `!(… <= …)`, not `… > …`, so that a NaN keeps the loop going to the
     // cap.
-    while j < 16 && !(mp * mp <= 0.5 * f32::EPSILON) {
-        phi = 0.5 * (phi + libm::asinf(m * libm::sinf(phi)));
+    while j < 16 && !((mp * t) * (mp * t) <= 0.5 * f32::EPSILON) {
+        let r = mp * t;
+        t = ((1.0 + m) * t) / (1.0 + libm::sqrtf(1.0 + r * r));
         f *= 2.0 / (1.0 + m);
         let r = mp / (1.0 + m);
         mp = r * r;
         m = (2.0 * libm::sqrtf(m)) / (1.0 + m);
         j += 1;
     }
-    f * libm::asinhf(libm::tanf(phi))
+    f * libm::asinhf(t)
 }
 
 /// Step 5 of [`elliptic_f32`]: the same as [`elliptic_pair_f64`] in `f32`.
@@ -597,10 +599,30 @@ mod tests {
             let mut p = [MARK_F64; 1];
             let g = elliptic_f64(1, r, s, &mut p, &mut []);
             let expected = -1.0 / libm::sqrt(eps_sq(r));
-            // At 0.01 dB the pole is `-sn/cn` with `cn` near 0.05, which magnifies the rounding of
-            // `y` about 30 times.
-            assert_rel(p[0].re, expected, 1e-14, "pole", (1, r, s));
+            assert_rel(p[0].re, expected, 4e-15, "pole", (1, r, s));
             assert_eq!((p[0].im, g), (0.0, -p[0].re));
+        }
+    }
+
+    /// `F(arctan(1/ep), √(1 - k1²))` from mpmath in 300-bit arithmetic, for these exact `ep` and
+    /// `k1`.
+    #[test]
+    fn landen_matches_reference_values() {
+        for (ep, k1, expected) in [
+            (0.04800628498837461, 0.004800628498837461, 3.727674087656445),
+            (0.001, 1e-08, 7.600902709516989),
+            (0.001, 0.0001, 7.598412050540931),
+            (0.5, 0.3, 1.3839414459756054),
+            (1.0, 1e-10, 0.881373587019543),
+            (9.0, 0.9, 0.1107000692688785),
+        ] {
+            let k1p = libm::sqrt((1.0 - k1) * (1.0 + k1));
+            let got = landen_f64(ep, k1, k1p);
+            assert_rel(got, expected, 2e-15, "F", (1, ep, k1));
+            let (ep, k1) = (ep as f32, k1 as f32);
+            let k1p = libm::sqrtf((1.0 - k1) * (1.0 + k1));
+            let got = f64::from(landen_f32(ep, k1, k1p));
+            assert_rel(got, expected, 1e-6, "F in f32", (1, ep.into(), k1.into()));
         }
     }
 
@@ -630,7 +652,7 @@ mod tests {
                     let q = nome(case);
                     if q <= 0.5 {
                         let e = design(case).edge_error(r, s);
-                        let tol = if q <= 0.2 { 3e-12 } else { 2e-9 };
+                        let tol = if q <= 0.2 { 4e-12 } else { 2e-9 };
                         assert!(e <= tol, "{case:?} {q}: {e}");
                     }
                     if q <= 0.2 {

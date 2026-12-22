@@ -189,8 +189,8 @@ theorem degree_f32_eq (n : Std.Usize) (ripple_db stop_db : Float32) :
 
 /-- The variables of the Landen loop. -/
 structure Landen_f32 where
-  /-- The angle. -/
-  phi : Float32
+  /-- The tangent of the angle. -/
+  t : Float32
   /-- The factor so far. -/
   f : Float32
   /-- The modulus. -/
@@ -199,51 +199,52 @@ structure Landen_f32 where
   mp : Float32
 
 /-- One ascending Landen step, in binary32. -/
-def landenStep_f32 (t : Landen_f32) : Landen_f32 where
-  phi := half_f32 * (t.phi + libm.asinModel_f32 (t.m * libm.sinModel_f32 t.phi))
-  f := t.f * (two_f32 / (one_f32 + t.m))
-  m := two_f32 * libm.sqrtModel_f32 t.m / (one_f32 + t.m)
-  mp := t.mp / (one_f32 + t.m) * (t.mp / (one_f32 + t.m))
+def landenStep_f32 (v : Landen_f32) : Landen_f32 where
+  t := (one_f32 + v.m) * v.t / (one_f32 + libm.sqrtModel_f32 (one_f32 + v.mp * v.t * (v.mp * v.t)))
+  f := v.f * (two_f32 / (one_f32 + v.m))
+  m := two_f32 * libm.sqrtModel_f32 v.m / (one_f32 + v.m)
+  mp := v.mp / (one_f32 + v.m) * (v.mp / (one_f32 + v.m))
 
-/-- The variables after `j` steps from the angle `phi`, the modulus `k1p` and its complementary
+/-- The variables after `j` steps from the tangent `t`, the modulus `k1p` and its complementary
 modulus `k1`. -/
-def landen_f32 (phi k1 k1p : Float32) : ℕ → Landen_f32
-  | 0 => ⟨phi, one_f32, k1p, k1⟩
-  | j + 1 => landenStep_f32 (landen_f32 phi k1 k1p j)
+def landen_f32 (t k1 k1p : Float32) : ℕ → Landen_f32
+  | 0 => ⟨t, one_f32, k1p, k1⟩
+  | j + 1 => landenStep_f32 (landen_f32 t k1 k1p j)
 
-/-- The Landen loop ends after step `j`: `j ≥ 16`, or `mp * mp <= 0.5 * EPSILON`. -/
-def LandenEnds_f32 (phi k1 k1p : Float32) (j : ℕ) : Prop :=
-  16 ≤ j ∨ (landen_f32 phi k1 k1p j).mp * (landen_f32 phi k1 k1p j).mp ≤
-    half_f32 * core.f32.F32.EPSILON
+/-- The Landen loop ends after step `j`: `j ≥ 16`, or
+`(mp * t) * (mp * t) <= 0.5 * EPSILON`. -/
+def LandenEnds_f32 (t k1 k1p : Float32) (j : ℕ) : Prop :=
+  16 ≤ j ∨ (landen_f32 t k1 k1p j).mp * (landen_f32 t k1 k1p j).t *
+    ((landen_f32 t k1 k1p j).mp * (landen_f32 t k1 k1p j).t) ≤ half_f32 * core.f32.F32.EPSILON
 
-instance (phi k1 k1p : Float32) : DecidablePred (LandenEnds_f32 phi k1 k1p) := fun j => by
+instance (t k1 k1p : Float32) : DecidablePred (LandenEnds_f32 t k1 k1p) := fun j => by
   unfold LandenEnds_f32; infer_instance
 
 /-- The number of Landen steps: the first at which the loop ends. -/
-def landenSteps_f32 (phi k1 k1p : Float32) : ℕ :=
-  Nat.find (⟨16, Or.inl le_rfl⟩ : ∃ j, LandenEnds_f32 phi k1 k1p j)
+def landenSteps_f32 (t k1 k1p : Float32) : ℕ :=
+  Nat.find (⟨16, Or.inl le_rfl⟩ : ∃ j, LandenEnds_f32 t k1 k1p j)
 
 /-- **At most 16 Landen steps.** -/
-theorem landenSteps_f32_le (phi k1 k1p : Float32) : landenSteps_f32 phi k1 k1p ≤ 16 :=
+theorem landenSteps_f32_le (t k1 k1p : Float32) : landenSteps_f32 t k1 k1p ≤ 16 :=
   Nat.find_min' _ (Or.inl le_rfl)
 
-/-- The Landen loop never fails, and leaves the angle and the factor after
-`landenSteps_f32 phi k1 k1p` steps. -/
-theorem landen_f32_loop_spec (phi k1 k1p : Float32) :
-    elliptic.landen_f32_loop phi one_f32 k1p k1 0#usize ⦃ fun r =>
-      r = ((landen_f32 phi k1 k1p (landenSteps_f32 phi k1 k1p)).phi,
-        (landen_f32 phi k1 k1p (landenSteps_f32 phi k1 k1p)).f) ⦄ := by
-  have hdone : ∀ j, LandenEnds_f32 phi k1 k1p j → (∀ i < j, ¬ LandenEnds_f32 phi k1 k1p i) →
-      landenSteps_f32 phi k1 k1p = j :=
+/-- The Landen loop never fails, and leaves the tangent and the factor after
+`landenSteps_f32 t k1 k1p` steps. -/
+theorem landen_f32_loop_spec (t k1 k1p : Float32) :
+    elliptic.landen_f32_loop t one_f32 k1p k1 0#usize ⦃ fun r =>
+      r = ((landen_f32 t k1 k1p (landenSteps_f32 t k1 k1p)).t,
+        (landen_f32 t k1 k1p (landenSteps_f32 t k1 k1p)).f) ⦄ := by
+  have hdone : ∀ j, LandenEnds_f32 t k1 k1p j → (∀ i < j, ¬ LandenEnds_f32 t k1 k1p i) →
+      landenSteps_f32 t k1 k1p = j :=
     fun j h1 h2 => (Nat.find_eq_iff _).mpr ⟨h1, fun i hi => h2 i hi⟩
   unfold elliptic.landen_f32_loop
   apply loop.spec_decr_nat (fun x => 16 - x.2.2.2.2.val)
-    (fun x => x.2.2.2.2.val ≤ 16 ∧ (∀ i < x.2.2.2.2.val, ¬ LandenEnds_f32 phi k1 k1p i) ∧
-      (⟨x.1, x.2.1, x.2.2.1, x.2.2.2.1⟩ : Landen_f32) = landen_f32 phi k1 k1p x.2.2.2.2.val)
-  · rintro ⟨φ, f, m, mp, j⟩ ⟨hj, hlt, ht⟩
+    (fun x => x.2.2.2.2.val ≤ 16 ∧ (∀ i < x.2.2.2.2.val, ¬ LandenEnds_f32 t k1 k1p i) ∧
+      (⟨x.1, x.2.1, x.2.2.1, x.2.2.2.1⟩ : Landen_f32) = landen_f32 t k1 k1p x.2.2.2.2.val)
+  · rintro ⟨x, f, m, mp, j⟩ ⟨hj, hlt, ht⟩
     simp only at hj hlt ht
-    simp only [elliptic.landen_f32_loop.body, libm.math.sinf.sinf, libm.math.asinf.asinf,
-      libm.math.sqrt.sqrtf, bind_ok]
+    simp only [elliptic.landen_f32_loop.body, libm.math.sqrt.sqrtf,
+      bind_ok]
     split
     · rename_i h16
       have h16' : j.val < 16 := by scalar_tac
@@ -254,7 +255,7 @@ theorem landen_f32_loop_spec (phi k1 k1p : Float32) :
         rw [hdone j.val (Or.inr (by rw [← ht]; exact hstop)) hlt, ← ht]
       · -- One more step.
         rename_i hstop
-        have hs : ¬ LandenEnds_f32 phi k1 k1p j.val := by
+        have hs : ¬ LandenEnds_f32 t k1 k1p j.val := by
           unfold LandenEnds_f32
           rw [← ht]
           exact fun h => h.elim (by omega) hstop
@@ -271,20 +272,18 @@ theorem landen_f32_loop_spec (phi k1 k1p : Float32) :
       rw [hdone j.val (Or.inl (by scalar_tac)) hlt, ← ht]
   · exact ⟨by simp, by simp, rfl⟩
 
-/-- The integral of step 3, in binary32: `f * asinh(tan(phi))` after the Landen steps from
-`phi = atan(1 / ep)`. -/
+/-- The integral of step 3, in binary32: `f * asinh(t)` after the Landen steps from `t = 1 / ep`. -/
 def landenVal_f32 (ep k1 k1p : Float32) : Float32 :=
-  let phi := libm.atanModel_f32 (one_f32 / ep)
-  let t := landen_f32 phi k1 k1p (landenSteps_f32 phi k1 k1p)
-  t.f * libm.asinhModel_f32 (libm.tanModel_f32 t.phi)
+  let v := landen_f32 (one_f32 / ep) k1 k1p (landenSteps_f32 (one_f32 / ep) k1 k1p)
+  v.f * libm.asinhModel_f32 v.t
 
 /-- `landen_f32` never fails, and returns exactly `landenVal_f32 ep k1 k1p`. -/
 theorem landen_f32_eq (ep k1 k1p : Float32) :
     elliptic.landen_f32 ep k1 k1p = ok (landenVal_f32 ep k1 k1p) := by
-  have h (phi : Float32) := eq_ok_of_spec (landen_f32_loop_spec phi k1 k1p)
+  have h (t : Float32) := eq_ok_of_spec (landen_f32_loop_spec t k1 k1p)
   unfold elliptic.landen_f32
   unfold one_f32 at h
-  simp only [libm.math.atanf.atanf, libm.math.tanf.tanf, libm.math.asinhf.asinhf, bind_ok, h]
+  simp only [libm.math.asinhf.asinhf, bind_ok, h]
   rfl
 
 /-! ## The formulas -/

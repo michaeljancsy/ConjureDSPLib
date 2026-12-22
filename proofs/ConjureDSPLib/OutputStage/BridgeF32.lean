@@ -353,7 +353,8 @@ theorem roundAt_two_f32 : Model.roundAt FloatFormat.binary32 2 = 2 := by
 theorem fracPi4_f32 : core.f32.consts.FRAC_PI_4.isFinite = true ∧
     0 ≤ real_f32 core.f32.consts.FRAC_PI_4 ∧ real_f32 core.f32.consts.FRAC_PI_4 ≤ 1 := by
   have h : real_f32 core.f32.consts.FRAC_PI_4 = 13176795 / 2 ^ 24 := by
-    rw [special.real_f32_of_unpack (m := 13176795) (e := -24) (h := by norm_num) rfl]; norm_num
+    rw [special.real_f32_of_unpack (m := 13176795) (e := -24) (h := by norm_num) rfl]
+    norm_num
   rw [h]
   exact ⟨by decide, by norm_num, by norm_num⟩
 

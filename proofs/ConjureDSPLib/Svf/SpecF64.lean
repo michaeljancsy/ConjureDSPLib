@@ -1,6 +1,7 @@
 module
 
 public import ConjureDSPLib.Code.Funs
+public import ConjureDSPLib.Biquad.Df1
 
 /-!
 # The state-variable filter in f64: what the translated Rust does
@@ -15,7 +16,8 @@ About `CoeffsF64.new`, its design functions (`low_pass` to `high_shelf`), `step_
    `low_shelf_eq`, `high_shelf_eq`: each design function never fails and returns exactly the
    coefficients of its formula, in binary64, in the Rust code's order, with libm's functions as
    the unknown functions `libm.tanModel_f64`, `libm.powModel_f64` and `libm.sqrtModel_f64`. Nothing
-   about the resulting frequency responses is proved.
+   about the resulting frequency responses is proved. `CoeffsF64.design_eq`: the design by shape
+   is the one of these eight the shape names.
 3. `step_f64_eq`: one Rust step is exactly `svfStep_f64` in binary64, in the Rust code's order,
    and never fails.
 4. `process_f64_spec`: the Rust block loop never fails and produces exactly the outputs and final
@@ -164,6 +166,21 @@ theorem CoeffsF64.high_shelf_eq (cutoff_hz sample_rate_hz q gain_db : Float) :
     libm.math.sqrt.sqrt, bind_ok]
   rfl
 
+/-- The design by shape: exactly the design function the shape names, ignoring `gain_db` for the
+shapes whose design function does not take it. So it never fails either. -/
+theorem CoeffsF64.design_eq (shape : Shape) (cutoff_hz sample_rate_hz q gain_db : Float) :
+    CoeffsF64.design shape cutoff_hz sample_rate_hz q gain_db =
+      match shape with
+      | .LowPass => CoeffsF64.low_pass cutoff_hz sample_rate_hz q
+      | .HighPass => CoeffsF64.high_pass cutoff_hz sample_rate_hz q
+      | .BandPass => CoeffsF64.band_pass cutoff_hz sample_rate_hz q
+      | .Notch => CoeffsF64.notch cutoff_hz sample_rate_hz q
+      | .AllPass => CoeffsF64.all_pass cutoff_hz sample_rate_hz q
+      | .Bell => CoeffsF64.bell cutoff_hz sample_rate_hz q gain_db
+      | .LowShelf => CoeffsF64.low_shelf cutoff_hz sample_rate_hz q gain_db
+      | .HighShelf => CoeffsF64.high_shelf cutoff_hz sample_rate_hz q gain_db := by
+  cases shape <;> rfl
+
 /-- One trapezoidal state-variable-filter step in binary64, high-pass signal first: the output
 and the new state, computed in the same order as the Rust code. -/
 def svfStep_f64 (c : CoeffsF64) (s : StateF64) (x : Float) : Float × StateF64 :=
@@ -183,6 +200,13 @@ def filt_f64 (c : CoeffsF64) : StateF64 → List Float → StateF64 × List Floa
   | s, x :: xs =>
     let r := filt_f64 c (svfStep_f64 c s x).2 xs
     (r.1, (svfStep_f64 c s x).1 :: r.2)
+
+/-- Running `svfStep_f64` over a list is `filt_f64`. -/
+theorem df1Run_svfStep_f64 (c : CoeffsF64) (s : StateF64) (xs : List Float) :
+    biquad.df1Run (svfStep_f64 c) s xs = filt_f64 c s xs := by
+  induction xs generalizing s with
+  | nil => rfl
+  | cons x xs ih => simp [biquad.df1Run, filt_f64, ih]
 
 /-- One loop iteration on plain lists: overwriting sample `j` with its filtered value and moving
 on to `j + 1` doesn't change the final answer. -/

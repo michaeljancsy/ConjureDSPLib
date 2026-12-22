@@ -94,6 +94,14 @@ index, no arithmetic overflow on indices, and it terminates.
 | `biquad::process_f64` | `biquad.noOverflow_f64_of_inputs` | `Biquad/BlockF64.lean` | Given a `Contraction` for the real values of the stored coefficients, finite coefficients, any numbers `Sb`, `M`, `R`, `Ê` (not necessarily those listed below the table) with `ρ·R + K·G·M ≤ R`, `ρ·Ê + K·κ·(α + β·Sb) ≤ Ê`, `cInf·(R + Ê) ≤ Sb` and `V` (at that `Sb`) at most the largest finite binary64 value, a starting state with both values finite, a real pair `r` with `N(r) ≤ R` and `N(S − r) ≤ Ê` where `S` is the starting state's real value, and every input finite and at most `M` in size: no step overflows (`NoOverflow_f64`). |
 | `biquad::process_f64` | `biquad.process_f64_block_error_of_inputs` (and `filt_f64_block_error_of_inputs`, the same about `filt_f64`) | `Biquad/BlockF64.lean` | **Whole-block error, with conditions on the inputs only.** Given a `Contraction` for the real values of the stored coefficients, finite coefficients and starting state, every input finite and at most `M` in size with `M ≥ 0`, `cInf·K·κ·β < 1 - ρ`, and `V` with `Sb` as below (`stepValueBound_f64`) at most the largest finite binary64 value (about 1.8 × 10³⁰⁸): no step overflows (`NoOverflow_f64`), and the conclusion of `process_f64_block_error` holds: never fails; each output sample is within `cInf·Ê + L` of the corresponding output of `filt_real` run on the real values of the stored inputs from the real value of the stored starting state; each final state value is within `cInf·Ê` of the exact one; for a block of any length. |
 | `biquad::step_f32`, `process_f32` | `biquad.stepFinite_f32`, `biquad.noOverflow_f32_of_inputs`, `biquad.process_f32_block_error_of_inputs` (and `filt_f32_block_error_of_inputs`) | `Biquad/BlockF32.lean` | The same three in binary32 (largest finite value about 3.4 × 10³⁸). |
+| `biquad::step_df1_f64` | `biquad.step_df1_f64_eq`, `biquad.step_df1_f64_state` | `Biquad/Df1SpecF64.lean` | **Direct form I.** Exactly the step `df1_f64` in binary64, in the Rust code's order: output `y = (((b0·x + b1·x1) + b2·x2) - a1·y1) - a2·y2` (`df1Out_f64`); never fails. Whatever the coefficients, the new state is `x1 = x`, `x2 =` the old `x1`, `y1 = y`, `y2 =` the old `y1`. |
+| `biquad::process_df1_f64`, `process_df1_varying_f64`, `process_df1_cascade_f64` | `biquad.process_df1_f64_spec`, `biquad.process_df1_varying_f64_spec`, `biquad.process_df1_cascade_f64_spec` | `Biquad/Df1SpecF64.lean` (the lists in `Biquad/Df1.lean`) | Never fail. `process_df1_f64`: exactly `df1_f64` applied to each sample in turn (`df1Run`). `process_df1_varying_f64`: the same with `c[i]` for sample `i`, for `i < min(c.len(), buf.len())` (`df1RunVarying`); later samples are unchanged and do not enter the state. `process_df1_cascade_f64`: each section, with its own coefficients and state, runs over the whole output of the one before, for `min(c.len(), states.len())` sections (`df1RunCascade`); extra states are unchanged. |
+| `biquad::process_df1_varying_f64`, `process_df1_f64` | `biquad.process_df1_varying_f64_signal`, `biquad.process_df1_f64_signal` | `Biquad/Df1SpecF64.lean` | **The state is the signal.** Let `X` be the inputs and `Y` the outputs, each with the starting state's two past samples in front, and `n = min(c.len(), buf.len())` (for `process_df1_f64`, `buf.len()`). For every `i < n`, `Y[i+2]` is exactly `df1Out_f64`, with the coefficients `c[i]` (for `process_df1_f64`, `c`), of `X[i+2]`, `X[i+1]`, `X[i]`, `Y[i+1]`, `Y[i]`; and the final state is `X[n+1]`, `X[n]`, `Y[n+1]`, `Y[n]`. |
+| the same three | `biquad.process_df1_f64_append`, `biquad.process_df1_varying_f64_append`, `biquad.process_df1_cascade_f64_append`, `biquad.process_df1_cascade_f64_append_sections` | `Biquad/Df1SpecF64.lean` | **Blocks join.** Running a block `buf₁`, then `buf₂` from the state (or states) left, gives the outputs and final state of one call on `buf₁` followed by `buf₂`; with one set of coefficients per sample, when the first call has as many as `buf₁` has samples. **Sections join.** Running the first sections of a cascade, then the rest over their output, gives the outputs and final states of the whole cascade, when the first call has as many states as coefficients. |
+| `biquad::step_df1_f64` | `biquad.df1_f64_localErr`, `biquad.df1StepFinite_f64`; `biquad.df1_step_localErr`, `biquad.df1_step_values_le` (`Biquad/Df1Block.lean`, real numbers) | `Biquad/Df1BlockF64.lean` | With finite coefficients and state, the input and both stored inputs at most `M` in size and both stored outputs at most `Yb`: when no intermediate result overflows (`Df1StepFinite_f64`), the output is within `α + β·Yb` of the exact step from the same state; and when the input is finite and `2·((\|b0\| + \|b1\| + \|b2\|)·M + (\|a1\| + \|a2\|)·Yb) + 10·η` is at most the largest finite binary64 value, none of the step's nine operations overflows. `α` and `β` are listed below the table. |
+| `biquad::process_df1_f64` | `biquad.process_df1_f64_block_error`; `biquad.df1_block_error_real` (`Biquad/Df1Block.lean`, real numbers) | `Biquad/Df1BlockF64.lean` | **Whole-block error, direct form I.** Given a `Contraction` for the real values of the stored coefficients (the transposed form's), finite coefficients and starting state, no overflow (`Df1NoOverflow_f64`), every input and both stored inputs at most `M` in size, and `g·β < 1`: never fails; each output is within `E` of the corresponding output of the textbook recurrence `df1_real` run on the real values of the inputs from the real values of the starting state; the two inputs in the final state are exact and the two outputs in it are within `E` of the exact ones; for a block of any length. `g`, `β` and `E` are listed below the table. |
+| `biquad::process_df1_f64` | `biquad.process_df1_f64_block_error_of_inputs`, `biquad.df1NoOverflow_f64_of_inputs` | `Biquad/Df1BlockF64.lean` | **The same, with conditions on the inputs only.** Every input finite and `V` (listed below the table) at most the largest finite binary64 value, in place of `Df1NoOverflow_f64`, which is then proved. |
+| `biquad::step_df1_f32`, `process_df1_f32`, `process_df1_varying_f32`, `process_df1_cascade_f32` | the `_f32` versions of the direct form I theorems above | `Biquad/Df1SpecF32.lean`, `Biquad/Df1BlockF32.lean` | The same in binary32. |
 | (biquads with complex poles) | `biquad.complexPolesContraction`, `biquad.complexPoleNorm_update` | `Biquad/Contraction.lean` | A `Contraction` for any biquad with complex poles inside the unit circle (`a1² < 4·a2`, `a2 < 1`): for example RBJ low-pass, high-pass, band-pass, notch and all-pass filters with `Q > 1/2` (worked out outside Lean, not proved), provided `a1² < 4·a2` still holds after the coefficients are rounded (it fails for the binary32 coefficients `lowPass1Hz_f32`, those of a 1 Hz Butterworth low-pass at 48 kHz, worked out outside Lean, not proved: `lowPass1Hz_real_poles_f32`). Measured by `complexPoleNorm`, the state-update map multiplies every pair's measure by exactly `√a2`, the pole radius (`ρ = √a2`). `cInf = (1 + \|a1\|/2)/ω + 1` and `K = ω + \|a1\|/2 + 1` with `ω = √(a2 - a1²/4)`; `cInf` grows like `1/ω` as the poles approach the real axis. |
 | (biquads with distinct real poles) | `biquad.realPolesContraction`, `biquad.realPoleNorm_update`, `biquad.realPoles_lt_one_iff` | `Biquad/Contraction.lean` | A `Contraction` for any biquad with distinct real poles inside the unit circle (`a1² > 4·a2`, `a2 < 1`, `\|a1\| < 1 + a2`; given the first, the other two say both poles are less than 1 in size, `realPoles_lt_one_iff`): for example an RBJ low-pass with `Q < 1/2` (worked out outside Lean, not proved), provided `a1² > 4·a2`, `a2 < 1` and `\|a1\| < 1 + a2` still hold after the coefficients are rounded (the last fails for the binary32 coefficients `lowPass1Hz_f32`, those of a 1 Hz Butterworth low-pass at 48 kHz, worked out outside Lean, not proved: `lowPass1Hz_pole_one_f32`). Measured by `realPoleNorm`, `ρ = (\|a1\| + d)/2`, the larger pole size (`max_abs_realPoles`), `cInf = 1/d` and `K = 2`, where `d = √(a1² − 4·a2)` is the distance between the poles; `cInf = 1/d` grows without bound as `d → 0`. The state-update map multiplies `p·v₁ + v₂` by `p` and `q·v₁ + v₂` by `q` (`realPoleCoord_update`). |
 | (biquads with a repeated real pole) | `biquad.repeatedPoleContraction` | `Biquad/Contraction.lean` | A `Contraction` for any biquad with a repeated real pole `p = -a1/2` (`a1² = 4·a2`), for any chosen `ε > 0` with `\|p\| + ε < 1`: measured by `repeatedPoleNorm`, `ε·\|v₁\| + \|p·v₁ + v₂\|`, with `ρ = \|p\| + ε`, `cInf = 1 + 1/ε` and `K = 1`. |
@@ -236,6 +244,20 @@ the stored starting state:
   that, when `0 ≤ u ≤ 1`, `0 ≤ η`, both state values are at most `Sb` and the input at most `M`
   in size, and each earlier rounding of the step is within `u·|e| + η` of its exact operation `e`,
   the exact value of each of the step's nine operations is at most `V` in size.
+
+For the direct form I whole-block theorems (`Biquad/Df1Block.lean`, `Biquad/Df1BlockF64.lean`,
+`Biquad/Df1BlockF32.lean`), with the same `u`, `η`, `N`, `ρ`, `cInf`, `K` and `G`, and
+`(x1, x2, y1, y2)` the real values of the stored starting state:
+
+- `g = 1 + cInf·K·(|a1| + |a2|)/(1 - ρ)` (`df1ErrGain`);
+- `α = 6·u·(|b0| + |b1| + |b2|)·M + 10·η` and `β = 6·u·(|a1| + |a2|)`
+  (`df1LocalErrBase_f64` / `_f32`, `df1LocalErrSlope_f64` / `_f32`);
+- `R = N(S) + K·G·M/(1 - ρ)`, with `S = (b1·x1 + b2·x2 - a1·y1 - a2·y2, b2·x1 - a2·y1)`
+  the transposed form's state that matches the starting history (`stateOfHistory`);
+- `Y = max(|y1|, |y2|) + |b0|·M + cInf·R` (`df1OutBound`), a bound on the exact outputs;
+- `E = g·(α + β·Y)/(1 - g·β)` (`df1ErrBound_f64` / `_f32`);
+- `Yb = Y + E` (`df1ComputedBound_f64` / `_f32`), a bound on the computed outputs;
+- `V = 2·((|b0| + |b1| + |b2|)·M + (|a1| + |a2|)·Yb) + 10·η` (`df1StepValueBound_f64` / `_f32`).
 
 For the SVF whole-block theorems (`Svf/Block.lean`, `Svf/BlockF64.lean`, `Svf/BlockF32.lean`),
 every quantity below is computed from the real values of the stored `g`, `k`, `d` and mix
@@ -576,7 +598,9 @@ out outside Lean, not proved). There is no biquad row at 20 Hz (see "Observation
 With the cargo feature `std`, the crate also has `one_pole::step_fma_f64` / `process_fma_f64`,
 `smoother::step_fma_f64` / `process_fma_f64` and `step_coeff_fma_f64` / `process_coeff_fma_f64`,
 `allpass1::step_fma_f64` / `process_fma_f64`,
-`biquad::step_fma_f64` / `process_fma_f64`, `svf::step_fma_f64` / `process_fma_f64`,
+`biquad::step_fma_f64` / `process_fma_f64`, `biquad::step_df1_fma_f64` / `process_df1_fma_f64` /
+`process_df1_cascade_fma_f64` / `process_df1_varying_fma_f64`,
+`svf::step_fma_f64` / `process_fma_f64`,
 `complex::mul_fma_f64` and their `_f32` versions. They call Rust's `mul_add`, which Aeneas
 translates to Lean's `Float.fma` / `Float32.fma`: `x·y + z` computed exactly and rounded once
 (Lean core's model `Float.Model.UnpackedFloat.fma`). Which products are fused is fixed by the
@@ -588,15 +612,17 @@ code, on every processor:
 | `smoother::step_coeff_fma_*`, `step_fma_*` | `y = fma(c, x - state, state)`, with `c` as given, or `c = 1 - a` (computed once per block by `process_fma_*`) |
 | `allpass1::step_fma_*` | `y = fma(c, x - y1, x1)`, with the new state `(x1, y1) = (x, y)` |
 | `biquad::step_fma_*` | `y = fma(b0, x, s1)`, `s1' = fma(b1, x, -(a1·y)) + s2`, `s2' = fma(b2, x, -(a2·y))` |
+| `biquad::step_df1_fma_*` | `y = fma(-a2, y2, fma(-a1, y1, fma(b2, x2, fma(b1, x1, b0·x))))`, with the new state `(x1, x2, y1, y2) = (x, x1, y, y1)` |
 | `svf::step_fma_*` | `hp = (fma(-(k + g), s1, x) - s2)·d`, `bp = fma(g, hp, s1)`, `lp = fma(g, bp, s2)`, `s1' = fma(g, hp, bp)`, `s2' = fma(g, bp, lp)`, `y = fma(m_lp, lp, fma(m_hp, hp, m_bp·bp))` |
 | `complex::mul_fma_*` | `re = fma(a, c, -(b·d))`, `im = fma(a, d, b·c)`, for `(a + ib)·(c + id)` |
 
-This is the grouping clang gives the unfused expressions under its default `-ffp-contract=on`,
-which fuses a product into the addition or subtraction that uses it, within one expression,
-trying the left operand first; on Apple silicon each `fma` is then one instruction (worked out
-outside Lean, not proved). So each fused
-step computes the same as the same step written that way in C or C++ and compiled by clang there
-(worked out outside Lean, not proved: checked against Apple clang 17, arm64, -O2). For the SVF
+Except for `biquad::step_df1_fma_*`, whose grouping is not checked against clang, this is the
+grouping clang gives the unfused expressions under its default `-ffp-contract=on`, which fuses a
+product into the addition or subtraction that uses it, within one expression, trying the left
+operand first; on Apple silicon each `fma` is then one instruction (worked out outside Lean, not
+proved). So each of the other fused steps computes the same as the same step written that way in
+C or C++ and compiled by clang there (worked out outside Lean, not proved: checked against Apple
+clang 17, arm64, -O2). For the SVF
 this is the step only. Its coefficients, `d` included, come from `CoeffsF64::new` and the design
 functions, which do not fuse, while clang also fuses `1 + g·(g + k)` in `d = 1/(1 + g·(g + k))`;
 so a C or C++ SVF built that way can get a different `d`, and the whole filter matches only if
@@ -625,6 +651,9 @@ so a C or C++ SVF built that way can get a different `d`, and the whole filter m
 | `biquad::step_fma_f64` | `biquad.tdf2_fma_f64_localErr`; `biquad.step_localErr_fma` (`Biquad/Fma.lean`, real numbers) | `Biquad/FmaF64.lean` | Under the conditions of `tdf2_f64_localErr`, with `StepFiniteFma_f64` (the six rounded results finite) in place of `StepFinite_f64`: the output and both new state values are within the same `α + β·Sb`. |
 | `biquad::process_fma_f64` | `biquad.process_fma_f64_block_error`, `biquad.process_fma_f64_block_error_of_inputs` | `Biquad/FmaF64.lean` | **Whole-block error.** The statements of `process_f64_block_error` and `process_f64_block_error_of_inputs`, with the same constants and conditions (`NoOverflowFma_f64` in place of `NoOverflow_f64`), for the fused function. Every bound on those constants proved for particular coefficients (the biquad table above) therefore holds for the fused filter too. |
 | `biquad::*_fma_f32` | the `_f32` versions of the theorems above | `Biquad/FmaF32.lean` | The same in binary32. |
+| `biquad::step_df1_fma_f64`, `process_df1_fma_f64`, `process_df1_varying_fma_f64`, `process_df1_cascade_fma_f64` | the direct form I theorems of `Biquad/Df1SpecF64.lean` with `_fma_f64` in place of `_f64` (`biquad.step_df1_fma_f64_eq`, `biquad.process_df1_fma_f64_spec`, `biquad.process_df1_varying_fma_f64_signal`, `biquad.process_df1_fma_f64_append` and the others) | `Biquad/Df1FmaF64.lean` | The same statements, with `df1_fma_f64` (the grouping above) in place of `df1_f64`. |
+| `biquad::process_df1_fma_f64` | `biquad.process_df1_fma_f64_block_error`, `biquad.process_df1_fma_f64_block_error_of_inputs` (and `df1_fma_f64_localErr`, `df1StepFiniteFma_f64`, `df1NoOverflowFma_f64_of_inputs`) | `Biquad/Df1FmaF64.lean` | **Whole-block error.** The statements of `process_df1_f64_block_error` and `process_df1_f64_block_error_of_inputs`, with the same constants and conditions (`Df1NoOverflowFma_f64`, about the fused step's five rounded results, in place of `Df1NoOverflow_f64`). |
+| `biquad::*_df1_*fma_f32` | the `_f32` versions of the two rows above | `Biquad/Df1FmaF32.lean` | The same in binary32. |
 | `svf::step_fma_f64`, `process_fma_f64` | `svf.step_fma_f64_eq`, `svf.process_fma_f64_spec` | `Svf/FmaF64.lean` | Exactly `svfStep_fma_f64` (the grouping above) in binary64; never fails; the block gives exactly `filt_fma_f64`. |
 | `svf::step_fma_f64` | `svf.svfStep_fma_f64_localErr`; `svf.step_localErr_fma` (`Svf/Fma.lean`, real numbers) | `Svf/FmaF64.lean` | Under the conditions of `svfStep_f64_localErr`, with `StepFiniteFma_f64` (the eleven rounded results finite) in place of `StepFinite_f64`: the output is within the same `Ly` and the new state within the same `Ls`. |
 | `svf::process_fma_f64` | `svf.process_fma_f64_block_error`, `svf.process_fma_f64_block_error_of_inputs` | `Svf/FmaF64.lean` | **Whole-block error.** The statements of `process_f64_block_error` and `process_f64_block_error_of_inputs`, with the same constants and conditions (`NoOverflowFma_f64` in place of `NoOverflow_f64`), for the fused function; so the SVF table's bounds hold for it too. |
@@ -824,8 +853,8 @@ Also measured, not proved:
   that Rust's `f64::mul_add` / `f32::mul_add` computes IEEE 754's fused multiply-add, `a·b + c`
   rounded once to nearest, the operation of Lean's `Float.fma` / `Float32.fma` that Aeneas
   translates it to; done by the processor's instruction, or by the platform's software `fma`
-  routine where there is none. That this grouping is the one clang chooses is worked out outside
-  Lean, not proved.
+  routine where there is none. That this grouping is the one clang chooses (except for
+  `biquad::step_df1_fma_*`, not checked) is worked out outside Lean, not proved.
 - For the smoother (`smoother::*`), the floating-point error bound is proved, under the
   conditions above, against the exact smoother with the stored coefficient `c = 1 - a`
   (`process_f64_block_error`, `process_f32_block_error` and their `_of_inputs` forms). In
@@ -992,8 +1021,13 @@ Also measured, not proved:
   `_of_inputs` theorems instead assume that every input is finite and that `V` is at most the
   largest finite value, and prove that no step overflows (through `noOverflow_f64_of_inputs` /
   `_f32`, which assumes the proof's invariant bounds instead). The textbook equivalence is in
-  exact arithmetic: in floating point the transposed form and the textbook form round
-  differently.
+  exact arithmetic: in floating point the transposed form and the textbook form can round
+  differently (worked out outside Lean, not proved).
+- For the direct form I biquad, not proved: any error bound for a cascade or for one set of
+  coefficients per sample, that the filter is stable while its coefficients change (a direct form
+  can be unstable then, even if every set of coefficients is stable: a standard result, not proved
+  in Lean), and anything about clicks when they change. The whole-block bound needs a
+  `Contraction`, as for the transposed form, and `g·β < 1`.
 
 ## Layout
 
@@ -1115,6 +1149,11 @@ Also measured, not proved:
   `Complex/BridgeF64.lean`, `complex.quadX1_real`, `complex.quadX2_real`,
   `complex.quadRoots_real_sum` and `complex.quadRoots_real_prod` from `Complex/RootsExact.lean`,
   and `analog.transfer_real` from `Exact.lean` (and their `f32` versions).
+- `Biquad/Df1*.lean` are about direct form I: `Df1.lean` (lists only: running any step over a
+  block, with one set of coefficients per sample or through a cascade, shared by both precisions
+  and by the fused functions), `Df1Block.lean` (real numbers only: the whole-block argument),
+  `Df1SpecF64.lean` (what the translated code computes), `Df1BlockF64.lean` (the bounds of the
+  unfused functions), `Df1FmaF64.lean` (both for the fused functions) and their `F32` versions.
 - `Biquad/Exact.lean` reuses `biquad.CoeffsReal` from `Textbook.lean` and `analog.SectionReal`
   and `analog.transfer_real` from `Analog/Exact.lean`.
 - `Noise/` has `Basic.lean` (natural and real numbers only, shared by both precisions: the

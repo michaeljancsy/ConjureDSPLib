@@ -58,6 +58,14 @@ public import ConjureDSPLib.Biquad.Fma
 public import ConjureDSPLib.Biquad.FmaF64
 public import ConjureDSPLib.Biquad.FmaF32
 public import ConjureDSPLib.Biquad.Exact
+public import ConjureDSPLib.Biquad.Df1
+public import ConjureDSPLib.Biquad.Df1Block
+public import ConjureDSPLib.Biquad.Df1SpecF64
+public import ConjureDSPLib.Biquad.Df1SpecF32
+public import ConjureDSPLib.Biquad.Df1BlockF64
+public import ConjureDSPLib.Biquad.Df1BlockF32
+public import ConjureDSPLib.Biquad.Df1FmaF64
+public import ConjureDSPLib.Biquad.Df1FmaF32
 public import ConjureDSPLib.Svf.SpecF64
 public import ConjureDSPLib.Svf.SpecF32
 public import ConjureDSPLib.Svf.Block

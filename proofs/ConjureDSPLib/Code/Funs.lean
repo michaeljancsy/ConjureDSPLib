@@ -6257,7 +6257,7 @@ def one_pole.process_fma_f32
   one_pole.process_fma_f32_loop a state buf 0#usize
 
 /-- [conjure_dsp_lib::prototype::pair_angle_f64]:
-    Source: 'src/prototype.rs', lines 96:0-98:1 -/
+    Source: 'src/prototype.rs', lines 97:0-99:1 -/
 def prototype.pair_angle_f64
   (n : Std.Usize) (i : Std.Usize) : Result Float := do
   let i1 ← 2#usize * i
@@ -6268,7 +6268,7 @@ def prototype.pair_angle_f64
     (Float.ofBits 4611686018427387904) fl1))
 
 /-- [conjure_dsp_lib::prototype::pole_count]:
-    Source: 'src/prototype.rs', lines 90:0-92:1 -/
+    Source: 'src/prototype.rs', lines 91:0-93:1 -/
 def prototype.pole_count (n : Std.Usize) : Result Std.Usize := do
   let i ← n / 2#usize
   let i1 ← n % 2#usize
@@ -6341,7 +6341,7 @@ def prototype.butterworth.butterworth_f64
       else ok ((Float.ofBits 4607182418800017408), poles1)
 
 /-- [conjure_dsp_lib::prototype::pair_angle_f32]:
-    Source: 'src/prototype.rs', lines 102:0-104:1 -/
+    Source: 'src/prototype.rs', lines 103:0-105:1 -/
 def prototype.pair_angle_f32
   (n : Std.Usize) (i : Std.Usize) : Result Float32 := do
   let i1 ← 2#usize * i

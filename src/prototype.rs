@@ -2,7 +2,8 @@
 //! They are the starting point for low-, high- and band-pass filters: make sections of them with
 //! [`analog::sections_from_poles_f64`](crate::analog::sections_from_poles_f64), move these to a
 //! frequency with the transforms of [`analog`](crate::analog), and make them digital with
-//! [`biquad::CoeffsF64::bilinear`](crate::biquad::CoeffsF64::bilinear).
+//! [`biquad::CoeffsF64::bilinear`](crate::biquad::CoeffsF64::bilinear), or
+//! [`bilinear1`](crate::biquad::CoeffsF64::bilinear1) for the first-order section of an odd order.
 //!
 //! **Layout.** A filter of order `n` has `n / 2` conjugate pairs of poles and, when `n` is odd, a
 //! real pole. The caller passes a slice `poles` of at least `n / 2 + n % 2` entries:

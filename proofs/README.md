@@ -783,13 +783,13 @@ Also measured, not proved:
 - The crate's one dependency, `libm` 0.2.16 (a pure-Rust port of the musl and FreeBSD math
   libraries, pinned exactly, default features off), is not translated. Its `tan`, `pow`, `sqrt`,
   `hypot`, `ilogb`, `scalbn`, `cos` and `sin` (and the binary32 `tanf`, `powf`, `sqrtf`, `hypotf`,
-  `ilogbf`, `scalbnf`, `cosf` and `sinf`) are modeled in the hand-written `Code/FunsExternal.lean` as unknown functions that
-  always return a float and return the same float for the same arguments: `libm.tanModel_f64` and
-  the others are Lean `opaque` constants, which no proof can look inside (they are not axioms). So
-  the proofs assume that these functions never panic, always return, and return the same float for
-  the same arguments. The proofs hold whatever float they return, so they don't depend on their
-  accuracy, which is not proved here either. The complex division's error bounds instead take as a
-  hypothesis, about each call they rely on, that `scalbn` scales exactly
+  `ilogbf`, `scalbnf`, `cosf` and `sinf`) are modeled in the hand-written `Code/FunsExternal.lean`
+  as unknown functions that always return a float and return the same float for the same arguments:
+  `libm.tanModel_f64` and the others are Lean `opaque` constants, which no proof can look inside
+  (they are not axioms). So the proofs assume that these functions never panic, always return, and
+  return the same float for the same arguments. The proofs hold whatever float they return, so they
+  don't depend on their accuracy, which is not proved here either. The complex division's error
+  bounds instead take as a hypothesis, about each call they rely on, that `scalbn` scales exactly
   (`complex.ScalesExactly_f64`); `ilogb` is used only through the shift it gives, about which
   nothing is assumed. The theorem that real coefficients give quadratic roots with imaginary part
   `±0` (`complex.cquadRoots_f64_real_im_zero`) takes as hypotheses that `sqrt` is correctly rounded

@@ -11,8 +11,9 @@ The layout of the poles, on real and complex numbers: a filter of order `n` has 
 conjugate pairs, and for odd `n` the middle one, `p (n / 2)`, is real. This file proves:
 
 1. `pairAngle_real`, the angle `θ_i = (2i + 1)·π/(2n)`: `pairAngle_real_pos`,
-   `pairAngle_real_lt_half_pi` (for `i < n / 2`, `0 < θ_i < π/2`), `pairAngle_real_lt`
-   (`θ_i < θ_k` for `i < k`), `pairAngle_real_reflect` (`θ_(n-1-i) = π - θ_i`) and `pairAngle_real_middle` (`θ_(n/2) = π/2` for odd `n`).
+   `pairAngle_real_lt_half_pi` (for `i < n / 2`, `0 < θ_i < π/2`), `pairAngle_real_lt` (`θ_i < θ_k`
+   for `i < k`), `pairAngle_real_reflect` (`θ_(n-1-i) = π - θ_i`) and `pairAngle_real_middle`
+   (`θ_(n/2) = π/2` for odd `n`).
 2. `poleProd_real_eq_prod`: the denominator from the stored poles (`poleProd_real`, a factor
    `(s - p)(s - conj p)` for each pair and `s - r` for the real pole `r` of an odd order) is the
    product of `s - p i` over all `n` poles.

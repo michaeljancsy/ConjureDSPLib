@@ -29,8 +29,9 @@ file proves:
 @[expose] public section
 
 open Aeneas Aeneas.Std Result
-open conjure_dsp_lib.biquad (df1Run df1RunVarying df1Run_append)
-open conjure_dsp_lib.linear_smoother (nextValue_f32 valueAfter_f32 nextValue_eq_valueAfter_f32)
+open conjure_dsp_lib.biquad (df1Run df1RunVarying df1Run_append df1RunVarying_const)
+open conjure_dsp_lib.linear_smoother (nextValue_f32 valueAfter_f32 nextValue_eq_valueAfter_f32
+  HeadingTo_f32)
 
 namespace conjure_dsp_lib.svf_smoothed
 
@@ -364,47 +365,21 @@ theorem coeffsAt_f32_eq_of_not_redesign (fs : Float32) (P : Std.Usize) (f : Smoo
 
 /-! ## Landing -/
 
-/-- The smoother is on its target when no ramp is in progress. `set_target_f32` leaves such a
-state (`set_target_f32_restsOnTarget`). -/
-def RestsOnTarget_f32 (s : linear_smoother.StateF32) : Prop :=
-  s.remaining.val = 0 → s.value = s.target
-
-/-- `linear_smoother::set_target_f32` leaves a smoother that is on its target when no ramp is in
-progress, and whose target is the one given. -/
-theorem set_target_f32_restsOnTarget (s : linear_smoother.StateF32) (target : Float32)
-    (steps : Std.Usize) :
-    linear_smoother.set_target_f32 s target steps ⦃ s' =>
-      RestsOnTarget_f32 s' ∧ s'.target = target ⦄ := by
-  apply WP.spec_mono (linear_smoother.set_target_f32_spec s target steps)
-  rintro s' ⟨ht, h0, hn⟩
-  refine ⟨fun hr => ?_, ht⟩
-  by_cases hs : steps.val = 0
-  · rw [(h0 hs).1, ht]
-  · exact absurd ((hn hs).2.2.symm.trans hr) hs
-
-/-- Once at least `remaining` steps have been taken, such a smoother's value is its target. -/
-theorem RestsOnTarget_f32.valueAfter {s : linear_smoother.StateF32} (h : RestsOnTarget_f32 s)
-    (k : ℕ) (hk : s.remaining.val ≤ k) : valueAfter_f32 s k = s.target := by
-  rw [linear_smoother.process_f32_lands s k hk]
-  split_ifs with h0
-  · exact h h0
-  · rfl
-
-/-- **Landing.** Let sample `n₀` be a redesign at which every smoother has landed (`remaining` at
-most `n₀ + 1` at the start), each smoother being on its target if no ramp was in progress at the
-start. From sample `n₀` on, the coefficients are exactly those of the design at the three
-targets. -/
+/-- **Landing.** Let each smoother be heading for a target (`linear_smoother.HeadingTo_f32`): `tc`,
+`tq` and `tg`; and let sample `n₀` be a redesign at which every smoother has landed (`remaining` at
+most `n₀ + 1` at the start). From sample `n₀` on, the coefficients are exactly those of the design
+at the three targets. -/
 theorem coeffsAt_f32_landed (fs : Float32) (P : Std.Usize) (f : SmoothedSvfF32) (n₀ n : ℕ)
-    (hc : RestsOnTarget_f32 f.cutoff_hz) (hq : RestsOnTarget_f32 f.q)
-    (hg : RestsOnTarget_f32 f.gain_db) (hcn : f.cutoff_hz.remaining.val ≤ n₀ + 1)
+    (tc tq tg : Float32) (hc : HeadingTo_f32 f.cutoff_hz tc) (hq : HeadingTo_f32 f.q tq)
+    (hg : HeadingTo_f32 f.gain_db tg) (hcn : f.cutoff_hz.remaining.val ≤ n₀ + 1)
     (hqn : f.q.remaining.val ≤ n₀ + 1) (hgn : f.gain_db.remaining.val ≤ n₀ + 1)
     (h : RedesignsAt_f32 fs P f n₀) (hn : n₀ ≤ n) :
-    svf.CoeffsF32.design f.shape f.cutoff_hz.target fs f.q.target f.gain_db.target =
+    svf.CoeffsF32.design f.shape tc fs tq tg =
       ok (coeffsAt_f32 fs P f n) := by
   rw [design_eq_designOf_f32]
   congr 1
   have hat : ∀ m, n₀ ≤ m → RedesignsAt_f32 fs P f m → coeffsAt_f32 fs P f m =
-      designOf_f32 f.shape f.cutoff_hz.target fs f.q.target f.gain_db.target := by
+      designOf_f32 f.shape tc fs tq tg := by
     intro m hm hr
     rw [coeffsAt_f32_of_redesign fs P f m hr, hc.valueAfter _ (by omega),
       hq.valueAfter _ (by omega), hg.valueAfter _ (by omega)]
@@ -444,20 +419,6 @@ theorem coeffsAt_f32_after (fs : Float32) (P : Std.Usize) (f : SmoothedSvfF32) (
     rw [coeffsAt_f32_eq_of_not_redesign fs P f _ hr]
     simpa using ih (by omega)
 
-/-- Running `svf.svfStep_f32` over a list is `svf.filt_f32`. -/
-theorem df1Run_svfStep_f32 (c : svf.CoeffsF32) (s : svf.StateF32) (xs : List Float32) :
-    df1Run (svf.svfStep_f32 c) s xs = svf.filt_f32 c s xs := by
-  induction xs generalizing s with
-  | nil => rfl
-  | cons x xs ih => simp [df1Run, svf.filt_f32, ih]
-
-/-- Running `svf.svfStep_fma_f32` over a list is `svf.filt_fma_f32`. -/
-theorem df1Run_svfStep_fma_f32 (c : svf.CoeffsF32) (s : svf.StateF32) (xs : List Float32) :
-    df1Run (svf.svfStep_fma_f32 c) s xs = svf.filt_fma_f32 c s xs := by
-  induction xs generalizing s with
-  | nil => rfl
-  | cons x xs ih => simp [df1Run, svf.filt_fma_f32, ih]
-
 /-- When every sample of a block uses the coefficients `c`, `process_f32` is `svf.process_f32` with
 `c`: the same outputs and the same filter state. The countdown it leaves is that of
 `controlAt_f32`. -/
@@ -470,7 +431,7 @@ theorem process_f32_eq_svf_of_const (f : SmoothedSvfF32) (fs : Float32) (P : Std
       f'.coeffs = (controlAt_f32 fs P f buf.length).coeffs ⦄ := by
   apply WP.spec_mono (process_f32_varying f fs P buf)
   rintro ⟨f', buf'⟩ ⟨hf, hb⟩
-  rw [df1RunVarying_const _ c _ _ _ (by simp) (by simpa using h), df1Run_svfStep_f32] at hf hb
+  rw [df1RunVarying_const _ c _ _ _ (by simp) (by simpa using h), svf.df1Run_svfStep_f32] at hf hb
   obtain ⟨⟨s, b⟩, hr, hb', hs'⟩ := delay.exists_ok_of_spec (svf.process_f32_spec c f.filter buf)
   refine ⟨?_, by rw [hf], by rw [hf]⟩
   rw [hr, hf]
@@ -486,7 +447,8 @@ theorem process_fma_f32_eq_svf_of_const (f : SmoothedSvfF32) (fs : Float32) (P :
       f'.coeffs = (controlAt_f32 fs P f buf.length).coeffs ⦄ := by
   apply WP.spec_mono (process_fma_f32_varying f fs P buf)
   rintro ⟨f', buf'⟩ ⟨hf, hb⟩
-  rw [df1RunVarying_const _ c _ _ _ (by simp) (by simpa using h), df1Run_svfStep_fma_f32] at hf hb
+  rw [df1RunVarying_const _ c _ _ _ (by simp) (by simpa using h),
+    svf.df1Run_svfStep_fma_f32] at hf hb
   obtain ⟨⟨s, b⟩, hr, hb', hs'⟩ :=
     delay.exists_ok_of_spec (svf.process_fma_f32_spec c f.filter buf)
   refine ⟨?_, by rw [hf], by rw [hf]⟩

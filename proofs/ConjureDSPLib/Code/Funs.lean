@@ -5665,6 +5665,574 @@ def complex.QuadRootsF32.Insts.CoreCmpPartialEqQuadRootsF32 :
   eq := complex.QuadRootsF32.Insts.CoreCmpPartialEqQuadRootsF32.eq
 }
 
+/-- [conjure_dsp_lib::crossfade::linear_step_f64]:
+    Source: 'src/crossfade.rs', lines 113:0-121:1
+    Visibility: public -/
+def crossfade.linear_step_f64
+  (f : Float) («from» : Float) («to» : Float) : Result Float := do
+  if f == (Float.ofBits 0)
+  then ok «from»
+  else
+    if f == (Float.ofBits 4607182418800017408)
+    then ok «to»
+    else
+      ok (Float.add (Float.mul (Float.sub (Float.ofBits 4607182418800017408) f)
+        «from») (Float.mul f «to»))
+
+/-- [conjure_dsp_lib::crossfade::equal_power_step_f64]:
+    Source: 'src/crossfade.rs', lines 127:0-138:1
+    Visibility: public -/
+def crossfade.equal_power_step_f64
+  (f : Float) («from» : Float) («to» : Float) : Result Float := do
+  if f == (Float.ofBits 0)
+  then ok «from»
+  else
+    if f == (Float.ofBits 4607182418800017408)
+    then ok «to»
+    else
+      let w_from ← libm.math.cos.cos (Float.mul f core.f64.consts.FRAC_PI_2)
+      let w_to ← libm.math.sin.sin (Float.mul f core.f64.consts.FRAC_PI_2)
+      ok (Float.add (Float.mul w_from «from») (Float.mul w_to «to»))
+
+/-- [conjure_dsp_lib::linear_smoother::step_f64]:
+    Source: 'src/linear_smoother.rs', lines 100:0-110:1
+    Visibility: public -/
+def linear_smoother.step_f64
+  (state : linear_smoother.StateF64) :
+  Result (Float × linear_smoother.StateF64)
+  := do
+  if state.remaining > 0#usize
+  then
+    let i ← state.remaining - 1#usize
+    if i = 0#usize
+    then
+      ok (state.target, { state with value := state.target, remaining := i })
+    else
+      let fl ← lift (UScalar.toFloat i)
+      ok (Float.sub state.target (Float.mul state.step fl),
+        {
+          state
+            with
+            value := (Float.sub state.target (Float.mul state.step fl)),
+            remaining := i
+        })
+  else ok (state.value, state)
+
+/-- [conjure_dsp_lib::crossfade::linear_f64]: loop body 0:
+    Source: 'src/crossfade.rs', lines 152:4-156:5
+    Visibility: public -/
+@[rust_loop_body]
+def crossfade.linear_f64_loop.body
+  («from» : Slice Float) (n : Std.Usize) (fade : linear_smoother.StateF64)
+  («to» : Slice Float) (i : Std.Usize) :
+  Result (ControlFlow (linear_smoother.StateF64 × (Slice Float) × Std.Usize)
+    (linear_smoother.StateF64 × (Slice Float)))
+  := do
+  if i < n
+  then
+    let (f, fade1) ← linear_smoother.step_f64 fade
+    let fl ← Slice.index_usize «from» i
+    let fl1 ← Slice.index_usize «to» i
+    let fl2 ← crossfade.linear_step_f64 f fl fl1
+    let s ← Slice.update «to» i fl2
+    let i1 ← i + 1#usize
+    ok (cont (fade1, s, i1))
+  else ok (done (fade, «to»))
+
+/-- [conjure_dsp_lib::crossfade::linear_f64]: loop 0:
+    Source: 'src/crossfade.rs', lines 152:4-156:5
+    Visibility: public -/
+@[rust_loop]
+def crossfade.linear_f64_loop
+  (fade : linear_smoother.StateF64) («from» : Slice Float)
+  («to» : Slice Float) (n : Std.Usize) (i : Std.Usize) :
+  Result (linear_smoother.StateF64 × (Slice Float))
+  := do
+  loop
+    (fun (fade1, to1, i1) => crossfade.linear_f64_loop.body «from» n fade1
+      to1 i1)
+    (fade, «to», i)
+
+/-- [conjure_dsp_lib::crossfade::linear_f64]:
+    Source: 'src/crossfade.rs', lines 144:0-157:1
+    Visibility: public -/
+def crossfade.linear_f64
+  (fade : linear_smoother.StateF64) («from» : Slice Float)
+  («to» : Slice Float) :
+  Result (linear_smoother.StateF64 × (Slice Float))
+  := do
+  let i := Slice.len «from»
+  let i1 := Slice.len «to»
+  let n ← if i < i1
+            then ok (Slice.len «from»)
+            else ok (Slice.len «to»)
+  crossfade.linear_f64_loop fade «from» «to» n 0#usize
+
+/-- [conjure_dsp_lib::crossfade::equal_power_f64]: loop body 0:
+    Source: 'src/crossfade.rs', lines 169:4-173:5
+    Visibility: public -/
+@[rust_loop_body]
+def crossfade.equal_power_f64_loop.body
+  («from» : Slice Float) (n : Std.Usize) (fade : linear_smoother.StateF64)
+  («to» : Slice Float) (i : Std.Usize) :
+  Result (ControlFlow (linear_smoother.StateF64 × (Slice Float) × Std.Usize)
+    (linear_smoother.StateF64 × (Slice Float)))
+  := do
+  if i < n
+  then
+    let (f, fade1) ← linear_smoother.step_f64 fade
+    let fl ← Slice.index_usize «from» i
+    let fl1 ← Slice.index_usize «to» i
+    let fl2 ← crossfade.equal_power_step_f64 f fl fl1
+    let s ← Slice.update «to» i fl2
+    let i1 ← i + 1#usize
+    ok (cont (fade1, s, i1))
+  else ok (done (fade, «to»))
+
+/-- [conjure_dsp_lib::crossfade::equal_power_f64]: loop 0:
+    Source: 'src/crossfade.rs', lines 169:4-173:5
+    Visibility: public -/
+@[rust_loop]
+def crossfade.equal_power_f64_loop
+  (fade : linear_smoother.StateF64) («from» : Slice Float)
+  («to» : Slice Float) (n : Std.Usize) (i : Std.Usize) :
+  Result (linear_smoother.StateF64 × (Slice Float))
+  := do
+  loop
+    (fun (fade1, to1, i1) => crossfade.equal_power_f64_loop.body «from» n
+      fade1 to1 i1)
+    (fade, «to», i)
+
+/-- [conjure_dsp_lib::crossfade::equal_power_f64]:
+    Source: 'src/crossfade.rs', lines 161:0-174:1
+    Visibility: public -/
+def crossfade.equal_power_f64
+  (fade : linear_smoother.StateF64) («from» : Slice Float)
+  («to» : Slice Float) :
+  Result (linear_smoother.StateF64 × (Slice Float))
+  := do
+  let i := Slice.len «from»
+  let i1 := Slice.len «to»
+  let n ← if i < i1
+            then ok (Slice.len «from»)
+            else ok (Slice.len «to»)
+  crossfade.equal_power_f64_loop fade «from» «to» n 0#usize
+
+/-- [conjure_dsp_lib::crossfade::linear_step_fma_f64]:
+    Source: 'src/crossfade.rs', lines 182:0-190:1
+    Visibility: public -/
+def crossfade.linear_step_fma_f64
+  (f : Float) («from» : Float) («to» : Float) : Result Float := do
+  if f == (Float.ofBits 0)
+  then ok «from»
+  else
+    if f == (Float.ofBits 4607182418800017408)
+    then ok «to»
+    else
+      ok (std.f64.mul_add f «to» (Float.mul (Float.sub
+        (Float.ofBits 4607182418800017408) f) «from»))
+
+/-- [conjure_dsp_lib::crossfade::equal_power_step_fma_f64]:
+    Source: 'src/crossfade.rs', lines 197:0-208:1
+    Visibility: public -/
+def crossfade.equal_power_step_fma_f64
+  (f : Float) («from» : Float) («to» : Float) : Result Float := do
+  if f == (Float.ofBits 0)
+  then ok «from»
+  else
+    if f == (Float.ofBits 4607182418800017408)
+    then ok «to»
+    else
+      let w_from ← libm.math.cos.cos (Float.mul f core.f64.consts.FRAC_PI_2)
+      let w_to ← libm.math.sin.sin (Float.mul f core.f64.consts.FRAC_PI_2)
+      ok (std.f64.mul_add w_to «to» (Float.mul w_from «from»))
+
+/-- [conjure_dsp_lib::crossfade::linear_fma_f64]: loop body 0:
+    Source: 'src/crossfade.rs', lines 221:4-225:5
+    Visibility: public -/
+@[rust_loop_body]
+def crossfade.linear_fma_f64_loop.body
+  («from» : Slice Float) (n : Std.Usize) (fade : linear_smoother.StateF64)
+  («to» : Slice Float) (i : Std.Usize) :
+  Result (ControlFlow (linear_smoother.StateF64 × (Slice Float) × Std.Usize)
+    (linear_smoother.StateF64 × (Slice Float)))
+  := do
+  if i < n
+  then
+    let (f, fade1) ← linear_smoother.step_f64 fade
+    let fl ← Slice.index_usize «from» i
+    let fl1 ← Slice.index_usize «to» i
+    let fl2 ← crossfade.linear_step_fma_f64 f fl fl1
+    let s ← Slice.update «to» i fl2
+    let i1 ← i + 1#usize
+    ok (cont (fade1, s, i1))
+  else ok (done (fade, «to»))
+
+/-- [conjure_dsp_lib::crossfade::linear_fma_f64]: loop 0:
+    Source: 'src/crossfade.rs', lines 221:4-225:5
+    Visibility: public -/
+@[rust_loop]
+def crossfade.linear_fma_f64_loop
+  (fade : linear_smoother.StateF64) («from» : Slice Float)
+  («to» : Slice Float) (n : Std.Usize) (i : Std.Usize) :
+  Result (linear_smoother.StateF64 × (Slice Float))
+  := do
+  loop
+    (fun (fade1, to1, i1) => crossfade.linear_fma_f64_loop.body «from» n
+      fade1 to1 i1)
+    (fade, «to», i)
+
+/-- [conjure_dsp_lib::crossfade::linear_fma_f64]:
+    Source: 'src/crossfade.rs', lines 213:0-226:1
+    Visibility: public -/
+def crossfade.linear_fma_f64
+  (fade : linear_smoother.StateF64) («from» : Slice Float)
+  («to» : Slice Float) :
+  Result (linear_smoother.StateF64 × (Slice Float))
+  := do
+  let i := Slice.len «from»
+  let i1 := Slice.len «to»
+  let n ← if i < i1
+            then ok (Slice.len «from»)
+            else ok (Slice.len «to»)
+  crossfade.linear_fma_f64_loop fade «from» «to» n 0#usize
+
+/-- [conjure_dsp_lib::crossfade::equal_power_fma_f64]: loop body 0:
+    Source: 'src/crossfade.rs', lines 239:4-243:5
+    Visibility: public -/
+@[rust_loop_body]
+def crossfade.equal_power_fma_f64_loop.body
+  («from» : Slice Float) (n : Std.Usize) (fade : linear_smoother.StateF64)
+  («to» : Slice Float) (i : Std.Usize) :
+  Result (ControlFlow (linear_smoother.StateF64 × (Slice Float) × Std.Usize)
+    (linear_smoother.StateF64 × (Slice Float)))
+  := do
+  if i < n
+  then
+    let (f, fade1) ← linear_smoother.step_f64 fade
+    let fl ← Slice.index_usize «from» i
+    let fl1 ← Slice.index_usize «to» i
+    let fl2 ← crossfade.equal_power_step_fma_f64 f fl fl1
+    let s ← Slice.update «to» i fl2
+    let i1 ← i + 1#usize
+    ok (cont (fade1, s, i1))
+  else ok (done (fade, «to»))
+
+/-- [conjure_dsp_lib::crossfade::equal_power_fma_f64]: loop 0:
+    Source: 'src/crossfade.rs', lines 239:4-243:5
+    Visibility: public -/
+@[rust_loop]
+def crossfade.equal_power_fma_f64_loop
+  (fade : linear_smoother.StateF64) («from» : Slice Float)
+  («to» : Slice Float) (n : Std.Usize) (i : Std.Usize) :
+  Result (linear_smoother.StateF64 × (Slice Float))
+  := do
+  loop
+    (fun (fade1, to1, i1) => crossfade.equal_power_fma_f64_loop.body «from» n
+      fade1 to1 i1)
+    (fade, «to», i)
+
+/-- [conjure_dsp_lib::crossfade::equal_power_fma_f64]:
+    Source: 'src/crossfade.rs', lines 231:0-244:1
+    Visibility: public -/
+def crossfade.equal_power_fma_f64
+  (fade : linear_smoother.StateF64) («from» : Slice Float)
+  («to» : Slice Float) :
+  Result (linear_smoother.StateF64 × (Slice Float))
+  := do
+  let i := Slice.len «from»
+  let i1 := Slice.len «to»
+  let n ← if i < i1
+            then ok (Slice.len «from»)
+            else ok (Slice.len «to»)
+  crossfade.equal_power_fma_f64_loop fade «from» «to» n 0#usize
+
+/-- [conjure_dsp_lib::crossfade::linear_step_f32]:
+    Source: 'src/crossfade.rs', lines 249:0-257:1
+    Visibility: public -/
+def crossfade.linear_step_f32
+  (f : Float32) («from» : Float32) («to» : Float32) : Result Float32 := do
+  if f == (Float32.ofBits 0)
+  then ok «from»
+  else
+    if f == (Float32.ofBits 1065353216)
+    then ok «to»
+    else
+      ok (Float32.add (Float32.mul (Float32.sub (Float32.ofBits 1065353216) f)
+        «from») (Float32.mul f «to»))
+
+/-- [conjure_dsp_lib::crossfade::equal_power_step_f32]:
+    Source: 'src/crossfade.rs', lines 263:0-274:1
+    Visibility: public -/
+def crossfade.equal_power_step_f32
+  (f : Float32) («from» : Float32) («to» : Float32) : Result Float32 := do
+  if f == (Float32.ofBits 0)
+  then ok «from»
+  else
+    if f == (Float32.ofBits 1065353216)
+    then ok «to»
+    else
+      let w_from ←
+        libm.math.cosf.cosf (Float32.mul f core.f32.consts.FRAC_PI_2)
+      let w_to ←
+        libm.math.sinf.sinf (Float32.mul f core.f32.consts.FRAC_PI_2)
+      ok (Float32.add (Float32.mul w_from «from») (Float32.mul w_to «to»))
+
+/-- [conjure_dsp_lib::linear_smoother::step_f32]:
+    Source: 'src/linear_smoother.rs', lines 141:0-151:1
+    Visibility: public -/
+def linear_smoother.step_f32
+  (state : linear_smoother.StateF32) :
+  Result (Float32 × linear_smoother.StateF32)
+  := do
+  if state.remaining > 0#usize
+  then
+    let i ← state.remaining - 1#usize
+    if i = 0#usize
+    then
+      ok (state.target, { state with value := state.target, remaining := i })
+    else
+      let fl ← lift (UScalar.toFloat32 i)
+      ok (Float32.sub state.target (Float32.mul state.step fl),
+        {
+          state
+            with
+            value := (Float32.sub state.target (Float32.mul state.step fl)),
+            remaining := i
+        })
+  else ok (state.value, state)
+
+/-- [conjure_dsp_lib::crossfade::linear_f32]: loop body 0:
+    Source: 'src/crossfade.rs', lines 288:4-292:5
+    Visibility: public -/
+@[rust_loop_body]
+def crossfade.linear_f32_loop.body
+  («from» : Slice Float32) (n : Std.Usize) (fade : linear_smoother.StateF32)
+  («to» : Slice Float32) (i : Std.Usize) :
+  Result (ControlFlow (linear_smoother.StateF32 × (Slice Float32) ×
+    Std.Usize) (linear_smoother.StateF32 × (Slice Float32)))
+  := do
+  if i < n
+  then
+    let (f, fade1) ← linear_smoother.step_f32 fade
+    let fl ← Slice.index_usize «from» i
+    let fl1 ← Slice.index_usize «to» i
+    let fl2 ← crossfade.linear_step_f32 f fl fl1
+    let s ← Slice.update «to» i fl2
+    let i1 ← i + 1#usize
+    ok (cont (fade1, s, i1))
+  else ok (done (fade, «to»))
+
+/-- [conjure_dsp_lib::crossfade::linear_f32]: loop 0:
+    Source: 'src/crossfade.rs', lines 288:4-292:5
+    Visibility: public -/
+@[rust_loop]
+def crossfade.linear_f32_loop
+  (fade : linear_smoother.StateF32) («from» : Slice Float32)
+  («to» : Slice Float32) (n : Std.Usize) (i : Std.Usize) :
+  Result (linear_smoother.StateF32 × (Slice Float32))
+  := do
+  loop
+    (fun (fade1, to1, i1) => crossfade.linear_f32_loop.body «from» n fade1
+      to1 i1)
+    (fade, «to», i)
+
+/-- [conjure_dsp_lib::crossfade::linear_f32]:
+    Source: 'src/crossfade.rs', lines 280:0-293:1
+    Visibility: public -/
+def crossfade.linear_f32
+  (fade : linear_smoother.StateF32) («from» : Slice Float32)
+  («to» : Slice Float32) :
+  Result (linear_smoother.StateF32 × (Slice Float32))
+  := do
+  let i := Slice.len «from»
+  let i1 := Slice.len «to»
+  let n ← if i < i1
+            then ok (Slice.len «from»)
+            else ok (Slice.len «to»)
+  crossfade.linear_f32_loop fade «from» «to» n 0#usize
+
+/-- [conjure_dsp_lib::crossfade::equal_power_f32]: loop body 0:
+    Source: 'src/crossfade.rs', lines 305:4-309:5
+    Visibility: public -/
+@[rust_loop_body]
+def crossfade.equal_power_f32_loop.body
+  («from» : Slice Float32) (n : Std.Usize) (fade : linear_smoother.StateF32)
+  («to» : Slice Float32) (i : Std.Usize) :
+  Result (ControlFlow (linear_smoother.StateF32 × (Slice Float32) ×
+    Std.Usize) (linear_smoother.StateF32 × (Slice Float32)))
+  := do
+  if i < n
+  then
+    let (f, fade1) ← linear_smoother.step_f32 fade
+    let fl ← Slice.index_usize «from» i
+    let fl1 ← Slice.index_usize «to» i
+    let fl2 ← crossfade.equal_power_step_f32 f fl fl1
+    let s ← Slice.update «to» i fl2
+    let i1 ← i + 1#usize
+    ok (cont (fade1, s, i1))
+  else ok (done (fade, «to»))
+
+/-- [conjure_dsp_lib::crossfade::equal_power_f32]: loop 0:
+    Source: 'src/crossfade.rs', lines 305:4-309:5
+    Visibility: public -/
+@[rust_loop]
+def crossfade.equal_power_f32_loop
+  (fade : linear_smoother.StateF32) («from» : Slice Float32)
+  («to» : Slice Float32) (n : Std.Usize) (i : Std.Usize) :
+  Result (linear_smoother.StateF32 × (Slice Float32))
+  := do
+  loop
+    (fun (fade1, to1, i1) => crossfade.equal_power_f32_loop.body «from» n
+      fade1 to1 i1)
+    (fade, «to», i)
+
+/-- [conjure_dsp_lib::crossfade::equal_power_f32]:
+    Source: 'src/crossfade.rs', lines 297:0-310:1
+    Visibility: public -/
+def crossfade.equal_power_f32
+  (fade : linear_smoother.StateF32) («from» : Slice Float32)
+  («to» : Slice Float32) :
+  Result (linear_smoother.StateF32 × (Slice Float32))
+  := do
+  let i := Slice.len «from»
+  let i1 := Slice.len «to»
+  let n ← if i < i1
+            then ok (Slice.len «from»)
+            else ok (Slice.len «to»)
+  crossfade.equal_power_f32_loop fade «from» «to» n 0#usize
+
+/-- [conjure_dsp_lib::crossfade::linear_step_fma_f32]:
+    Source: 'src/crossfade.rs', lines 318:0-326:1
+    Visibility: public -/
+def crossfade.linear_step_fma_f32
+  (f : Float32) («from» : Float32) («to» : Float32) : Result Float32 := do
+  if f == (Float32.ofBits 0)
+  then ok «from»
+  else
+    if f == (Float32.ofBits 1065353216)
+    then ok «to»
+    else
+      ok (std.f32.mul_add f «to» (Float32.mul (Float32.sub
+        (Float32.ofBits 1065353216) f) «from»))
+
+/-- [conjure_dsp_lib::crossfade::equal_power_step_fma_f32]:
+    Source: 'src/crossfade.rs', lines 333:0-344:1
+    Visibility: public -/
+def crossfade.equal_power_step_fma_f32
+  (f : Float32) («from» : Float32) («to» : Float32) : Result Float32 := do
+  if f == (Float32.ofBits 0)
+  then ok «from»
+  else
+    if f == (Float32.ofBits 1065353216)
+    then ok «to»
+    else
+      let w_from ←
+        libm.math.cosf.cosf (Float32.mul f core.f32.consts.FRAC_PI_2)
+      let w_to ←
+        libm.math.sinf.sinf (Float32.mul f core.f32.consts.FRAC_PI_2)
+      ok (std.f32.mul_add w_to «to» (Float32.mul w_from «from»))
+
+/-- [conjure_dsp_lib::crossfade::linear_fma_f32]: loop body 0:
+    Source: 'src/crossfade.rs', lines 357:4-361:5
+    Visibility: public -/
+@[rust_loop_body]
+def crossfade.linear_fma_f32_loop.body
+  («from» : Slice Float32) (n : Std.Usize) (fade : linear_smoother.StateF32)
+  («to» : Slice Float32) (i : Std.Usize) :
+  Result (ControlFlow (linear_smoother.StateF32 × (Slice Float32) ×
+    Std.Usize) (linear_smoother.StateF32 × (Slice Float32)))
+  := do
+  if i < n
+  then
+    let (f, fade1) ← linear_smoother.step_f32 fade
+    let fl ← Slice.index_usize «from» i
+    let fl1 ← Slice.index_usize «to» i
+    let fl2 ← crossfade.linear_step_fma_f32 f fl fl1
+    let s ← Slice.update «to» i fl2
+    let i1 ← i + 1#usize
+    ok (cont (fade1, s, i1))
+  else ok (done (fade, «to»))
+
+/-- [conjure_dsp_lib::crossfade::linear_fma_f32]: loop 0:
+    Source: 'src/crossfade.rs', lines 357:4-361:5
+    Visibility: public -/
+@[rust_loop]
+def crossfade.linear_fma_f32_loop
+  (fade : linear_smoother.StateF32) («from» : Slice Float32)
+  («to» : Slice Float32) (n : Std.Usize) (i : Std.Usize) :
+  Result (linear_smoother.StateF32 × (Slice Float32))
+  := do
+  loop
+    (fun (fade1, to1, i1) => crossfade.linear_fma_f32_loop.body «from» n
+      fade1 to1 i1)
+    (fade, «to», i)
+
+/-- [conjure_dsp_lib::crossfade::linear_fma_f32]:
+    Source: 'src/crossfade.rs', lines 349:0-362:1
+    Visibility: public -/
+def crossfade.linear_fma_f32
+  (fade : linear_smoother.StateF32) («from» : Slice Float32)
+  («to» : Slice Float32) :
+  Result (linear_smoother.StateF32 × (Slice Float32))
+  := do
+  let i := Slice.len «from»
+  let i1 := Slice.len «to»
+  let n ← if i < i1
+            then ok (Slice.len «from»)
+            else ok (Slice.len «to»)
+  crossfade.linear_fma_f32_loop fade «from» «to» n 0#usize
+
+/-- [conjure_dsp_lib::crossfade::equal_power_fma_f32]: loop body 0:
+    Source: 'src/crossfade.rs', lines 375:4-379:5
+    Visibility: public -/
+@[rust_loop_body]
+def crossfade.equal_power_fma_f32_loop.body
+  («from» : Slice Float32) (n : Std.Usize) (fade : linear_smoother.StateF32)
+  («to» : Slice Float32) (i : Std.Usize) :
+  Result (ControlFlow (linear_smoother.StateF32 × (Slice Float32) ×
+    Std.Usize) (linear_smoother.StateF32 × (Slice Float32)))
+  := do
+  if i < n
+  then
+    let (f, fade1) ← linear_smoother.step_f32 fade
+    let fl ← Slice.index_usize «from» i
+    let fl1 ← Slice.index_usize «to» i
+    let fl2 ← crossfade.equal_power_step_fma_f32 f fl fl1
+    let s ← Slice.update «to» i fl2
+    let i1 ← i + 1#usize
+    ok (cont (fade1, s, i1))
+  else ok (done (fade, «to»))
+
+/-- [conjure_dsp_lib::crossfade::equal_power_fma_f32]: loop 0:
+    Source: 'src/crossfade.rs', lines 375:4-379:5
+    Visibility: public -/
+@[rust_loop]
+def crossfade.equal_power_fma_f32_loop
+  (fade : linear_smoother.StateF32) («from» : Slice Float32)
+  («to» : Slice Float32) (n : Std.Usize) (i : Std.Usize) :
+  Result (linear_smoother.StateF32 × (Slice Float32))
+  := do
+  loop
+    (fun (fade1, to1, i1) => crossfade.equal_power_fma_f32_loop.body «from» n
+      fade1 to1 i1)
+    (fade, «to», i)
+
+/-- [conjure_dsp_lib::crossfade::equal_power_fma_f32]:
+    Source: 'src/crossfade.rs', lines 367:0-380:1
+    Visibility: public -/
+def crossfade.equal_power_fma_f32
+  (fade : linear_smoother.StateF32) («from» : Slice Float32)
+  («to» : Slice Float32) :
+  Result (linear_smoother.StateF32 × (Slice Float32))
+  := do
+  let i := Slice.len «from»
+  let i1 := Slice.len «to»
+  let n ← if i < i1
+            then ok (Slice.len «from»)
+            else ok (Slice.len «to»)
+  crossfade.equal_power_fma_f32_loop fade «from» «to» n 0#usize
+
 /-- [conjure_dsp_lib::delay::process_f64]: loop body 0:
     Source: 'src/delay.rs', lines 114:4-126:5
     Visibility: public -/
@@ -6373,30 +6941,6 @@ def linear_smoother.set_target_f64
           target
       }
 
-/-- [conjure_dsp_lib::linear_smoother::step_f64]:
-    Source: 'src/linear_smoother.rs', lines 100:0-110:1
-    Visibility: public -/
-def linear_smoother.step_f64
-  (state : linear_smoother.StateF64) :
-  Result (Float × linear_smoother.StateF64)
-  := do
-  if state.remaining > 0#usize
-  then
-    let i ← state.remaining - 1#usize
-    if i = 0#usize
-    then
-      ok (state.target, { state with value := state.target, remaining := i })
-    else
-      let fl ← lift (UScalar.toFloat i)
-      ok (Float.sub state.target (Float.mul state.step fl),
-        {
-          state
-            with
-            value := (Float.sub state.target (Float.mul state.step fl)),
-            remaining := i
-        })
-  else ok (state.value, state)
-
 /-- [conjure_dsp_lib::linear_smoother::process_f64]: loop body 0:
     Source: 'src/linear_smoother.rs', lines 118:4-121:5
     Visibility: public -/
@@ -6464,30 +7008,6 @@ def linear_smoother.set_target_f32
           remaining := steps,
           target
       }
-
-/-- [conjure_dsp_lib::linear_smoother::step_f32]:
-    Source: 'src/linear_smoother.rs', lines 141:0-151:1
-    Visibility: public -/
-def linear_smoother.step_f32
-  (state : linear_smoother.StateF32) :
-  Result (Float32 × linear_smoother.StateF32)
-  := do
-  if state.remaining > 0#usize
-  then
-    let i ← state.remaining - 1#usize
-    if i = 0#usize
-    then
-      ok (state.target, { state with value := state.target, remaining := i })
-    else
-      let fl ← lift (UScalar.toFloat32 i)
-      ok (Float32.sub state.target (Float32.mul state.step fl),
-        {
-          state
-            with
-            value := (Float32.sub state.target (Float32.mul state.step fl)),
-            remaining := i
-        })
-  else ok (state.value, state)
 
 /-- [conjure_dsp_lib::linear_smoother::process_f32]: loop body 0:
     Source: 'src/linear_smoother.rs', lines 158:4-161:5
@@ -7764,7 +8284,7 @@ def smoother.process_coeff_fma_f32
   smoother.process_coeff_fma_f32_loop c state buf 0#usize
 
 /-- [conjure_dsp_lib::special::bessel_i0_f64]: loop body 0:
-    Source: 'src/special.rs', lines 81:4-86:5
+    Source: 'src/special.rs', lines 158:4-163:5
     Visibility: public -/
 @[rust_loop_body]
 def special.bessel_i0_f64_loop.body
@@ -7784,7 +8304,7 @@ def special.bessel_i0_f64_loop.body
   else ok (done s)
 
 /-- [conjure_dsp_lib::special::bessel_i0_f64]: loop 0:
-    Source: 'src/special.rs', lines 81:4-86:5
+    Source: 'src/special.rs', lines 158:4-163:5
     Visibility: public -/
 @[rust_loop]
 def special.bessel_i0_f64_loop
@@ -7794,7 +8314,7 @@ def special.bessel_i0_f64_loop
     (t, s, k)
 
 /-- [conjure_dsp_lib::special::bessel_i0_f64]:
-    Source: 'src/special.rs', lines 74:0-88:1
+    Source: 'src/special.rs', lines 151:0-165:1
     Visibility: public -/
 @[reducible]
 def special.bessel_i0_f64 (x : Float) : Result Float := do
@@ -7803,7 +8323,7 @@ def special.bessel_i0_f64 (x : Float) : Result Float := do
     (Float.ofBits 4607182418800017408) 1#usize
 
 /-- [conjure_dsp_lib::special::bessel_i0_f32]: loop body 0:
-    Source: 'src/special.rs', lines 102:4-107:5
+    Source: 'src/special.rs', lines 179:4-184:5
     Visibility: public -/
 @[rust_loop_body]
 def special.bessel_i0_f32_loop.body
@@ -7823,7 +8343,7 @@ def special.bessel_i0_f32_loop.body
   else ok (done s)
 
 /-- [conjure_dsp_lib::special::bessel_i0_f32]: loop 0:
-    Source: 'src/special.rs', lines 102:4-107:5
+    Source: 'src/special.rs', lines 179:4-184:5
     Visibility: public -/
 @[rust_loop]
 def special.bessel_i0_f32_loop
@@ -7835,13 +8355,134 @@ def special.bessel_i0_f32_loop
     (t, s, k)
 
 /-- [conjure_dsp_lib::special::bessel_i0_f32]:
-    Source: 'src/special.rs', lines 95:0-109:1
+    Source: 'src/special.rs', lines 172:0-186:1
     Visibility: public -/
 @[reducible]
 def special.bessel_i0_f32 (x : Float32) : Result Float32 := do
   special.bessel_i0_f32_loop (Float32.mul (Float32.ofBits 1048576000)
     (Float32.mul x x)) (Float32.ofBits 1065353216) (Float32.ofBits 1065353216)
     1#usize
+
+/-- [conjure_dsp_lib::special::agm_f64]: loop body 0:
+    Source: 'src/special.rs', lines 202:4-208:5
+    Visibility: public -/
+@[rust_loop_body]
+def special.agm_f64_loop.body
+  (a : Float) (b : Float) (i : Std.Usize) :
+  Result (ControlFlow (Float × Float × Std.Usize) Float)
+  := do
+  if i < 32#usize
+  then
+    if (Float.sub a b) <= (Float.mul core.f64.F64.EPSILON a)
+    then ok (done a)
+    else
+      let bn ← libm.math.sqrt.sqrt (Float.mul a b)
+      let i1 ← i + 1#usize
+      ok (cont (Float.mul (Float.ofBits 4602678819172646912) (Float.add a b),
+        bn, i1))
+  else ok (done a)
+
+/-- [conjure_dsp_lib::special::agm_f64]: loop 0:
+    Source: 'src/special.rs', lines 202:4-208:5
+    Visibility: public -/
+@[rust_loop]
+def special.agm_f64_loop
+  (a : Float) (b : Float) (i : Std.Usize) : Result Float := do
+  loop
+    (fun (a1, b1, i1) => special.agm_f64_loop.body a1 b1 i1)
+    (a, b, i)
+
+/-- [conjure_dsp_lib::special::agm_f64]:
+    Source: 'src/special.rs', lines 194:0-210:1
+    Visibility: public -/
+def special.agm_f64 (a : Float) (b : Float) : Result Float := do
+  if a == (Float.ofBits 0)
+  then ok (Float.ofBits 0)
+  else
+    if b == (Float.ofBits 0)
+    then ok (Float.ofBits 0)
+    else
+      let (a1, b1) ← if b > a
+                       then ok (b, a)
+                       else ok (a, b)
+      special.agm_f64_loop a1 b1 0#usize
+
+/-- [conjure_dsp_lib::special::agm_f32]: loop body 0:
+    Source: 'src/special.rs', lines 224:4-230:5
+    Visibility: public -/
+@[rust_loop_body]
+def special.agm_f32_loop.body
+  (a : Float32) (b : Float32) (i : Std.Usize) :
+  Result (ControlFlow (Float32 × Float32 × Std.Usize) Float32)
+  := do
+  if i < 32#usize
+  then
+    if (Float32.sub a b) <= (Float32.mul core.f32.F32.EPSILON a)
+    then ok (done a)
+    else
+      let bn ← libm.math.sqrt.sqrtf (Float32.mul a b)
+      let i1 ← i + 1#usize
+      ok (cont (Float32.mul (Float32.ofBits 1056964608) (Float32.add a b), bn,
+        i1))
+  else ok (done a)
+
+/-- [conjure_dsp_lib::special::agm_f32]: loop 0:
+    Source: 'src/special.rs', lines 224:4-230:5
+    Visibility: public -/
+@[rust_loop]
+def special.agm_f32_loop
+  (a : Float32) (b : Float32) (i : Std.Usize) : Result Float32 := do
+  loop
+    (fun (a1, b1, i1) => special.agm_f32_loop.body a1 b1 i1)
+    (a, b, i)
+
+/-- [conjure_dsp_lib::special::agm_f32]:
+    Source: 'src/special.rs', lines 216:0-232:1
+    Visibility: public -/
+def special.agm_f32 (a : Float32) (b : Float32) : Result Float32 := do
+  if a == (Float32.ofBits 0)
+  then ok (Float32.ofBits 0)
+  else
+    if b == (Float32.ofBits 0)
+    then ok (Float32.ofBits 0)
+    else
+      let (a1, b1) ← if b > a
+                       then ok (b, a)
+                       else ok (a, b)
+      special.agm_f32_loop a1 b1 0#usize
+
+/-- [conjure_dsp_lib::special::ellipk_kp_f64]:
+    Source: 'src/special.rs', lines 238:0-240:1
+    Visibility: public -/
+def special.ellipk_kp_f64 (kp : Float) : Result Float := do
+  let fl ← special.agm_f64 (Float.ofBits 4607182418800017408) kp
+  ok (Float.div core.f64.consts.FRAC_PI_2 fl)
+
+/-- [conjure_dsp_lib::special::ellipk_kp_f32]:
+    Source: 'src/special.rs', lines 244:0-246:1
+    Visibility: public -/
+def special.ellipk_kp_f32 (kp : Float32) : Result Float32 := do
+  let fl ← special.agm_f32 (Float32.ofBits 1065353216) kp
+  ok (Float32.div core.f32.consts.FRAC_PI_2 fl)
+
+/-- [conjure_dsp_lib::special::ellipk_f64]:
+    Source: 'src/special.rs', lines 251:0-253:1
+    Visibility: public -/
+def special.ellipk_f64 (k : Float) : Result Float := do
+  let fl ←
+    libm.math.sqrt.sqrt (Float.mul (Float.sub
+      (Float.ofBits 4607182418800017408) k) (Float.add
+      (Float.ofBits 4607182418800017408) k))
+  special.ellipk_kp_f64 fl
+
+/-- [conjure_dsp_lib::special::ellipk_f32]:
+    Source: 'src/special.rs', lines 257:0-259:1
+    Visibility: public -/
+def special.ellipk_f32 (k : Float32) : Result Float32 := do
+  let fl ←
+    libm.math.sqrt.sqrtf (Float32.mul (Float32.sub (Float32.ofBits 1065353216)
+      k) (Float32.add (Float32.ofBits 1065353216) k))
+  special.ellipk_kp_f32 fl
 
 /-- [conjure_dsp_lib::svf::{impl core::clone::Clone for conjure_dsp_lib::svf::Shape}::clone]:
     Source: 'src/svf.rs', lines 78:9-78:14
@@ -8827,7 +9468,7 @@ def svf.process_fma_f32
   svf.process_fma_f32_loop c state buf 0#usize
 
 /-- [conjure_dsp_lib::svf_smoothed::{impl core::clone::Clone for conjure_dsp_lib::svf_smoothed::SmoothedSvfF64}::clone]:
-    Source: 'src/svf_smoothed.rs', lines 98:9-98:14
+    Source: 'src/svf_smoothed.rs', lines 105:9-105:14
     Visibility: public -/
 def svf_smoothed.SmoothedSvfF64.Insts.CoreCloneClone.clone
   (self : svf_smoothed.SmoothedSvfF64) :
@@ -8836,7 +9477,7 @@ def svf_smoothed.SmoothedSvfF64.Insts.CoreCloneClone.clone
   ok self
 
 /-- Trait implementation: [conjure_dsp_lib::svf_smoothed::{impl core::clone::Clone for conjure_dsp_lib::svf_smoothed::SmoothedSvfF64}]
-    Source: 'src/svf_smoothed.rs', lines 98:9-98:14 -/
+    Source: 'src/svf_smoothed.rs', lines 105:9-105:14 -/
 @[reducible]
 def svf_smoothed.SmoothedSvfF64.Insts.CoreCloneClone : core.clone.Clone
   svf_smoothed.SmoothedSvfF64 := {
@@ -8844,7 +9485,7 @@ def svf_smoothed.SmoothedSvfF64.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [conjure_dsp_lib::svf_smoothed::{impl core::marker::Copy for conjure_dsp_lib::svf_smoothed::SmoothedSvfF64}]
-    Source: 'src/svf_smoothed.rs', lines 98:16-98:20 -/
+    Source: 'src/svf_smoothed.rs', lines 105:16-105:20 -/
 @[reducible]
 def svf_smoothed.SmoothedSvfF64.Insts.CoreMarkerCopy : core.marker.Copy
   svf_smoothed.SmoothedSvfF64 := {
@@ -8852,14 +9493,14 @@ def svf_smoothed.SmoothedSvfF64.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- Trait implementation: [conjure_dsp_lib::svf_smoothed::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::svf_smoothed::SmoothedSvfF64}]
-    Source: 'src/svf_smoothed.rs', lines 98:29-98:38 -/
+    Source: 'src/svf_smoothed.rs', lines 105:29-105:38 -/
 @[reducible]
 def svf_smoothed.SmoothedSvfF64.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq svf_smoothed.SmoothedSvfF64 := {
 }
 
 /-- [conjure_dsp_lib::svf_smoothed::{impl core::cmp::PartialEq<conjure_dsp_lib::svf_smoothed::SmoothedSvfF64> for conjure_dsp_lib::svf_smoothed::SmoothedSvfF64}::eq]:
-    Source: 'src/svf_smoothed.rs', lines 98:29-98:38
+    Source: 'src/svf_smoothed.rs', lines 105:29-105:38
     Visibility: public -/
 def svf_smoothed.SmoothedSvfF64.Insts.CoreCmpPartialEqSmoothedSvfF64.eq
   (self : svf_smoothed.SmoothedSvfF64) (other : svf_smoothed.SmoothedSvfF64) :
@@ -8901,7 +9542,7 @@ def svf_smoothed.SmoothedSvfF64.Insts.CoreCmpPartialEqSmoothedSvfF64.eq
   else ok false
 
 /-- Trait implementation: [conjure_dsp_lib::svf_smoothed::{impl core::cmp::PartialEq<conjure_dsp_lib::svf_smoothed::SmoothedSvfF64> for conjure_dsp_lib::svf_smoothed::SmoothedSvfF64}]
-    Source: 'src/svf_smoothed.rs', lines 98:29-98:38 -/
+    Source: 'src/svf_smoothed.rs', lines 105:29-105:38 -/
 @[reducible]
 def svf_smoothed.SmoothedSvfF64.Insts.CoreCmpPartialEqSmoothedSvfF64 :
   core.cmp.PartialEq svf_smoothed.SmoothedSvfF64 svf_smoothed.SmoothedSvfF64
@@ -8910,7 +9551,7 @@ def svf_smoothed.SmoothedSvfF64.Insts.CoreCmpPartialEqSmoothedSvfF64 :
 }
 
 /-- [conjure_dsp_lib::svf_smoothed::control_f64]:
-    Source: 'src/svf_smoothed.rs', lines 118:0-131:1 -/
+    Source: 'src/svf_smoothed.rs', lines 125:0-138:1 -/
 def svf_smoothed.control_f64
   (f : svf_smoothed.SmoothedSvfF64) (sample_rate_hz : Float)
   (control_period : Std.Usize) :
@@ -8944,7 +9585,7 @@ def svf_smoothed.control_f64
     }
 
 /-- [conjure_dsp_lib::svf_smoothed::step_f64]:
-    Source: 'src/svf_smoothed.rs', lines 136:0-139:1
+    Source: 'src/svf_smoothed.rs', lines 143:0-146:1
     Visibility: public -/
 def svf_smoothed.step_f64
   (f : svf_smoothed.SmoothedSvfF64) (sample_rate_hz : Float)
@@ -8956,7 +9597,7 @@ def svf_smoothed.step_f64
   ok (fl, { f1 with filter := sf })
 
 /-- [conjure_dsp_lib::svf_smoothed::process_f64]: loop body 0:
-    Source: 'src/svf_smoothed.rs', lines 151:4-154:5
+    Source: 'src/svf_smoothed.rs', lines 158:4-161:5
     Visibility: public -/
 @[rust_loop_body]
 def svf_smoothed.process_f64_loop.body
@@ -8976,7 +9617,7 @@ def svf_smoothed.process_f64_loop.body
   else ok (done (f, buf))
 
 /-- [conjure_dsp_lib::svf_smoothed::process_f64]: loop 0:
-    Source: 'src/svf_smoothed.rs', lines 151:4-154:5
+    Source: 'src/svf_smoothed.rs', lines 158:4-161:5
     Visibility: public -/
 @[rust_loop]
 def svf_smoothed.process_f64_loop
@@ -8990,7 +9631,7 @@ def svf_smoothed.process_f64_loop
     (f, buf, i)
 
 /-- [conjure_dsp_lib::svf_smoothed::process_f64]:
-    Source: 'src/svf_smoothed.rs', lines 143:0-155:1
+    Source: 'src/svf_smoothed.rs', lines 150:0-162:1
     Visibility: public -/
 @[reducible]
 def svf_smoothed.process_f64
@@ -9001,7 +9642,7 @@ def svf_smoothed.process_f64
   svf_smoothed.process_f64_loop f sample_rate_hz control_period buf 0#usize
 
 /-- [conjure_dsp_lib::svf_smoothed::step_fma_f64]:
-    Source: 'src/svf_smoothed.rs', lines 160:0-168:1
+    Source: 'src/svf_smoothed.rs', lines 167:0-175:1
     Visibility: public -/
 def svf_smoothed.step_fma_f64
   (f : svf_smoothed.SmoothedSvfF64) (sample_rate_hz : Float)
@@ -9013,7 +9654,7 @@ def svf_smoothed.step_fma_f64
   ok (fl, { f1 with filter := sf })
 
 /-- [conjure_dsp_lib::svf_smoothed::process_fma_f64]: loop body 0:
-    Source: 'src/svf_smoothed.rs', lines 181:4-184:5
+    Source: 'src/svf_smoothed.rs', lines 188:4-191:5
     Visibility: public -/
 @[rust_loop_body]
 def svf_smoothed.process_fma_f64_loop.body
@@ -9034,7 +9675,7 @@ def svf_smoothed.process_fma_f64_loop.body
   else ok (done (f, buf))
 
 /-- [conjure_dsp_lib::svf_smoothed::process_fma_f64]: loop 0:
-    Source: 'src/svf_smoothed.rs', lines 181:4-184:5
+    Source: 'src/svf_smoothed.rs', lines 188:4-191:5
     Visibility: public -/
 @[rust_loop]
 def svf_smoothed.process_fma_f64_loop
@@ -9048,7 +9689,7 @@ def svf_smoothed.process_fma_f64_loop
     (f, buf, i)
 
 /-- [conjure_dsp_lib::svf_smoothed::process_fma_f64]:
-    Source: 'src/svf_smoothed.rs', lines 173:0-185:1
+    Source: 'src/svf_smoothed.rs', lines 180:0-192:1
     Visibility: public -/
 @[reducible]
 def svf_smoothed.process_fma_f64
@@ -9059,7 +9700,7 @@ def svf_smoothed.process_fma_f64
   svf_smoothed.process_fma_f64_loop f sample_rate_hz control_period buf 0#usize
 
 /-- [conjure_dsp_lib::svf_smoothed::ramp_steps_f64]:
-    Source: 'src/svf_smoothed.rs', lines 200:0-211:1
+    Source: 'src/svf_smoothed.rs', lines 207:0-218:1
     Visibility: public -/
 def svf_smoothed.ramp_steps_f64
   («from» : Float) («to» : Float) (samples_per_unit : Float)
@@ -9078,7 +9719,7 @@ def svf_smoothed.ramp_steps_f64
     else ok n
 
 /-- [conjure_dsp_lib::svf_smoothed::{impl core::clone::Clone for conjure_dsp_lib::svf_smoothed::SmoothedSvfF32}::clone]:
-    Source: 'src/svf_smoothed.rs', lines 216:9-216:14
+    Source: 'src/svf_smoothed.rs', lines 223:9-223:14
     Visibility: public -/
 def svf_smoothed.SmoothedSvfF32.Insts.CoreCloneClone.clone
   (self : svf_smoothed.SmoothedSvfF32) :
@@ -9087,7 +9728,7 @@ def svf_smoothed.SmoothedSvfF32.Insts.CoreCloneClone.clone
   ok self
 
 /-- Trait implementation: [conjure_dsp_lib::svf_smoothed::{impl core::clone::Clone for conjure_dsp_lib::svf_smoothed::SmoothedSvfF32}]
-    Source: 'src/svf_smoothed.rs', lines 216:9-216:14 -/
+    Source: 'src/svf_smoothed.rs', lines 223:9-223:14 -/
 @[reducible]
 def svf_smoothed.SmoothedSvfF32.Insts.CoreCloneClone : core.clone.Clone
   svf_smoothed.SmoothedSvfF32 := {
@@ -9095,7 +9736,7 @@ def svf_smoothed.SmoothedSvfF32.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [conjure_dsp_lib::svf_smoothed::{impl core::marker::Copy for conjure_dsp_lib::svf_smoothed::SmoothedSvfF32}]
-    Source: 'src/svf_smoothed.rs', lines 216:16-216:20 -/
+    Source: 'src/svf_smoothed.rs', lines 223:16-223:20 -/
 @[reducible]
 def svf_smoothed.SmoothedSvfF32.Insts.CoreMarkerCopy : core.marker.Copy
   svf_smoothed.SmoothedSvfF32 := {
@@ -9103,14 +9744,14 @@ def svf_smoothed.SmoothedSvfF32.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- Trait implementation: [conjure_dsp_lib::svf_smoothed::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::svf_smoothed::SmoothedSvfF32}]
-    Source: 'src/svf_smoothed.rs', lines 216:29-216:38 -/
+    Source: 'src/svf_smoothed.rs', lines 223:29-223:38 -/
 @[reducible]
 def svf_smoothed.SmoothedSvfF32.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq svf_smoothed.SmoothedSvfF32 := {
 }
 
 /-- [conjure_dsp_lib::svf_smoothed::{impl core::cmp::PartialEq<conjure_dsp_lib::svf_smoothed::SmoothedSvfF32> for conjure_dsp_lib::svf_smoothed::SmoothedSvfF32}::eq]:
-    Source: 'src/svf_smoothed.rs', lines 216:29-216:38
+    Source: 'src/svf_smoothed.rs', lines 223:29-223:38
     Visibility: public -/
 def svf_smoothed.SmoothedSvfF32.Insts.CoreCmpPartialEqSmoothedSvfF32.eq
   (self : svf_smoothed.SmoothedSvfF32) (other : svf_smoothed.SmoothedSvfF32) :
@@ -9152,7 +9793,7 @@ def svf_smoothed.SmoothedSvfF32.Insts.CoreCmpPartialEqSmoothedSvfF32.eq
   else ok false
 
 /-- Trait implementation: [conjure_dsp_lib::svf_smoothed::{impl core::cmp::PartialEq<conjure_dsp_lib::svf_smoothed::SmoothedSvfF32> for conjure_dsp_lib::svf_smoothed::SmoothedSvfF32}]
-    Source: 'src/svf_smoothed.rs', lines 216:29-216:38 -/
+    Source: 'src/svf_smoothed.rs', lines 223:29-223:38 -/
 @[reducible]
 def svf_smoothed.SmoothedSvfF32.Insts.CoreCmpPartialEqSmoothedSvfF32 :
   core.cmp.PartialEq svf_smoothed.SmoothedSvfF32 svf_smoothed.SmoothedSvfF32
@@ -9161,7 +9802,7 @@ def svf_smoothed.SmoothedSvfF32.Insts.CoreCmpPartialEqSmoothedSvfF32 :
 }
 
 /-- [conjure_dsp_lib::svf_smoothed::control_f32]:
-    Source: 'src/svf_smoothed.rs', lines 236:0-249:1 -/
+    Source: 'src/svf_smoothed.rs', lines 243:0-256:1 -/
 def svf_smoothed.control_f32
   (f : svf_smoothed.SmoothedSvfF32) (sample_rate_hz : Float32)
   (control_period : Std.Usize) :
@@ -9195,7 +9836,7 @@ def svf_smoothed.control_f32
     }
 
 /-- [conjure_dsp_lib::svf_smoothed::step_f32]:
-    Source: 'src/svf_smoothed.rs', lines 254:0-257:1
+    Source: 'src/svf_smoothed.rs', lines 261:0-264:1
     Visibility: public -/
 def svf_smoothed.step_f32
   (f : svf_smoothed.SmoothedSvfF32) (sample_rate_hz : Float32)
@@ -9207,7 +9848,7 @@ def svf_smoothed.step_f32
   ok (fl, { f1 with filter := sf })
 
 /-- [conjure_dsp_lib::svf_smoothed::process_f32]: loop body 0:
-    Source: 'src/svf_smoothed.rs', lines 269:4-272:5
+    Source: 'src/svf_smoothed.rs', lines 276:4-279:5
     Visibility: public -/
 @[rust_loop_body]
 def svf_smoothed.process_f32_loop.body
@@ -9227,7 +9868,7 @@ def svf_smoothed.process_f32_loop.body
   else ok (done (f, buf))
 
 /-- [conjure_dsp_lib::svf_smoothed::process_f32]: loop 0:
-    Source: 'src/svf_smoothed.rs', lines 269:4-272:5
+    Source: 'src/svf_smoothed.rs', lines 276:4-279:5
     Visibility: public -/
 @[rust_loop]
 def svf_smoothed.process_f32_loop
@@ -9241,7 +9882,7 @@ def svf_smoothed.process_f32_loop
     (f, buf, i)
 
 /-- [conjure_dsp_lib::svf_smoothed::process_f32]:
-    Source: 'src/svf_smoothed.rs', lines 261:0-273:1
+    Source: 'src/svf_smoothed.rs', lines 268:0-280:1
     Visibility: public -/
 @[reducible]
 def svf_smoothed.process_f32
@@ -9252,7 +9893,7 @@ def svf_smoothed.process_f32
   svf_smoothed.process_f32_loop f sample_rate_hz control_period buf 0#usize
 
 /-- [conjure_dsp_lib::svf_smoothed::step_fma_f32]:
-    Source: 'src/svf_smoothed.rs', lines 278:0-286:1
+    Source: 'src/svf_smoothed.rs', lines 285:0-293:1
     Visibility: public -/
 def svf_smoothed.step_fma_f32
   (f : svf_smoothed.SmoothedSvfF32) (sample_rate_hz : Float32)
@@ -9264,7 +9905,7 @@ def svf_smoothed.step_fma_f32
   ok (fl, { f1 with filter := sf })
 
 /-- [conjure_dsp_lib::svf_smoothed::process_fma_f32]: loop body 0:
-    Source: 'src/svf_smoothed.rs', lines 299:4-302:5
+    Source: 'src/svf_smoothed.rs', lines 306:4-309:5
     Visibility: public -/
 @[rust_loop_body]
 def svf_smoothed.process_fma_f32_loop.body
@@ -9285,7 +9926,7 @@ def svf_smoothed.process_fma_f32_loop.body
   else ok (done (f, buf))
 
 /-- [conjure_dsp_lib::svf_smoothed::process_fma_f32]: loop 0:
-    Source: 'src/svf_smoothed.rs', lines 299:4-302:5
+    Source: 'src/svf_smoothed.rs', lines 306:4-309:5
     Visibility: public -/
 @[rust_loop]
 def svf_smoothed.process_fma_f32_loop
@@ -9299,7 +9940,7 @@ def svf_smoothed.process_fma_f32_loop
     (f, buf, i)
 
 /-- [conjure_dsp_lib::svf_smoothed::process_fma_f32]:
-    Source: 'src/svf_smoothed.rs', lines 291:0-303:1
+    Source: 'src/svf_smoothed.rs', lines 298:0-310:1
     Visibility: public -/
 @[reducible]
 def svf_smoothed.process_fma_f32
@@ -9310,7 +9951,7 @@ def svf_smoothed.process_fma_f32
   svf_smoothed.process_fma_f32_loop f sample_rate_hz control_period buf 0#usize
 
 /-- [conjure_dsp_lib::svf_smoothed::ramp_steps_f32]:
-    Source: 'src/svf_smoothed.rs', lines 318:0-329:1
+    Source: 'src/svf_smoothed.rs', lines 325:0-336:1
     Visibility: public -/
 def svf_smoothed.ramp_steps_f32
   («from» : Float32) («to» : Float32) (samples_per_unit : Float32)

@@ -275,7 +275,7 @@ structure svf.StateF32 where
   s2 : Float32
 
 /-- [conjure_dsp_lib::svf_smoothed::SmoothedSvfF64]
-    Source: 'src/svf_smoothed.rs', lines 99:0-115:1
+    Source: 'src/svf_smoothed.rs', lines 106:0-122:1
     Visibility: public -/
 structure svf_smoothed.SmoothedSvfF64 where
   shape : svf.Shape
@@ -287,7 +287,7 @@ structure svf_smoothed.SmoothedSvfF64 where
   countdown : Std.Usize
 
 /-- [conjure_dsp_lib::svf_smoothed::SmoothedSvfF32]
-    Source: 'src/svf_smoothed.rs', lines 217:0-233:1
+    Source: 'src/svf_smoothed.rs', lines 224:0-240:1
     Visibility: public -/
 structure svf_smoothed.SmoothedSvfF32 where
   shape : svf.Shape

@@ -61,22 +61,29 @@
 //!   (`svf_smoothed.process_f64_eq_svf_of_redesign`). So the error bounds of [`svf`], under their
 //!   conditions, apply to each such run by itself.
 //! - **Lands exactly.** Suppose each smoother with `remaining = 0` at the start has `value` equal
-//!   to `target`, as `linear_smoother::set_target_f64` leaves it
-//!   (`svf_smoothed.set_target_f64_restsOnTarget`), and sample `n` is a redesign with every
+//!   to `target` bit for bit (so not `-0.0` for `0.0`), as `linear_smoother::set_target_f64` leaves
+//!   it (`linear_smoother.set_target_f64_headingTo`), and sample `n` is a redesign with every
 //!   starting `remaining <= n + 1`. Then from sample `n` on the coefficients are those of
 //!   `design(shape, targets...)`, bit for bit (a NaN is only known to stay NaN)
 //!   (`svf_smoothed.coeffsAt_f64_landed`).
+//! - **No growth without input, in exact arithmetic.** For the [`svf`] step on real numbers, with
+//!   zero input, `s1² + s2²` of the filter's state never grows from one sample to the next, however
+//!   the coefficients change, when at every sample `g >= 0`, `k >= 0` and `d = 1/(1 + g·(g + k))`
+//!   exactly (`svf.svfStep_real_sumSq`, `svf.df1RunVarying_svfStep_real_sumSq_le`). Nothing is
+//!   proved about this for the rounded code.
 //!
 //! Not proved:
 //!
 //! - An error bound across runs with different coefficients.
-//! - That the filter is stable while its coefficients change: a standard result, not proved in
-//!   Lean, for the trapezoidal SVF in exact arithmetic (A. Wishnick, "Time-Varying Filters for
-//!   Musical Applications", DAFx-14, Erlangen, 2014, section 5).
-//! - That a glide avoids clicks and zipper noise. For a sine through a low-pass whose cutoff goes
-//!   from 200 Hz to 4 kHz, the tests check that the largest step between output samples is smaller
-//!   with a glide than with a jump, and that the energy away from the sine's frequency is smaller
-//!   when redesigning every 32 samples than every 512 (measured, not proved).
+//! - That the filter's state dies away once the input stops while its coefficients change, which
+//!   holds in exact arithmetic when `g` and `k` each stay between two fixed positive bounds (a
+//!   standard result, not proved in Lean: A. Wishnick, "Time-Varying Filters for Musical
+//!   Applications", DAFx-14, 2014, section 5).
+//! - That a glide avoids clicks and zipper noise. For one sine (252 Hz, at 48 kHz) through a
+//!   low-pass with `Q` 0.75 whose cutoff goes from 200 Hz to 4 kHz, the largest step between output
+//!   samples is smaller with a glide of 4096 samples than with a jump, and the energy from 3 to 12
+//!   kHz during that glide is smaller when redesigning every 32 samples than every 512 (measured,
+//!   not proved).
 //! - Anything about the frequency response of the coefficients, during a glide or after it (see
 //!   [`svf`]).
 //!
@@ -332,8 +339,7 @@ pub fn ramp_steps_f32(from: f32, to: f32, samples_per_unit: f32, max_steps: usiz
 mod tests {
     use super::*;
 
-    /// The same tests for both precisions. `$bound` is the stated bound on the largest step
-    /// between output samples with a glide.
+    /// The same tests for both precisions.
     macro_rules! smoothed_tests {
         ($name:ident, $t:ty, $f:ident, $coeffs:ident, $state:ident, $set:ident, $ls_step:ident,
          $svf_process:path, $step:ident, $process:ident, $ramp:ident) => {
@@ -520,7 +526,10 @@ mod tests {
                     out
                 }
 
+                /// The largest step between samples, all of which must be finite.
                 fn largest_step(y: &[f64]) -> f64 {
+                    // `max` would skip a NaN.
+                    assert!(y.iter().all(|y| y.is_finite()));
                     y.windows(2)
                         .fold(0.0, |m, w| f64::max(m, (w[1] - w[0]).abs()))
                 }

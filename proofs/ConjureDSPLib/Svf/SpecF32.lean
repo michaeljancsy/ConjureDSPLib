@@ -1,6 +1,7 @@
 module
 
 public import ConjureDSPLib.Code.Funs
+public import ConjureDSPLib.Biquad.Df1
 
 /-!
 # The state-variable filter in f32: what the translated Rust does
@@ -199,6 +200,13 @@ def filt_f32 (c : CoeffsF32) : StateF32 → List Float32 → StateF32 × List Fl
   | s, x :: xs =>
     let r := filt_f32 c (svfStep_f32 c s x).2 xs
     (r.1, (svfStep_f32 c s x).1 :: r.2)
+
+/-- Running `svfStep_f32` over a list is `filt_f32`. -/
+theorem df1Run_svfStep_f32 (c : CoeffsF32) (s : StateF32) (xs : List Float32) :
+    biquad.df1Run (svfStep_f32 c) s xs = filt_f32 c s xs := by
+  induction xs generalizing s with
+  | nil => rfl
+  | cons x xs ih => simp [biquad.df1Run, filt_f32, ih]
 
 /-- One loop iteration on plain lists: overwriting sample `j` with its filtered value and moving
 on to `j + 1` doesn't change the final answer. -/

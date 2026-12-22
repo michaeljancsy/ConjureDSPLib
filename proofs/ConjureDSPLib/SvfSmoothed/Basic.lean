@@ -12,14 +12,13 @@ unfused and the fused functions:
 - `pred`: taking one off a `usize`, stopping at 0; `period`: the control period, with 0 read as 1;
 - `countdownNext`, `countdownNext_iterate_eq_zero_iff`: when the countdown is 0;
 - `blockLoop`, `blockLoop_spec`: the block loop of any per-sample function that never fails runs it
-  over the samples in turn (`biquad.df1Run`);
-- `df1RunVarying_const`: one set of coefficients per sample, all equal, is running with that set.
+  over the samples in turn (`biquad.df1Run`).
 -/
 
 @[expose] public section
 
 open Aeneas Aeneas.Std Result
-open conjure_dsp_lib.biquad (df1Run df1RunVarying df1Run_set_step)
+open conjure_dsp_lib.biquad (df1Run df1Run_set_step)
 
 namespace conjure_dsp_lib.svf_smoothed
 
@@ -141,12 +140,6 @@ theorem blockLoop_spec {S F : Type} (step : S → F → Result (F × S))
       simp [List.drop_eq_nil_of_le hjl, List.take_of_length_le hjl] at hst hout
       exact ⟨hst, hout⟩
   · exact ⟨by simp, by simp, by simp⟩
-
-/-- One set of coefficients per sample, all equal to `c`, is running with `c` throughout. -/
-theorem df1RunVarying_const {C S F : Type} (flt : C → S → F → F × S) (c : C) (cs : List C)
-    (s : S) (xs : List F) (hlen : cs.length = xs.length) (h : ∀ a ∈ cs, a = c) :
-    df1RunVarying flt cs s xs = df1Run (flt c) s xs := by
-  rw [biquad.df1Run_eq_varying, ← hlen, List.eq_replicate_of_mem h, List.length_replicate]
 
 end conjure_dsp_lib.svf_smoothed
 

@@ -108,9 +108,10 @@
 //!
 //! - **A NaN sample** comes out as NaN, and can leave NaN in the level. The gain is then 1 and
 //!   nothing is limited until the state and buffers are reset.
-//! - **An infinite sample**, for `a < 1` and a finite threshold, makes the level `+∞` and the gain 0: that sample comes out as NaN
-//!   (`∞·0`) and every other one as 0, until the state and buffers are reset. A finite sample so
-//!   large that `|x|/(1 - β)` overflows also makes the gain 0 until then, with finite outputs.
+//! - **An infinite sample**, for `a < 1` and a finite threshold, makes the level `+∞` and the gain 0
+//!   from then on: that sample comes out as NaN (`∞·0`) and every other one as 0, until the state
+//!   and buffers are reset. A finite sample so large that `c` overflows has the same effect, and
+//!   comes out as 0 itself.
 //!
 //! Call these through the module, as `limiter::process_f64`.
 
@@ -526,7 +527,8 @@ mod tests {
                             for release in [1.0, 0.1, 0.0] {
                                 for threshold in [1.0, 0.3] {
                                     let mut p = settings(threshold, n, overshoot, release);
-                                    // The computed beta for an overshoot of 2 can be just above 1/2.
+                                    // For an overshoot of 2 the computed beta can be just above
+                                    // 1/2.
                                     if p.beta > 0.5 {
                                         p.a += 4.0 * $t::EPSILON;
                                         p.a_release = p.a * release;

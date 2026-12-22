@@ -32,7 +32,9 @@ Every module has `f32` and `f64` versions (functions end in `_f32` / `_f64`, typ
 - `biquad`: second-order filter in transposed direct form II, with coefficients you supply or
   compute from an analog section (`analog::SectionF64`) by the bilinear transform, prewarped so
   that a chosen frequency lands exactly (`CoeffsF64::bilinear`, and `bilinear1` for first-order
-  sections).
+  sections). Also in direct form I, whose state is the previous two inputs and outputs
+  (`step_df1`, `process_df1`), with cascades (`process_df1_cascade`) and one set of coefficients
+  per sample (`process_df1_varying`).
 - `svf`: trapezoidal state-variable filter, with design functions for eight shapes (low-pass,
   high-pass, band-pass, notch, all-pass, bell, low shelf, high shelf), whose formulas follow
   A. Simper (Cytomic).
@@ -40,6 +42,11 @@ Every module has `f32` and `f64` versions (functions end in `_f32` / `_f64`, typ
   (`process`), or one sample at a time, reading before writing, for feedback (`read`, `write`);
   and reads between samples, by four-point cubic Lagrange interpolation (`read_interp`), also
   from a delay of 0 by taking the sample about to be written (`read_interp_with_input`).
+- `limiter`: look-ahead peak limiter with a max filter, after P. Hämäläinen (DAFx-02): it turns the
+  signal down before a peak arrives, so that no output is above the threshold, apart from rounding
+  (`step`, `process`). The output is `N` samples behind the input, `N` the look-ahead. `coeff` gives
+  the coefficient `a` of its smoothed level and `beta` the constant `β = (1 - a)^(N + 1)`; an
+  optional smaller coefficient `a_release` slows the release. The caller owns the two buffers.
 - `complex`: complex numbers (`ComplexF64`, `ComplexF32`) for filter design, with plain functions
   (no operators): add, subtract, negate, conjugate, scale by a real number, squared magnitude,
   multiply and divide. Multiplication and division follow the C standard's Annex G, without its
@@ -76,12 +83,16 @@ Every module has `f32` and `f64` versions (functions end in `_f32` / `_f64`, typ
   `rand` (15 output bits from a 31-bit state), the same on every run: one value at a time
   (`next`), or a block filled (`fill`) or added to (`add`). Not for statistical work.
 - `special`: the modified Bessel function of the first kind of order zero, `I₀(x)`
-  (`bessel_i0`), by its power series.
+  (`bessel_i0`), by its power series; the arithmetic-geometric mean `M(a, b)` (`agm`); and the
+  complete elliptic integral of the first kind, `K = π/(2·M(1, k'))`, from the modulus `k`
+  (`ellipk`) or from `k' = √(1 - k²)` (`ellipk_kp`).
 
 With the optional cargo feature `std`, `one_pole`, `smoother`, `allpass1`, `biquad` and `svf` also
 have fused multiply-add versions (`step_fma_f64`, `process_fma_f64` and the `_f32` ones, and for
-the smoother also `step_coeff_fma_f64` and `process_coeff_fma_f64`), and `complex` a fused
-multiplication (`mul_fma_f64`, `mul_fma_f32`); see
+the smoother also `step_coeff_fma_f64` and `process_coeff_fma_f64`, and for the direct form I
+biquad `step_df1_fma_f64`, `process_df1_fma_f64`, `process_df1_cascade_fma_f64` and
+`process_df1_varying_fma_f64`), and `complex` a fused multiplication (`mul_fma_f64`,
+`mul_fma_f32`); see
 [Fused multiply-add](#fused-multiply-add-the-std-feature).
 
 ## How to use it
@@ -158,6 +169,9 @@ processor:
 - `allpass1::step_fma_*`: `y = c.mul_add(x - y1, x1)`.
 - `biquad::step_fma_*`: `y = b0.mul_add(x, s1)`, `s1 = b1.mul_add(x, -(a1·y)) + s2`,
   `s2 = b2.mul_add(x, -(a2·y))`.
+- `biquad::step_df1_fma_*`:
+  `y = (-a2).mul_add(y2, (-a1).mul_add(y1, b2.mul_add(x2, b1.mul_add(x1, b0·x))))`. This one is not
+  checked against clang.
 - `svf::step_fma_*`: `hp = ((-(k + g)).mul_add(s1, x) - s2)·d`, `bp = g.mul_add(hp, s1)`,
   `lp = g.mul_add(bp, s2)`, `s1 = g.mul_add(hp, bp)`, `s2 = g.mul_add(bp, lp)`,
   `y = m_lp.mul_add(lp, m_hp.mul_add(hp, m_bp·bp))`. The coefficients come from the same
@@ -166,7 +180,7 @@ processor:
   `(a + ib)·(c + id)`. This one is not checked against clang, and no error bound is proved for
   it.
 
-For the filters, this is how clang contracts the unfused expressions with its default
+For the other filters, this is how clang contracts the unfused expressions with its default
 `-ffp-contract=on`, so on Apple silicon each fused step computes the same as the same step
 written in C or C++ and built with clang (worked out outside Lean, not proved: checked against
 Apple clang 17, arm64, -O2). For the SVF that is the step only: clang also fuses
@@ -207,8 +221,10 @@ substitute for them.
 | `allpass1` | Error bound for every output of a block of any length, against exact arithmetic; in exact arithmetic, the outputs stay bounded when `\|c\| < 1`; the design function computes exactly the stated operations (libm modeled, see below) |
 | `mid_side` | Decoding an encoded pair gives it back exactly (bit for bit, except that a zero may come back with the other sign) when the sum and difference are not rounded and are each 0 or at least `2^-1021` in size (`2^-125` in `f32`); encoding a decoded pair, when the sum and difference are not rounded and twice each input is at most the largest finite value. Both hold for whole multiples of `2^-52` (`2^-23` in `f32`) at most 1 in size. Not exact in general (an example is proved). For finite inputs not too large, each channel of either round trip is within a stated bound of the input. In exact arithmetic the two matrices are inverse to each other |
 | `biquad` | From a zero state (or one matching a given history), equals the textbook recurrence in exact arithmetic; whole-block error bound (*); the bilinear transform computes exactly the stated operations (libm modeled, see below), and in exact arithmetic (for `a0 ≠ 0` and `K ≠ 0`, `a0` the normalizing term and `K` the prewarping constant) its formula is the analog section's `H(s)` at `s = (1/K)·(1 - z⁻¹)/(1 + z⁻¹)` (`z` the digital frequency variable, where `H`'s denominator is nonzero), keeps the gains at DC, at Nyquist (the analog limit at infinity) and at the chosen frequency (each where the analog denominator there is nonzero), and gives `\|a2\| < 1` and `\|a1\| < 1 + a2` for `K > 0` and a stable analog second-order section; nothing about the stored coefficients' responses |
+| `biquad`, direct form I (`*_df1_*`) | Computes exactly the stated operations; the new state is the last two inputs and outputs, whatever the coefficients; with one set of coefficients per sample, every output is the step's formula applied to the actual previous inputs and outputs; two blocks in turn give the outputs and final state of one (with per-sample coefficients, when the first block has one set per sample); a cascade is its sections in turn; for one section with fixed coefficients, whole-block error bound against the textbook recurrence (*) |
 | `svf` | Design functions compute exactly the stated operations (libm modeled, see below); whole-block error bound (*) |
 | `delay` | Exact outputs for any buffer, position and delay; splitting a block changes nothing; reading then writing one sample matches a one-sample block when the delay used is at least 1 (a delay of at least 1 and a buffer of at least 2 samples); the interpolated read computes exactly the stated formula, and at a whole-number delay from 2 to `L - 2` returns the value of the sample `read` returns (a buffer of at most 2^53 samples in `f64`, 2^24 in `f32`, the delay and every sample finite); the read from delay 0 returns the input at a delay of 0 or below, `-∞` or NaN (a buffer of at least 5 samples), and from delay 2 up returns exactly what the interpolated read returns (a finite delay of at least 2, or `+∞`) |
+| `limiter` | **No clipping:** in exact arithmetic (for `T > 0`, `0 < a ≤ 1` and `a_release ≤ a`) no output is above the threshold `T` in size; the computed output, which rounding can take above `T`, is at most `T·(1 + 20·(N + 1)·u)` (`u = 2^-53`, `2^-24` in `f32`; for finite inputs, `β` from `beta` and at most 1/2, a start from silence, and ranges for `T`, `a`, `a_release`, `N` and the inputs). Each output is the input from `N` samples earlier times a gain, exactly that input when `T = +∞` (buffers not empty); the gain is between 0 and 1 for a level of at least 0; splitting a block changes nothing |
 | `complex` | Addition and multiplication commute and conjugating twice gives the number back, bit for bit (a NaN part is only known to stay NaN); for a finite number, multiplying by one gives its value back; for finite parts and a finite result, each part of a product, and of a quotient (given a nonzero divisor, a finite computed denominator, a scaled denominator that is not tiny, and that libm's `scalbn` scales exactly), is within a stated bound of exact arithmetic; in exact arithmetic, the square root formula squares back to its argument and the quadratic's roots solve the equation (`a ≠ 0`); for real coefficients with the computed `b² - 4ac` at least 0 and no more than half the largest finite value, both computed roots have imaginary part `±0` (given no overflow, divisors that are not tiny, and hypotheses about libm) |
 | `analog` | In exact arithmetic, the formulas are `H(jω)` and `\|H(jω)\|²`, for one section and for a cascade (given no denominator zero at `s = jω`); for finite computed results, `power`'s numerator, denominator and quotient are each within a stated bound of exact arithmetic (the quotient when the denominator's bound is below the exact denominator; the numerator's bound relative apart from underflow terms when `n0·n2 ≤ 0`, the denominator's when `d0·d2 ≤ 0`); no error bound for `response` or the cascades |
 | `analog` (`extrema`) | Each function computes exactly the stated operations (libm modeled, see below). In exact arithmetic, with `u = ω²`: `\|H(jω)\|²` is a ratio of quadratics in `u`, whose derivative, where the denominator is not zero, has the sign of a quadratic `P(u)` (written out in the module's documentation); when the denominator is positive for every `u > 0`, a positive root of `P` where `P` decreases is a strict local maximum of `\|H\|²`, and one where it increases a strict local minimum; the code's formulas give roots of `P` (when `P` has two distinct real roots, or is linear and not constant), and the sign of `P'` at each matches its peak-or-dip label; the Cookbook all-pass `(s² - s/Q + 1)/(s² + s/Q + 1)` has `P = 0`; the low-pass `1/(s² + s/Q + 1)` peaks at `u = 1 - 1/(2Q²)` with `\|H\|² = Q²/(1 - 1/(4Q²))` when `Q > 1/√2`; no error bound for the computed frequencies |
@@ -219,14 +235,15 @@ substitute for them.
 | `prototype` | Computes exactly the stated operations (libm modeled, see below); writes nothing and returns 0 for order 0 or a slice that is too short. In exact arithmetic, for order `n ≥ 1`, the Butterworth formula's poles lie on the unit circle, those of the pairs in the left half-plane with positive imaginary part, and are the published `e^(j(2k+n-1)π/(2n))` (`k` from 1), and with the stored layout they give `\|H(jω)\|² = 1/(1 + ω^(2n))`; no error bound for the stored poles |
 | `noise` | Each value is exactly `(r - 16384)/16384` for the generator's output `r`, the same `r` as the C standard's example; from a state below `2^31` (every state after `new` or one step), the state repeats after exactly `2^31` steps; exact mean and mean square over those steps; how often each low bit of the state repeats |
 | `special` | `bessel_i0(±0.0)` is exactly 1, and `bessel_i0(-x)` gives the same bits as `bessel_i0(x)` (a NaN is only known to stay NaN); a finite result is at least 1; for a finite `x` with `\|x\| ≤ 700` (`85` in `f32`) the result is finite and within a relative error of `3.1e-13` (`2.7e-5`) of `I₀(x)`, the sum of the series |
+| `special` (`agm`, `ellipk`) | Each function computes exactly the stated operations (libm modeled, see below). `agm(a, b)` and `agm(b, a)` give the same bits (a NaN is only known to stay NaN); `agm(a, a)` is `a` for a finite `a > 0`; `ellipk_kp(1)` is exactly `FRAC_PI_2`. If libm's `sqrt` is correctly rounded: `agm` is within a relative error of `7.8e-15` (`4.2e-6` in `f32`) of `M(a, b)`, for finite `a`, `b` above 0 and at most `2^511` (`2^63`) with `a·b ≥ 2^-1021` (`2^-125`); `ellipk_kp` is within `8.0e-15` (`4.3e-6`) of `π/(2·M(1, k'))` for a finite `k'` from `2^-1021` to `2^511` (`2^-125` to `2^63`); `ellipk` is within `8.4e-15` (`4.5e-6`) of `π/(2·M(1, √(1 - k²)))` for a finite `k` with `\|k\| < 1` |
 | fused `one_pole`, `smoother`, `allpass1`, `biquad`, `svf` (`std` feature) | Never fail; compute exactly the stated fused operations; the same whole-block error bounds (and, for the smoother, settling bounds) as the unfused version, with the same constants ((*) for the biquad and the SVF) |
 | fused `complex` multiplication (`std` feature) | Never fails; computes exactly the stated fused operations; no error bound proved |
 
 (†) Every public DSP function. For the SVF design functions, the bilinear transform
-(`biquad::CoeffsF64::bilinear*` and the `f32` ones), `allpass1::coeff_*`, `complex::sqrt_*`,
-`complex::quad_roots_*`, `analog::extrema_*`, `analog::fractional_slope_*`,
-`analog::butterworth_low_shelf_*`, `analog::lp_to_bp_*`, `analog::cookbook` and `prototype`,
-"never fails" assumes libm's functions never panic.
+(`biquad::CoeffsF64::bilinear*` and the `f32` ones), `allpass1::coeff_*`, `limiter::coeff_*`,
+`complex::sqrt_*`, `complex::quad_roots_*`, `analog::extrema_*`, `analog::fractional_slope_*`,
+`analog::butterworth_low_shelf_*`, `analog::lp_to_bp_*`, `analog::cookbook`, `prototype`,
+`special::agm_*` and `special::ellipk*`, "never fails" assumes libm's functions never panic.
 
 (*) Given a contraction for the stored coefficients: a way of measuring the filter's two state
 values under which each step, without input, multiplies the measure by at most a fixed factor
@@ -234,7 +251,8 @@ below 1, with constants linking the measure to the two values (`biquad.Contracti
 `svf.Contraction`, both the structure `two_state.Contraction` in
 `proofs/ConjureDSPLib/TwoState.lean`), and further conditions.
 One is supplied for biquads whose poles are inside the unit circle (complex, distinct real or
-repeated real), and for the SVF with complex poles.
+repeated real), and for the SVF with complex poles. Direct form I uses the contraction of the
+transposed form with the same coefficients.
 
 Things to know before relying on the error bounds:
 
@@ -283,7 +301,12 @@ In the namespace `conjure_dsp_lib`; each `_f64` theorem here has an `_f32` count
   `mid_side.encode_decode_real`.
 - `biquad`: `biquad.process_f64_spec`, `biquad.process_f64_block_error`; in exact arithmetic,
   `biquad.filt_real_eq_df1_real_zero` (the textbook recurrence) and
-  `biquad.complexPolesContraction`; bilinear transform, `biquad.CoeffsF64.bilinear_eq`,
+  `biquad.complexPolesContraction`; direct form I, `biquad.step_df1_f64_eq`,
+  `biquad.step_df1_f64_state`, `biquad.process_df1_f64_spec`,
+  `biquad.process_df1_cascade_f64_spec`, `biquad.process_df1_varying_f64_spec`,
+  `biquad.process_df1_varying_f64_signal`, `biquad.process_df1_f64_append`,
+  `biquad.process_df1_cascade_f64_append_sections`, `biquad.process_df1_f64_block_error_of_inputs`;
+  bilinear transform, `biquad.CoeffsF64.bilinear_eq`,
   `biquad.CoeffsF64.bilinear1_eq`; in exact arithmetic, `biquad.bilinear_real_transfer`,
   `biquad.bilinear_real_dc`, `biquad.bilinear_real_nyquist`, `biquad.bilinear_real_match`,
   `biquad.bilinear_real_stable` (and the `bilinear1_real` ones).
@@ -297,6 +320,12 @@ In the namespace `conjure_dsp_lib`; each `_f64` theorem here has an `_f32` count
   `delay.read_interp_with_input_f64_eq_read_interp`,
   `delay.read_interp_with_input_f64_whole_eq_read`; in exact arithmetic,
   `delay.interpIn_real_continuousAt`.
+- `limiter`: `limiter.process_f64_no_clipping`, `limiter.process_f64_abs_le`,
+  `limiter.coeff_f64_eq`, `limiter.beta_f64_eq`, `limiter.betaPow_f64_ge`, `limiter.step_f64_spec`,
+  `limiter.process_f64_spec`, `limiter.process_f64_history`, `limiter.process_f64_inf_threshold`,
+  `limiter.process_f64_append`, `limiter.gainFor_f64_le_one`, `limiter.levelStep_f64_nonneg`; in
+  exact arithmetic, `limiter.out_real_abs_le`, `limiter.clip_real_le`,
+  `limiter.coeff_real_overshoot`.
 - `complex`: `complex.mul_f64_eq`, `complex.div_f64_eq`, `complex.cconj_cconj_f64`,
   `complex.cadd_comm_f64`, `complex.cmul_comm_f64`, `complex.cmul_one_f64`,
   `complex.cnormSqr_f64_nonneg`, `complex.cmul_f64_re_error`, `complex.cdiv_f64_re_error`,
@@ -345,13 +374,19 @@ In the namespace `conjure_dsp_lib`; each `_f64` theorem here has an `_f32` count
 - `special`: `special.bessel_i0_f64_eq`, `special.bessel_i0_f64_zero`,
   `special.bessel_i0_f64_neg`, `special.one_le_real_i0_f64`, `special.i0_f64_error`,
   `special.i0_f64_error_le`; on real numbers, `special.summable_besselI0_real`,
-  `special.besselI0_real_sub_sum_le`, `special.abs_sub_besselI0_le`.
+  `special.besselI0_real_sub_sum_le`, `special.abs_sub_besselI0_le`; the mean and `K`,
+  `special.agm_f64_eq`, `special.agm_f64_comm`, `special.agm_f64_self`, `special.agm_f64_error`,
+  `special.ellipk_kp_f64_eq`, `special.ellipk_kp_f64_one`, `special.ellipk_kp_f64_error`,
+  `special.ellipk_f64_eq`, `special.ellipk_f64_error` (and `special.agm_f64_error_le` and the
+  others ending `_error_le` for the bounds in numbers); on real numbers,
+  `special.agmSeq_real_bounds`, `special.agmSeq_real_sub_le`, `special.tendsto_agmSeq_real`.
 - Fused functions: `real_fma_f64` and `abs_real_fma_sub_le_f64` (one fused multiply-add rounds
   once), `one_pole.process_fma_f64_spec`, `one_pole.process_fma_f64_block_error_of_inputs`,
   `smoother.process_fma_f64_spec`, `smoother.process_coeff_fma_f64_spec`,
   `smoother.process_fma_f64_settle_of_inputs`, `smoother.process_coeff_fma_f64_settle_of_inputs`,
   `allpass1.process_fma_f64_spec`, `allpass1.process_fma_f64_block_error_of_inputs`,
   `biquad.process_fma_f64_spec`, `biquad.process_fma_f64_block_error_of_inputs`,
+  `biquad.process_df1_fma_f64_spec`, `biquad.process_df1_fma_f64_block_error_of_inputs`,
   `svf.process_fma_f64_spec`, `svf.process_fma_f64_block_error_of_inputs`,
   `complex.mul_fma_f64_eq`.
 
@@ -387,13 +422,18 @@ In brief; the full list is in
   scales exactly where the division calls it, and the theorem that real coefficients give roots with
   imaginary part `±0` takes that `sqrt` is correctly rounded, that `hypot(x, ±0)` is `|x|`, that
   `scalbn` keeps zeros, and that `scalbn` scales exactly where the division calls it
-  (`ScalesExactly`). That libm gives the same results on every platform is not proved.
+  (`ScalesExactly`); the error bounds of the arithmetic-geometric mean and of `K` take that `sqrt`
+  is correctly rounded. That libm gives the same results on every platform is not proved.
 - **Filter design.** The frequency responses of the SVF design functions' coefficients are not
   proved, nor the all-pass filter's (that its level is the same at every frequency, and that
   `allpass1::coeff_*` gives a 90° phase shift at the corner frequency), nor that those
   coefficients are stable or meet the error bounds' conditions at every cutoff (the low-pass
   examples in `proofs/README.md` are proved for stated coefficient values; that the design
   functions store those values is worked out outside Lean, not proved).
+- **Changing coefficients.** For `biquad::process_df1_varying_*`, neither stability nor an error
+  bound is proved. A direct form can be unstable while its coefficients change, even if every set
+  of coefficients is stable (a standard result, not proved in Lean; see the `biquad`
+  documentation). No whole-block error bound is proved for `biquad::process_df1_cascade_*`.
 - **Bilinear transform.** The properties of `biquad::CoeffsF64::bilinear*` are proved for the
   formulas in exact arithmetic, not for the stored coefficients, which depend on libm's `tan` and
   on rounding. Rounding can break the stability conditions: in `f32` at 48 kHz, the stored
@@ -403,6 +443,11 @@ In brief; the full list is in
 - **Interpolated delay read.** What `delay::read_interp_*` and `delay::read_interp_with_input_*`
   compute is proved exactly, and the size of the formula in exact arithmetic; no bound on the
   rounded result is proved.
+- **Limiter.** The bound on the computed output needs a `beta` that belongs to `a` and `N`, and
+  `a_release <= a`; other settings can clip. How close `limiter::coeff_*` comes to the exact
+  coefficient is not proved. A NaN sample can stop the limiting, and an infinite one can silence the
+  output, until the state and buffers are reset (follows from IEEE 754 rounding, not proved;
+  checked by the tests).
 - **Mid/side.** That multiplying by `0.5` gives the same float as dividing by 2 is worked out
   outside Lean, not proved. A round trip of a zero input can return the other zero (for example
   `left = -0.0`, `right = +0.0` comes back as `(+0.0, +0.0)`; follows from IEEE 754 rounding, not
@@ -459,6 +504,9 @@ In brief; the full list is in
   grows. Outside `|x| ≤ 700` (`85` in `f32`), that the result is finite or not NaN is not proved;
   an infinite `x` or an overflow gives `+∞` and a NaN gives NaN (follows from IEEE 754 rounding,
   not proved; checked by the tests).
+- **Elliptic integral.** That `K = π/(2·M(1, k'))` is a standard result, not proved in Lean. For
+  `agm_*` with an argument above `2^511` (`2^63` in `f32`), a product in the loop can overflow and
+  the result can be wrong (measured, not proved).
 - **Trusted base.** Lean's kernel, Mathlib, FloatLib (which relates Lean's floats to real numbers)
   and Aeneas's Lean library. Every theorem depends only on the axioms `propext`,
   `Classical.choice` and `Quot.sound`, with no `sorry`. Every declaration in the `ConjureDSPLib`

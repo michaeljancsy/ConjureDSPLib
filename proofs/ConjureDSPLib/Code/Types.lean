@@ -149,7 +149,7 @@ structure complex.QuadRootsF32 where
   x2 : complex.ComplexF32
 
 /-- [conjure_dsp_lib::biquad::CoeffsF64]
-    Source: 'src/biquad.rs', lines 129:0-140:1
+    Source: 'src/biquad.rs', lines 176:0-187:1
     Visibility: public -/
 structure biquad.CoeffsF64 where
   b0 : Float
@@ -159,14 +159,14 @@ structure biquad.CoeffsF64 where
   a2 : Float
 
 /-- [conjure_dsp_lib::biquad::StateF64]
-    Source: 'src/biquad.rs', lines 205:0-210:1
+    Source: 'src/biquad.rs', lines 252:0-257:1
     Visibility: public -/
 structure biquad.StateF64 where
   s1 : Float
   s2 : Float
 
 /-- [conjure_dsp_lib::biquad::CoeffsF32]
-    Source: 'src/biquad.rs', lines 234:0-245:1
+    Source: 'src/biquad.rs', lines 281:0-292:1
     Visibility: public -/
 structure biquad.CoeffsF32 where
   b0 : Float32
@@ -176,14 +176,32 @@ structure biquad.CoeffsF32 where
   a2 : Float32
 
 /-- [conjure_dsp_lib::biquad::StateF32]
-    Source: 'src/biquad.rs', lines 293:0-298:1
+    Source: 'src/biquad.rs', lines 340:0-345:1
     Visibility: public -/
 structure biquad.StateF32 where
   s1 : Float32
   s2 : Float32
 
+/-- [conjure_dsp_lib::biquad::Df1StateF64]
+    Source: 'src/biquad.rs', lines 439:0-448:1
+    Visibility: public -/
+structure biquad.Df1StateF64 where
+  x1 : Float
+  x2 : Float
+  y1 : Float
+  y2 : Float
+
+/-- [conjure_dsp_lib::biquad::Df1StateF32]
+    Source: 'src/biquad.rs', lines 503:0-512:1
+    Visibility: public -/
+structure biquad.Df1StateF32 where
+  x1 : Float32
+  x2 : Float32
+  y1 : Float32
+  y2 : Float32
+
 /-- [conjure_dsp_lib::limiter::ParamsF64]
-    Source: 'src/limiter.rs', lines 5:0-15:1
+    Source: 'src/limiter.rs', lines 120:0-130:1
     Visibility: public -/
 structure limiter.ParamsF64 where
   threshold : Float
@@ -192,14 +210,14 @@ structure limiter.ParamsF64 where
   beta : Float
 
 /-- [conjure_dsp_lib::limiter::StateF64]
-    Source: 'src/limiter.rs', lines 20:0-25:1
+    Source: 'src/limiter.rs', lines 135:0-140:1
     Visibility: public -/
 structure limiter.StateF64 where
   e : Float
   position : Std.Usize
 
 /-- [conjure_dsp_lib::limiter::ParamsF32]
-    Source: 'src/limiter.rs', lines 138:0-148:1
+    Source: 'src/limiter.rs', lines 277:0-287:1
     Visibility: public -/
 structure limiter.ParamsF32 where
   threshold : Float32
@@ -208,7 +226,7 @@ structure limiter.ParamsF32 where
   beta : Float32
 
 /-- [conjure_dsp_lib::limiter::StateF32]
-    Source: 'src/limiter.rs', lines 153:0-158:1
+    Source: 'src/limiter.rs', lines 292:0-297:1
     Visibility: public -/
 structure limiter.StateF32 where
   e : Float32

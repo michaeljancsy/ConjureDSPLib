@@ -16,7 +16,8 @@ for blocks of `B` samples.
 2. `partitionTime`, `filterSpectra`: the filter's preparation.
 3. `pushBlock`, `prevSlot`, `storeSlot`, `spectrumSum`, `filterOut`: the steps of one block.
 4. `frame`, `pastSpectrum`, `StateAfter`: the input buffer and the delay line as functions of the
-   whole input; `StateAfter.step` is how one block moves them on.
+   whole input; `StateAfter.step` is how one block moves them on; `stateAfter_replicate`: buffers of
+   zeros are the state before the first call.
 5. `index_range_spec`, `index_mut_range_spec`: ranges of a slice, in terms of `vals`.
 -/
 
@@ -267,6 +268,19 @@ theorem StateAfter.step {fwd : (ℕ → α) → ℕ → α} {z : α} {B P : ℕ}
   split_ifs with hpj
   · rfl
   · rw [pastSpectrum, ite_eq_right (by omega)]
+
+/-- Buffers of zeros are the state before the first call, for any `slot`. -/
+theorem stateAfter_replicate [Inhabited α] (fwd : (ℕ → α) → ℕ → α) (z : α) (B : ℕ) {P : ℕ}
+    (hP : 0 < P) (x : ℕ → α) (slot : ℕ) :
+    StateAfter fwd z B P x 0 (vals (List.replicate (2 * B) z))
+      (vals (List.replicate (P * (2 * B)) z)) slot := by
+  refine ⟨fun k hk => ?_, fun p _ k hk => ?_⟩
+  · rw [fft_real.vals_eq _ _ (by simpa using hk)]
+    simp
+  · have := Nat.mul_le_mul_right (2 * B) (Nat.succ_le_of_lt (Nat.mod_lt (slot + p) hP))
+    rw [Nat.succ_mul] at this
+    rw [slotSpectrum, fft_real.vals_eq _ _ (by simp; omega)]
+    simp
 
 end Stream
 

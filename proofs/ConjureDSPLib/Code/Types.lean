@@ -289,6 +289,38 @@ structure convolution.two_stage.TwoStageSizes where
   collect : Std.Usize
   trig : Std.Usize
 
+/-- [conjure_dsp_lib::limiter::ParamsF64]
+    Source: 'src/limiter.rs', lines 132:0-142:1
+    Visibility: public -/
+structure limiter.ParamsF64 where
+  threshold : Float
+  a : Float
+  a_release : Float
+  beta : Float
+
+/-- [conjure_dsp_lib::limiter::StateF64]
+    Source: 'src/limiter.rs', lines 147:0-152:1
+    Visibility: public -/
+structure limiter.StateF64 where
+  e : Float
+  position : Std.Usize
+
+/-- [conjure_dsp_lib::limiter::ParamsF32]
+    Source: 'src/limiter.rs', lines 300:0-310:1
+    Visibility: public -/
+structure limiter.ParamsF32 where
+  threshold : Float32
+  a : Float32
+  a_release : Float32
+  beta : Float32
+
+/-- [conjure_dsp_lib::limiter::StateF32]
+    Source: 'src/limiter.rs', lines 315:0-320:1
+    Visibility: public -/
+structure limiter.StateF32 where
+  e : Float32
+  position : Std.Usize
+
 /-- [conjure_dsp_lib::noise::LcgState]
     Source: 'src/noise.rs', lines 66:0-69:1
     Visibility: public -/

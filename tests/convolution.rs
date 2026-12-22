@@ -106,7 +106,7 @@ macro_rules! convolution_tests {
 
             /// Against direct convolution in `f64`: random filters and input in `[-1, 1)`, the
             /// largest difference below `$tol·sqrt(N)` for a filter of `N` samples. Every
-            /// output sample is compared for short filters, and one in 7 for the others.
+            /// output sample is compared.
             #[test]
             fn matches_direct_convolution() {
                 let mut rng = Rng(0x9E37_79B9_7F4A_7C15);
@@ -119,8 +119,7 @@ macro_rules! convolution_tests {
                         let spectra = s.spectra(&h);
                         let y = s.run(&x, &spectra);
                         let (h, x) = (wide(&h), wide(&x));
-                        let step = if len > 1000 { 7 } else { 1 };
-                        for n in (0..x.len()).step_by(step) {
+                        for n in 0..x.len() {
                             let d = (f64::from(y[n]) - direct(&h, &x, n)).abs();
                             assert!(
                                 d < $tol * (len as f64).sqrt(),
@@ -192,7 +191,7 @@ macro_rules! convolution_tests {
                             y_old[n]
                         } else if n < at + block {
                             let g = ((n - at + 1) as $t) / (block as $t);
-                            y_old[n] * (1.0 - g) + y_new[n] * g
+                            if g == 1.0 { y_new[n] } else { (1.0 - g) * y_old[n] + g * y_new[n] }
                         } else {
                             y_new[n]
                         };
@@ -204,6 +203,23 @@ macro_rules! convolution_tests {
                         let d = (f64::from(y[n]) - direct(&h, &x, n)).abs();
                         assert!(d < $tol * (h.len() as f64).sqrt());
                     }
+                }
+            }
+
+            /// The crossfade block's last sample is the new filter's, even when the old one's is NaN.
+            #[test]
+            fn crossfade_ends_on_the_new_filter() {
+                let mut rng = Rng(17);
+                for (block, parts) in [(1, 1), (8, 3)] {
+                    let x = random(&mut rng, block);
+                    let mut s = Stream::new(block, parts);
+                    let new = s.spectra(&random(&mut rng, parts * block));
+                    let old = vec![$t::NAN; new.len()];
+                    let y_new = Stream::new(block, parts).run(&x, &new);
+                    let mut audio = x.clone();
+                    assert!(s.crossfade(&mut audio, &old, &new));
+                    assert!(audio[..block - 1].iter().all(|v| v.is_nan()));
+                    assert_eq!(audio[block - 1], y_new[block - 1]);
                 }
             }
 
@@ -289,7 +305,7 @@ convolution_tests!(
     reset_f32,
     process_f32,
     process_crossfade_f32,
-    1e-6
+    5e-7
 );
 #[cfg(feature = "std")]
 convolution_tests!(
@@ -311,5 +327,5 @@ convolution_tests!(
     reset_f32,
     process_fma_f32,
     process_crossfade_fma_f32,
-    1e-6
+    5e-7
 );

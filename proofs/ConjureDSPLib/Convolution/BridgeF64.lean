@@ -10,7 +10,8 @@ public import ConjureDSPLib.FftReal.BridgeF64
    smaller than the smallest normal number.
 2. `fadeGain_f64_exact`: a crossfade's two weights are exactly `(i + 1) / B` and
    `1 - (i + 1) / B`.
-3. `fadeMix_f64_last`: a crossfade ends on the new filter's output.
+3. `fadeGain_f64_last`: a crossfade's last position is exactly `1`, where `crossfade.linMix_f64_one`
+   gives the new filter's output.
 -/
 
 @[expose] public section
@@ -72,8 +73,9 @@ computed without rounding. -/
 theorem fadeGain_f64_exact (b i : ℕ) (hb : b ≤ 29) (hi : i < 2 ^ b) :
     ((fadeGain_f64 (2 ^ b) i).isFinite = true ∧
         real_f64 (fadeGain_f64 (2 ^ b) i) = (i + 1) / 2 ^ b) ∧
-      (complex.one_f64 - fadeGain_f64 (2 ^ b) i).isFinite = true ∧
-        real_f64 (complex.one_f64 - fadeGain_f64 (2 ^ b) i) = 1 - (i + 1) / 2 ^ b := by
+      (1 - fadeGain_f64 (2 ^ b) i).isFinite = true ∧
+        real_f64 (1 - fadeGain_f64 (2 ^ b) i) = 1 - (i + 1) / 2 ^ b := by
+  rw [← show complex.one_f64 = 1 from crossfade.ofBits_one_f64]
   have hBle : 2 ^ b ≤ 2 ^ 29 := Nat.pow_le_pow_right two_pos hb
   have hBpos : (0 : ℝ) < 2 ^ b := by positivity
   have hiR : ((i : ℝ) + 1) ≤ 2 ^ b := by exact_mod_cast hi
@@ -121,36 +123,12 @@ theorem fadeGain_f64_exact (b i : ℕ) (hb : b ≤ 29) (hi : i < 2 ^ b) :
   push_cast
   rfl
 
-/-- **The crossfade ends on the new filter's output, f64.** For `B = 2^b` samples with `b ≤ 29`
-and finite outputs, the last sample's value is exactly the value of `y_new`. -/
-theorem fadeMix_f64_last (b : ℕ) (hb : b ≤ 29) (y_old y_new : Float)
-    (ho : y_old.isFinite = true) (hn : y_new.isFinite = true) :
-    (fadeMix_f64 (2 ^ b) (2 ^ b - 1) y_old y_new).isFinite = true ∧
-      real_f64 (fadeMix_f64 (2 ^ b) (2 ^ b - 1) y_old y_new) = real_f64 y_new := by
-  have hB : 0 < 2 ^ b := by positivity
-  obtain ⟨⟨hgf, hgr⟩, hsf, hsr⟩ := fadeGain_f64_exact b (2 ^ b - 1) hb (by omega)
-  have e : (((2 ^ b - 1 : ℕ) : ℝ) + 1) / 2 ^ b = 1 := by
-    rw [Nat.cast_sub hB]
-    push_cast
-    rw [sub_add_cancel, div_self (by positivity)]
-  rw [e] at hgr hsr
-  rw [sub_self] at hsr
-  have hmax := abs_real_le_maxFinite_f64 y_new hn
-  have hrn : Model.roundAt FloatFormat.binary64 (real_f64 y_new) = real_f64 y_new :=
-    Model.roundAt_of_genericFormat _ (mid_side.genericFormat_real_f64 y_new hn)
-  have h0 : Model.roundAt FloatFormat.binary64 0 = 0 := by
-    have := Model.roundAt_of_genericFormat FloatFormat.binary64
-      (mid_side.genericFormat_real_f64 _ complex.zero_isFinite_f64)
-    rwa [complex.real_f64_zero] at this
-  have p1f := isFinite_mul_f64 y_old _ ho hsf (by rw [hsr]; simpa using (abs_nonneg _).trans hmax)
-  have p1 := real_mul_f64 y_old _ ho hsf p1f
-  rw [hsr, mul_zero, h0] at p1
-  have p2f := isFinite_mul_f64 y_new _ hn hgf (by rw [hgr, mul_one]; exact hmax)
-  have p2 := real_mul_f64 y_new _ hn hgf p2f
-  rw [hgr, mul_one, hrn] at p2
-  have sf := isFinite_add_f64 _ _ p1f p2f (by rw [p1, p2, zero_add]; exact hmax)
-  refine ⟨sf, ?_⟩
-  rw [fadeMix_f64, real_add_f64 _ _ p1f p2f sf, p1, p2, zero_add, hrn]
+/-- **The crossfade ends at position 1, f64.** For `B = 2^b` samples with `b ≤ 29`, the last
+sample's position is exactly `1`, so by `crossfade.linMix_f64_one` its output is `y_new`, whatever
+`y_old` is. -/
+theorem fadeGain_f64_last (b : ℕ) (hb : b ≤ 29) : fadeGain_f64 (2 ^ b) (2 ^ b - 1) = 1 := by
+  unfold fadeGain_f64
+  interval_cases b <;> decide +kernel
 
 end conjure_dsp_lib.convolution
 

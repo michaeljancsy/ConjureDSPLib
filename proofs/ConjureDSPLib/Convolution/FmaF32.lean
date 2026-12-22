@@ -14,8 +14,9 @@ values `mulReFma_f32` and `mulImFma_f32`:
    `process_fma_f32_invalid`, `process_crossfade_fma_f32_invalid`: for other sizes they return
    `false` and write nothing.
 3. `process_fma_f32_calls`: the same over any number of blocks from `reset_f32`.
-4. `process_crossfade_fma_f32_eq_process`: the crossfade block is `fadeMix_f32` of the outputs
-   `process_fma_f32` gives with either filter, and leaves the same state.
+4. `process_crossfade_fma_f32_eq_process`: the crossfade block is `crossfade.linMix_f32`, at
+   position `fadeGain_f32`, of the outputs `process_fma_f32` gives with either filter, and leaves
+   the same state.
 -/
 
 @[expose] public section
@@ -440,8 +441,8 @@ theorem process_fma_f32_ok (audio spectra input fdl acc time scratch trig : Slic
 /-- **The crossfade block**, in binary32: under the conditions of `process_fma_f32_eq`, with a
 second filter `spectra_new` and work buffers `acc_new` and `time_new` of the same sizes,
 `process_crossfade_fma_f32` never fails and returns `true`; the new `input`, `fdl` and `slot` are
-those of `process_fma_f32`, and output sample `i` is `fadeMix_f32 B i` of the two filters'
-outputs. -/
+those of `process_fma_f32`, and output sample `i` is the linear crossfade of the two filters'
+outputs at position `fadeGain_f32 B i`. -/
 theorem process_crossfade_fma_f32_eq (audio spectra_old spectra_new input fdl acc acc_new time
     time_new scratch trig : Slice Float32) (slot : Std.Usize) (b P : ℕ) (hb : b ≤ 29) (hP : 0 < P)
     (ha : audio.length = 2 ^ b) (hf : fdl.length = P * (2 * 2 ^ b))
@@ -459,7 +460,8 @@ theorem process_crossfade_fma_f32_eq (audio spectra_old spectra_new input fdl ac
         fdl'.val = (List.range (P * (2 * 2 ^ b))).map (storeSlot (2 * 2 ^ b) slot'.val
           (fwd_f32 trig b (pushBlock (2 ^ b) (vals input.val) (vals audio.val)))
           (vals fdl.val)) ∧
-        audio'.val = (List.range (2 ^ b)).map (fun i => fadeMix_f32 (2 ^ b) i
+        audio'.val = (List.range (2 ^ b)).map (fun i =>
+          crossfade.linMix_f32 (fadeGain_f32 (2 ^ b) i)
           (filterOut (inv_f32 trig b) mulReFma_f32 mulImFma_f32 (2 ^ b) P
             (slotSpectrum (2 * 2 ^ b) P slot'.val (vals fdl'.val))
             (partitionSpectrum (2 * 2 ^ b) (vals spectra_old.val)) i)
@@ -563,8 +565,8 @@ theorem process_crossfade_fma_f32_ok (audio spectra_old spectra_new input fdl ac
 /-- **The crossfade block from two calls of `process_fma_f32`.** If, from the same state and block,
 `process_fma_f32` returns `true` with the filter `spectra_old`, giving `out_old`, and with
 `spectra_new`, giving `out_new`, then the crossfade block's output sample `i` is
-`fadeMix_f32 B i` of `out_old[i]` and `out_new[i]`, and it leaves the state (`input`, `fdl`,
-`slot`) either call leaves. -/
+the linear crossfade of `out_old[i]` and `out_new[i]` at position `fadeGain_f32 B i`, and it leaves
+the state (`input`, `fdl`, `slot`) either call leaves. -/
 theorem process_crossfade_fma_f32_eq_process (audio spectra_old spectra_new input fdl acc acc_new
     time time_new scratch trig out_old out_new inputo inputn fdlo fdln acco accn timeo timen
     scratcho scratchn : Slice Float32) (slot sloto slotn : Std.Usize)
@@ -575,8 +577,9 @@ theorem process_crossfade_fma_f32_eq_process (audio spectra_old spectra_new inpu
     process_crossfade_fma_f32 audio spectra_old spectra_new input fdl slot acc acc_new time time_new
       scratch trig
       ⦃ done audio' input' fdl' slot' _ _ _ _ _ => done = true ∧
-        audio'.val = (List.range audio.length).map (fun i => fadeMix_f32 audio.length i
-          (vals out_old.val i) (vals out_new.val i)) ∧
+        audio'.val = (List.range audio.length).map (fun i =>
+          crossfade.linMix_f32 (fadeGain_f32 audio.length i)
+            (vals out_old.val i) (vals out_new.val i)) ∧
         (input' = inputo ∧ fdl' = fdlo ∧ slot' = sloto) ∧
         (input' = inputn ∧ fdl' = fdln ∧ slot' = slotn) ⦄ := by
   have vo : ValidStream audio.length spectra_old.length input.length fdl.length acc.length

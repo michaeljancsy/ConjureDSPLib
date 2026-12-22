@@ -82,7 +82,8 @@
 //! **Changing the filter** ([`process_crossfade_f64`]): `fdl` holds spectra of the input only, so
 //! another filter with the same `P` can take over at any block. For one block, steps 3 and 4 run
 //! with both filters, and the output goes linearly from the old filter's to the new one's:
-//! `y_old[i]·(1 - g) + y_new[i]·g` with `g = (i + 1)/B`.
+//! with `g = (i + 1)/B`, `y_new[i]` when `g = 1`, otherwise `(1 - g)·y_old[i] + g·y_new[i]`
+//! ([`crossfade::linear_step_f64`]).
 //!
 //! The cost of a block is one forward and one inverse FFT of size `K`, and `P` products of spectra
 //! (a crossfade block: one forward and two inverse FFTs, and `2·P` products) (a property of the
@@ -114,13 +115,14 @@
 //! - **The crossfade.** A crossfade block's output is the formula above on the outputs
 //!   [`process_f64`] gives with either filter from the same state, and it leaves the state either
 //!   leaves (`convolution.process_crossfade_f64_eq_process`). Both weights, `g` and `1 - g`, are
-//!   computed without rounding (`convolution.fadeGain_f64_exact`), and when the two filters' last
-//!   samples are finite, the value of the block's last sample is exactly the new filter's
-//!   (`convolution.fadeMix_f64_last`); in `f32`, both for `B ≤ 2^24`.
+//!   computed without rounding (`convolution.fadeGain_f64_exact`; in `f32`, for `B ≤ 2^24`). At the
+//!   block's last sample `g` is exactly 1 (`convolution.fadeGain_f64_last`), so that sample is the
+//!   new filter's, whatever the old one's is, bit for bit, except that a NaN is only known to stay
+//!   NaN (`crossfade.linMix_f64_one`).
 //!
 //! Not proved in Lean: any bound on the rounding error of the output. Against direct convolution,
-//! with pseudo-random filters of `N ≤ 16384` samples and input, both in `[-1, 1)`, and `B ≤ 256`,
-//! the largest difference was below `2e-14·√N` in `f64` and `5e-7·√N` in `f32` (measured, not
+//! with pseudo-random filters of `N ≤ 64·B` samples and input, both in `[-1, 1)`, and `B ≤ 256`, the
+//! largest difference was below `2e-14·√N` in `f64` and `5e-7·√N` in `f32` (measured, not
 //! proved).
 //!
 //! # Sources
@@ -141,7 +143,7 @@
 //!
 //! Call these through the module, as `convolution::process_f32`.
 
-use crate::fft_real;
+use crate::{crossfade, fft_real};
 
 /// The largest block length, so that the FFT size `2·MAX_BLOCK` is the largest `fft_real` accepts.
 const MAX_BLOCK: usize = 1 << 29;
@@ -404,7 +406,8 @@ fn copy_output_f64(audio: &mut [f64], time: &[f64]) {
 /// `spectra_new`.
 ///
 /// With `y_old` and `y_new` the two outputs of steps 3 and 4, `audio[i]` becomes
-/// `y_old[i] * (1.0 - g) + y_new[i] * g` with `g = ((i + 1) as f64) / (B as f64)`.
+/// [`crossfade::linear_step_f64`]`(g, y_old[i], y_new[i])` with `g = ((i + 1) as f64) / (B as f64)`:
+/// `y_new[i]` when `g == 1.0`, otherwise `(1.0 - g) * y_old[i] + g * y_new[i]`.
 ///
 /// Returns `true`; or, when a size is wrong, returns `false` and writes nothing
 /// (`convolution.process_crossfade_f64_invalid`). The sizes are those of [`process_f64`], with
@@ -464,7 +467,7 @@ fn crossfade_output_f64(audio: &mut [f64], time: &[f64], time_new: &[f64]) {
     let mut i = 0;
     while i < block {
         let g = ((i + 1) as f64) / (block as f64);
-        audio[i] = time[block + i] * (1.0 - g) + time_new[block + i] * g;
+        audio[i] = crossfade::linear_step_f64(g, time[block + i], time_new[block + i]);
         i += 1;
     }
 }
@@ -827,7 +830,8 @@ fn copy_output_f32(audio: &mut [f32], time: &[f32]) {
 /// `spectra_new`.
 ///
 /// With `y_old` and `y_new` the two outputs of steps 3 and 4, `audio[i]` becomes
-/// `y_old[i] * (1.0 - g) + y_new[i] * g` with `g = ((i + 1) as f32) / (B as f32)`.
+/// [`crossfade::linear_step_f32`]`(g, y_old[i], y_new[i])` with `g = ((i + 1) as f32) / (B as f32)`:
+/// `y_new[i]` when `g == 1.0`, otherwise `(1.0 - g) * y_old[i] + g * y_new[i]`.
 ///
 /// Returns `true`; or, when a size is wrong, returns `false` and writes nothing
 /// (`convolution.process_crossfade_f32_invalid`). The sizes are those of [`process_f32`], with
@@ -887,7 +891,7 @@ fn crossfade_output_f32(audio: &mut [f32], time: &[f32], time_new: &[f32]) {
     let mut i = 0;
     while i < block {
         let g = ((i + 1) as f32) / (block as f32);
-        audio[i] = time[block + i] * (1.0 - g) + time_new[block + i] * g;
+        audio[i] = crossfade::linear_step_f32(g, time[block + i], time_new[block + i]);
         i += 1;
     }
 }

@@ -2,6 +2,7 @@ module
 
 public import ConjureDSPLib.Convolution.Spec
 public import ConjureDSPLib.FftReal.SpecF64
+public import ConjureDSPLib.Crossfade.SpecF64
 
 /-!
 # Partitioned convolution in f64: what the translated Rust does
@@ -17,8 +18,8 @@ About the `_f64` functions of `src/convolution.rs`, as Aeneas translated them (t
    write nothing.
 3. `process_f64_calls`: over any number of blocks from `reset_f64`, what the delay line holds and
    what each output is, as functions of the whole input.
-4. `process_crossfade_f64_eq_process`: the crossfade block is `fadeMix_f64` of the outputs
-   `process_f64` gives with either filter, and leaves the same state.
+4. `process_crossfade_f64_eq_process`: the crossfade block is `crossfade.linMix_f64`, at position
+   `fadeGain_f64`, of the outputs `process_f64` gives with either filter, and leaves the same state.
 -/
 
 @[expose] public section
@@ -37,13 +38,9 @@ def fwd_f64 (trig : Slice Float) (b : ℕ) : (ℕ → Float) → ℕ → Float :
 def inv_f64 (trig : Slice Float) (b : ℕ) : (ℕ → Float) → ℕ → Float :=
   inverse sqrt2_2_f64 two_f64 (vals trig.val) (b + 1)
 
-/-- The weight of the new filter at sample `i` of a crossfade over `B` samples: `(i + 1) / B`. -/
+/-- The position of sample `i` in a crossfade over `B` samples, and the new filter's weight there:
+`(i + 1) / B`. -/
 def fadeGain_f64 (B i : ℕ) : Float := gain.castNat_f64 (i + 1) / gain.castNat_f64 B
-
-/-- Sample `i` of a crossfade over `B` samples: `y_old * (1 - g) + y_new * g`, with `g` the
-weight `fadeGain_f64 B i`. -/
-def fadeMix_f64 (B i : ℕ) (y_old y_new : Float) : Float :=
-  y_old * (complex.one_f64 - fadeGain_f64 B i) + y_new * fadeGain_f64 B i
 
 /-! ## The filter's preparation -/
 
@@ -430,18 +427,18 @@ theorem copy_output_f64_spec (audio time : Slice Float) (ht : time.length = 2 * 
   · exact ⟨rfl, Nat.zero_le _, fun k hk => absurd hk (Nat.not_lt_zero _)⟩
 
 /-- Crossfading the output: never fails when both buffers have `2·B` samples, and computes
-`fadeMix_f64` of their second halves. -/
+the linear crossfade of their second halves. -/
 theorem crossfade_output_f64_spec (audio time time_new : Slice Float)
     (ht : time.length = 2 * audio.length) (htn : time_new.length = 2 * audio.length) :
     crossfade_output_f64 audio time time_new ⦃ r => r.length = audio.length ∧
-      ∀ i < audio.length, vals r.val i = fadeMix_f64 audio.length i
+      ∀ i < audio.length, vals r.val i = crossfade.linMix_f64 (fadeGain_f64 audio.length i)
         (vals time.val (audio.length + i)) (vals time_new.val (audio.length + i)) ⦄ := by
   unfold crossfade_output_f64 crossfade_output_f64_loop
   have hmax : time.length ≤ Usize.max := by scalar_tac
   have hal : (Slice.len audio).val = audio.length := by simp
   apply loop.spec_decr_nat (fun y => audio.length - y.2.val)
     (fun y => y.1.length = audio.length ∧ y.2.val ≤ audio.length ∧
-      ∀ k < y.2.val, vals y.1.val k = fadeMix_f64 audio.length k
+      ∀ k < y.2.val, vals y.1.val k = crossfade.linMix_f64 (fadeGain_f64 audio.length k)
         (vals time.val (audio.length + k)) (vals time_new.val (audio.length + k)))
   · rintro ⟨y, i⟩ ⟨hl, hi, hv⟩
     simp only at hl hi hv
@@ -453,6 +450,7 @@ theorem crossfade_output_f64_spec (audio time time_new : Slice Float)
       rw [hal] at hi2
       step with index_spec as ⟨v, hv1⟩
       step with index_spec as ⟨w, hw⟩
+      rw [crossfade.linear_step_f64_eq, bind_ok]
       step with update_spec as ⟨y1, hy1l, hy1⟩
       refine ⟨by omega, by omega, fun k hk => ?_, by omega⟩
       rw [hy1]
@@ -874,8 +872,8 @@ theorem process_f64_ok (audio spectra input fdl acc time scratch trig : Slice Fl
 /-- **The crossfade block**, in binary64: under the conditions of `process_f64_eq`, with a
 second filter `spectra_new` and work buffers `acc_new` and `time_new` of the same sizes,
 `process_crossfade_f64` never fails and returns `true`; the new `input`, `fdl` and `slot` are
-those of `process_f64`, and output sample `i` is `fadeMix_f64 B i` of the two filters'
-outputs. -/
+those of `process_f64`, and output sample `i` is the linear crossfade of the two filters'
+outputs at position `fadeGain_f64 B i`. -/
 theorem process_crossfade_f64_eq (audio spectra_old spectra_new input fdl acc acc_new time
     time_new scratch trig : Slice Float) (slot : Std.Usize) (b P : ℕ) (hb : b ≤ 29) (hP : 0 < P)
     (ha : audio.length = 2 ^ b) (hf : fdl.length = P * (2 * 2 ^ b))
@@ -893,7 +891,8 @@ theorem process_crossfade_f64_eq (audio spectra_old spectra_new input fdl acc ac
         fdl'.val = (List.range (P * (2 * 2 ^ b))).map (storeSlot (2 * 2 ^ b) slot'.val
           (fwd_f64 trig b (pushBlock (2 ^ b) (vals input.val) (vals audio.val)))
           (vals fdl.val)) ∧
-        audio'.val = (List.range (2 ^ b)).map (fun i => fadeMix_f64 (2 ^ b) i
+        audio'.val = (List.range (2 ^ b)).map (fun i =>
+          crossfade.linMix_f64 (fadeGain_f64 (2 ^ b) i)
           (filterOut (inv_f64 trig b) mulRe mulIm (2 ^ b) P
             (slotSpectrum (2 * 2 ^ b) P slot'.val (vals fdl'.val))
             (partitionSpectrum (2 * 2 ^ b) (vals spectra_old.val)) i)
@@ -997,8 +996,8 @@ theorem process_crossfade_f64_ok (audio spectra_old spectra_new input fdl acc ac
 /-- **The crossfade block from two calls of `process_f64`.** If, from the same state and block,
 `process_f64` returns `true` with the filter `spectra_old`, giving `out_old`, and with
 `spectra_new`, giving `out_new`, then the crossfade block's output sample `i` is
-`fadeMix_f64 B i` of `out_old[i]` and `out_new[i]`, and it leaves the state (`input`, `fdl`,
-`slot`) either call leaves. -/
+the linear crossfade of `out_old[i]` and `out_new[i]` at position `fadeGain_f64 B i`, and it leaves
+the state (`input`, `fdl`, `slot`) either call leaves. -/
 theorem process_crossfade_f64_eq_process (audio spectra_old spectra_new input fdl acc acc_new
     time time_new scratch trig out_old out_new inputo inputn fdlo fdln acco accn timeo timen
     scratcho scratchn : Slice Float) (slot sloto slotn : Std.Usize)
@@ -1009,8 +1008,9 @@ theorem process_crossfade_f64_eq_process (audio spectra_old spectra_new input fd
     process_crossfade_f64 audio spectra_old spectra_new input fdl slot acc acc_new time time_new
       scratch trig
       ⦃ done audio' input' fdl' slot' _ _ _ _ _ => done = true ∧
-        audio'.val = (List.range audio.length).map (fun i => fadeMix_f64 audio.length i
-          (vals out_old.val i) (vals out_new.val i)) ∧
+        audio'.val = (List.range audio.length).map (fun i =>
+          crossfade.linMix_f64 (fadeGain_f64 audio.length i)
+            (vals out_old.val i) (vals out_new.val i)) ∧
         (input' = inputo ∧ fdl' = fdlo ∧ slot' = sloto) ∧
         (input' = inputn ∧ fdl' = fdln ∧ slot' = slotn) ⦄ := by
   have vo : ValidStream audio.length spectra_old.length input.length fdl.length acc.length

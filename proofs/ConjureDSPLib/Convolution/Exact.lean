@@ -134,29 +134,6 @@ theorem binProduct_real_dft {B : ℕ} (hB : 0 < B) (x h : ℕ → ℝ) :
       hi h i (by omega), hi _ i (by omega), dft_circular hK, Complex.mul_im, mulIm]
     ring
 
-/-- The DFT in FFTReal's layout is linear. -/
-theorem dftLayout_real_add (K : ℕ) (x y : ℕ → ℝ) (k : ℕ) :
-    dftLayout_real K x k + dftLayout_real K y k = dftLayout_real K (fun q => x q + y q) k := by
-  rw [dftLayout_eq, dftLayout_eq, dftLayout_eq]
-  split_ifs
-  · rw [cosSum, cosSum, cosSum, ← sum_add_distrib]
-    exact sum_congr rfl fun p _ => by ring
-  · rw [sinSum, sinSum, sinSum, ← sum_add_distrib]
-    exact sum_congr rfl fun p _ => by ring
-
-theorem dftLayout_real_mul (K : ℕ) (x : ℕ → ℝ) (a : ℝ) (k : ℕ) :
-    dftLayout_real K x k * a = dftLayout_real K (fun q => x q * a) k := by
-  rw [dftLayout_eq, dftLayout_eq]
-  split_ifs
-  · rw [cosSum, cosSum, sum_mul]
-    exact sum_congr rfl fun p _ => by ring
-  · rw [sinSum, sinSum, sum_mul]
-    exact sum_congr rfl fun p _ => by ring
-
-theorem dftLayout_real_zero (K k : ℕ) : dftLayout_real K (fun _ => 0) k = 0 := by
-  rw [dftLayout_eq]
-  split_ifs <;> simp [cosSum, sinSum]
-
 /-- Step 3 on the DFTs of real buffers is the DFT of the sum of their circular convolutions. -/
 theorem spectrumSum_real_dft {B : ℕ} (hB : 0 < B) (x h : ℕ → ℕ → ℝ) (p : ℕ) :
     ∀ k < 2 * B, spectrumSum mulRe mulIm B (fun r => dftLayout_real (2 * B) (x r))

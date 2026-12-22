@@ -385,7 +385,7 @@ theorem elliptic_selectivity_f64_spec (n : Std.Usize) (ripple_db stop_db : Float
 theorem elliptic_f64_loop_spec (n : Std.Usize) (poles : Slice ComplexF64) (zeros : Slice Float)
     (t : elliptic.DegreeF64) (g : Float) (pairs : Std.Usize) (hp : pairs.val = n.val / 2)
     (hlen : pairs.val ≤ poles.length) (hzlen : pairs.val ≤ zeros.length) :
-    elliptic.elliptic_f64_loop poles zeros pairs t.k t.kp t.kk (castNat_f64 n.val)
+    elliptic.elliptic_f64_loop n poles zeros pairs t.k t.kp t.kk (castNat_f64 n.val)
       (ellipticOffset_f64 n.val t) g 0#usize ⦃ fun o =>
       o.1.val = (List.range pairs.val).map (ellipticPole_f64 n.val t) ++
         poles.val.drop pairs.val ∧

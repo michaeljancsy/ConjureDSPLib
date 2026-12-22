@@ -181,7 +181,7 @@ def ellipticDegree_f32 (n : ℕ) (ripple_db stop_db : Float32) : elliptic.Degree
 theorem degree_f32_eq (n : Std.Usize) (ripple_db stop_db : Float32) :
     elliptic.degree_f32 n ripple_db stop_db = ok (ellipticDegree_f32 n.val ripple_db stop_db) := by
   unfold elliptic.degree_f32
-  simp only [ripple_factor_f32_eq, libm.math.sqrtf.sqrtf, libm.math.expf.expf, ellipk_kp_f32_eq,
+  simp only [ripple_factor_f32_eq, libm.math.sqrt.sqrtf, libm.math.expf.expf, ellipk_kp_f32_eq,
     lift, bind_ok, usize_toFloat32_eq_castNat_f32, theta_sums_f32_eq]
   rfl
 
@@ -243,7 +243,7 @@ theorem landen_f32_loop_spec (phi k1 k1p : Float32) :
   · rintro ⟨φ, f, m, mp, j⟩ ⟨hj, hlt, ht⟩
     simp only at hj hlt ht
     simp only [elliptic.landen_f32_loop.body, libm.math.sinf.sinf, libm.math.asinf.asinf,
-      libm.math.sqrtf.sqrtf, bind_ok]
+      libm.math.sqrt.sqrtf, bind_ok]
     split
     · rename_i h16
       have h16' : j.val < 16 := by scalar_tac
@@ -385,7 +385,7 @@ theorem elliptic_selectivity_f32_spec (n : Std.Usize) (ripple_db stop_db : Float
 theorem elliptic_f32_loop_spec (n : Std.Usize) (poles : Slice ComplexF32) (zeros : Slice Float32)
     (t : elliptic.DegreeF32) (g : Float32) (pairs : Std.Usize) (hp : pairs.val = n.val / 2)
     (hlen : pairs.val ≤ poles.length) (hzlen : pairs.val ≤ zeros.length) :
-    elliptic.elliptic_f32_loop poles zeros pairs t.k t.kp t.kk (castNat_f32 n.val)
+    elliptic.elliptic_f32_loop n poles zeros pairs t.k t.kp t.kk (castNat_f32 n.val)
       (ellipticOffset_f32 n.val t) g 0#usize ⦃ fun o =>
       o.1.val = (List.range pairs.val).map (ellipticPole_f32 n.val t) ++
         poles.val.drop pairs.val ∧
@@ -479,7 +479,7 @@ theorem elliptic_f32_spec (n : Std.Usize) (ripple_db stop_db : Float32) (poles :
       · rename_i hzge
         have hzge' : n.val / 2 ≤ zeros.length := by scalar_tac
         have hcount : poleCount n.val = n.val / 2 + n.val % 2 := rfl
-        simp only [degree_f32_eq, landen_f32_eq, jacobi_f32_eq, libm.math.sqrtf.sqrtf, lift,
+        simp only [degree_f32_eq, landen_f32_eq, jacobi_f32_eq, libm.math.sqrt.sqrtf, lift,
           bind_ok, usize_toFloat32_eq_castNat_f32]
         step as ⟨r, hr⟩
         have hloop (g : Float32) := delay.exists_ok_of_spec (elliptic_f32_loop_spec n poles zeros

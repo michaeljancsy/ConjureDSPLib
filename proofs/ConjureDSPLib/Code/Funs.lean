@@ -6269,12 +6269,12 @@ def fft_real.trig_len (n : Std.Usize) : Result Std.Usize := do
   else ok 0#usize
 
 /-- [conjure_dsp_lib::convolution::MAX_BLOCK]
-    Source: 'src/convolution.rs', lines 260:0-260:33 -/
+    Source: 'src/convolution.rs', lines 262:0-262:33 -/
 @[global_simps, irreducible]
 def convolution.MAX_BLOCK : Result Std.Usize := 1#usize <<< 29#i32
 
 /-- [conjure_dsp_lib::convolution::partitions]: loop body 0:
-    Source: 'src/convolution.rs', lines 266:4-268:5 -/
+    Source: 'src/convolution.rs', lines 268:4-270:5 -/
 @[rust_loop_body]
 def convolution.partitions_loop.body
   (block : Std.Usize) (size : Std.Usize) :
@@ -6290,7 +6290,7 @@ def convolution.partitions_loop.body
   else ok (done size)
 
 /-- [conjure_dsp_lib::convolution::partitions]: loop 0:
-    Source: 'src/convolution.rs', lines 266:4-268:5 -/
+    Source: 'src/convolution.rs', lines 268:4-270:5 -/
 @[rust_loop]
 def convolution.partitions_loop
   (block : Std.Usize) (size : Std.Usize) : Result Std.Usize := do
@@ -6299,7 +6299,7 @@ def convolution.partitions_loop
     size
 
 /-- [conjure_dsp_lib::convolution::partitions]:
-    Source: 'src/convolution.rs', lines 264:0-275:1 -/
+    Source: 'src/convolution.rs', lines 266:0-277:1 -/
 def convolution.partitions
   (block : Std.Usize) (len : Std.Usize) : Result Std.Usize := do
   let size ← convolution.partitions_loop block 1#usize
@@ -6408,7 +6408,7 @@ def convolution.two_stage.two_stage_sizes
               }
 
 /-- [conjure_dsp_lib::convolution::stream_partitions]:
-    Source: 'src/convolution.rs', lines 291:0-310:1 -/
+    Source: 'src/convolution.rs', lines 293:0-312:1 -/
 def convolution.stream_partitions
   (block : Std.Usize) (spectra : Std.Usize) (input : Std.Usize)
   (fdl : Std.Usize) (acc : Std.Usize) (time : Std.Usize) (scratch : Std.Usize)
@@ -6939,7 +6939,7 @@ def fft_real.forward_f64
                 ok (true, f2, scratch2)
 
 /-- [conjure_dsp_lib::convolution::load_partition_f64]: loop body 0:
-    Source: 'src/convolution.rs', lines 355:4-363:5 -/
+    Source: 'src/convolution.rs', lines 357:4-365:5 -/
 @[rust_loop_body]
 def convolution.load_partition_f64_loop.body
   (h : Slice Float) (start : Std.Usize) (block : Std.Usize)
@@ -6961,7 +6961,7 @@ def convolution.load_partition_f64_loop.body
   else ok (done time)
 
 /-- [conjure_dsp_lib::convolution::load_partition_f64]: loop 0:
-    Source: 'src/convolution.rs', lines 355:4-363:5 -/
+    Source: 'src/convolution.rs', lines 357:4-365:5 -/
 @[rust_loop]
 def convolution.load_partition_f64_loop
   (time : Slice Float) (h : Slice Float) (start : Std.Usize)
@@ -6974,7 +6974,7 @@ def convolution.load_partition_f64_loop
     (time, i)
 
 /-- [conjure_dsp_lib::convolution::load_partition_f64]:
-    Source: 'src/convolution.rs', lines 353:0-364:1 -/
+    Source: 'src/convolution.rs', lines 355:0-366:1 -/
 @[reducible]
 def convolution.load_partition_f64
   (time : Slice Float) (h : Slice Float) (start : Std.Usize)
@@ -6984,7 +6984,7 @@ def convolution.load_partition_f64
   convolution.load_partition_f64_loop time h start block 0#usize
 
 /-- [conjure_dsp_lib::convolution::set_filter_f64]: loop body 0:
-    Source: 'src/convolution.rs', lines 341:4-347:5
+    Source: 'src/convolution.rs', lines 343:4-349:5
     Visibility: public -/
 @[rust_loop_body]
 def convolution.set_filter_f64_loop.body
@@ -7013,7 +7013,7 @@ def convolution.set_filter_f64_loop.body
   else ok (done (spectra, time, scratch))
 
 /-- [conjure_dsp_lib::convolution::set_filter_f64]: loop 0:
-    Source: 'src/convolution.rs', lines 341:4-347:5
+    Source: 'src/convolution.rs', lines 343:4-349:5
     Visibility: public -/
 @[rust_loop]
 def convolution.set_filter_f64_loop
@@ -7029,7 +7029,7 @@ def convolution.set_filter_f64_loop
     (spectra, time, scratch, p)
 
 /-- [conjure_dsp_lib::convolution::set_filter_f64]:
-    Source: 'src/convolution.rs', lines 324:0-349:1
+    Source: 'src/convolution.rs', lines 326:0-351:1
     Visibility: public -/
 def convolution.set_filter_f64
   (h : Slice Float) (block : Std.Usize) (spectra : Slice Float)
@@ -7132,7 +7132,7 @@ def convolution.two_stage.set_filter_two_stage_f64
                 ok (true, spectra1, spectra_tail1, time1, time_tail1, scratch2)
 
 /-- [conjure_dsp_lib::convolution::clear_f64]: loop body 0:
-    Source: 'src/convolution.rs', lines 377:4-380:5 -/
+    Source: 'src/convolution.rs', lines 379:4-382:5 -/
 @[rust_loop_body]
 def convolution.clear_f64_loop.body
   (x : Slice Float) (i : Std.Usize) :
@@ -7147,7 +7147,7 @@ def convolution.clear_f64_loop.body
   else ok (done x)
 
 /-- [conjure_dsp_lib::convolution::clear_f64]: loop 0:
-    Source: 'src/convolution.rs', lines 377:4-380:5 -/
+    Source: 'src/convolution.rs', lines 379:4-382:5 -/
 @[rust_loop]
 def convolution.clear_f64_loop
   (x : Slice Float) (i : Std.Usize) : Result (Slice Float) := do
@@ -7156,13 +7156,13 @@ def convolution.clear_f64_loop
     (x, i)
 
 /-- [conjure_dsp_lib::convolution::clear_f64]:
-    Source: 'src/convolution.rs', lines 375:0-381:1 -/
+    Source: 'src/convolution.rs', lines 377:0-383:1 -/
 @[reducible]
 def convolution.clear_f64 (x : Slice Float) : Result (Slice Float) := do
   convolution.clear_f64_loop x 0#usize
 
 /-- [conjure_dsp_lib::convolution::reset_f64]:
-    Source: 'src/convolution.rs', lines 368:0-372:1
+    Source: 'src/convolution.rs', lines 370:0-374:1
     Visibility: public -/
 def convolution.reset_f64
   (input : Slice Float) (fdl : Slice Float) (slot : Std.Usize) :
@@ -7559,7 +7559,7 @@ def fft_real.inverse_f64
                   ok (true, x3, scratch3)
 
 /-- [conjure_dsp_lib::convolution::add_product_f64]: loop body 0:
-    Source: 'src/convolution.rs', lines 493:4-501:5 -/
+    Source: 'src/convolution.rs', lines 495:4-503:5 -/
 @[rust_loop_body]
 def convolution.add_product_f64_loop.body
   (x : Slice Float) (h : Slice Float) (half : Std.Usize) (acc : Slice Float)
@@ -7586,7 +7586,7 @@ def convolution.add_product_f64_loop.body
   else ok (done acc)
 
 /-- [conjure_dsp_lib::convolution::add_product_f64]: loop 0:
-    Source: 'src/convolution.rs', lines 493:4-501:5 -/
+    Source: 'src/convolution.rs', lines 495:4-503:5 -/
 @[rust_loop]
 def convolution.add_product_f64_loop
   (acc : Slice Float) (x : Slice Float) (h : Slice Float) (half : Std.Usize)
@@ -7598,7 +7598,7 @@ def convolution.add_product_f64_loop
     (acc, i)
 
 /-- [conjure_dsp_lib::convolution::add_product_f64]:
-    Source: 'src/convolution.rs', lines 488:0-502:1 -/
+    Source: 'src/convolution.rs', lines 490:0-504:1 -/
 def convolution.add_product_f64
   (acc : Slice Float) (x : Slice Float) (h : Slice Float) :
   Result (Slice Float)
@@ -7616,7 +7616,7 @@ def convolution.add_product_f64
   convolution.add_product_f64_loop s x h half 1#usize
 
 /-- [conjure_dsp_lib::convolution::first_product_f64]: loop body 0:
-    Source: 'src/convolution.rs', lines 476:4-484:5 -/
+    Source: 'src/convolution.rs', lines 478:4-486:5 -/
 @[rust_loop_body]
 def convolution.first_product_f64_loop.body
   (x : Slice Float) (h : Slice Float) (half : Std.Usize) (acc : Slice Float)
@@ -7639,7 +7639,7 @@ def convolution.first_product_f64_loop.body
   else ok (done acc)
 
 /-- [conjure_dsp_lib::convolution::first_product_f64]: loop 0:
-    Source: 'src/convolution.rs', lines 476:4-484:5 -/
+    Source: 'src/convolution.rs', lines 478:4-486:5 -/
 @[rust_loop]
 def convolution.first_product_f64_loop
   (acc : Slice Float) (x : Slice Float) (h : Slice Float) (half : Std.Usize)
@@ -7652,7 +7652,7 @@ def convolution.first_product_f64_loop
     (acc, i)
 
 /-- [conjure_dsp_lib::convolution::first_product_f64]:
-    Source: 'src/convolution.rs', lines 471:0-485:1 -/
+    Source: 'src/convolution.rs', lines 473:0-487:1 -/
 def convolution.first_product_f64
   (acc : Slice Float) (x : Slice Float) (h : Slice Float) :
   Result (Slice Float)
@@ -7668,7 +7668,7 @@ def convolution.first_product_f64
   convolution.first_product_f64_loop s x h half 1#usize
 
 /-- [conjure_dsp_lib::convolution::apply_filter_f64]: loop body 0:
-    Source: 'src/convolution.rs', lines 462:4-466:5 -/
+    Source: 'src/convolution.rs', lines 464:4-468:5 -/
 @[rust_loop_body]
 def convolution.apply_filter_f64_loop.body
   (fdl : Slice Float) (spectra : Slice Float) (parts : Std.Usize)
@@ -7698,7 +7698,7 @@ def convolution.apply_filter_f64_loop.body
   else ok (done acc)
 
 /-- [conjure_dsp_lib::convolution::apply_filter_f64]: loop 0:
-    Source: 'src/convolution.rs', lines 462:4-466:5 -/
+    Source: 'src/convolution.rs', lines 464:4-468:5 -/
 @[rust_loop]
 def convolution.apply_filter_f64_loop
   (acc : Slice Float) (fdl : Slice Float) (spectra : Slice Float)
@@ -7711,7 +7711,7 @@ def convolution.apply_filter_f64_loop
     (acc, q, p)
 
 /-- [conjure_dsp_lib::convolution::apply_filter_f64]:
-    Source: 'src/convolution.rs', lines 448:0-468:1 -/
+    Source: 'src/convolution.rs', lines 450:0-470:1 -/
 def convolution.apply_filter_f64
   (acc : Slice Float) (time : Slice Float) (fdl : Slice Float)
   (spectra : Slice Float) (s : Std.Usize) (parts : Std.Usize)
@@ -7735,7 +7735,7 @@ def convolution.apply_filter_f64
   ok (acc2, time1, scratch1)
 
 /-- [conjure_dsp_lib::convolution::store_spectrum_f64]:
-    Source: 'src/convolution.rs', lines 440:0-443:1 -/
+    Source: 'src/convolution.rs', lines 442:0-445:1 -/
 def convolution.store_spectrum_f64
   (fdl : Slice Float) (input : Slice Float) (s : Std.Usize)
   (scratch : Slice Float) (trig : Slice Float) :
@@ -7754,7 +7754,7 @@ def convolution.store_spectrum_f64
   ok (fdl1, scratch1)
 
 /-- [conjure_dsp_lib::convolution::push_block_f64]: loop body 0:
-    Source: 'src/convolution.rs', lines 432:4-436:5 -/
+    Source: 'src/convolution.rs', lines 434:4-438:5 -/
 @[rust_loop_body]
 def convolution.push_block_f64_loop.body
   (audio : Slice Float) (block : Std.Usize) (input : Slice Float)
@@ -7773,7 +7773,7 @@ def convolution.push_block_f64_loop.body
   else ok (done input)
 
 /-- [conjure_dsp_lib::convolution::push_block_f64]: loop 0:
-    Source: 'src/convolution.rs', lines 432:4-436:5 -/
+    Source: 'src/convolution.rs', lines 434:4-438:5 -/
 @[rust_loop]
 def convolution.push_block_f64_loop
   (input : Slice Float) (audio : Slice Float) (block : Std.Usize)
@@ -7786,14 +7786,14 @@ def convolution.push_block_f64_loop
     (input, i)
 
 /-- [conjure_dsp_lib::convolution::push_block_f64]:
-    Source: 'src/convolution.rs', lines 429:0-437:1 -/
+    Source: 'src/convolution.rs', lines 431:0-439:1 -/
 def convolution.push_block_f64
   (input : Slice Float) (audio : Slice Float) : Result (Slice Float) := do
   let block := Slice.len audio
   convolution.push_block_f64_loop input audio block 0#usize
 
 /-- [conjure_dsp_lib::convolution::copy_output_f64]: loop body 0:
-    Source: 'src/convolution.rs', lines 508:4-511:5 -/
+    Source: 'src/convolution.rs', lines 510:4-513:5 -/
 @[rust_loop_body]
 def convolution.copy_output_f64_loop.body
   (time : Slice Float) (block : Std.Usize) (audio : Slice Float)
@@ -7810,7 +7810,7 @@ def convolution.copy_output_f64_loop.body
   else ok (done audio)
 
 /-- [conjure_dsp_lib::convolution::copy_output_f64]: loop 0:
-    Source: 'src/convolution.rs', lines 508:4-511:5 -/
+    Source: 'src/convolution.rs', lines 510:4-513:5 -/
 @[rust_loop]
 def convolution.copy_output_f64_loop
   (audio : Slice Float) (time : Slice Float) (block : Std.Usize)
@@ -7823,14 +7823,14 @@ def convolution.copy_output_f64_loop
     (audio, i)
 
 /-- [conjure_dsp_lib::convolution::copy_output_f64]:
-    Source: 'src/convolution.rs', lines 505:0-512:1 -/
+    Source: 'src/convolution.rs', lines 507:0-514:1 -/
 def convolution.copy_output_f64
   (audio : Slice Float) (time : Slice Float) : Result (Slice Float) := do
   let block := Slice.len audio
   convolution.copy_output_f64_loop audio time block 0#usize
 
 /-- [conjure_dsp_lib::convolution::previous_slot]:
-    Source: 'src/convolution.rs', lines 279:0-286:1 -/
+    Source: 'src/convolution.rs', lines 281:0-288:1 -/
 def convolution.previous_slot
   (slot : Std.Usize) (parts : Std.Usize) : Result Std.Usize := do
   let s ← slot % parts
@@ -7839,7 +7839,7 @@ def convolution.previous_slot
   else s - 1#usize
 
 /-- [conjure_dsp_lib::convolution::process_f64]:
-    Source: 'src/convolution.rs', lines 396:0-426:1
+    Source: 'src/convolution.rs', lines 398:0-428:1
     Visibility: public -/
 def convolution.process_f64
   (audio : Slice Float) (spectra : Slice Float) (input : Slice Float)
@@ -8021,7 +8021,7 @@ def convolution.two_stage.process_two_stage_f64
       slot_tail1, call1, acc1, time1, acc_tail1, time_tail1, scratch3)
 
 /-- [conjure_dsp_lib::convolution::add_product_fma_f64]: loop body 0:
-    Source: 'src/convolution.rs', lines 674:4-682:5 -/
+    Source: 'src/convolution.rs', lines 676:4-684:5 -/
 @[rust_loop_body]
 def convolution.add_product_fma_f64_loop.body
   (x : Slice Float) (h : Slice Float) (half : Std.Usize) (acc : Slice Float)
@@ -8046,7 +8046,7 @@ def convolution.add_product_fma_f64_loop.body
   else ok (done acc)
 
 /-- [conjure_dsp_lib::convolution::add_product_fma_f64]: loop 0:
-    Source: 'src/convolution.rs', lines 674:4-682:5 -/
+    Source: 'src/convolution.rs', lines 676:4-684:5 -/
 @[rust_loop]
 def convolution.add_product_fma_f64_loop
   (acc : Slice Float) (x : Slice Float) (h : Slice Float) (half : Std.Usize)
@@ -8059,7 +8059,7 @@ def convolution.add_product_fma_f64_loop
     (acc, i)
 
 /-- [conjure_dsp_lib::convolution::add_product_fma_f64]:
-    Source: 'src/convolution.rs', lines 669:0-683:1 -/
+    Source: 'src/convolution.rs', lines 671:0-685:1 -/
 def convolution.add_product_fma_f64
   (acc : Slice Float) (x : Slice Float) (h : Slice Float) :
   Result (Slice Float)
@@ -8077,7 +8077,7 @@ def convolution.add_product_fma_f64
   convolution.add_product_fma_f64_loop s x h half 1#usize
 
 /-- [conjure_dsp_lib::convolution::first_product_fma_f64]: loop body 0:
-    Source: 'src/convolution.rs', lines 656:4-664:5 -/
+    Source: 'src/convolution.rs', lines 658:4-666:5 -/
 @[rust_loop_body]
 def convolution.first_product_fma_f64_loop.body
   (x : Slice Float) (h : Slice Float) (half : Std.Usize) (acc : Slice Float)
@@ -8100,7 +8100,7 @@ def convolution.first_product_fma_f64_loop.body
   else ok (done acc)
 
 /-- [conjure_dsp_lib::convolution::first_product_fma_f64]: loop 0:
-    Source: 'src/convolution.rs', lines 656:4-664:5 -/
+    Source: 'src/convolution.rs', lines 658:4-666:5 -/
 @[rust_loop]
 def convolution.first_product_fma_f64_loop
   (acc : Slice Float) (x : Slice Float) (h : Slice Float) (half : Std.Usize)
@@ -8113,7 +8113,7 @@ def convolution.first_product_fma_f64_loop
     (acc, i)
 
 /-- [conjure_dsp_lib::convolution::first_product_fma_f64]:
-    Source: 'src/convolution.rs', lines 651:0-665:1 -/
+    Source: 'src/convolution.rs', lines 653:0-667:1 -/
 def convolution.first_product_fma_f64
   (acc : Slice Float) (x : Slice Float) (h : Slice Float) :
   Result (Slice Float)
@@ -8129,7 +8129,7 @@ def convolution.first_product_fma_f64
   convolution.first_product_fma_f64_loop s x h half 1#usize
 
 /-- [conjure_dsp_lib::convolution::apply_filter_fma_f64]: loop body 0:
-    Source: 'src/convolution.rs', lines 641:4-645:5 -/
+    Source: 'src/convolution.rs', lines 643:4-647:5 -/
 @[rust_loop_body]
 def convolution.apply_filter_fma_f64_loop.body
   (fdl : Slice Float) (spectra : Slice Float) (parts : Std.Usize)
@@ -8159,7 +8159,7 @@ def convolution.apply_filter_fma_f64_loop.body
   else ok (done acc)
 
 /-- [conjure_dsp_lib::convolution::apply_filter_fma_f64]: loop 0:
-    Source: 'src/convolution.rs', lines 641:4-645:5 -/
+    Source: 'src/convolution.rs', lines 643:4-647:5 -/
 @[rust_loop]
 def convolution.apply_filter_fma_f64_loop
   (acc : Slice Float) (fdl : Slice Float) (spectra : Slice Float)
@@ -8172,7 +8172,7 @@ def convolution.apply_filter_fma_f64_loop
     (acc, q, p)
 
 /-- [conjure_dsp_lib::convolution::apply_filter_fma_f64]:
-    Source: 'src/convolution.rs', lines 627:0-647:1 -/
+    Source: 'src/convolution.rs', lines 629:0-649:1 -/
 def convolution.apply_filter_fma_f64
   (acc : Slice Float) (time : Slice Float) (fdl : Slice Float)
   (spectra : Slice Float) (s : Std.Usize) (parts : Std.Usize)
@@ -8196,7 +8196,7 @@ def convolution.apply_filter_fma_f64
   ok (acc2, time1, scratch1)
 
 /-- [conjure_dsp_lib::convolution::process_fma_f64]:
-    Source: 'src/convolution.rs', lines 592:0-622:1
+    Source: 'src/convolution.rs', lines 594:0-624:1
     Visibility: public -/
 def convolution.process_fma_f64
   (audio : Slice Float) (spectra : Slice Float) (input : Slice Float)
@@ -8707,7 +8707,7 @@ def fft_real.forward_f32
                 ok (true, f2, scratch2)
 
 /-- [conjure_dsp_lib::convolution::load_partition_f32]: loop body 0:
-    Source: 'src/convolution.rs', lines 780:4-788:5 -/
+    Source: 'src/convolution.rs', lines 782:4-790:5 -/
 @[rust_loop_body]
 def convolution.load_partition_f32_loop.body
   (h : Slice Float32) (start : Std.Usize) (block : Std.Usize)
@@ -8730,7 +8730,7 @@ def convolution.load_partition_f32_loop.body
   else ok (done time)
 
 /-- [conjure_dsp_lib::convolution::load_partition_f32]: loop 0:
-    Source: 'src/convolution.rs', lines 780:4-788:5 -/
+    Source: 'src/convolution.rs', lines 782:4-790:5 -/
 @[rust_loop]
 def convolution.load_partition_f32_loop
   (time : Slice Float32) (h : Slice Float32) (start : Std.Usize)
@@ -8743,7 +8743,7 @@ def convolution.load_partition_f32_loop
     (time, i)
 
 /-- [conjure_dsp_lib::convolution::load_partition_f32]:
-    Source: 'src/convolution.rs', lines 778:0-789:1 -/
+    Source: 'src/convolution.rs', lines 780:0-791:1 -/
 @[reducible]
 def convolution.load_partition_f32
   (time : Slice Float32) (h : Slice Float32) (start : Std.Usize)
@@ -8753,7 +8753,7 @@ def convolution.load_partition_f32
   convolution.load_partition_f32_loop time h start block 0#usize
 
 /-- [conjure_dsp_lib::convolution::set_filter_f32]: loop body 0:
-    Source: 'src/convolution.rs', lines 766:4-772:5
+    Source: 'src/convolution.rs', lines 768:4-774:5
     Visibility: public -/
 @[rust_loop_body]
 def convolution.set_filter_f32_loop.body
@@ -8782,7 +8782,7 @@ def convolution.set_filter_f32_loop.body
   else ok (done (spectra, time, scratch))
 
 /-- [conjure_dsp_lib::convolution::set_filter_f32]: loop 0:
-    Source: 'src/convolution.rs', lines 766:4-772:5
+    Source: 'src/convolution.rs', lines 768:4-774:5
     Visibility: public -/
 @[rust_loop]
 def convolution.set_filter_f32_loop
@@ -8798,7 +8798,7 @@ def convolution.set_filter_f32_loop
     (spectra, time, scratch, p)
 
 /-- [conjure_dsp_lib::convolution::set_filter_f32]:
-    Source: 'src/convolution.rs', lines 749:0-774:1
+    Source: 'src/convolution.rs', lines 751:0-776:1
     Visibility: public -/
 def convolution.set_filter_f32
   (h : Slice Float32) (block : Std.Usize) (spectra : Slice Float32)
@@ -8902,7 +8902,7 @@ def convolution.two_stage.set_filter_two_stage_f32
                 ok (true, spectra1, spectra_tail1, time1, time_tail1, scratch2)
 
 /-- [conjure_dsp_lib::convolution::clear_f32]: loop body 0:
-    Source: 'src/convolution.rs', lines 802:4-805:5 -/
+    Source: 'src/convolution.rs', lines 804:4-807:5 -/
 @[rust_loop_body]
 def convolution.clear_f32_loop.body
   (x : Slice Float32) (i : Std.Usize) :
@@ -8917,7 +8917,7 @@ def convolution.clear_f32_loop.body
   else ok (done x)
 
 /-- [conjure_dsp_lib::convolution::clear_f32]: loop 0:
-    Source: 'src/convolution.rs', lines 802:4-805:5 -/
+    Source: 'src/convolution.rs', lines 804:4-807:5 -/
 @[rust_loop]
 def convolution.clear_f32_loop
   (x : Slice Float32) (i : Std.Usize) : Result (Slice Float32) := do
@@ -8926,13 +8926,13 @@ def convolution.clear_f32_loop
     (x, i)
 
 /-- [conjure_dsp_lib::convolution::clear_f32]:
-    Source: 'src/convolution.rs', lines 800:0-806:1 -/
+    Source: 'src/convolution.rs', lines 802:0-808:1 -/
 @[reducible]
 def convolution.clear_f32 (x : Slice Float32) : Result (Slice Float32) := do
   convolution.clear_f32_loop x 0#usize
 
 /-- [conjure_dsp_lib::convolution::reset_f32]:
-    Source: 'src/convolution.rs', lines 793:0-797:1
+    Source: 'src/convolution.rs', lines 795:0-799:1
     Visibility: public -/
 def convolution.reset_f32
   (input : Slice Float32) (fdl : Slice Float32) (slot : Std.Usize) :
@@ -9329,7 +9329,7 @@ def fft_real.inverse_f32
                   ok (true, x3, scratch3)
 
 /-- [conjure_dsp_lib::convolution::add_product_f32]: loop body 0:
-    Source: 'src/convolution.rs', lines 918:4-926:5 -/
+    Source: 'src/convolution.rs', lines 920:4-928:5 -/
 @[rust_loop_body]
 def convolution.add_product_f32_loop.body
   (x : Slice Float32) (h : Slice Float32) (half : Std.Usize)
@@ -9356,7 +9356,7 @@ def convolution.add_product_f32_loop.body
   else ok (done acc)
 
 /-- [conjure_dsp_lib::convolution::add_product_f32]: loop 0:
-    Source: 'src/convolution.rs', lines 918:4-926:5 -/
+    Source: 'src/convolution.rs', lines 920:4-928:5 -/
 @[rust_loop]
 def convolution.add_product_f32_loop
   (acc : Slice Float32) (x : Slice Float32) (h : Slice Float32)
@@ -9368,7 +9368,7 @@ def convolution.add_product_f32_loop
     (acc, i)
 
 /-- [conjure_dsp_lib::convolution::add_product_f32]:
-    Source: 'src/convolution.rs', lines 913:0-927:1 -/
+    Source: 'src/convolution.rs', lines 915:0-929:1 -/
 def convolution.add_product_f32
   (acc : Slice Float32) (x : Slice Float32) (h : Slice Float32) :
   Result (Slice Float32)
@@ -9386,7 +9386,7 @@ def convolution.add_product_f32
   convolution.add_product_f32_loop s x h half 1#usize
 
 /-- [conjure_dsp_lib::convolution::first_product_f32]: loop body 0:
-    Source: 'src/convolution.rs', lines 901:4-909:5 -/
+    Source: 'src/convolution.rs', lines 903:4-911:5 -/
 @[rust_loop_body]
 def convolution.first_product_f32_loop.body
   (x : Slice Float32) (h : Slice Float32) (half : Std.Usize)
@@ -9410,7 +9410,7 @@ def convolution.first_product_f32_loop.body
   else ok (done acc)
 
 /-- [conjure_dsp_lib::convolution::first_product_f32]: loop 0:
-    Source: 'src/convolution.rs', lines 901:4-909:5 -/
+    Source: 'src/convolution.rs', lines 903:4-911:5 -/
 @[rust_loop]
 def convolution.first_product_f32_loop
   (acc : Slice Float32) (x : Slice Float32) (h : Slice Float32)
@@ -9423,7 +9423,7 @@ def convolution.first_product_f32_loop
     (acc, i)
 
 /-- [conjure_dsp_lib::convolution::first_product_f32]:
-    Source: 'src/convolution.rs', lines 896:0-910:1 -/
+    Source: 'src/convolution.rs', lines 898:0-912:1 -/
 def convolution.first_product_f32
   (acc : Slice Float32) (x : Slice Float32) (h : Slice Float32) :
   Result (Slice Float32)
@@ -9439,7 +9439,7 @@ def convolution.first_product_f32
   convolution.first_product_f32_loop s x h half 1#usize
 
 /-- [conjure_dsp_lib::convolution::apply_filter_f32]: loop body 0:
-    Source: 'src/convolution.rs', lines 887:4-891:5 -/
+    Source: 'src/convolution.rs', lines 889:4-893:5 -/
 @[rust_loop_body]
 def convolution.apply_filter_f32_loop.body
   (fdl : Slice Float32) (spectra : Slice Float32) (parts : Std.Usize)
@@ -9470,7 +9470,7 @@ def convolution.apply_filter_f32_loop.body
   else ok (done acc)
 
 /-- [conjure_dsp_lib::convolution::apply_filter_f32]: loop 0:
-    Source: 'src/convolution.rs', lines 887:4-891:5 -/
+    Source: 'src/convolution.rs', lines 889:4-893:5 -/
 @[rust_loop]
 def convolution.apply_filter_f32_loop
   (acc : Slice Float32) (fdl : Slice Float32) (spectra : Slice Float32)
@@ -9483,7 +9483,7 @@ def convolution.apply_filter_f32_loop
     (acc, q, p)
 
 /-- [conjure_dsp_lib::convolution::apply_filter_f32]:
-    Source: 'src/convolution.rs', lines 873:0-893:1 -/
+    Source: 'src/convolution.rs', lines 875:0-895:1 -/
 def convolution.apply_filter_f32
   (acc : Slice Float32) (time : Slice Float32) (fdl : Slice Float32)
   (spectra : Slice Float32) (s : Std.Usize) (parts : Std.Usize)
@@ -9507,7 +9507,7 @@ def convolution.apply_filter_f32
   ok (acc2, time1, scratch1)
 
 /-- [conjure_dsp_lib::convolution::store_spectrum_f32]:
-    Source: 'src/convolution.rs', lines 865:0-868:1 -/
+    Source: 'src/convolution.rs', lines 867:0-870:1 -/
 def convolution.store_spectrum_f32
   (fdl : Slice Float32) (input : Slice Float32) (s : Std.Usize)
   (scratch : Slice Float32) (trig : Slice Float32) :
@@ -9526,7 +9526,7 @@ def convolution.store_spectrum_f32
   ok (fdl1, scratch1)
 
 /-- [conjure_dsp_lib::convolution::push_block_f32]: loop body 0:
-    Source: 'src/convolution.rs', lines 857:4-861:5 -/
+    Source: 'src/convolution.rs', lines 859:4-863:5 -/
 @[rust_loop_body]
 def convolution.push_block_f32_loop.body
   (audio : Slice Float32) (block : Std.Usize) (input : Slice Float32)
@@ -9545,7 +9545,7 @@ def convolution.push_block_f32_loop.body
   else ok (done input)
 
 /-- [conjure_dsp_lib::convolution::push_block_f32]: loop 0:
-    Source: 'src/convolution.rs', lines 857:4-861:5 -/
+    Source: 'src/convolution.rs', lines 859:4-863:5 -/
 @[rust_loop]
 def convolution.push_block_f32_loop
   (input : Slice Float32) (audio : Slice Float32) (block : Std.Usize)
@@ -9558,7 +9558,7 @@ def convolution.push_block_f32_loop
     (input, i)
 
 /-- [conjure_dsp_lib::convolution::push_block_f32]:
-    Source: 'src/convolution.rs', lines 854:0-862:1 -/
+    Source: 'src/convolution.rs', lines 856:0-864:1 -/
 def convolution.push_block_f32
   (input : Slice Float32) (audio : Slice Float32) :
   Result (Slice Float32)
@@ -9567,7 +9567,7 @@ def convolution.push_block_f32
   convolution.push_block_f32_loop input audio block 0#usize
 
 /-- [conjure_dsp_lib::convolution::copy_output_f32]: loop body 0:
-    Source: 'src/convolution.rs', lines 933:4-936:5 -/
+    Source: 'src/convolution.rs', lines 935:4-938:5 -/
 @[rust_loop_body]
 def convolution.copy_output_f32_loop.body
   (time : Slice Float32) (block : Std.Usize) (audio : Slice Float32)
@@ -9584,7 +9584,7 @@ def convolution.copy_output_f32_loop.body
   else ok (done audio)
 
 /-- [conjure_dsp_lib::convolution::copy_output_f32]: loop 0:
-    Source: 'src/convolution.rs', lines 933:4-936:5 -/
+    Source: 'src/convolution.rs', lines 935:4-938:5 -/
 @[rust_loop]
 def convolution.copy_output_f32_loop
   (audio : Slice Float32) (time : Slice Float32) (block : Std.Usize)
@@ -9597,14 +9597,14 @@ def convolution.copy_output_f32_loop
     (audio, i)
 
 /-- [conjure_dsp_lib::convolution::copy_output_f32]:
-    Source: 'src/convolution.rs', lines 930:0-937:1 -/
+    Source: 'src/convolution.rs', lines 932:0-939:1 -/
 def convolution.copy_output_f32
   (audio : Slice Float32) (time : Slice Float32) : Result (Slice Float32) := do
   let block := Slice.len audio
   convolution.copy_output_f32_loop audio time block 0#usize
 
 /-- [conjure_dsp_lib::convolution::process_f32]:
-    Source: 'src/convolution.rs', lines 821:0-851:1
+    Source: 'src/convolution.rs', lines 823:0-853:1
     Visibility: public -/
 def convolution.process_f32
   (audio : Slice Float32) (spectra : Slice Float32) (input : Slice Float32)
@@ -9787,7 +9787,7 @@ def convolution.two_stage.process_two_stage_f32
       slot_tail1, call1, acc1, time1, acc_tail1, time_tail1, scratch3)
 
 /-- [conjure_dsp_lib::convolution::add_product_fma_f32]: loop body 0:
-    Source: 'src/convolution.rs', lines 1099:4-1107:5 -/
+    Source: 'src/convolution.rs', lines 1101:4-1109:5 -/
 @[rust_loop_body]
 def convolution.add_product_fma_f32_loop.body
   (x : Slice Float32) (h : Slice Float32) (half : Std.Usize)
@@ -9812,7 +9812,7 @@ def convolution.add_product_fma_f32_loop.body
   else ok (done acc)
 
 /-- [conjure_dsp_lib::convolution::add_product_fma_f32]: loop 0:
-    Source: 'src/convolution.rs', lines 1099:4-1107:5 -/
+    Source: 'src/convolution.rs', lines 1101:4-1109:5 -/
 @[rust_loop]
 def convolution.add_product_fma_f32_loop
   (acc : Slice Float32) (x : Slice Float32) (h : Slice Float32)
@@ -9825,7 +9825,7 @@ def convolution.add_product_fma_f32_loop
     (acc, i)
 
 /-- [conjure_dsp_lib::convolution::add_product_fma_f32]:
-    Source: 'src/convolution.rs', lines 1094:0-1108:1 -/
+    Source: 'src/convolution.rs', lines 1096:0-1110:1 -/
 def convolution.add_product_fma_f32
   (acc : Slice Float32) (x : Slice Float32) (h : Slice Float32) :
   Result (Slice Float32)
@@ -9843,7 +9843,7 @@ def convolution.add_product_fma_f32
   convolution.add_product_fma_f32_loop s x h half 1#usize
 
 /-- [conjure_dsp_lib::convolution::first_product_fma_f32]: loop body 0:
-    Source: 'src/convolution.rs', lines 1081:4-1089:5 -/
+    Source: 'src/convolution.rs', lines 1083:4-1091:5 -/
 @[rust_loop_body]
 def convolution.first_product_fma_f32_loop.body
   (x : Slice Float32) (h : Slice Float32) (half : Std.Usize)
@@ -9866,7 +9866,7 @@ def convolution.first_product_fma_f32_loop.body
   else ok (done acc)
 
 /-- [conjure_dsp_lib::convolution::first_product_fma_f32]: loop 0:
-    Source: 'src/convolution.rs', lines 1081:4-1089:5 -/
+    Source: 'src/convolution.rs', lines 1083:4-1091:5 -/
 @[rust_loop]
 def convolution.first_product_fma_f32_loop
   (acc : Slice Float32) (x : Slice Float32) (h : Slice Float32)
@@ -9879,7 +9879,7 @@ def convolution.first_product_fma_f32_loop
     (acc, i)
 
 /-- [conjure_dsp_lib::convolution::first_product_fma_f32]:
-    Source: 'src/convolution.rs', lines 1076:0-1090:1 -/
+    Source: 'src/convolution.rs', lines 1078:0-1092:1 -/
 def convolution.first_product_fma_f32
   (acc : Slice Float32) (x : Slice Float32) (h : Slice Float32) :
   Result (Slice Float32)
@@ -9895,7 +9895,7 @@ def convolution.first_product_fma_f32
   convolution.first_product_fma_f32_loop s x h half 1#usize
 
 /-- [conjure_dsp_lib::convolution::apply_filter_fma_f32]: loop body 0:
-    Source: 'src/convolution.rs', lines 1066:4-1070:5 -/
+    Source: 'src/convolution.rs', lines 1068:4-1072:5 -/
 @[rust_loop_body]
 def convolution.apply_filter_fma_f32_loop.body
   (fdl : Slice Float32) (spectra : Slice Float32) (parts : Std.Usize)
@@ -9926,7 +9926,7 @@ def convolution.apply_filter_fma_f32_loop.body
   else ok (done acc)
 
 /-- [conjure_dsp_lib::convolution::apply_filter_fma_f32]: loop 0:
-    Source: 'src/convolution.rs', lines 1066:4-1070:5 -/
+    Source: 'src/convolution.rs', lines 1068:4-1072:5 -/
 @[rust_loop]
 def convolution.apply_filter_fma_f32_loop
   (acc : Slice Float32) (fdl : Slice Float32) (spectra : Slice Float32)
@@ -9939,7 +9939,7 @@ def convolution.apply_filter_fma_f32_loop
     (acc, q, p)
 
 /-- [conjure_dsp_lib::convolution::apply_filter_fma_f32]:
-    Source: 'src/convolution.rs', lines 1052:0-1072:1 -/
+    Source: 'src/convolution.rs', lines 1054:0-1074:1 -/
 def convolution.apply_filter_fma_f32
   (acc : Slice Float32) (time : Slice Float32) (fdl : Slice Float32)
   (spectra : Slice Float32) (s : Std.Usize) (parts : Std.Usize)
@@ -9963,7 +9963,7 @@ def convolution.apply_filter_fma_f32
   ok (acc2, time1, scratch1)
 
 /-- [conjure_dsp_lib::convolution::process_fma_f32]:
-    Source: 'src/convolution.rs', lines 1017:0-1047:1
+    Source: 'src/convolution.rs', lines 1019:0-1049:1
     Visibility: public -/
 def convolution.process_fma_f32
   (audio : Slice Float32) (spectra : Slice Float32) (input : Slice Float32)
@@ -10079,7 +10079,7 @@ def crossfade.linear_step_f64
         «from») (Float.mul f «to»))
 
 /-- [conjure_dsp_lib::convolution::crossfade_output_f64]: loop body 0:
-    Source: 'src/convolution.rs', lines 580:4-584:5 -/
+    Source: 'src/convolution.rs', lines 582:4-586:5 -/
 @[rust_loop_body]
 def convolution.crossfade_output_f64_loop.body
   (time : Slice Float) (time_new : Slice Float) (block : Std.Usize)
@@ -10100,7 +10100,7 @@ def convolution.crossfade_output_f64_loop.body
   else ok (done audio)
 
 /-- [conjure_dsp_lib::convolution::crossfade_output_f64]: loop 0:
-    Source: 'src/convolution.rs', lines 580:4-584:5 -/
+    Source: 'src/convolution.rs', lines 582:4-586:5 -/
 @[rust_loop]
 def convolution.crossfade_output_f64_loop
   (audio : Slice Float) (time : Slice Float) (time_new : Slice Float)
@@ -10113,7 +10113,7 @@ def convolution.crossfade_output_f64_loop
     (audio, i)
 
 /-- [conjure_dsp_lib::convolution::crossfade_output_f64]:
-    Source: 'src/convolution.rs', lines 577:0-585:1 -/
+    Source: 'src/convolution.rs', lines 579:0-587:1 -/
 def convolution.crossfade_output_f64
   (audio : Slice Float) (time : Slice Float) (time_new : Slice Float) :
   Result (Slice Float)
@@ -10122,7 +10122,7 @@ def convolution.crossfade_output_f64
   convolution.crossfade_output_f64_loop audio time time_new block 0#usize
 
 /-- [conjure_dsp_lib::convolution::process_crossfade_f64]:
-    Source: 'src/convolution.rs', lines 528:0-574:1
+    Source: 'src/convolution.rs', lines 530:0-576:1
     Visibility: public -/
 def convolution.process_crossfade_f64
   (audio : Slice Float) (spectra_old : Slice Float) (spectra_new : Slice Float)
@@ -10182,7 +10182,7 @@ def convolution.process_crossfade_f64
             time_new1, scratch3)
 
 /-- [conjure_dsp_lib::convolution::process_crossfade_fma_f64]:
-    Source: 'src/convolution.rs', lines 689:0-735:1
+    Source: 'src/convolution.rs', lines 691:0-737:1
     Visibility: public -/
 def convolution.process_crossfade_fma_f64
   (audio : Slice Float) (spectra_old : Slice Float) (spectra_new : Slice Float)
@@ -10256,7 +10256,7 @@ def crossfade.linear_step_f32
         «from») (Float32.mul f «to»))
 
 /-- [conjure_dsp_lib::convolution::crossfade_output_f32]: loop body 0:
-    Source: 'src/convolution.rs', lines 1005:4-1009:5 -/
+    Source: 'src/convolution.rs', lines 1007:4-1011:5 -/
 @[rust_loop_body]
 def convolution.crossfade_output_f32_loop.body
   (time : Slice Float32) (time_new : Slice Float32) (block : Std.Usize)
@@ -10277,7 +10277,7 @@ def convolution.crossfade_output_f32_loop.body
   else ok (done audio)
 
 /-- [conjure_dsp_lib::convolution::crossfade_output_f32]: loop 0:
-    Source: 'src/convolution.rs', lines 1005:4-1009:5 -/
+    Source: 'src/convolution.rs', lines 1007:4-1011:5 -/
 @[rust_loop]
 def convolution.crossfade_output_f32_loop
   (audio : Slice Float32) (time : Slice Float32) (time_new : Slice Float32)
@@ -10290,7 +10290,7 @@ def convolution.crossfade_output_f32_loop
     (audio, i)
 
 /-- [conjure_dsp_lib::convolution::crossfade_output_f32]:
-    Source: 'src/convolution.rs', lines 1002:0-1010:1 -/
+    Source: 'src/convolution.rs', lines 1004:0-1012:1 -/
 def convolution.crossfade_output_f32
   (audio : Slice Float32) (time : Slice Float32) (time_new : Slice Float32) :
   Result (Slice Float32)
@@ -10299,7 +10299,7 @@ def convolution.crossfade_output_f32
   convolution.crossfade_output_f32_loop audio time time_new block 0#usize
 
 /-- [conjure_dsp_lib::convolution::process_crossfade_f32]:
-    Source: 'src/convolution.rs', lines 953:0-999:1
+    Source: 'src/convolution.rs', lines 955:0-1001:1
     Visibility: public -/
 def convolution.process_crossfade_f32
   (audio : Slice Float32) (spectra_old : Slice Float32)
@@ -10360,7 +10360,7 @@ def convolution.process_crossfade_f32
             time_new1, scratch3)
 
 /-- [conjure_dsp_lib::convolution::process_crossfade_fma_f32]:
-    Source: 'src/convolution.rs', lines 1114:0-1160:1
+    Source: 'src/convolution.rs', lines 1116:0-1162:1
     Visibility: public -/
 def convolution.process_crossfade_fma_f32
   (audio : Slice Float32) (spectra_old : Slice Float32)

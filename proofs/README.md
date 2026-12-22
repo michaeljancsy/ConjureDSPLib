@@ -186,6 +186,12 @@ index, no arithmetic overflow on indices, and it terminates.
 | `analog::fractional_slope_f64` | `analog.poleAt_f64_pos`, `analog.zeroAt_f64_pos` (and `analog.real_mul_pos_f64` in `Analog/BridgeF64.lean`; `analog.pos_of_rounded`, real numbers, in `Analog/Basic.lean`) | `Analog/SlopeF64.lean` | **Positive.** When `P_k` is finite and the exact product of the values of `w_first` and `pow(r, castNat_f64 k)` is at least `2η = 2⁻¹⁰⁷⁴` (the smallest subnormal number), the value of `P_k` is positive; the same for `Z_k` from the values of `P_k` and `t`. |
 | `analog::fractional_slope_f32`, `fractional_slope_slope_f32` | the `_f32` versions of the four rows above (`analog.fractional_slope_f32_spec`, `analog.length_slopeSections_f32`, `analog.fractional_slope_slope_f32_eq`, `analog.fractional_slope_f32_flat`, `complex.mul_one_f32`, `complex.one_mul_f32`, `complex.unpack_one_f32`, `complex.one_div_one_f32`, `analog.poleAt_f32_pos`, `analog.zeroAt_f32_pos`, `analog.real_mul_pos_f32`) | `Analog/SlopeF32.lean`, `Analog/BridgeF32.lean`, `Complex/BridgeF32.lean` | The same in binary32, with libm's `powf` (`libm.powModel_f32`), `castNat_f32`, and `2η = 2⁻¹⁴⁹`. |
 | (constant-slope sections, exact arithmetic) | `analog.slopeSections_real_dc`, `analog.pairSection_real_factor`, `analog.singleSection_real_factor`, `analog.slopeSection_real_stable`, `analog.poleAt_real_pos`, `analog.zeroAt_real_pos`, `analog.inv_slopeT_sq_real`, `analog.inv_slopeT_real`, `analog.slope_real_interleave_falling`, `analog.slope_real_interleave_rising` (and `analog.power_real_zero_of_eq`, `analog.re_neg_of_add_eq_zero` in `Analog/Exact.lean`) | `Analog/SlopeExact.lean` | The sections on real numbers (`slopeSections_real`, the formulas of the code with every operation exact and `pow(r, x) = r^x`): `t = r^(-α)`, `P_k = W·r^k`, `Z_k = P_k·t`. For `W > 0` and `r > 0`: every `P_k` and `Z_k` is positive; every section's `H(0)` is 1, so the product of the sections' `H(0)` and the cascade's power formula at `ω = 0` are 1; a pair section's denominator is `(s + P_k)(s + P_(k+1))` and its numerator `c·(s + Z_k)(s + Z_(k+1))`, the first-order one's `s + P_k` and `g·(s + Z_k)`, for every complex `s` (with `c = 1/(t·t) = r^(2α)` and `g = 1/t = r^α`); every complex root of every section's denominator has a negative real part. For `W > 0` and `r > 1`: `P_k < Z_k < P_(k+1)` when `-1 < α < 0`, and `P_k < Z_(k+1) < P_(k+1)` when `0 < α < 1`. |
+| `analog::shelf_sections_needed` | `analog.shelf_sections_needed_spec` | `Analog/ShelfF64.lean` | Never fails, and returns `order / 2 + order % 2`. |
+| `analog::butterworth_low_shelf_f64` | `analog.butterworth_low_shelf_f64_spec` (and `analog.length_shelfSections_f64`, the loop spec `analog.butterworth_low_shelf_f64_loop_spec`) | `Analog/ShelfF64.lean` | Never fails, for any arguments, and returns `order / 2 + order % 2`. When `out` is shorter than that, `out` is unchanged; otherwise its first sections become `shelfSections_f64` and the rest are unchanged. With `n = castNat_f64 order`, `v = pow(10, gain_db / (20 * n))` (`shelfV_f64`) and `d1_i = 2 * sin(castNat_f64 (2i + 1) * PI / (2 * n))` (`shelfD1_f64`), section `i < order / 2` is `shelfPair_f64`: `(1.0, d1_i * v, v * v)` over `(1.0, d1_i, 1.0)`; when `order` is odd, the last is `shelfSingle_f64`: `(0.0, 1.0, v)` over `(0.0, 1.0, 1.0)`; each operation in binary64, libm's `pow` and `sin` the unknown functions `libm.powModel_f64` and `libm.sinModel_f64`. |
+| `analog::butterworth_low_shelf_f64` | `analog.butterworth_low_shelf_f64_flat` | `Analog/ShelfF64.lean` | **Flat.** When `pow(10, gain_db / (20 * n))` returns exactly `1.0` (libm's `pow(10, ±0)` returns 1: a property of the code, not proved; checked by the tests), every section of `shelfSections_f64` has `n2 = d2`, `n1 = d1` and `n0 = d0` as Lean floats (bit for bit, except that the model has a single NaN), for every `order`. |
+| `analog::butterworth_low_shelf_f32` | the `_f32` versions of the two rows above (`analog.butterworth_low_shelf_f32_spec`, `analog.length_shelfSections_f32`, `analog.butterworth_low_shelf_f32_loop_spec`, `analog.butterworth_low_shelf_f32_flat`) | `Analog/ShelfF32.lean` | The same in binary32, with `libm.powModel_f32` and `libm.sinModel_f32` standing for libm's `powf` and `sinf`. |
+| (Butterworth shelf, exact arithmetic) | `analog.shelfV_real_eq`, `analog.shelfV_real_pow`, `analog.shelfSection_real_dc`, `analog.shelfSections_real_dc`, `analog.shelfSections_real_tendsto`, `analog.shelfSin_real_pos`, `analog.shelfSection_real_stable` (and the helpers `analog.mem_shelfSections_real`, `analog.prod_shelfSections_real`, `analog.re_neg_of_quadratic_eq_zero`) | `Analog/ShelfExact.lean` | The sections on real numbers for a gain `g` and an order `M` (`shelfSections_real`): with `v = g^(1/M)` (the real power) and `c_i = sin((2i + 1)π/(2M))`, `(s² + 2·c_i·v·s + v²)/(s² + 2·c_i·s + 1)` for `i < M/2`, then `(s + v)/(s + 1)` when `M` is odd. `10^(G/(20·M))` is `v` for `g = 10^(G/20)`. `H(0)` is `v²` for a second-order section and `v` for the first-order one; for `g ≥ 0` and `M ≠ 0`, `v^M = g` and the product of the sections' `H(0)` is `g`. For every `g` and `M`: the product of the sections' `H(s)` tends to 1 as `\|s\| → ∞`; `c_i > 0` for `i < M/2`; every complex root of every section's denominator has a negative real part. |
+| (Butterworth shelf magnitude, exact arithmetic) | `analog.shelfSections_real_power`, `analog.shelfSections_real_power_corner`, `analog.butterworth_prod` (and the helpers `analog.pow_add_pow_eq_prod_exp`, `analog.prod_range_pairs`, `analog.shelfSection_real_denAt_ne`) | `Analog/ShelfExact.lean` | For `g ≥ 0`, `M ≠ 0` and every real `ω`: the squared magnitude of the product of the sections' `H(jω)`, and the cascade's power formula, are both `(ω^(2M) + g²)/(ω^(2M) + 1)`, so `(g² + 1)/2` at `ω = 1`. It rests on the Butterworth identity, for real `V` and `ω`: `Π_{i < M/2} ((V² - ω²)² + (2·c_i·V·ω)²)`, times `V² + ω²` when `M` is odd, is `ω^(2M) + V^(2M)`. |
 | `analog::lp_to_lp_f64`, `lp_to_hp_f64` | `analog.lp_to_lp_f64_spec`, `analog.lp_to_hp_f64_spec` (and `analog.lp_section_f64_eq`, `analog.hp_section_f64_eq`, the loop specs `analog.lp_to_lp_f64_loop_spec`, `analog.lp_to_hp_f64_loop_spec`) | `Analog/TransformF64.lean` | Never fail, for any arguments, and return `proto.len()`. When `out` is shorter than that, `out` is unchanged; otherwise its first sections become `lpSection_f64 s w0` (or `hpSection_f64 s w0`) of each prototype section `s`, in order, and the rest are unchanged: `(n2, n1 * w0, n0 * w0 * w0) / (d2, d1 * w0, d0 * w0 * w0)`; for the high-pass, `(0, n0, n1 * w0) / (0, d0, d1 * w0)` when `n2 == 0` and `d2 == 0`, else `(n0, n1 * w0, n2 * w0 * w0) / (d0, d1 * w0, d2 * w0 * w0)`. |
 | `analog::bp_sections_needed_f64`, `lp_to_bp_f64` | `analog.bp_sections_needed_f64_spec`, `analog.lp_to_bp_f64_spec` (and `analog.bp_first_f64_eq`, `analog.bp_factors_f64_eq`, `analog.bp_second_f64_eq`, the loop specs `analog.bp_sections_needed_f64_loop_spec`, `analog.lp_to_bp_f64_loop_spec`, the counting facts `analog.length_bpSection_f64`, `analog.bpLen_f64_le`, `analog.bpCount_f64_le`, `analog.bpCount_f64_take_succ`, `analog.bpCount_f64_take_le`, `analog.length_flatMap_bpSection_f64`, and `analog.set2_append_drop`) | `Analog/TransformF64.lean` | Never fail, for any arguments (libm modeled, through `complex.quad_roots_f64_eq`). Both return `bpNeeded_f64`: `usize::MAX` when `proto.len() > usize::MAX / 2`, else 1 per first-order section (`n2 == 0` and `d2 == 0`) and 2 per other. When `out` is shorter than that, or `proto.len() > usize::MAX / 2`, `out` is unchanged; otherwise its first sections become `lpToBp_f64 proto w0 q`, with `b = w0 / q` and `w2 = w0 * w0`: `bpFirst_f64` of a first-order section and the two sections `bpSecond_f64` of any other (the formulas in the module documentation of `src/analog.rs`), in order, and the rest are unchanged. |
 | `analog::sections_from_poles_f64` | `analog.sections_from_poles_f64_spec` (and `analog.pole_section_f64_eq`, the loop spec `analog.sections_from_poles_f64_loop_spec`) | `Analog/TransformF64.lean` | Never fails, for any arguments, and returns `poles.len()`. When `out` is shorter than that, `out` is unchanged; otherwise its first sections become `polesSections_f64`: section `i` is `poleSection_f64` of `poles[i]`, a pair when `i < pairs` (`pairs = poles.len() - 1` when `real_pole_last` and `poles.len() > 0`, else `poles.len()`), with a zero `zeros[i]` when `i < zeros.len()`, its numerator times `gain` when `i = 0`; the rest are unchanged. |
@@ -213,10 +219,10 @@ index, no arithmetic overflow on indices, and it terminates.
 | (`I₀` on real numbers) | `special.one_le_besselI0_real`, `special.besselI0_real_le_exp`, `special.sum_le_besselI0_real`, `special.besselI0_real_sub_sum_le` | `Special/Basic.lean` | `1 ≤ I₀(x) ≤ e^\|x\|`; every partial sum of the series is at most `I₀(x)`; when `x²/4 < m²`, the terms after term `m` add up to at most `m/2` times term `m`. |
 
 For the SVF design functions (`low_pass` to `high_shelf`), `complex::sqrt_*`,
-`complex::quad_roots_*`, `analog::extrema_*`, `analog::fractional_slope_*`, `analog::lp_to_bp_*`
-and the functions of `analog::cookbook`, "never fails" holds given the libm model in
-`Code/FunsExternal.lean`, which assumes that libm's functions never panic
-(see "What is assumed, not proved").
+`complex::quad_roots_*`, `analog::extrema_*`, `analog::fractional_slope_*`,
+`analog::butterworth_low_shelf_*`, `analog::lp_to_bp_*` and the functions of `analog::cookbook`,
+"never fails" holds given the libm model in `Code/FunsExternal.lean`, which assumes that libm's
+functions never panic (see "What is assumed, not proved").
 
 For the biquad whole-block theorems (`Biquad/Block.lean`, `Biquad/BlockF64.lean`), every
 quantity below is computed from the real values of the stored coefficients, with `u` and `η` of
@@ -778,9 +784,10 @@ Also measured, not proved:
   and the `NAN` constant. This crate uses none of them.
 - The crate's one dependency, `libm` 0.2.16 (a pure-Rust port of the musl and FreeBSD math
   libraries, pinned exactly, default features off), is not translated. Its `tan`, `pow`, `sqrt`,
-  `hypot`, `ilogb` and `scalbn` (and the binary32 `tanf`, `powf`, `sqrtf`, `hypotf`, `ilogbf` and
-  `scalbnf`) are modeled in the hand-written `Code/FunsExternal.lean` as unknown functions that
-  always return a float and return the same float for the same arguments: `libm.tanModel_f64` and
+  `hypot`, `ilogb`, `scalbn` and `sin` (and the binary32 `tanf`, `powf`, `sqrtf`, `hypotf`,
+  `ilogbf`, `scalbnf` and `sinf`) are modeled in the hand-written `Code/FunsExternal.lean` as
+  unknown functions that always return a float and return the same float for the same arguments:
+  `libm.tanModel_f64` and
   the others are Lean `opaque` constants, which no proof can look inside (they are not axioms). So
   the proofs assume that these functions never panic, always return, and return the same float for
   the same arguments. The proofs hold whatever float they return, so they don't depend on their
@@ -895,6 +902,15 @@ Also measured, not proved:
   not proved; checked by the tests); and that with `|alpha| > 1` each zero passes the
   neighboring pole (at `|alpha| = 1` it lands on it), so the poles and zeros no longer
   interleave (worked out outside Lean, not proved).
+- For the Butterworth shelves (`analog::butterworth_low_shelf_*`), not proved: any error bound of
+  the computed sections against the exact ones (it needs error bounds for libm's `pow` and `sin`,
+  unknown functions here); the tests find their magnitude within their tolerances at the
+  frequencies tested (measured, not proved). Worked out outside Lean, not proved, each checked by
+  the tests: the steepest slope, `20·log10(2)·M·|g - 1|/(g + 1)` dB per octave in size; that
+  `1/H_g(s) = H_(1/g)(s/v)`, with `H_g` the shelf of gain `g`; and the magnitudes of the low, high
+  and band shelves made with `lp_to_lp_*`, `lp_to_hp_*` and `lp_to_bp_*` (the band shelf's checked
+  at its center, at its edges and far away). Also worked out outside Lean, not proved: that every
+  coefficient is finite in the intended range.
 - For the frequency transforms (`analog::lp_to_lp_*`, `lp_to_hp_*`, `lp_to_bp_*`,
   `sections_from_poles_*`), not proved: any error bound of the computed sections against the
   exact ones (the band-pass sections depend on the computed roots of `complex::quad_roots_*`,
@@ -1006,7 +1022,8 @@ Also measured, not proved:
   `Gain/`). A submodule's proofs go in its parent module's folder, in files named after it
   (`src/analog/cookbook.rs`: `Analog/CookbookF64.lean`/`CookbookF32.lean` for what the translated
   code computes, `Analog/CookbookExact.lean` for exact arithmetic; `src/analog/slope.rs`:
-  `Analog/SlopeF64.lean`/`SlopeF32.lean` and `Analog/SlopeExact.lean`; `src/analog/transform.rs`:
+  `Analog/SlopeF64.lean`/`SlopeF32.lean` and `Analog/SlopeExact.lean`; `src/analog/shelf.rs`:
+  `Analog/ShelfF64.lean`/`ShelfF32.lean` and `Analog/ShelfExact.lean`; `src/analog/transform.rs`:
   `Analog/TransformF64.lean`/`TransformF32.lean` and `Analog/TransformExact.lean`). A submodule
   whose names are unique in its parent is private and re-exported by the parent (`slope`, used as
   `analog::fractional_slope_f64`); otherwise it is public (`analog::cookbook`). Inside a folder:
@@ -1094,6 +1111,11 @@ Also measured, not proved:
   `complex.mul_one_f64`, `complex.one_mul_f64` and `complex.one_div_one_f64` from
   `Complex/BridgeF64.lean`, `complex.zero_f64` from `Complex/SpecF64.lean`, and `gain.castNat_f64`
   and `gain.usize_toFloat_eq_castNat_f64` from `Gain/SpecF64.lean` (and their `f32` versions).
+  The Butterworth shelves have `ShelfExact.lean` (real numbers only: the exact sections, their
+  gains, stability and magnitude) and `ShelfF64.lean`/`ShelfF32.lean` (what the translated code
+  computes and the flat case; the section count, shared by both precisions, is in
+  `ShelfF64.lean`); they reuse the same helpers as the constant-slope filters, except
+  `special.eq_ok_of_spec`, `complex.one_mul_f64` and `complex.one_div_one_f64`.
   `CookbookF64.lean`/`CookbookF32.lean` say what the Cookbook design functions compute, with their
   exact facts, and `CookbookExact.lean` (real numbers only) the Cookbook sections' values at chosen
   frequencies; they reuse `complex.one_f64` and `complex.one_mul_f64` from `Complex/BridgeF64.lean`,

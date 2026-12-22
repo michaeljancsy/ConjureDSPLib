@@ -1219,7 +1219,7 @@ def analog.shelf.shelf_sections_needed
   i + i1
 
 /-- [conjure_dsp_lib::analog::shelf::butterworth_low_shelf_f64]: loop body 0:
-    Source: 'src/analog/shelf.rs', lines 121:4-132:5
+    Source: 'src/analog/shelf.rs', lines 122:4-133:5
     Visibility: public -/
 @[rust_loop_body]
 def analog.shelf.butterworth_low_shelf_f64_loop.body
@@ -1252,7 +1252,7 @@ def analog.shelf.butterworth_low_shelf_f64_loop.body
   else ok (done out)
 
 /-- [conjure_dsp_lib::analog::shelf::butterworth_low_shelf_f64]: loop 0:
-    Source: 'src/analog/shelf.rs', lines 121:4-132:5
+    Source: 'src/analog/shelf.rs', lines 122:4-133:5
     Visibility: public -/
 @[rust_loop]
 def analog.shelf.butterworth_low_shelf_f64_loop
@@ -1266,7 +1266,7 @@ def analog.shelf.butterworth_low_shelf_f64_loop
     (out, i)
 
 /-- [conjure_dsp_lib::analog::shelf::butterworth_low_shelf_f64]:
-    Source: 'src/analog/shelf.rs', lines 112:0-144:1
+    Source: 'src/analog/shelf.rs', lines 113:0-145:1
     Visibility: public -/
 def analog.shelf.butterworth_low_shelf_f64
   (order : Std.Usize) (gain_db : Float) (out : Slice analog.SectionF64) :
@@ -1300,7 +1300,7 @@ def analog.shelf.butterworth_low_shelf_f64
     else ok (count, out1)
 
 /-- [conjure_dsp_lib::analog::shelf::butterworth_low_shelf_f32]: loop body 0:
-    Source: 'src/analog/shelf.rs', lines 159:4-170:5
+    Source: 'src/analog/shelf.rs', lines 160:4-171:5
     Visibility: public -/
 @[rust_loop_body]
 def analog.shelf.butterworth_low_shelf_f32_loop.body
@@ -1332,7 +1332,7 @@ def analog.shelf.butterworth_low_shelf_f32_loop.body
   else ok (done out)
 
 /-- [conjure_dsp_lib::analog::shelf::butterworth_low_shelf_f32]: loop 0:
-    Source: 'src/analog/shelf.rs', lines 159:4-170:5
+    Source: 'src/analog/shelf.rs', lines 160:4-171:5
     Visibility: public -/
 @[rust_loop]
 def analog.shelf.butterworth_low_shelf_f32_loop
@@ -1346,7 +1346,7 @@ def analog.shelf.butterworth_low_shelf_f32_loop
     (out, i)
 
 /-- [conjure_dsp_lib::analog::shelf::butterworth_low_shelf_f32]:
-    Source: 'src/analog/shelf.rs', lines 150:0-182:1
+    Source: 'src/analog/shelf.rs', lines 151:0-183:1
     Visibility: public -/
 def analog.shelf.butterworth_low_shelf_f32
   (order : Std.Usize) (gain_db : Float32) (out : Slice analog.SectionF32) :

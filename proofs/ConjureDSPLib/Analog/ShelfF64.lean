@@ -136,7 +136,7 @@ theorem butterworth_low_shelf_f64_spec (order : Std.Usize) (gain_db : Float)
   split
   · rename_i hlt
     simp only [WP.spec_ok]
-    exact ⟨hcv, fun _ => rfl, fun h => by scalar_tac⟩
+    exact ⟨hcv, fun _ => trivial, fun h => by scalar_tac⟩
   rename_i hge
   step*
   have hhalf : 2 * half.val ≤ Std.Usize.max := by scalar_tac

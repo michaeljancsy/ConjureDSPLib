@@ -2,6 +2,7 @@ module
 
 public import ConjureDSPLib.Code.Funs
 public import ConjureDSPLib.Analog.ShelfExact
+public import ConjureDSPLib.Analog.ShelfF64
 public import ConjureDSPLib.Complex.BridgeF32
 public import ConjureDSPLib.Gain.SpecF32
 public import ConjureDSPLib.Noise.Basic
@@ -23,6 +24,9 @@ operation in Lean's `Float32` (IEEE binary32), with libm's `powf` and `sinf` the
 2. `butterworth_low_shelf_f32_flat`: when `powf(10.0, gain_db / (20.0 * n))` returns exactly `1.0`,
    every section's numerator coefficients equal its denominator coefficients, as Lean floats (from
    `complex.mul_one_f32` in `Complex/BridgeF32.lean`).
+
+The section count, `shelf_sections_needed_spec`, is shared with `f64` and proved in
+`Analog/ShelfF64.lean`.
 -/
 
 @[expose] public section
@@ -33,7 +37,7 @@ open conjure_dsp_lib.complex conjure_dsp_lib.gain
 namespace conjure_dsp_lib.analog
 
 /-- `v = powf(10.0, gain_db / (20.0 * n))` in binary32, with `n` the order `M` converted and libm's
-`pow` the unknown `libm.powModel_f32`. -/
+`powf` the unknown `libm.powModel_f32`. -/
 def shelfV_f32 (gain_db : Float32) (M : ℕ) : Float32 :=
   libm.powModel_f32 10 (gain_db / (20 * castNat_f32 M))
 
@@ -102,7 +106,7 @@ theorem butterworth_low_shelf_f32_loop_spec (gain_db : Float32) (M : ℕ) (out :
           List.append_assoc]
         simp only [List.map_cons, List.map_nil, List.singleton_append]
         congr 2
-        rw [usize_toFloat_eq_castNat_f32, i2_post, i1_post]
+        rw [usize_toFloat32_eq_castNat_f32, i2_post, i1_post]
         rfl
       · scalar_tac
     · rename_i hge
@@ -128,7 +132,7 @@ theorem butterworth_low_shelf_f32_spec (order : Std.Usize) (gain_db : Float32)
   split
   · rename_i hlt
     simp only [WP.spec_ok]
-    exact ⟨hcv, fun _ => rfl, fun h => by scalar_tac⟩
+    exact ⟨hcv, fun _ => trivial, fun h => by scalar_tac⟩
   rename_i hge
   step*
   have hhalf : 2 * half.val ≤ Std.Usize.max := by scalar_tac
@@ -136,7 +140,7 @@ theorem butterworth_low_shelf_f32_spec (order : Std.Usize) (gain_db : Float32)
   have hh : half.val = order.val / 2 := by scalar_tac
   obtain ⟨out1, hl1, hv1⟩ := delay.exists_ok_of_spec
     (butterworth_low_shelf_f32_loop_spec gain_db order.val out half hhalf hlen)
-  rw [usize_toFloat_eq_castNat_f32]
+  rw [usize_toFloat32_eq_castNat_f32]
   have hl1' : shelf.butterworth_low_shelf_f32_loop out (castNat_f32 order.val)
       (libm.powModel_f32 (Float32.ofBits 1092616192)
         (gain_db.div ((Float32.ofBits 1101004800).mul (castNat_f32 order.val))))

@@ -4,8 +4,8 @@
 
 use super::{SectionF32, SectionF64};
 
-/// How many sections [`butterworth_low_shelf_f64`] and [`butterworth_low_shelf_f32`] write for
-/// this order: `order / 2 + order % 2` (`analog.shelf_sections_needed_spec`).
+/// How many sections [`butterworth_low_shelf_f64`] and [`butterworth_low_shelf_f32`] write for this
+/// order: `order / 2 + order % 2` (`analog.shelf_sections_needed_spec`).
 pub fn shelf_sections_needed(order: usize) -> usize {
     order / 2 + order % 2
 }
@@ -17,9 +17,9 @@ pub fn shelf_sections_needed(order: usize) -> usize {
 ///
 /// **The filter** (M. Holters, U. Zölzer, "Parametric Higher-Order Shelving Filters", *Proc. 14th
 /// European Signal Processing Conference (EUSIPCO 2006)*, Florence, 4–8 September 2006, eqs. 3 to 5
-/// and §2.1; high-order equalizers of this kind were introduced by S. J. Orfanidis, "High-Order
-/// Digital Parametric Equalizer Design", *Journal of the Audio Engineering Society* 53(11), 2005,
-/// pp. 1026–1046). With `M = order`, `v = g^(1/M)` and `c_m = sin((2m - 1)·π/(2M))`:
+/// and §2.1; the original high-order design is S. J. Orfanidis, "High-Order Digital Parametric
+/// Equalizer Design", *Journal of the Audio Engineering Society* 53(11), 2005, pp. 1026–1046). With
+/// `M = order`, `v = g^(1/M)` and `c_m = sin((2m - 1)·π/(2M))`:
 ///
 /// ```text
 /// H(s) = Π_{m = 1..M/2} (s² + 2·c_m·v·s + v²)/(s² + 2·c_m·s + 1)
@@ -30,17 +30,17 @@ pub fn shelf_sections_needed(order: usize) -> usize {
 /// (`M/2` rounded down). In exact arithmetic, for `M >= 1`: `H(0) = g`, `H(s) → 1` as `|s| → ∞`,
 /// and `|H(jω)|²` is the formula above, so `|H(j)|² = (g² + 1)/2` at the corner
 /// (`analog.shelfSections_real_dc`, `analog.shelfSections_real_tendsto`,
-/// `analog.shelfSections_real_power`, `analog.shelfSections_real_power_corner`). The steepest slope,
-/// at `ω^(2M) = g`, is `20·log10(2)·M·|g - 1|/(g + 1)` dB per octave in size: about `6.02·M` for a
-/// large boost or cut (worked out outside Lean, not proved; checked by the tests). The gain is split
-/// evenly: `v²` at DC in each second-order section and `v` in the first-order one
-/// (`analog.shelfSection_real_dc`). A cut is not the mirror image of the boost of the same size: with
-/// `H_g` the shelf of gain `g`, `1/H_g(s) = H_(1/g)(s/v)`, so the corner that mirrors it is `v`, not 1
-/// (worked out outside Lean, not proved; checked by the tests).
+/// `analog.shelfSections_real_power`, `analog.shelfSections_real_power_corner`). The steepest
+/// slope, at `ω^(2M) = g`, is `20·log10(2)·M·|g - 1|/(g + 1)` dB per octave in size: about `6.02·M`
+/// for a large boost or cut (worked out outside Lean, not proved; checked by the tests). The gain
+/// is split evenly: `v²` at DC in each second-order section and `v` in the first-order one
+/// (`analog.shelfSection_real_dc`). A cut is not the mirror image of the boost of the same size:
+/// with `H_g` the shelf of gain `g`, `1/H_g(s) = H_(1/g)(s/v)`, so the corner that mirrors it is
+/// `v`, not 1 (worked out outside Lean, not proved; checked by the tests).
 ///
 /// **Placing it.** The transforms of this module make the usual filters from these sections (in
-/// exact arithmetic, worked out outside Lean from the transforms' substitutions, not proved; checked
-/// by the tests):
+/// exact arithmetic, worked out outside Lean from the transforms' substitutions, not proved;
+/// checked by the tests):
 ///
 /// - low shelf with corner `ω_c`: [`super::lp_to_lp_f64`] with `w0 = ω_c`. Gain `g` below, 1 above;
 /// - high shelf with corner `ω_c`: [`super::lp_to_hp_f64`] with `w0 = ω_c`. Gain `g` above, 1
@@ -69,7 +69,8 @@ pub fn shelf_sections_needed(order: usize) -> usize {
 /// This is Holters and Zölzer's design only: gain 1 outside the shelf, and the corner where
 /// `|H|² = (g² + 1)/2`. Orfanidis's other reference and band-edge gains, and the Chebyshev and
 /// elliptic versions, are not provided. The order-2 shelf is not the Cookbook's
-/// ([`super::cookbook::low_shelf_f64`]), whose level at `ω = 1` is half the gain in decibels.
+/// ([`super::cookbook::low_shelf_f64`]), which has `|H(j)|² = 10^(gain_db/20)`
+/// (`analog.cookbook.lowShelf_real_normSq_at_j`, with `a² = 10^(gain_db/20)`).
 ///
 /// **What it computes**, each operation rounded in `f64`, with `pow` and `sin` libm's:
 ///
@@ -87,20 +88,20 @@ pub fn shelf_sections_needed(order: usize) -> usize {
 /// (`gain.real_castNat_f64`). Intended range: `1 <= order <= 64` and `|gain_db| <= 6000` (`700` in
 /// `f32`), which keeps every coefficient finite (worked out outside Lean, not proved). An order
 /// above 64 is numerically pointless: at 64 the steepest slope is already about 385 dB per octave
-/// for a large gain, and the sections' poles move ever closer to the imaginary axis. Nothing is
-/// checked at run time; `order = 0` returns 0 and writes nothing
-/// (`analog.butterworth_low_shelf_f64_spec`).
+/// for a large gain, while a higher order moves the poles of the first section ever closer to the
+/// imaginary axis (worked out outside Lean, not proved). Nothing is checked at run time;
+/// `order = 0` returns 0 and writes nothing (`analog.butterworth_low_shelf_f64_spec`).
 ///
 /// Proved in Lean (`proofs/ConjureDSPLib/Analog/Shelf*.lean`), under the assumptions in
 /// `proofs/README.md`; each `_f64` theorem named here has an `_f32` version:
 ///
 /// - **Never panics, and computes exactly the operations above**, for any arguments, with `pow` and
-///   `sin` unknown functions; `out` is unchanged when it is too short, and past the sections written
-///   (`analog.butterworth_low_shelf_f64_spec`).
-/// - **Flat at 0 dB.** When `pow(10.0, gain_db / (20.0 * n))` returns exactly `1.0` (libm's does for
-///   `gain_db = 0`: a property of the code, not proved; checked by the tests), every section's `n2`,
-///   `n1` and `n0` equal its `d2`, `d1` and `d0` as Lean floats (bit for bit, except that the model
-///   has a single NaN) (`analog.butterworth_low_shelf_f64_flat`).
+///   `sin` unknown functions; `out` is unchanged when it is too short, and past the sections
+///   written (`analog.butterworth_low_shelf_f64_spec`).
+/// - **Flat at 0 dB.** When `pow(10.0, gain_db / (20.0 * n))` returns exactly `1.0` (libm's does
+///   for `gain_db = 0`: a property of the code, not proved; checked by the tests), every section's
+///   `n2`, `n1` and `n0` equal its `d2`, `d1` and `d0` as Lean floats (bit for bit, except that the
+///   model has a single NaN) (`analog.butterworth_low_shelf_f64_flat`).
 /// - **The exact filter**, on real numbers, with `v = g^(1/M)` for `g > 0`, and `M >= 1`: the gains
 ///   and the magnitude above, and every section is stable: `c_m > 0`, and every root of its
 ///   denominator has a negative real part (`analog.shelfSin_real_pos`,
@@ -352,6 +353,7 @@ mod tests {
                     assert!(rel(cascade_power_f64(s, w1), (g * g + 1.0) / 2.0) < 1e-12);
                     assert!(rel(cascade_power_f64(s, w2), (g * g + 1.0) / 2.0) < 1e-12);
                     assert!(rel(cascade_power_f64(s, w0 * 1e9), 1.0) < 1e-12);
+                    assert!(rel(cascade_power_f64(s, w0 * 1e-9), 1.0) < 1e-12);
                     // For the boosts, a higher order gives a steeper transition. (A deep cut of low
                     // order is a narrow notch, already steep near its center.)
                     let slope = steepest(s, w0 / 30.0, w0 * 30.0);

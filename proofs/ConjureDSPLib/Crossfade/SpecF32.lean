@@ -32,7 +32,8 @@ About the `f32` functions of `src/crossfade.rs`, as Aeneas translated them. This
 
 open Aeneas Aeneas.Std Result
 open conjure_dsp_lib.linear_smoother (StateF32 step_f32 step_f32_spec nextValue_f32 valueAfter_f32
-  nextValue_eq_valueAfter_f32 valueAfter_f32_add set_target_f32 set_target_f32_spec)
+  nextValue_eq_valueAfter_f32 valueAfter_f32_add set_target_f32 set_target_f32_spec
+  HeadingTo_f32 set_target_f32_headingTo)
 
 namespace conjure_dsp_lib.crossfade
 
@@ -316,30 +317,6 @@ theorem equal_power_fma_f32_spec (fade : StateF32) (x y : Slice Float32) :
   block_f32_spec _ _ equal_power_step_fma_f32_eq fade x y
 
 /-! ## Landing -/
-
-/-- The smoother `s` is heading for `t`, or rests on it: its target is `t`, and so is its value
-when no ramp is in progress. `set_target_f32 s t steps` leaves such a state. -/
-def HeadingTo_f32 (s : StateF32) (t : Float32) : Prop :=
-  s.target = t ∧ (s.remaining.val = 0 → s.value = t)
-
-/-- Once at least `remaining` steps have been taken, a smoother heading for `t` is on `t`. -/
-theorem HeadingTo_f32.valueAfter {s : StateF32} {t : Float32} (h : HeadingTo_f32 s t) (k : ℕ)
-    (hk : s.remaining.val ≤ k) : valueAfter_f32 s k = t := by
-  rw [linear_smoother.process_f32_lands s k hk]
-  split_ifs with h0
-  · exact h.2 h0
-  · exact h.1
-
-/-- `set_target_f32` leaves a smoother heading for the target, with `remaining = steps`. -/
-theorem set_target_f32_headingTo (s : StateF32) (t : Float32) (steps : Std.Usize) :
-    set_target_f32 s t steps ⦃ s' => HeadingTo_f32 s' t ∧ s'.remaining.val = steps.val ⦄ := by
-  apply WP.spec_mono (set_target_f32_spec s t steps)
-  rintro s' ⟨ht, h0, hn⟩
-  by_cases hs : steps.val = 0
-  · obtain ⟨hv, -, hr⟩ := h0 hs
-    exact ⟨⟨ht, fun _ => hv⟩, by rw [hr, hs]⟩
-  · obtain ⟨-, -, hr⟩ := hn hs
-    exact ⟨⟨ht, fun h => absurd (hr ▸ h) hs⟩, hr⟩
 
 /-- What landing means for a block `r` crossfaded from state `fade` and slices `x`, `y`. If `fade`
 is heading for `t`, so is the state left, with `remaining` reduced by the number of samples mixed

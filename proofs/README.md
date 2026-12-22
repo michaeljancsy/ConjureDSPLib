@@ -271,6 +271,11 @@ index, no arithmetic overflow on indices, and it terminates.
 | (Chebyshev poles, exact arithmetic) | `prototype.chebyshevPole_real_re_neg`, `prototype.chebyshevPole_real_im_pos`, `prototype.chebyshevPole_real_re_lt`, `prototype.chebyshevPole_real_ellipse`, `prototype.chebyshevPole_real_reflect`, `prototype.chebyshevPole_real_middle`, `prototype.chebyshevPole_real_T_sq`, `prototype.chebyshevPole_real_prod`, `prototype.chebyshevPole_real_normSq` (and `prototype.chebyshevPole_real_eq_cos`, `prototype.chebyshevPole_real_add`, `prototype.chebyshevPole_real_injOn`, `prototype.cos_nat_mul_pairAngle_real`; `prototype.pairAngle_real_lt_pi`, `prototype.cos_pairAngle_real_pos`, `prototype.sin_pairAngle_real_lt`, `Prototype/Basic.lean`) | `Prototype/ChebyshevExact.lean` | For the poles both types are built from, `p'_i = -sinh a·sin θ_i + j·cosh a·cos θ_i` (`chebyshevPole_real`), with `θ_i = π·(2i + 1)/(2n)` and `T_n` the Chebyshev polynomial of the first kind (Mathlib's): for `a > 0`, `Re p'_i < 0` for `i < n`, and `Re p'_k < Re p'_i` for `i < k < n / 2`; `Im p'_i > 0` for `i < n / 2`; for `a ≠ 0`, `(Re p'_i/sinh a)² + (Im p'_i/cosh a)² = 1`; for `i < n`, `p'_(n-1-i)` is the conjugate of `p'_i`; for odd `n`, `p'_(n/2) = -sinh a`; for `n ≥ 1`, `T_n(-j·p'_i)² = -sinh(n·a)²`; and for `n ≥ 1` and `a ≠ 0`, `4^(n-1)` times the product of `(s - p'_i)·(-s - p'_i)` over all `n` poles is `T_n(-j·s)² + sinh(n·a)²` for every complex `s`. |
 | (Chebyshev type I, exact arithmetic) | `prototype.chebyshev1Pole_real_root`, `prototype.chebyshev1Pole_real_re_neg`, `prototype.chebyshev1Gain_real_eq`, `prototype.chebyshev1_real_power`, `prototype.chebyshev1_real_pass_band`, `prototype.chebyshev1_real_edge` (and `prototype.chebyshevT_real_zero_sq`, `prototype.poleGain_real_chebyshev_sq`, `prototype.arsinh_div_pos`, `prototype.sinh_nat_mul_arsinh_div`; `prototype.rippleFactor_real_pos`, `prototype.rippleFactor_real_power`, `prototype.poleGain_real_eq`, `prototype.poleGain_real_pos`, `Prototype/Basic.lean`) | `Prototype/ChebyshevExact.lean` | For `n ≥ 1` and `ε > 0`, with the poles `p_i = p'_i` for `a = arsinh(1/ε)/n` (`chebyshev1Pole_real`): each is a root of `1 + ε²·T_n(-j·s)²`, with `Re p_i < 0` for `i < n`; the gain by the code's formula (`chebyshev1Gain_real`) is `1/(2^(n-1)·ε)`; and with `H` the gain over the denominator from the poles in the layout the code writes (`chebyshev1Transfer_real`), `\|H(jω)\|² = 1/(1 + ε²·T_n(ω)²)` for every real `ω`, which is between `1/(1 + ε²)` and 1 for `\|ω\| ≤ 1` and `1/(1 + ε²)` at `ω = 1`. The ripple factor `ε = sqrt(e^(db·ln 10/10) - 1)` (`rippleFactor_real`) is positive for `db > 0`, and `1/(1 + ε²) = 10^(-db/10)` for `db ≥ 0`. `T_n(0)²` is 0 for odd `n` and 1 for even `n`. |
 | (Chebyshev type II, exact arithmetic) | `prototype.chebyshev2Pole_real_eq`, `prototype.chebyshev2Pole_real_eq_inv`, `prototype.chebyshev2Pole_real_reflect`, `prototype.chebyshev2Pole_real_middle`, `prototype.chebyshev2Pole_real_re_neg`, `prototype.chebyshev2Pole_real_im_pos`, `prototype.chebyshev2Pole_real_re_lt`, `prototype.chebyshev2Pole_real_root`, `prototype.chebyshev2Zero_real_root`, `prototype.one_lt_chebyshev2Zero_real`, `prototype.chebyshev2_real_zero`, `prototype.chebyshev2_real_at_zero`, `prototype.chebyshev2_real_power`, `prototype.chebyshev2_real_stop_band`, `prototype.chebyshev2_real_edge` (and `prototype.chebyshev2Pole_real_middle_im`, `prototype.chebyshev2Gain_real_eq`, `prototype.chebyshevT_real_sq_eq_prod`; `prototype.zeroProd_real_zero`, `Prototype/Basic.lean`) | `Prototype/ChebyshevExact.lean` | For `e > 0`, with `p'_i` for `a = arsinh(e)/n`: the pole `p_i = p'_i/\|p'_i\|²` (`chebyshev2Pole_real`) is one over the conjugate of `p'_i`, so `p_i = 1/p'_(n-1-i)` for `i < n`, and `p_(n-1-i)` is the conjugate of `p_i`; for odd `n`, `p_(n/2) = -1/sinh a`; `Im p_i > 0` for `i < n / 2`; `Re p_i < 0` for `i < n`, `Re p_k < Re p_i` for `i < k < n / 2`, and each `p_i`, `i < n`, is a root of `1 + (1/e)²·T_n(-1/(j·s))²`. The zeros `±j·w_i`, `w_i = 1/cos θ_i` (`chebyshev2Zero_real`), have `T_n(1/w_i) = 0` for `n ≥ 1` and `w_i > 1` for `i < n / 2`. With `H` from the gain by the code's formula, these zeros and these poles in the layout the code writes (`chebyshev2Transfer_real`): `H(±j·w_i) = 0` for `i < n / 2`; `H(0) = 1`; and for `n ≥ 1`, `\|H(jω)\|² = T_n(1/ω)²/(T_n(1/ω)² + e²)` for every real `ω ≠ 0`, which is at most `1/(1 + e²)` for `\|ω\| ≥ 1` and equal to it at `ω = 1`. |
+| `prototype::elliptic_f64` | `prototype.elliptic_f64_spec` (and `prototype.degree_f64_eq`, `prototype.theta_sums_f64_eq`, `prototype.landen_f64_eq`, `prototype.elliptic_pair_f64_eq`, `prototype.length_ellipticPoles_f64`, `prototype.length_ellipticZeros_f64`, the loop specs `prototype.theta_sums_f64_loop_spec`, `prototype.landen_f64_loop_spec`, `prototype.elliptic_f64_loop_spec`) | `Prototype/EllipticF64.lean` | Never fails, for any arguments. When `n = 0`, `poles` has fewer than `n / 2 + n % 2` entries or `zeros` fewer than `n / 2`, both are unchanged and the result is `0`. Otherwise, each operation in binary64: with `t = ellipticDegree_f64 n ripple_db stop_db` (the ripple factor `ep`, the moduli `k1`, `k1p`, `k`, `kp` and the quarter periods `kk1`, `kk`, from the nome `ellipticNome_f64` and the sums `theta_f64` of the theta series), `o = ellipticOffset_f64 n t` (`special.jacobiVal_f64` at `landenVal_f64 ep k1 k1p * (kk / (n * kk1))`, modulus `kp`, complementary modulus `k`) and `v = ellipticPoint_f64 n t i` (at `kk * (n - (2 * i + 1)) / n`, modulus `k`, complementary modulus `kp`), the first entries of `poles` become `ellipticPoles_f64 n ripple_db stop_db`, `(-(v.cn * v.dn * (o.sn * o.cn) / den), v.sn * o.dn / den)` with `den = o.cn * o.cn + (k * v.sn * o.sn) * (k * v.sn * o.sn)` for `i < n / 2`, then, for odd `n`, `(-(o.sn / o.cn), 0)`, the `0` exact; the first `n / 2` of `zeros` become `ellipticZeros_f64 n ripple_db stop_db`, `1 / (k * v.sn)`; the rest are unchanged; and the result is `ellipticGain_f64 n ripple_db stop_db`: `1` for odd `n` or `1 / libm.sqrtModel_f64 (1 + ep * ep)` for even `n`, times `(re * re + im * im) / (w * w)` of each pair's pole and zero `w`, in index order, then, for odd `n`, times `-(-(o.sn / o.cn))`. |
+| `prototype::elliptic_selectivity_f64` | `prototype.elliptic_selectivity_f64_spec` | `Prototype/EllipticF64.lean` | Never fails, for any arguments, and returns `0` for `n = 0` and otherwise the `k` of `ellipticDegree_f64 n ripple_db stop_db`, from which `elliptic_f64` computes the poles and zeros. |
+| (loops of the elliptic prototype) | `prototype.thetaSteps_f64_le`, `prototype.landenSteps_f64_le` | `Prototype/EllipticF64.lean` | The loop over the theta series takes `thetaSteps_f64 q ≤ 32` steps, the first number of steps at which `q^(m²)` as computed is a zero, or 32; the Landen loop takes `landenSteps_f64 ≤ 16`, the first at which `mp * mp <= 0.5 * EPSILON`, or 16. |
+| `prototype::elliptic_f32`, `elliptic_selectivity_f32` | the `_f32` versions of the three rows above (`prototype.elliptic_f32_spec`, `prototype.elliptic_selectivity_f32_spec`, `prototype.thetaSteps_f32_le`, `prototype.landenSteps_f32_le`, `prototype.degree_f32_eq`, `prototype.theta_sums_f32_eq`, `prototype.landen_f32_eq`, `prototype.elliptic_pair_f32_eq`, `prototype.length_ellipticPoles_f32`, `prototype.length_ellipticZeros_f32`, `prototype.theta_sums_f32_loop_spec`, `prototype.landen_f32_loop_spec`, `prototype.elliptic_f32_loop_spec`) | `Prototype/EllipticF32.lean` | The same in binary32, with the `_f32` models, constants and Jacobi functions. |
+| (elliptic pole, exact arithmetic) | `prototype.ellipticPole_real_eq_sn`, `prototype.ellipticPole_real_middle`, `prototype.ellipticPole_real_re_neg`, `prototype.ellipticPole_real_im_pos` (and `prototype.ellipticPole_real_den_pos`) | `Prototype/EllipticExact.lean` | For arbitrary real `k`, `s`, `c`, `d`, `s₁`, `c₁`, `d₁`, with the formula `(-c·d·s₁·c₁ + j·s·d₁)/(c₁² + (k·s·s₁)²)` (`ellipticPole_real`): for `c₁ ≠ 0` the denominator is positive and the formula is `j·(s·C·D + S·c·d)/(1 - k²·s²·S²)` with `S = j·s₁/c₁`, `C = 1/c₁`, `D = d₁/c₁`, the addition theorem for `sn` after Jacobi's imaginary transformation (DLMF 22.8.1 and Table 22.6.1); with `s = 0`, `c = d = 1` it is `-s₁/c₁`; its real part is negative when `c`, `d`, `s₁` and `c₁` are above 0, and its imaginary part is positive when `s`, `c₁` and `d₁` are. |
 | `fft_real::trig_len`, `init_trig_f64` | `fft_real.trig_len_eq`, `fft_real.init_trig_f64_ok`, `fft_real.init_trig_f64_eq`, `fft_real.init_trig_f64_invalid`, `fft_real.trigEntry_f64_level` (and `fft_real.init_level_f64_spec`) | `FftReal/Spec.lean`, `FftReal/SpecF64.lean` | Never fail, for any arguments. `trig_len n` is `trigLen n`: `n/2 - 4` for `n ≥ 16`, else 0. When `n = 2^bits` with `bits ≤ 30` (`ValidSize`) and `trig` has at least `trigLen n` entries, `init_trig_f64` returns `true`, entry `k < trigLen n` becomes `trigEntry_f64 k`, and the others are unchanged. With `len` the largest power of two at most `k + 4`, `trigEntry_f64 k` is `libm.cosModel_f64 (castNat_f64 (k + 4 - len) * (PI / castNat_f64 (len * 2)))` (`PI` is `core.f64.consts.PI`), in binary64, in that order; it does not depend on `n`. So entry `2^(l-1) - 4 + i`, for `l ≥ 3` and `i < 2^(l-1)`, is the `cos` of `i * (PI / (2^(l-1) * 2))`. For any other sizes it returns `false` and `trig` is unchanged. |
 | `fft_real::forward_f64`, `inverse_f64` | `fft_real.forward_f64_ok`, `fft_real.forward_f64_eq`, `fft_real.forward_f64_invalid`, `fft_real.inverse_f64_ok`, `fft_real.inverse_f64_eq`, `fft_real.inverse_f64_invalid` (and `fft_real.size_bits_spec`, `fft_real.next_reversed_spec`, `fft_real.SQRT2_2_F64_eq`, the pass specs `fft_real.direct_pass_1_2_f64_spec`, `direct_pass_3_f64_spec`, `direct_pass_n_f64_spec`, `direct_block_f64_spec`, `direct_block_f64_loop_spec`, `forward_f64_loop_spec`, and the `inverse` ones) | `FftReal/SpecF64.lean`, `FftReal/Spec.lean` | Never fail, for any arguments. Sizes are valid (`Valid`) when the input has `n = 2^bits` elements with `bits ≤ 30`, the output exactly `n`, `scratch` at least `n` and `trig` at least `trigLen n`. Then they return `true`, and the output is `fft_real.forward` or `fft_real.inverse` (`FftReal/Basic.lean`) of the input and the table: the passes written out in the documentation of `src/fft_real.rs`, each operation in binary64 in that grouping, with `√2/2` the binary64 number of bits `0x3FE6A09E667F3BCD` and `2` the binary64 number 2. `scratch` is unchanged when `n < 8`, and its elements from `n` on always are. When the sizes are not valid they return `false`, and the output and `scratch` are unchanged. |
 | `fft_real::rescale_f64` | `fft_real.rescale_f64_ok`, `fft_real.rescale_f64_eq`, `fft_real.rescale_f64_exact` (and `fft_real.rescaleFactor_two_pow_f64`, `mid_side.genericFormat_div_two_pow` in `MidSide/Basic.lean`) | `FftReal/SpecF64.lean`, `FftReal/BridgeF64.lean` | Never fails, for any slice, and multiplies every element by `rescaleFactor_f64 n = 1.0 / castNat_f64 n` (`n` the slice's length), in binary64. When `n = 2^bits` with `bits ≤ 30`: a finite element of value `X` becomes a finite one of value exactly `X / n`, provided `X / n` is 0 or at least `2⁻¹⁰²²` in size (the smallest normal number). |
@@ -940,22 +945,23 @@ Also measured, not proved:
   and the `NAN` constant. This crate uses none of them.
 - The crate's one dependency, `libm` 0.2.16 (a pure-Rust port of the musl and FreeBSD math
   libraries, pinned exactly, default features off), is not translated. Its `tan`, `pow`, `sqrt`,
-  `hypot`, `ilogb`, `scalbn`, `cos`, `sin`, `ceil`, `expm1`, `asinh`, `sinh`, `cosh`, `tanh`, `atan`
-  and `asin` (and the binary32 `tanf`, `powf`, `sqrtf`, `hypotf`, `ilogbf`, `scalbnf`, `cosf`,
-  `sinf`, `ceilf`, `expm1f`, `asinhf`, `sinhf`, `coshf`, `tanhf`, `atanf` and `asinf`) are modeled
-  in the hand-written `Code/FunsExternal.lean` as unknown functions that always return a float and
-  return the same float for the same arguments: `libm.tanModel_f64` and the others are Lean `opaque`
-  constants, which no proof can look inside (they are not axioms). So the proofs assume that these
-  functions never panic, always return, and return the same float for the same arguments. The proofs
-  hold whatever float they return, so they don't depend on their accuracy, which is not proved here
-  either. The complex division's error bounds instead take as a hypothesis, about each call they
-  rely on, that `scalbn` scales exactly (`complex.ScalesExactly_f64`); `ilogb` is used only through
-  the shift it gives, about which nothing is assumed. The theorem that real coefficients give
-  quadratic roots with imaginary part `±0` (`complex.cquadRoots_f64_real_im_zero`) takes as
-  hypotheses that `sqrt` is correctly rounded on finite arguments of at least 0, that `hypot(x, ±0)`
-  is `|x|`, that `scalbn` keeps zeros, and the division's scaling (`complex.SqrtRounded_f64`,
-  `complex.HypotOfZero_f64`, `complex.ScalbnKeepsZero_f64`, `complex.DividesExactly_f64`); the error
-  bounds of `special::agm_*`, `ellipk_kp_*` and `ellipk_*` take that `sqrt` is correctly rounded
+  `hypot`, `ilogb`, `scalbn`, `cos`, `sin`, `ceil`, `expm1`, `asinh`, `sinh`, `cosh`, `tanh`,
+  `atan`, `asin` and `exp` (and the binary32 `tanf`, `powf`, `sqrtf`, `hypotf`, `ilogbf`, `scalbnf`,
+  `cosf`, `sinf`, `ceilf`, `expm1f`, `asinhf`, `sinhf`, `coshf`, `tanhf`, `atanf`, `asinf` and
+  `expf`) are modeled in the hand-written `Code/FunsExternal.lean` as unknown functions that always
+  return a float and return the same float for the same arguments: `libm.tanModel_f64` and the
+  others are Lean `opaque` constants, which no proof can look inside (they are not axioms). So the
+  proofs assume that these functions never panic, always return, and return the same float for the
+  same arguments. The proofs hold whatever float they return, so they don't depend on their
+  accuracy, which is not proved here either. The complex division's error bounds instead take as a
+  hypothesis, about each call they rely on, that `scalbn` scales exactly
+  (`complex.ScalesExactly_f64`); `ilogb` is used only through the shift it gives, about which
+  nothing is assumed. The theorem that real coefficients give quadratic roots with imaginary part
+  `±0` (`complex.cquadRoots_f64_real_im_zero`) takes as hypotheses that `sqrt` is correctly rounded
+  on finite arguments of at least 0, that `hypot(x, ±0)` is `|x|`, that `scalbn` keeps zeros, and
+  the division's scaling (`complex.SqrtRounded_f64`, `complex.HypotOfZero_f64`,
+  `complex.ScalbnKeepsZero_f64`, `complex.DividesExactly_f64`); the error bounds of
+  `special::agm_*`, `ellipk_kp_*` and `ellipk_*` take that `sqrt` is correctly rounded
   (`complex.SqrtRounded_f64`); the theorems about `special::jacobi_*` at `-u` take that `sin` and
   `asin` are odd and give `+0` at `+0`, that `tanh` is odd, and that `cos` and `cosh` are even
   (`special.LibmParity_f64`), and `dn = 1` at `k = 0`, `k' = 1` takes that `sqrt(1) = 1` and that
@@ -1138,6 +1144,15 @@ Also measured, not proved:
   orders 1 to 12 and the same levels, `|H(j)|²` evaluated in `f64` from the stored `f64` values is
   within a relative `1e-12` of `1/(1 + ε²)` for type I and `1e-10` of `1/(1 + e²)` for type II
   (measured, not proved).
+- For the elliptic prototype (`prototype::elliptic_*`), not proved: the degree equation, its
+  solution by the nome and the theta series, the Landen transformation, and that the poles, zeros
+  and gain give the elliptic response (standard results, not proved in Lean; Mathlib has no Jacobi
+  elliptic functions); any error bound; and that the complementary moduli it passes to `jacobi_*`
+  are above 0. For orders 1 to 32, ripples of 0.001, 0.01, 0.1, 0.5, 1 and 3 dB and attenuations of
+  20, 40, 60, 80, 100, 120, 150 and 200 dB, with a nome of at most 0.5 (0.2 in `f32`), the real
+  parts are negative, the imaginary parts of the pairs positive, and pair 0 is nearest the axis
+  (measured, not proved). The errors at the band edges and the range of the moduli in the module's
+  documentation are measured, not proved.
 - For the FFT (`fft_real::*`), not proved: any bound on the rounding error of `forward_*` and
   `inverse_*`. That the error of a radix-2 FFT, relative to the output in root mean square, is at
   most about `log2(n)` times a small multiple of the unit roundoff and the table's error is a
@@ -1306,9 +1321,11 @@ Also measured, not proved:
   `src/prototype/butterworth.rs`: `Prototype/ButterworthF64.lean`/`ButterworthF32.lean` and
   `Prototype/ButterworthExact.lean`; `src/prototype/chebyshev.rs`:
   `Prototype/ChebyshevF64.lean`/`ChebyshevF32.lean` and `Prototype/ChebyshevExact.lean`;
-  `src/biquad/cookbook.rs`: `Biquad/CookbookF64.lean`/`CookbookF32.lean` and
-  `Biquad/CookbookExact.lean`; `src/special/jacobi.rs`: `Special/JacobiF64.lean`/`JacobiF32.lean`
-  and `Special/Jacobi.lean`; `src/convolution/two_stage.rs`: `Convolution/TwoStage.lean`,
+  `src/prototype/elliptic.rs`: `Prototype/EllipticF64.lean`/`EllipticF32.lean` and
+  `Prototype/EllipticExact.lean`; `src/biquad/cookbook.rs`:
+  `Biquad/CookbookF64.lean`/`CookbookF32.lean` and `Biquad/CookbookExact.lean`;
+  `src/special/jacobi.rs`: `Special/JacobiF64.lean`/`JacobiF32.lean` and `Special/Jacobi.lean`;
+  `src/convolution/two_stage.rs`: `Convolution/TwoStage.lean`,
   `Convolution/TwoStageF64.lean`/`TwoStageF32.lean` and `Convolution/TwoStageExact.lean`). A
   submodule whose names are unique in its parent is private and re-exported by the parent (`slope`,
   used as `analog::fractional_slope_f64`); otherwise it is public (`analog::cookbook`). A submodule
@@ -1502,13 +1519,17 @@ Also measured, not proved:
   numerator and gain factor from the poles and zeros in the stored layout, and the ripple factor),
   `SpecF64.lean`/`SpecF32.lean` (the number of stored poles, and the angles and the ripple factor as
   computed); for the Butterworth filter, `ButterworthF64.lean`/`ButterworthF32.lean` (what the
-  translated code computes) and `ButterworthExact.lean` (the exact poles and the response), and for
-  the Chebyshev filters `ChebyshevF64.lean`/`ChebyshevF32.lean` and `ChebyshevExact.lean`, likewise.
-  It reuses `complex.zero_f64` and `complex.cnormSqr_f64` from `Complex/SpecF64.lean`,
-  `complex.one_f64` from `Complex/BridgeF64.lean`, `complex.two_f64` from `Complex/RootsF64.lean`,
-  `gain.castNat_f64` and `gain.usize_toFloat_eq_castNat_f64` from `Gain/SpecF64.lean` (and their
-  `f32` versions), `noise.set_append_drop` from `Noise/Basic.lean` and `delay.exists_ok_of_spec`
-  from `Delay/Basic.lean`.
+  translated code computes) and `ButterworthExact.lean` (the exact poles and the response); for the
+  Chebyshev filters `ChebyshevF64.lean`/`ChebyshevF32.lean` and `ChebyshevExact.lean`, likewise; and
+  for the elliptic filter `EllipticF64.lean`/`EllipticF32.lean` and `EllipticExact.lean` (the
+  algebra of one pole). It reuses `complex.zero_f64` and `complex.cnormSqr_f64` from
+  `Complex/SpecF64.lean`, `complex.one_f64` from `Complex/BridgeF64.lean`, `complex.two_f64` and
+  `complex.four_f64` from `Complex/RootsF64.lean`, `gain.castNat_f64` and
+  `gain.usize_toFloat_eq_castNat_f64` from `Gain/SpecF64.lean` (and their `f32` versions),
+  `noise.set_append_drop` from `Noise/Basic.lean`, `delay.exists_ok_of_spec` from
+  `Delay/Basic.lean`, and, for the elliptic filter, `special.jacobi_f64_eq` and
+  `special.ellipk_kp_f64_eq` from `Special/`, `special.eq_ok_of_spec` from `Special/Basic.lean` and
+  `mid_side.half_f64` from `MidSide/SpecF64.lean`.
 - `FftReal/` has `Basic.lean` (the passes, for any kind of number, and the facts the loops need),
   `Spec.lean` (the size check, the table's length and the bit-reversed indices),
   `SpecF64.lean`/`SpecF32.lean` (what the translated code computes), `Exact.lean` (real numbers

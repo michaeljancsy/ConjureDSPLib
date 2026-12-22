@@ -93,7 +93,8 @@ shared by both precisions.
   slope (`q_from_shelf_slope`).
 - `prototype`: the poles, zeros and gain of normalized analog low-pass filters (band edge 1 rad/s)
   of any order: Butterworth (`butterworth`), Chebyshev type I with a chosen pass-band ripple
-  (`chebyshev1`) and type II with a chosen stop-band attenuation (`chebyshev2`). One pole is stored
+  (`chebyshev1`) and type II with a chosen stop-band attenuation (`chebyshev2`), and elliptic with
+  both (`elliptic`; `elliptic_selectivity` gives the ratio of its band edges). One pole is stored
   per conjugate pair, then the real pole of an odd order, ready for `analog::sections_from_poles`.
 - `fft_real`: fast Fourier transform of a block of `n` real samples, `n` a power of two up to
   `2^30`, into `n` real numbers (`forward`), and back (`inverse`, which returns `n` times the
@@ -283,7 +284,7 @@ substitute for them.
 | `analog` (transforms) | Each function computes exactly the stated operations (libm modeled, see below) and leaves `out` unchanged when it is too short. In exact arithmetic, with `H_in` the prototype section's `H` and `H_out` the output's, where the prototype's denominator at the substituted point is nonzero: the low-pass section has `H_out(s) = H_in(s/ω₀)` and the high-pass `H_out(s) = H_in(ω₀/s)` (`ω₀ ≠ 0`, and `s ≠ 0` for the high-pass); the band-pass section of a first-order section, and the product of the two of a second-order section (given exact roots of the quadratics the code solves and `d2 ≠ 0`), equal `H_in((s² + ω₀²)/(B·s))` (`B ≠ 0`, `s ≠ 0`), so at `s = jω` they equal `H_in(j·Q(ω/ω₀ - ω₀/ω))` (`ω`, `ω₀`, `Q` nonzero); from poles, the denominator of a pair with pole `p` is `(s - p)(s - conj p)` and its numerator with a zero `z` is `(s - jz)(s + jz)`; no error bound for the computed sections |
 | `analog` (band edges) | Each function computes exactly the stated operations (libm modeled, see below). For finite `ω₀ > 0` and `Q > 0` without overflow, the computed edges are in order, lower edge ≤ `ω₀` ≤ upper edge (if libm's `sqrt` returns a finite value of at least 1 for every finite argument of at least 1), and each is within a stated bound of the exact edge (if libm's `sqrt` is correctly rounded). In exact arithmetic, for `ω₀ > 0` and `Q > 0`: the edges have product `ω₀²` and difference `ω₀/Q`; the bandwidth in octaves is `(2/ln 2)·asinh(1/(2Q))`; each conversion undoes the other (from a bandwidth other than 0, or from positive edges, lower below upper); the band-pass section made from a prototype has the prototype's response at `-1` and `+1` rad/s at the two edges (where that is defined, and for a second-order section given exact roots and `d2 ≠ 0`); and at the edges the Cookbook's band-passes have half their center power, and its peaking EQ half its center gain in decibels |
 | `analog::cookbook` | Each function computes exactly the stated operations (libm modeled, see below); exact facts for the all-pass, the notch and the 0 dB peaking EQ (given an exact `pow`); in exact arithmetic (for `Q > 0` and `A > 0`), each section's value or level at `ω = 1`, the all-pass's level 1 at every `ω`, and the peaking EQ's and shelves' values at `ω = 0` and as `ω → ∞`; nothing about the stored coefficients' responses |
-| `prototype` | Computes exactly the stated operations (libm modeled, see below); writes nothing and returns 0 for order 0 or a slice that is too short. In exact arithmetic, for order `n ≥ 1`, the Butterworth formula's poles lie on the unit circle, those of the pairs in the left half-plane with positive imaginary part, and are the published `e^(j(2k+n-1)π/(2n))` (`k` from 1), and with the stored layout they give `\|H(jω)\|² = 1/(1 + ω^(2n))`; the Chebyshev formulas' poles lie in the left half-plane, and with the stored layout they give, with `T_n` the Chebyshev polynomial of the first kind, `\|H(jω)\|² = 1/(1 + ε²·T_n(ω)²)` for type I and `T_n(1/ω)²/(T_n(1/ω)² + e²)` at `ω ≠ 0` for type II, where `ε = sqrt(10^(ripple_db/10) - 1)` and `e`, the same from `stop_db`, are above 0; no error bound for the stored values |
+| `prototype` | Computes exactly the stated operations (libm modeled, see below); writes nothing and returns 0 for order 0 or a slice that is too short. In exact arithmetic, for order `n ≥ 1`, the Butterworth formula's poles lie on the unit circle, those of the pairs in the left half-plane with positive imaginary part, and are the published `e^(j(2k+n-1)π/(2n))` (`k` from 1), and with the stored layout they give `\|H(jω)\|² = 1/(1 + ω^(2n))`; the Chebyshev formulas' poles lie in the left half-plane, and with the stored layout they give, with `T_n` the Chebyshev polynomial of the first kind, `\|H(jω)\|² = 1/(1 + ε²·T_n(ω)²)` for type I and `T_n(1/ω)²/(T_n(1/ω)² + e²)` at `ω ≠ 0` for type II, where `ε = sqrt(10^(ripple_db/10) - 1)` and `e`, the same from `stop_db`, are above 0; of the elliptic filter, only the formula for a pole (where the offset's `cn` is not 0) is shown to follow from the addition theorem and imaginary transformation of the Jacobi functions; its response is a standard result, not proved in Lean; no error bound for the stored values |
 | `fft_real` | Each function computes exactly the stated operations (libm's `cos` modeled, see below), and writes nothing when a size is not valid. In exact arithmetic, for every `n = 2^bits` and a table of exact cosines: the forward transform is the discrete Fourier transform `X[k] = Σ_{p=0}^{n-1} x[p]·e^(-j2πkp/n)` (`x` the block, `j` the imaginary unit), with `Re X[k]` stored at `k` for `0 ≤ k ≤ n/2` and `-Im X[k]` at `n/2 + k` for `1 ≤ k < n/2`, and the inverse of that is `n·x`. For `n = 2^bits` elements with `bits ≤ 30`, `rescale` divides a finite element by `n` exactly when the exact quotient is 0 or at least `2^-1022` in size (`2^-126` in `f32`). Negating the input of a transform negates its output (a zero may have either sign, and a NaN is only known to stay NaN). No error bound for the rounded transforms |
 | `convolution` | Each function computes exactly the stated operations, and writes nothing when a size is not valid. In exact arithmetic, with exact FFTs: from silence, every output sample is `y[n] = Σ_{m=0}^{n} h[m]·x[n-m]` (`x` the input, `h` the filter, `n` the time of the sample's own input). After any number of blocks from `reset`, the stored spectra are exactly the computed transforms of the input buffers of the last blocks, and zeros before the first. Dividing the filter's spectra by the FFT size is exact when a value is finite and the exact quotient is 0 or at least `2^-1022` in size (`2^-126` in `f32`). For blocks of `B` samples (in `f32`, `B ≤ 2^24`), the crossfade's two weights are exact. Its last sample is the new filter's, whatever the old one's is (bit for bit, except that a NaN is only known to stay NaN). No error bound for the rounded output |
 | `convolution`, two stages (`*_two_stage_*`) | Each function computes exactly the stated operations, and writes nothing when a size is not valid. After any number of blocks from `reset_two_stage`, with one filter, every output sample is the sum of the two stages' outputs for its own time. In exact arithmetic, with exact FFTs, that sum is the `y[n]` of the row above. No error bound for the rounded output |
@@ -459,7 +460,9 @@ noted.
   `prototype.chebyshev1_f64_spec`, `prototype.chebyshev2_f64_spec`; in exact arithmetic,
   `prototype.chebyshev1Pole_real_re_neg`, `prototype.chebyshev1Gain_real_eq`,
   `prototype.chebyshev1_real_power`, `prototype.chebyshev2Pole_real_re_neg`,
-  `prototype.chebyshev2_real_power`.
+  `prototype.chebyshev2_real_power`; `prototype.elliptic_f64_spec`,
+  `prototype.elliptic_selectivity_f64_spec`, `prototype.thetaSteps_f64_le`,
+  `prototype.landenSteps_f64_le`; in exact arithmetic, `prototype.ellipticPole_real_eq_sn`.
 - `fft_real`: `fft_real.forward_f64_eq`, `fft_real.inverse_f64_eq`, `fft_real.init_trig_f64_eq`,
   `fft_real.rescale_f64_eq` (and the `_ok` ones, and `_invalid` for the first three),
   `fft_real.rescale_f64_exact`, `fft_real.forward_f64_neg`, `fft_real.inverse_f64_neg`; in exact
@@ -538,16 +541,16 @@ In brief; the full list is in
   like Lean's `Float.fma` / `Float32.fma`: done by the processor's instruction or by the
   platform's software routine.
 - **libm.** The one dependency, `libm` 0.2.16, is not translated. Its `tan`, `pow`, `sqrt`, `hypot`,
-  `ilogb`, `scalbn`, `cos`, `sin`, `ceil`, `expm1`, `asinh`, `sinh`, `cosh`, `tanh`, `atan` and
-  `asin` (and `tanf`, `powf`, `sqrtf`, `hypotf`, `ilogbf`, `scalbnf`, `cosf`, `sinf`, `ceilf`,
-  `expm1f`, `asinhf`, `sinhf`, `coshf`, `tanhf`, `atanf`, `asinf`) are modeled as unknown functions
-  that always return, and return the same float for the same arguments. The proofs hold whatever
-  values these functions return, so they don't depend on `libm`'s accuracy; that accuracy is not
-  proved here either. The exceptions, each stated as a hypothesis of the theorems that need it: the
-  error bounds of complex division take that `scalbn` scales exactly where the division calls it,
-  and the theorem that real coefficients give roots with imaginary part `±0` takes that `sqrt` is
-  correctly rounded, that `hypot(x, ±0)` is `|x|`, that `scalbn` keeps zeros, and that `scalbn`
-  scales exactly where the division calls it (`ScalesExactly`); the error bounds of the
+  `ilogb`, `scalbn`, `cos`, `sin`, `ceil`, `expm1`, `asinh`, `sinh`, `cosh`, `tanh`, `atan`, `asin`
+  and `exp` (and `tanf`, `powf`, `sqrtf`, `hypotf`, `ilogbf`, `scalbnf`, `cosf`, `sinf`, `ceilf`,
+  `expm1f`, `asinhf`, `sinhf`, `coshf`, `tanhf`, `atanf`, `asinf`, `expf`) are modeled as unknown
+  functions that always return, and return the same float for the same arguments. The proofs hold
+  whatever values these functions return, so they don't depend on `libm`'s accuracy; that accuracy
+  is not proved here either. The exceptions, each stated as a hypothesis of the theorems that need
+  it: the error bounds of complex division take that `scalbn` scales exactly where the division
+  calls it, and the theorem that real coefficients give roots with imaginary part `±0` takes that
+  `sqrt` is correctly rounded, that `hypot(x, ±0)` is `|x|`, that `scalbn` keeps zeros, and that
+  `scalbn` scales exactly where the division calls it (`ScalesExactly`); the error bounds of the
   arithmetic-geometric mean and of `K` take that `sqrt` is correctly rounded; for
   `special::jacobi_*`, the theorems about `-u` take that `sin` and `asin` are odd and give `+0` at
   `+0`, that `tanh` is odd, and that `cos` and `cosh` are even, and `dn = 1` at `k = 0`, `k' = 1`
@@ -656,7 +659,10 @@ In brief; the full list is in
   poles, zeros and gain `prototype::chebyshev1_*` and `chebyshev2_*` store, which also depend on
   libm's `expm1`, `sqrt`, `asinh`, `sinh` and `cosh`. For orders 1 to 12 in `f64`, `|H|²` at 1 rad/s
   from the stored values is within a relative `1e-12` (type I, ripples 0.01, 0.5 and 3 dB) or
-  `1e-10` (type II, 20, 60 and 120 dB) of the formula's (measured, not proved).
+  `1e-10` (type II, 20, 60 and 120 dB) of the formula's (measured, not proved). That
+  `prototype::elliptic_*` gives the elliptic response is a standard result, not proved in Lean. Its
+  response at the band edges is accurate only when the transition band is not too narrow (measured,
+  not proved); the module's documentation gives the measured errors and how to check a design.
 - **FFT.** No bound on the rounding error of `fft_real::forward_*` and `inverse_*` is proved. That
   a radix-2 FFT's, relative to the output in root mean square, is at most about `log2(n)` times a
   small multiple of the unit roundoff and the table's error is a standard result, not proved in

@@ -259,6 +259,17 @@ structure convolution.two_stage.TwoStageSizes where
 structure noise.LcgState where
   s : Std.U32
 
+/-- [conjure_dsp_lib::prototype::elliptic::DegreeF64]
+    Source: 'src/prototype/elliptic.rs', lines 8:0-23:1 -/
+structure prototype.elliptic.DegreeF64 where
+  ep : Float
+  k1 : Float
+  k1p : Float
+  kk1 : Float
+  k : Float
+  kp : Float
+  kk : Float
+
 /-- [conjure_dsp_lib::special::jacobi::SnCnDnF64]
     Source: 'src/special/jacobi.rs', lines 6:0-13:1
     Visibility: public -/
@@ -266,6 +277,17 @@ structure special.jacobi.SnCnDnF64 where
   sn : Float
   cn : Float
   dn : Float
+
+/-- [conjure_dsp_lib::prototype::elliptic::DegreeF32]
+    Source: 'src/prototype/elliptic.rs', lines 183:0-191:1 -/
+structure prototype.elliptic.DegreeF32 where
+  ep : Float32
+  k1 : Float32
+  k1p : Float32
+  kk1 : Float32
+  k : Float32
+  kp : Float32
+  kk : Float32
 
 /-- [conjure_dsp_lib::special::jacobi::SnCnDnF32]
     Source: 'src/special/jacobi.rs', lines 17:0-24:1

@@ -33,8 +33,8 @@ precisions.
   compute from an analog section (`analog::SectionF64`) by the bilinear transform, prewarped so
   that a chosen frequency lands exactly (`CoeffsF64::bilinear`, and `bilinear1` for first-order
   sections); and a band-pass from a center frequency and a quality factor `Q`, with gain 1 (0 dB)
-  at the center whatever the `Q`, by the closed form in R. Bristow-Johnson's *Audio EQ Cookbook*
-  (`CoeffsF64::band_pass`).
+  at the center for every `Q > 0` in exact arithmetic, by the closed form in R. Bristow-Johnson's
+  *Audio EQ Cookbook* (`CoeffsF64::band_pass`).
 - `svf`: trapezoidal state-variable filter, with design functions for eight shapes (low-pass,
   high-pass, band-pass, notch, all-pass, bell, low shelf, high shelf), whose formulas follow
   A. Simper (Cytomic).
@@ -219,8 +219,9 @@ substitute for them.
 
 (†) Every public DSP function. For the SVF design functions, the bilinear transform
 (`biquad::CoeffsF64::bilinear*` and the `f32` ones), `biquad::CoeffsF64::band_pass` and the `f32`
-one, `allpass1::coeff_*`, `complex::sqrt_*`, `complex::quad_roots_*`, `analog::extrema_*`, `analog::fractional_slope_*`, `analog::lp_to_bp_*`
-and `analog::cookbook`, "never fails" assumes libm's functions never panic.
+one, `allpass1::coeff_*`, `complex::sqrt_*`, `complex::quad_roots_*`, `analog::extrema_*`,
+`analog::fractional_slope_*`, `analog::lp_to_bp_*` and `analog::cookbook`, "never fails" assumes
+libm's functions never panic.
 
 (*) Given a contraction for the stored coefficients: a way of measuring the filter's two state
 values under which each step, without input, multiplies the measure by at most a fixed factor
@@ -387,9 +388,13 @@ In brief; the full list is in
 - **Bilinear transform.** The properties of `biquad::CoeffsF64::bilinear*` are proved for the
   formulas in exact arithmetic, not for the stored coefficients, which depend on libm's `tan` and
   on rounding. Rounding can break the stability conditions: in `f32` at 48 kHz, the stored
-  coefficients of `1/(s² + s/Q + 1)` fail `|a1| < 1 + a2` at 0.5, 1 and 2 Hz for `Q` = 0.5, 1/√2,
-  2 and 10 (measured, not proved). That `|a2| < 1` and `|a1| < 1 + a2` put complex poles inside
-  the unit circle is a standard result, not proved in Lean.
+  coefficients of `1/(s² + s/Q + 1)` fail `|a1| < 1 + a2` at 0.5 and 2 Hz for `Q` = 0.5, 1/√2, 2 and
+  10, and at 1 Hz for `Q` = 1/√2 and 10 (measured, not proved). That `|a2| < 1` and `|a1| < 1 + a2`
+  put complex poles inside the unit circle is a standard result, not proved in Lean.
+- **Band-pass.** The properties of `biquad::CoeffsF64::band_pass` and the `f32` one are proved for
+  the formula in exact arithmetic, not for the stored coefficients, which depend on libm's `sin` and
+  `cos` and on rounding. In `f32` at 48 kHz, the stored coefficients fail `|a1| < 1 + a2` at 0.5 Hz
+  for `Q` = 0.5, 1/√2, 2 and 10, and at 1 Hz for `Q` = 1/√2 and 10 (measured, not proved).
 - **Interpolated delay read.** What `delay::read_interp_*` and `delay::read_interp_with_input_*`
   compute is proved exactly, and the size of the formula in exact arithmetic; no bound on the
   rounded result is proved.
@@ -456,8 +461,9 @@ In brief; the full list is in
 - Not checked for every input: nothing is validated at run time. For example, the SVF design
   functions are meant for `0 < cutoff_hz < sample_rate_hz / 2`, `q > 0` and a finite `gain_db`,
   and outside those ranges their results may be infinite or NaN; `allpass1::coeff_*` is meant for
-  `0 < corner_hz < sample_rate_hz / 2`, and `biquad::CoeffsF64::bilinear*` for
-  `0 < freq_hz < sample_rate_hz / 2`.
+  `0 < corner_hz < sample_rate_hz / 2`, `biquad::CoeffsF64::bilinear*` for
+  `0 < freq_hz < sample_rate_hz / 2`, and `biquad::CoeffsF64::band_pass` for
+  `0 < center_hz < sample_rate_hz / 2` and a finite `q > 0`.
 - The proofs cover the translated code under the assumptions above. They say nothing about the
   machine code a compiler produces.
 

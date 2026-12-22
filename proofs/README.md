@@ -216,11 +216,10 @@ index, no arithmetic overflow on indices, and it terminates.
 | (`I₀` on real numbers) | `special.one_le_besselI0_real`, `special.besselI0_real_le_exp`, `special.sum_le_besselI0_real`, `special.besselI0_real_sub_sum_le` | `Special/Basic.lean` | `1 ≤ I₀(x) ≤ e^\|x\|`; every partial sum of the series is at most `I₀(x)`; when `x²/4 < m²`, the terms after term `m` add up to at most `m/2` times term `m`. |
 
 For the SVF design functions (`low_pass` to `high_shelf`), `biquad::CoeffsF64::band_pass` and the
-`f32` one, `complex::sqrt_*`,
-`complex::quad_roots_*`, `analog::extrema_*`, `analog::fractional_slope_*`, `analog::lp_to_bp_*`
-and the functions of `analog::cookbook`, "never fails" holds given the libm model in
-`Code/FunsExternal.lean`, which assumes that libm's functions never panic
-(see "What is assumed, not proved").
+`f32` one, `complex::sqrt_*`, `complex::quad_roots_*`, `analog::extrema_*`,
+`analog::fractional_slope_*`, `analog::lp_to_bp_*` and the functions of `analog::cookbook`, "never
+fails" holds given the libm model in `Code/FunsExternal.lean`, which assumes that libm's functions
+never panic (see "What is assumed, not proved").
 
 For the biquad whole-block theorems (`Biquad/Block.lean`, `Biquad/BlockF64.lean`), every
 quantity below is computed from the real values of the stored coefficients, with `u` and `η` of
@@ -782,14 +781,14 @@ Also measured, not proved:
   and the `NAN` constant. This crate uses none of them.
 - The crate's one dependency, `libm` 0.2.16 (a pure-Rust port of the musl and FreeBSD math
   libraries, pinned exactly, default features off), is not translated. Its `tan`, `pow`, `sqrt`,
-  `hypot`, `ilogb` and `scalbn` (and the binary32 `tanf`, `powf`, `sqrtf`, `hypotf`, `ilogbf` and
-  `scalbnf`) are modeled in the hand-written `Code/FunsExternal.lean` as unknown functions that
-  always return a float and return the same float for the same arguments: `libm.tanModel_f64` and
-  the others are Lean `opaque` constants, which no proof can look inside (they are not axioms). So
-  the proofs assume that these functions never panic, always return, and return the same float for
-  the same arguments. The proofs hold whatever float they return, so they don't depend on their
-  accuracy, which is not proved here either. The complex division's error bounds instead take as a
-  hypothesis, about each call they rely on, that `scalbn` scales exactly
+  `hypot`, `ilogb`, `scalbn`, `cos` and `sin` (and the binary32 `tanf`, `powf`, `sqrtf`, `hypotf`,
+  `ilogbf`, `scalbnf`, `cosf` and `sinf`) are modeled in the hand-written `Code/FunsExternal.lean`
+  as unknown functions that always return a float and return the same float for the same arguments:
+  `libm.tanModel_f64` and the others are Lean `opaque` constants, which no proof can look inside
+  (they are not axioms). So the proofs assume that these functions never panic, always return, and
+  return the same float for the same arguments. The proofs hold whatever float they return, so they
+  don't depend on their accuracy, which is not proved here either. The complex division's error
+  bounds instead take as a hypothesis, about each call they rely on, that `scalbn` scales exactly
   (`complex.ScalesExactly_f64`); `ilogb` is used only through the shift it gives, about which
   nothing is assumed. The theorem that real coefficients give quadratic roots with imaginary part
   `±0` (`complex.cquadRoots_f64_real_im_zero`) takes as hypotheses that `sqrt` is correctly rounded
@@ -1019,9 +1018,10 @@ Also measured, not proved:
   `Analog/SlopeF64.lean`/`SlopeF32.lean` and `Analog/SlopeExact.lean`; `src/analog/transform.rs`:
   `Analog/TransformF64.lean`/`TransformF32.lean` and `Analog/TransformExact.lean`;
   `src/biquad/cookbook.rs`: `Biquad/CookbookF64.lean`/`CookbookF32.lean` and
-  `Biquad/CookbookExact.lean`). A submodule
-  whose names are unique in its parent is private and re-exported by the parent (`slope`, used as
-  `analog::fractional_slope_f64`); otherwise it is public (`analog::cookbook`). Inside a folder:
+  `Biquad/CookbookExact.lean`). A submodule whose names are unique in its parent is private and
+  re-exported by the parent (`slope`, used as `analog::fractional_slope_f64`); otherwise it is
+  public (`analog::cookbook`). A submodule that only adds methods to its parent's types is private,
+  with nothing to re-export (`biquad`'s `cookbook`). Inside a folder:
   `SpecF64.lean`/`SpecF32.lean` say what the translated code computes;
   `BridgeF64.lean`/`BridgeF32.lean` relate one step to real numbers; `Block.lean` holds the
   whole-block argument on real numbers only, shared by both precisions, and

@@ -6,11 +6,12 @@ use core::f32::consts::PI as PI_F32;
 use core::f64::consts::PI as PI_F64;
 
 impl CoeffsF64 {
-    /// Band-pass whose gain at `center_hz` is 1 (0 dB) for every `q` in exact arithmetic; a
-    /// higher `q` gives a narrower band. See the module documentation for the formula, the
-    /// intended arguments and what is proved. Computed, each operation in `f64`, as
-    /// `w0 = 2.0 * PI * center_hz / sample_rate_hz` (`PI` is `core::f64::consts::PI`; left to
-    /// right), `alpha = libm::sin(w0) / (2.0 * q)`, `a0 = 1.0 + alpha`, then
+    /// Band-pass whose gain at `center_hz` is 1 (0 dB) in exact arithmetic, for
+    /// `0 < center_hz < sample_rate_hz / 2` and every `q > 0`; a higher `q` gives a narrower band.
+    /// See the module documentation for the formula, the intended arguments and what is proved.
+    /// Computed, each operation in `f64`, as `w0 = 2.0 * PI * center_hz / sample_rate_hz` (`PI` is
+    /// `core::f64::consts::PI`; left to right), `alpha = libm::sin(w0) / (2.0 * q)`,
+    /// `a0 = 1.0 + alpha`, then
     ///
     /// ```text
     /// b0 = alpha / a0
@@ -191,14 +192,16 @@ mod tests {
     }
 
     /// In `f32`, rounding can break the stability conditions at very low frequencies: at
-    /// 48 kHz, the stored coefficients fail `|a1| < 1 + a2` at 0.5 and 1 Hz
-    /// for `Q` = 0.5, 1/√2, 2 and 10.
+    /// 48 kHz, the stored coefficients fail `|a1| < 1 + a2` at 0.5 Hz for `Q` = 0.5, 1/√2, 2 and
+    /// 10, and at 1 Hz for `Q` = 1/√2 and 10. Compared in `f64`, where `1 + a2` is exact here.
     #[test]
     fn stored_f32_coefficients_can_fail_at_low_frequencies() {
-        for f in [0.5f32, 1.0] {
-            for q in [0.5, core::f32::consts::FRAC_1_SQRT_2, 2.0, 10.0] {
+        const Q0: f32 = core::f32::consts::FRAC_1_SQRT_2;
+        let cases: [(f32, &[f32]); 2] = [(0.5, &[0.5, Q0, 2.0, 10.0]), (1.0, &[Q0, 10.0])];
+        for (f, qs) in cases {
+            for &q in qs {
                 let c = CoeffsF32::band_pass(f, 48000.0, q);
-                assert!(c.a1.abs() >= 1.0 + c.a2, "{f} {q}");
+                assert!(f64::from(c.a1.abs()) >= 1.0 + f64::from(c.a2), "{f} {q}");
             }
         }
     }
@@ -275,6 +278,9 @@ mod tests {
                         assert!(c.b0.is_nan() && c.b2.is_nan());
                         assert!(c.a1.is_nan() && c.a2.is_nan());
                     }
+                    // Above half the sample rate the coefficients can be finite but unstable.
+                    let c = $coeffs::band_pass(30000.0, 48000.0, 1.0);
+                    assert!((c.a2 - 2.09).abs() < 0.01 && c.a1.is_finite());
                     // At 0 Hz the numerator is 0 and both poles are at z = 1.
                     let c = $coeffs::band_pass(0.0, 48000.0, 1.0);
                     assert_eq!((c.b0, c.b2, c.a1, c.a2), (0.0, 0.0, -2.0, 1.0));

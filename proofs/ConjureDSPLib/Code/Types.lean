@@ -242,6 +242,17 @@ structure bypass.BypassStateF32 where
   curve : bypass.Curve
   dry_position : Std.Usize
 
+/-- [conjure_dsp_lib::convolution::two_stage::TwoStageSizes]
+    Source: 'src/convolution/two_stage.rs', lines 9:0-22:1
+    Visibility: public -/
+structure convolution.two_stage.TwoStageSizes where
+  spectra : Std.Usize
+  buffer : Std.Usize
+  spectra_tail : Std.Usize
+  buffer_tail : Std.Usize
+  collect : Std.Usize
+  trig : Std.Usize
+
 /-- [conjure_dsp_lib::noise::LcgState]
     Source: 'src/noise.rs', lines 66:0-69:1
     Visibility: public -/

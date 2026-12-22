@@ -13,7 +13,8 @@ values `mulReFma_f64` and `mulImFma_f64`:
 2. `process_fma_f64_eq`, `process_crossfade_fma_f64_eq`: what they compute, for valid sizes;
    `process_fma_f64_invalid`, `process_crossfade_fma_f64_invalid`: for other sizes they return
    `false` and write nothing.
-3. `process_fma_f64_calls`: the same over any number of blocks from `reset_f64`.
+3. `process_fma_f64_step`, `process_fma_f64_calls`: the same over one more block, and any number
+   of blocks from `reset_f64`.
 4. `process_crossfade_fma_f64_eq_process`: the crossfade block is `crossfade.linMix_f64`, at
    position `fadeGain_f64`, of the outputs `process_fma_f64` gives with either filter, and leaves
    the same state.
@@ -626,6 +627,78 @@ theorem process_crossfade_fma_f64_eq_process (audio spectra_old spectra_new inpu
 
 /-! ## Block after block -/
 
+/-- **One block of a stream**, in binary64: if `process_fma_f64` returns `true` from the state
+`StateAfter` for `j` calls of a stream `x`, on block `j` of `x`, then it leaves `StateAfter` for
+`j + 1` calls, and sample `i` of its output is `filterOut` of the spectra of `x` up to that block
+and the filter's. -/
+theorem process_fma_f64_step (b P j : ℕ) (hP : 0 < P) (trig : Slice Float) (x : ℕ → Float)
+    {audio out spectra input input' fdl fdl' acc time scratch acc' time' scratch' : Slice Float}
+    {slot slot' : Std.Usize} (hal : audio.length = 2 ^ b)
+    (ha : ∀ i < 2 ^ b, vals audio.val i = x (j * 2 ^ b + i)) (hil : input.length = 2 * 2 ^ b)
+    (hfl : fdl.length = P * (2 * 2 ^ b))
+    (hst : StateAfter (fwd_f64 trig b) complex.zero_f64 (2 ^ b) P x j (vals input.val)
+      (vals fdl.val) slot.val)
+    (hc : process_fma_f64 audio spectra input fdl slot acc time scratch trig =
+      ok (true, out, input', fdl', slot', acc', time', scratch')) :
+    (input'.length = 2 * 2 ^ b ∧ fdl'.length = P * (2 * 2 ^ b) ∧
+      StateAfter (fwd_f64 trig b) complex.zero_f64 (2 ^ b) P x (j + 1) (vals input'.val)
+        (vals fdl'.val) slot'.val) ∧
+    out.val = (List.range (2 ^ b)).map
+      (filterOut (inv_f64 trig b) mulReFma_f64 mulImFma_f64 (2 ^ b) P
+        (pastSpectrum (fwd_f64 trig b) complex.zero_f64 (2 ^ b) x j)
+        (partitionSpectrum (2 * 2 ^ b) (vals spectra.val))) := by
+  have hv : ValidStream audio.length spectra.length input.length fdl.length
+      acc.length time.length scratch.length trig.length := by
+    by_contra h
+    rw [process_fma_f64_invalid _ _ _ _ _ _ _ _ _ h] at hc
+    simp at hc
+  obtain ⟨⟨c, hcb, hBc⟩, -, hsp, -, hac, hti, hsc, htr⟩ := hv
+  obtain rfl : b = c := Nat.pow_right_injective le_rfl (hal.symm.trans hBc)
+  rw [hal] at hac hti hsc htr
+  have hs := process_fma_f64_eq _ _ _ _ _ _ _ _ slot b P hcb hP hal hfl hsp hil hac hti
+    hsc htr
+  rw [hc, WP.spec_ok] at hs
+  obtain ⟨-, hs1, hs2, hs3, hs4, -⟩ := hs
+  have hil' : input'.length = 2 * 2 ^ b := by
+    have := congrArg List.length hs2; simpa using this
+  have hfl' : fdl'.length = P * (2 * 2 ^ b) := by
+    have := congrArg List.length hs3; simpa using this
+  have hiv : ∀ k < 2 * 2 ^ b, vals input'.val k =
+      pushBlock (2 ^ b) (vals input.val) (vals audio.val) k := fun k hk => by
+    rw [vals_eq _ _ (by simp only [Slice.length] at hil'; omega)]
+    simp only [hs2, List.getElem_map, List.getElem_range]
+  have hfv : ∀ k < P * (2 * 2 ^ b), vals fdl'.val k = storeSlot (2 * 2 ^ b)
+      slot'.val (fwd_f64 trig b
+        (pushBlock (2 ^ b) (vals input.val) (vals audio.val))) (vals fdl.val) k :=
+    fun k hk => by
+      rw [vals_eq _ _ (by simp only [Slice.length] at hfl'; omega)]
+      simp only [hs3, List.getElem_map, List.getElem_range]
+  obtain ⟨⟨st1, st2⟩, hpast⟩ := hst.step hP ha
+    (fun s s' h k hk => forward_congr _ _ (b + 1)
+      (fun k hk => h k (by rw [pow_succ'] at hk; omega)) k (by rw [pow_succ']; omega))
+    (X := fwd_f64 trig b (pushBlock (2 ^ b) (vals input.val) (vals audio.val)))
+    (fun _ _ => rfl)
+  rw [← hs1] at st2 hpast
+  have hslot : ∀ p < P, ∀ k < 2 * 2 ^ b,
+      slotSpectrum (2 * 2 ^ b) P slot'.val (vals fdl'.val) p k =
+        slotSpectrum (2 * 2 ^ b) P slot'.val (storeSlot (2 * 2 ^ b)
+          slot'.val (fwd_f64 trig b (pushBlock (2 ^ b) (vals input.val)
+            (vals audio.val))) (vals fdl.val)) p k := by
+    intro p _ k hk
+    refine hfv _ ?_
+    have := Nat.mul_le_mul_right (2 * 2 ^ b) (Nat.succ_le_of_lt (Nat.mod_lt
+      (slot'.val + p) hP))
+    rw [Nat.succ_mul] at this
+    omega
+  refine ⟨⟨hil', hfl', fun k hk => by rw [hiv k hk]; exact st1 k hk, fun p hp k hk => by
+    rw [hslot p hp k hk]; exact st2 p hp k hk⟩, ?_⟩
+  rw [hs4]
+  refine List.map_congr_left fun i hi => ?_
+  have hi := List.mem_range.mp hi
+  exact inverse_congr _ _ _ _ (fun k hk => spectrumSum_congr _ _ _
+    (fun r hr k hk => by rw [hslot r (by omega) k hk, hpast r (by omega) k hk])
+    (fun _ _ _ _ => rfl) k (by rw [pow_succ'] at hk; omega)) _ (by rw [pow_succ']; omega)
+
 /-- **A stream of blocks**, in binary64: call `process_fma_f64` for `n` blocks of `B = 2^b` samples,
 each time with the state the call before left (`input`, `fdl`, `slot` at `j` are what call `j`
 is given), starting from `reset_f64`. If every call returns `true`, then before each call `j`, and
@@ -659,69 +732,8 @@ theorem process_fma_f64_calls (b P n : ℕ) (hP : 0 < P) (trig : Slice Float)
     rw [Nat.mul_comm j, Nat.mul_add_div hB, Nat.div_eq_of_lt hi, Nat.add_zero, Nat.mul_add_mod,
       Nat.mod_eq_of_lt hi]
   -- One call, from the state before it.
-  have one : ∀ j < n, (input j).length = 2 * 2 ^ b → (fdl j).length = P * (2 * 2 ^ b) →
-      StateAfter (fwd_f64 trig b) complex.zero_f64 (2 ^ b) P x j (vals (input j).val)
-        (vals (fdl j).val) (slot j).val →
-      ((input (j + 1)).length = 2 * 2 ^ b ∧ (fdl (j + 1)).length = P * (2 * 2 ^ b) ∧
-        StateAfter (fwd_f64 trig b) complex.zero_f64 (2 ^ b) P x (j + 1)
-          (vals (input (j + 1)).val) (vals (fdl (j + 1)).val) (slot (j + 1)).val) ∧
-      (out j).val = (List.range (2 ^ b)).map
-        (filterOut (inv_f64 trig b) mulReFma_f64 mulImFma_f64 (2 ^ b) P
-        (pastSpectrum (fwd_f64 trig b) complex.zero_f64 (2 ^ b) x j)
-        (partitionSpectrum (2 * 2 ^ b) (vals (spectra j).val))) := by
-    intro j hj hil hfl hst
-    have hc := hcall j hj
-    have hv : ValidStream (audio j).length (spectra j).length (input j).length (fdl j).length
-        (acc j).length (time j).length (scratch j).length trig.length := by
-      by_contra h
-      rw [process_fma_f64_invalid _ _ _ _ _ _ _ _ _ h] at hc
-      simp at hc
-    obtain ⟨⟨c, hcb, hBc⟩, -, hsp, -, hac, hti, hsc, htr⟩ := hv
-    obtain rfl : b = c := Nat.pow_right_injective le_rfl ((ha j hj).symm.trans hBc)
-    rw [ha j hj] at hac hti hsc htr
-    have hs := process_fma_f64_eq _ _ _ _ _ _ _ _ (slot j) b P hcb hP (ha j hj) hfl hsp hil hac hti
-      hsc htr
-    rw [hc, WP.spec_ok] at hs
-    obtain ⟨-, hs1, hs2, hs3, hs4, -⟩ := hs
-    have hil' : (input (j + 1)).length = 2 * 2 ^ b := by
-      have := congrArg List.length hs2; simpa using this
-    have hfl' : (fdl (j + 1)).length = P * (2 * 2 ^ b) := by
-      have := congrArg List.length hs3; simpa using this
-    have hiv : ∀ k < 2 * 2 ^ b, vals (input (j + 1)).val k =
-        pushBlock (2 ^ b) (vals (input j).val) (vals (audio j).val) k := fun k hk => by
-      rw [vals_eq _ _ (by simp only [Slice.length] at hil'; omega)]
-      simp only [hs2, List.getElem_map, List.getElem_range]
-    have hfv : ∀ k < P * (2 * 2 ^ b), vals (fdl (j + 1)).val k = storeSlot (2 * 2 ^ b)
-        (slot (j + 1)).val (fwd_f64 trig b
-          (pushBlock (2 ^ b) (vals (input j).val) (vals (audio j).val))) (vals (fdl j).val) k :=
-      fun k hk => by
-        rw [vals_eq _ _ (by simp only [Slice.length] at hfl'; omega)]
-        simp only [hs3, List.getElem_map, List.getElem_range]
-    obtain ⟨⟨st1, st2⟩, hpast⟩ := hst.step hP (hax j)
-      (fun s s' h k hk => forward_congr _ _ (b + 1)
-        (fun k hk => h k (by rw [pow_succ'] at hk; omega)) k (by rw [pow_succ']; omega))
-      (X := fwd_f64 trig b (pushBlock (2 ^ b) (vals (input j).val) (vals (audio j).val)))
-      (fun _ _ => rfl)
-    rw [← hs1] at st2 hpast
-    have hslot : ∀ p < P, ∀ k < 2 * 2 ^ b,
-        slotSpectrum (2 * 2 ^ b) P (slot (j + 1)).val (vals (fdl (j + 1)).val) p k =
-          slotSpectrum (2 * 2 ^ b) P (slot (j + 1)).val (storeSlot (2 * 2 ^ b)
-            (slot (j + 1)).val (fwd_f64 trig b (pushBlock (2 ^ b) (vals (input j).val)
-              (vals (audio j).val))) (vals (fdl j).val)) p k := by
-      intro p _ k hk
-      refine hfv _ ?_
-      have := Nat.mul_le_mul_right (2 * 2 ^ b) (Nat.succ_le_of_lt (Nat.mod_lt
-        ((slot (j + 1)).val + p) hP))
-      rw [Nat.succ_mul] at this
-      omega
-    refine ⟨⟨hil', hfl', fun k hk => by rw [hiv k hk]; exact st1 k hk, fun p hp k hk => by
-      rw [hslot p hp k hk]; exact st2 p hp k hk⟩, ?_⟩
-    rw [hs4]
-    refine List.map_congr_left fun i hi => ?_
-    have hi := List.mem_range.mp hi
-    exact inverse_congr _ _ _ _ (fun k hk => spectrumSum_congr _ _ _
-      (fun r hr k hk => by rw [hslot r (by omega) k hk, hpast r (by omega) k hk])
-      (fun _ _ _ _ => rfl) k (by rw [pow_succ'] at hk; omega)) _ (by rw [pow_succ']; omega)
+  have one := fun j (hj : j < n) hil hfl hst =>
+    process_fma_f64_step b P j hP trig x (ha j hj) (hax j) hil hfl hst (hcall j hj)
   -- The state before each call.
   have hr := reset_f64_eq input₀ fdl₀ slot₀
   rw [h0, WP.spec_ok] at hr

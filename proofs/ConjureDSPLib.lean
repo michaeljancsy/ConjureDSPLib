@@ -168,6 +168,10 @@ public import ConjureDSPLib.Convolution.FmaF64
 public import ConjureDSPLib.Convolution.FmaF32
 public import ConjureDSPLib.Convolution.BridgeF64
 public import ConjureDSPLib.Convolution.BridgeF32
+public import ConjureDSPLib.Convolution.TwoStage
+public import ConjureDSPLib.Convolution.TwoStageF64
+public import ConjureDSPLib.Convolution.TwoStageF32
+public import ConjureDSPLib.Convolution.TwoStageExact
 public import ConjureDSPLib.FirDesign.Basic
 public import ConjureDSPLib.FirDesign.Exact
 public import ConjureDSPLib.FirDesign.SpecF64

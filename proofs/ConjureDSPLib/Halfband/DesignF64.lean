@@ -6,19 +6,21 @@ public import ConjureDSPLib.Noise.Basic
 public import ConjureDSPLib.Delay.Basic
 public import ConjureDSPLib.Gain.SpecF64
 public import ConjureDSPLib.Special.Basic
+public import ConjureDSPLib.Special.JacobiF64
 
 /-!
 # The half-band designer: what the translated Rust does
 
 About the design functions of `src/halfband.rs`, which are `f64` only, as Aeneas translated them,
-each operation in Lean's `Float` (IEEE binary64), with libm's `tan`, `pow`, `sin`, `cos`, `sqrt`,
-`log`, `exp`, `log10` and `ceil` modeled as unknown functions. This file proves that each never
-fails and returns exactly the operations written here:
+each operation in Lean's `Float` (IEEE binary64), with libm's `sin`, `tan`, `pow`, `cos`, `sqrt`,
+`exp`, `log10` and `ceil` modeled as unknown functions. This file proves that each never fails and
+returns exactly the operations written here (the same formulas on real numbers are in
+`DesignExact.lean`):
 
-1. `transition_params_f64_eq`: the modulus and the nome, `nomeParams_f64`.
+1. `log_nome_f64_eq`, `modulus_f64_eq`: the logarithm of the nome of a transition width, and the
+   modulus with a given nome.
 2. `coeff_count_f64_eq`, `attenuation_f64_eq`, `cell_group_delay_f64_eq`.
-3. `series_num_f64_eq`, `series_den_f64_eq`, `coeff_f64_eq`: one coefficient, `coeffOut_f64`, from
-   the two series, each stopped as the code stops it.
+3. `agm_table_f64_spec`, `descend_f64_eq`, `coeff_f64_eq`: one coefficient, `coeffOut_f64`.
 4. `design_f64_spec`, `design_for_count_f64_spec`: the coefficients written, and the rest of the
    slice unchanged.
 -/
@@ -28,82 +30,151 @@ fails and returns exactly the operations written here:
 open Aeneas Aeneas.Std Result
 open conjure_dsp_lib.gain (castNat_f64 usize_toFloat_eq_castNat_f64)
 open conjure_dsp_lib.mid_side (half_f64)
+open conjure_dsp_lib.complex (zero_f64 one_f64)
+open conjure_dsp_lib.special (agmVal_f64 agm_f64_eq AgmStops_f64 jacobiA_f64 jacobiB_f64
+  Holds_f64)
 open core.f64.consts (PI)
 
 namespace conjure_dsp_lib.halfband
 
-/-- The binary64 number 0.25. -/
-def quarter_f64 : Float := Float.ofBits 4598175219545276416
+/-! ## The nome and the modulus -/
 
-/-- The binary64 number nearest `10⁻¹⁰⁰`, the size at which the series stop. -/
-def seriesTol_f64 : Float := Float.ofBits 3110860544497550640
+/-- The logarithm of the nome of a transition width `tb`, in binary64:
+`-2 * PI * agm(1, sin(PI * tb)) / agm(1, sin(PI * (0.5 - tb)))`. -/
+def logNome_f64 (tb : Float) : Float :=
+  Float.neg 2 * PI * agmVal_f64 1 (libm.sinModel_f64 (PI * tb)) /
+    agmVal_f64 1 (libm.sinModel_f64 (PI * (half_f64 - tb)))
 
-/-! ## The modulus and the nome -/
+/-- The Rust `log_nome_f64` never fails and returns exactly `logNome_f64`. -/
+theorem log_nome_f64_eq (tb : Float) : log_nome_f64 tb = ok (logNome_f64 tb) := by
+  simp only [log_nome_f64, libm.math.sin.sin, agm_f64_eq, bind_ok]
+  rfl
 
-/-- The modulus and the nome `(k, q)` of a transition width `tb`, in binary64: with
-`t = tan((1 - tb * 2) * PI / 4)`, `k = t * t`, `s = pow(1 - k * k, 0.25)`,
-`e = 0.5 * (1 - s) / (1 + s)`, `e2 = e * e` and `e4 = e2 * e2`,
-`q = e * (1 + e4 * (2 + e4 * (15 + 150 * e4)))`. -/
-def nomeParams_f64 (tb : Float) : Float × Float :=
-  let t := libm.tanModel_f64 ((1 - tb * 2) * PI / 4)
-  let k := t * t
-  let s := libm.powModel_f64 (1 - k * k) quarter_f64
-  let e := half_f64 * (1 - s) / (1 + s)
-  let e2 := e * e
-  let e4 := e2 * e2
-  (k, e * (1 + e4 * (2 + e4 * (15 + 150 * e4))))
+/-- The code's first loop on the logarithm of a nome, from `m` doublings: while `m < 32` and
+`L > -40`, `L ← L * 2` and `m ← m + 1`; the last `L` and `m`. -/
+def doubleLoop_f64 (L : Float) (m : ℕ) : Float × ℕ :=
+  if m < 32 ∧ L > Float.neg 40 then doubleLoop_f64 (L * 2) (m + 1) else (L, m)
+termination_by 32 - m
 
-/-- The Rust `transition_params_f64` never fails and returns exactly `nomeParams_f64`. -/
-theorem transition_params_f64_eq (tb : Float) :
-    transition_params_f64 tb = ok (nomeParams_f64 tb) := by
-  simp only [transition_params_f64, libm.math.tan.tan, libm.math.pow.pow, bind_ok]
+/-- `m` times `k ← 2 * sqrt(k) / (1 + k)`. -/
+def ascend_f64 : ℕ → Float → Float
+  | 0, k => k
+  | m + 1, k => ascend_f64 m (2 * libm.sqrtModel_f64 k / (1 + k))
+
+/-- The modulus whose nome has the logarithm `L`, in binary64: with `(L', m)` the result of
+`doubleLoop_f64 L 0`, `ascend_f64 m (4 * exp(0.5 * L'))`. -/
+def modulusOf_f64 (L : Float) : Float :=
+  ascend_f64 (doubleLoop_f64 L 0).2 (4 * libm.expModel_f64 (half_f64 * (doubleLoop_f64 L 0).1))
+
+theorem modulus_f64_loop0_spec (L : Float) :
+    modulus_f64_loop0 L 0#usize ⦃ fun r => (r.1, r.2.val) = doubleLoop_f64 L 0 ⦄ := by
+  unfold modulus_f64_loop0
+  apply loop.spec_decr_nat (fun s => 32 - s.2.val)
+    (fun s => doubleLoop_f64 s.1 s.2.val = doubleLoop_f64 L 0)
+  · rintro ⟨x, m⟩ hinv
+    simp only at hinv
+    simp only [modulus_f64_loop0.body]
+    split
+    · rename_i hm
+      have hm' : m.val < 32 := by scalar_tac
+      split
+      · rename_i hx
+        step as ⟨m1, hm1⟩
+        refine ⟨?_, by omega⟩
+        rw [← hinv, hm1]
+        conv_rhs => rw [doubleLoop_f64, ite_eq_left ⟨hm', hx⟩]
+        rfl
+      · rename_i hx
+        simp only [WP.spec_ok]
+        rw [← hinv, doubleLoop_f64, ite_eq_right (fun h => hx h.2)]
+    · rename_i hm
+      have hm' : ¬ m.val < 32 := by scalar_tac
+      simp only [WP.spec_ok]
+      rw [← hinv, doubleLoop_f64, ite_eq_right (fun h => hm' h.1)]
+  · rfl
+
+theorem modulus_f64_loop1_eq (m : Std.Usize) (k : Float) :
+    modulus_f64_loop1 m k = ok (ascend_f64 m.val k) := by
+  apply special.eq_ok_of_spec
+  unfold modulus_f64_loop1
+  apply loop.spec_decr_nat (fun s => s.1.val)
+    (fun s => ascend_f64 s.1.val s.2 = ascend_f64 m.val k)
+  · rintro ⟨n, x⟩ hinv
+    simp only at hinv
+    simp only [modulus_f64_loop1.body, libm.math.sqrt.sqrt, bind_ok]
+    split
+    · rename_i hn
+      have hn' : 0 < n.val := by scalar_tac
+      step as ⟨n1, hn1⟩
+      refine ⟨?_, by omega⟩
+      rw [← hinv, show n.val = n1.val + 1 by omega]
+      rfl
+    · rename_i hn
+      have hn' : n.val = 0 := by scalar_tac
+      simp only [WP.spec_ok]
+      rw [← hinv, hn']
+      rfl
+  · rfl
+
+/-- **The Rust `modulus_f64` never fails** and returns exactly `modulusOf_f64`. -/
+theorem modulus_f64_eq (L : Float) : modulus_f64 L = ok (modulusOf_f64 L) := by
+  obtain ⟨⟨x, m⟩, h, hr⟩ := delay.exists_ok_of_spec (modulus_f64_loop0_spec L)
+  simp only at hr
+  unfold modulus_f64 modulusOf_f64
+  rw [h, ← hr]
+  simp only [bind_ok, libm.math.exp.exp, modulus_f64_loop1_eq]
   rfl
 
 /-! ## The count and the attenuation -/
 
 /-- The order asked for, in binary64, before it is converted to an integer: with
-`p = pow(10, -attenuation_db / 10)` and `r = p / (1 - p)`, `ceil(log(r * r / 16) / log(q))`. -/
-def orderOf_f64 (attenuation_db q : Float) : Float :=
+`p = pow(10, -attenuation_db / 10)`, `kd = p / (1 - p)`, `kdp = sqrt((1 - kd) * (1 + kd))` and `L`
+the logarithm of the nome, `ceil(-PI * agm(1, kdp) / agm(1, kd) / L)`. -/
+def orderOf_f64 (attenuation_db L : Float) : Float :=
   let p := libm.powModel_f64 10 (-attenuation_db / 10)
-  let r := p / (1 - p)
-  libm.ceilModel_f64 (libm.logModel_f64 (r * r / 16) / libm.logModel_f64 q)
+  let kd := p / (1 - p)
+  let kdp := libm.sqrtModel_f64 ((1 - kd) * (1 + kd))
+  libm.ceilModel_f64 (Float.neg PI * agmVal_f64 1 kdp / agmVal_f64 1 kd / L)
 
 /-- The coefficient count: the order as Rust's `as usize` converts it, divided by 2, or 1 if that
 is 0. -/
-def countOf_f64 (attenuation_db q : Float) : ℕ :=
-  max 1 ((Float.toUScalar .Usize (orderOf_f64 attenuation_db q)).val / 2)
+def countOf_f64 (attenuation_db L : Float) : ℕ :=
+  max 1 ((Float.toUScalar .Usize (orderOf_f64 attenuation_db L)).val / 2)
 
-theorem count_from_nome_f64_spec (attenuation_db q : Float) :
-    count_from_nome_f64 attenuation_db q ⦃ fun r => r.val = countOf_f64 attenuation_db q ⦄ := by
-  unfold count_from_nome_f64
-  simp only [libm.math.pow.pow, libm.math.log.log, libm.math.ceil.ceil, lift, bind_ok]
+theorem count_from_log_nome_f64_spec (attenuation_db L : Float) :
+    count_from_log_nome_f64 attenuation_db L ⦃ fun r => r.val = countOf_f64 attenuation_db L ⦄ := by
+  unfold count_from_log_nome_f64
+  simp only [libm.math.pow.pow, libm.math.sqrt.sqrt, agm_f64_eq, libm.math.ceil.ceil, lift, bind_ok]
   step as ⟨count, hcount⟩
-  have hc : count.val = (Float.toUScalar .Usize (orderOf_f64 attenuation_db q)).val / 2 := hcount
+  have hc : count.val = (Float.toUScalar .Usize (orderOf_f64 attenuation_db L)).val / 2 := hcount
   unfold countOf_f64
   rw [← hc]
   split <;> simp only [WP.spec_ok] <;> scalar_tac
 
-/-- **`coeff_count_f64` never fails** and returns `countOf_f64` of the attenuation and the nome. -/
+/-- **`coeff_count_f64` never fails** and returns `countOf_f64` of the attenuation and the logarithm
+of the nome. -/
 theorem coeff_count_f64_eq (attenuation_db tb : Float) :
     coeff_count_f64 attenuation_db tb ⦃ fun r =>
-      r.val = countOf_f64 attenuation_db (nomeParams_f64 tb).2 ⦄ := by
+      r.val = countOf_f64 attenuation_db (logNome_f64 tb) ⦄ := by
   unfold coeff_count_f64
-  rw [transition_params_f64_eq, bind_ok]
-  exact count_from_nome_f64_spec _ _
+  rw [log_nome_f64_eq, bind_ok]
+  exact count_from_log_nome_f64_spec _ _
 
-/-- The attenuation in dB of `count` coefficients, in binary64: with `n = 2 * count + 1` and
-`r = 4 * exp(n * 0.5 * log(q))`, `-10 * log10(r / (1 + r))`. -/
-def attenuationOf_f64 (count : ℕ) (q : Float) : Float :=
-  let n := 2 * castNat_f64 count + 1
-  let r := 4 * libm.expModel_f64 (n * half_f64 * libm.logModel_f64 q)
-  Float.neg 10 * libm.log10Model_f64 (r / (1 + r))
+/-- The order of a filter of `count` coefficients, as computed in binary64: `2 * count + 1`. -/
+def orderOfCount_f64 (count : ℕ) : Float := 2 * castNat_f64 count + 1
 
-/-- **`attenuation_f64` never fails** and returns `attenuationOf_f64` of the count and the nome. -/
+/-- The attenuation in dB of `count` coefficients, in binary64: with
+`kd = modulus((2 * count + 1) * L)`, `-10 * log10(kd / (1 + kd))`. -/
+def attenuationOf_f64 (count : ℕ) (L : Float) : Float :=
+  let kd := modulusOf_f64 (orderOfCount_f64 count * L)
+  Float.neg 10 * libm.log10Model_f64 (kd / (1 + kd))
+
+/-- **`attenuation_f64` never fails** and returns `attenuationOf_f64` of the count and the logarithm
+of the nome. -/
 theorem attenuation_f64_eq (count : Std.Usize) (tb : Float) :
-    attenuation_f64 count tb = ok (attenuationOf_f64 count.val (nomeParams_f64 tb).2) := by
+    attenuation_f64 count tb = ok (attenuationOf_f64 count.val (logNome_f64 tb)) := by
   unfold attenuation_f64
-  rw [transition_params_f64_eq, bind_ok]
-  simp only [libm.math.log.log, libm.math.exp.exp, libm.math.log10.log10, lift, bind_ok,
+  simp only [log_nome_f64_eq, modulus_f64_eq, libm.math.log10.log10, lift, bind_ok,
     usize_toFloat_eq_castNat_f64]
   rfl
 
@@ -118,213 +189,193 @@ theorem cell_group_delay_f64_eq (a f_fs : Float) :
   simp only [cell_group_delay_f64, libm.math.cos.cos, bind_ok]
   rfl
 
-/-! ## The powers and the series -/
-
-/-- `x` to the power `n` by repeated squaring, started from `z`: while `n > 0`, `z ← z * x` if `n`
-is odd, then `x ← x * x` and `n ← n / 2`. -/
-def powLoop_f64 (x : Float) (n : ℕ) (z : Float) : Float :=
-  if _h : n = 0 then z else powLoop_f64 (x * x) (n / 2) (if n % 2 = 1 then z * x else z)
-termination_by n
-decreasing_by omega
-
-/-- `x` to the power `n` by repeated squaring, from 1. -/
-def powOf_f64 (x : Float) (n : ℕ) : Float := powLoop_f64 x n 1
-
-/-- The Rust `powi_f64` never fails and returns exactly `powOf_f64`. -/
-theorem powi_f64_eq (x : Float) (n : Std.Usize) : powi_f64 x n = ok (powOf_f64 x n.val) := by
-  have h : powi_f64 x n ⦃ fun r => r = powOf_f64 x n.val ⦄ := by
-    unfold powi_f64 powi_f64_loop
-    apply loop.spec_decr_nat (fun s => s.2.1.val)
-      (fun s => powLoop_f64 s.1 s.2.1.val s.2.2 = powOf_f64 x n.val)
-    · rintro ⟨x1, n1, z1⟩ hinv
-      simp only at hinv
-      simp only [powi_f64_loop.body]
-      split
-      · rename_i hpos
-        have hpos' : 0 < n1.val := by scalar_tac
-        step as ⟨m, hm⟩
-        rw [powLoop_f64, dite_eq_right (by omega)] at hinv
-        split
-        · rename_i h1
-          have h1' : n1.val % 2 = 1 := by rw [← hm, h1]; rfl
-          simp only [bind_ok]
-          step as ⟨n2, hn2⟩
-          rw [ite_eq_left h1'] at hinv
-          exact ⟨by rw [hn2]; exact hinv, by omega⟩
-        · rename_i h1
-          have h1' : n1.val % 2 ≠ 1 := fun h => h1 (UScalar.eq_of_val_eq (by rw [hm, h]; rfl))
-          simp only [bind_ok]
-          step as ⟨n2, hn2⟩
-          rw [ite_eq_right h1'] at hinv
-          exact ⟨by rw [hn2]; exact hinv, by omega⟩
-      · rename_i hpos
-        have h0 : n1.val = 0 := by scalar_tac
-        simp only [WP.spec_ok]
-        rw [powLoop_f64, dite_eq_left h0] at hinv
-        exact hinv
-    · rfl
-  exact special.eq_ok_of_spec h
-
-/-- Term `j` of the numerator's series, with its sign:
-`q^(j·(j+1)) * (sin((2·j + 1) * c * PI / n) * sign)`. -/
-def numTerm_f64 (q n c sign : Float) (j : ℕ) : Float :=
-  powOf_f64 q (j * (j + 1)) * (libm.sinModel_f64 (castNat_f64 (2 * j + 1) * c * PI / n) * sign)
-
-/-- Term `j` of the denominator's series, with its sign:
-`q^(j·j) * (cos((2·j) * c * PI / n) * sign)`. -/
-def denTerm_f64 (q n c sign : Float) (j : ℕ) : Float :=
-  powOf_f64 q (j * j) * (libm.cosModel_f64 (castNat_f64 (2 * j) * c * PI / n) * sign)
-
-/-- A series as the code sums it, from term `j` and sum `sum`: for `j` below `stop`, add term `j`
-with its sign, and go on to `j + 1` with the other sign when the term is above `seriesTol_f64` in
-size. -/
-def seriesLoop_f64 (term : Float → ℕ → Float) (stop : ℕ) (sum sign : Float) (j : ℕ) : Float :=
-  if j < stop then
-    if seriesTol_f64 < (term sign j).abs then
-      seriesLoop_f64 term stop (sum + term sign j) (-sign) (j + 1)
-    else sum + term sign j
-  else sum
-termination_by stop - j
-
-/-- The numerator's sum in binary64: `numTerm_f64` from term 0, with sign `+` first, at most 64
-terms. -/
-def seriesNum_f64 (q n c : Float) : Float :=
-  seriesLoop_f64 (numTerm_f64 q n c) 64 (Float.ofBits 0) 1 0
-
-/-- The denominator's sum in binary64: `denTerm_f64` from term 1, with sign `-` first, at most 64
-terms. -/
-def seriesDen_f64 (q n c : Float) : Float :=
-  seriesLoop_f64 (denTerm_f64 q n c) 65 (Float.ofBits 0) (Float.ofBits 13830554455654793216) 1
-
-/-- One step of a series, for a term to add and a rest given as the code's flag `more`. -/
-theorem seriesLoop_f64_step (term : Float → ℕ → Float) {stop j : ℕ} (sum sign : Float)
-    (hj : j < stop) :
-    (if decide (seriesTol_f64 < (term sign j).abs) = true then
-      seriesLoop_f64 term stop (sum + term sign j) (-sign) (j + 1) else sum + term sign j) =
-      seriesLoop_f64 term stop sum sign j := by
-  conv_rhs => rw [seriesLoop_f64]
-  simp only [hj, ↓reduceIte, decide_eq_true_eq]
-
-/-- The Rust `series_num_f64` never fails and returns exactly `seriesNum_f64`. -/
-theorem series_num_f64_eq (q n c : Float) :
-    series_num_f64 q n c = ok (seriesNum_f64 q n c) := by
-  have h : series_num_f64 q n c ⦃ fun r => r = seriesNum_f64 q n c ⦄ := by
-    unfold series_num_f64 series_num_f64_loop
-    apply loop.spec_decr_nat (fun s => 64 - s.2.2.1.val)
-      (fun s => (if s.2.2.2 = true then
-        seriesLoop_f64 (numTerm_f64 q n c) 64 s.1 s.2.1 s.2.2.1.val else s.1) =
-          seriesNum_f64 q n c)
-    · rintro ⟨sum, sign, j, more⟩ hinv
-      simp only at hinv
-      simp only [series_num_f64_loop.body, MAX_TERMS]
-      split
-      · rename_i hm
-        rw [ite_eq_left hm] at hinv
-        split
-        · rename_i hlt
-          have hlt' : j.val < 64 := by scalar_tac
-          step as ⟨i, hi⟩
-          step as ⟨i1, hi1⟩
-          simp only [lift, bind_ok, usize_toFloat_eq_castNat_f64]
-          step as ⟨i2, hi2⟩
-          step as ⟨i3, hi3⟩
-          · rw [hi2]
-            have : j.val * (j.val + 1) ≤ 63 * 64 := Nat.mul_le_mul (by omega) (by omega)
-            scalar_tac
-          rw [powi_f64_eq, bind_ok]
-          simp only [libm.math.sin.sin, bind_ok, WP.spec_ok]
-          refine ⟨?_, by omega⟩
-          rw [← hinv, ← seriesLoop_f64_step _ sum sign hlt', hi2]
-          have e1 : i1.val = 2 * j.val + 1 := by omega
-          have e3 : i3.val = j.val * (j.val + 1) := by rw [hi3, hi2]
-          rw [e1, e3]
-          rfl
-        · rename_i hlt
-          have hlt' : ¬ j.val < 64 := by scalar_tac
-          simp only [WP.spec_ok]
-          rw [seriesLoop_f64, ite_eq_right hlt'] at hinv
-          exact hinv
-      · rename_i hm
-        rw [ite_eq_right hm] at hinv
-        simp only [WP.spec_ok]
-        exact hinv
-    · rfl
-  exact special.eq_ok_of_spec h
-
-/-- The Rust `series_den_f64` never fails and returns exactly `seriesDen_f64`. -/
-theorem series_den_f64_eq (q n c : Float) :
-    series_den_f64 q n c = ok (seriesDen_f64 q n c) := by
-  have h : series_den_f64 q n c ⦃ fun r => r = seriesDen_f64 q n c ⦄ := by
-    unfold series_den_f64 series_den_f64_loop
-    apply loop.spec_decr_nat (fun s => 65 - s.2.2.1.val)
-      (fun s => (if s.2.2.2 = true then
-        seriesLoop_f64 (denTerm_f64 q n c) 65 s.1 s.2.1 s.2.2.1.val else s.1) =
-          seriesDen_f64 q n c)
-    · rintro ⟨sum, sign, j, more⟩ hinv
-      simp only at hinv
-      simp only [series_den_f64_loop.body, MAX_TERMS]
-      split
-      · rename_i hm
-        rw [ite_eq_left hm] at hinv
-        split
-        · rename_i hlt
-          have hlt' : j.val < 65 := by scalar_tac
-          step as ⟨i, hi⟩
-          simp only [lift, bind_ok, usize_toFloat_eq_castNat_f64]
-          have hjj : j.val * j.val ≤ 64 * 64 := Nat.mul_le_mul (by omega) (by omega)
-          step as ⟨i1, hi1⟩
-          rw [powi_f64_eq, bind_ok]
-          simp only [libm.math.cos.cos, bind_ok]
-          step as ⟨i2, hi2⟩
-          refine ⟨?_, by omega⟩
-          rw [← hinv, ← seriesLoop_f64_step _ sum sign hlt', hi2, hi, hi1]
-          rfl
-        · rename_i hlt
-          have hlt' : ¬ j.val < 65 := by scalar_tac
-          simp only [WP.spec_ok]
-          rw [seriesLoop_f64, ite_eq_right hlt'] at hinv
-          exact hinv
-      · rename_i hm
-        rw [ite_eq_right hm] at hinv
-        simp only [WP.spec_ok]
-        exact hinv
-    · rfl
-  exact special.eq_ok_of_spec h
-
 /-! ## The coefficients -/
 
-/-- Coefficient `i` from the modulus `k`, the nome `q` and the order `n`, in binary64: with
-`c = i + 1`, `w = seriesNum * pow(q, 0.25) / (seriesDen + 0.5)`, `ww = w * w` and
-`x = sqrt((1 - ww * k) * (1 - ww / k)) / (1 + ww)`, the coefficient `(1 - x) / (1 + x)`. -/
-def coeffOut_f64 (k q n : Float) (i : ℕ) : Float :=
-  let c := castNat_f64 (i + 1)
-  let w := seriesNum_f64 q n c * libm.powModel_f64 q quarter_f64 / (seriesDen_f64 q n c + half_f64)
-  let ww := w * w
-  let x := libm.sqrtModel_f64 ((1 - ww * k) * (1 - ww / k)) / (1 + ww)
-  (1 - x) / (1 + x)
+/-- The first loop of the design ends after step `n`: `n ≥ 16`, or `a_n - b_n ≤ EPSILON * a_n`, with
+`a_n` and `b_n` the arithmetic-geometric mean iteration from `(1, kp)` in binary64
+(`special.jacobiA_f64 kp n`, `special.jacobiB_f64 kp n`). -/
+def TableEnds_f64 (kp : Float) (n : ℕ) : Prop :=
+  16 ≤ n ∨ AgmStops_f64 (jacobiA_f64 kp n) (jacobiB_f64 kp n)
 
-/-- The Rust `coeff_f64` never fails, for an index below the largest `usize`, and returns exactly
-`coeffOut_f64`. -/
-theorem coeff_f64_eq (i : Std.Usize) (k q n : Float) (hi : i.val + 1 ≤ Std.Usize.max) :
-    coeff_f64 i k q n = ok (coeffOut_f64 k q n i.val) := by
-  have h : coeff_f64 i k q n ⦃ fun r => r = coeffOut_f64 k q n i.val ⦄ := by
-    unfold coeff_f64
-    step as ⟨i1, hi1⟩
-    simp only [lift, bind_ok, usize_toFloat_eq_castNat_f64, series_num_f64_eq, series_den_f64_eq,
-      libm.math.pow.pow, libm.math.sqrt.sqrt, WP.spec_ok, hi1]
-    rfl
-  exact special.eq_ok_of_spec h
+instance (kp : Float) : DecidablePred (TableEnds_f64 kp) := fun n => by
+  unfold TableEnds_f64; infer_instance
+
+/-- **The number of steps** `N` of that loop: the first at which it ends. -/
+def tableSteps_f64 (kp : Float) : ℕ :=
+  Nat.find (⟨16, Or.inl le_rfl⟩ : ∃ n, TableEnds_f64 kp n)
+
+/-- **At most 16 steps.** -/
+theorem tableSteps_f64_le (kp : Float) : tableSteps_f64 kp ≤ 16 := Nat.find_min' _ (Or.inl le_rfl)
+
+/-- **The first loop never fails**: it returns the number of steps `N` and leaves `a_0, …, a_N` and
+`b_0, …, b_N` at the start of the two arrays. -/
+theorem agm_table_f64_spec (tb : Float) (a b : Aeneas.Std.Array Float 17#usize) :
+    agm_table_f64 tb a b ⦃ fun r =>
+      let kp := libm.sinModel_f64 (PI * tb)
+      r.1.val = tableSteps_f64 kp ∧ Holds_f64 r.2.1 (jacobiA_f64 kp) (tableSteps_f64 kp) ∧
+        Holds_f64 r.2.2 (jacobiB_f64 kp) (tableSteps_f64 kp) ⦄ := by
+  have hz : ∀ (y : Aeneas.Std.Array Float 17#usize) (x : Float) (f : ℕ → Float), f 0 = x →
+      Holds_f64 (y.set 0#usize x) f 0 := by
+    intro y x f h j hj
+    obtain rfl : j = 0 := by omega
+    have hl : y.val.length = 17 := by scalar_tac
+    rw [h, Aeneas.Std.Array.set_val_eq, List.getElem?_set]
+    simp [hl]
+  unfold agm_table_f64
+  simp only [libm.math.sin.sin, bind_ok]
+  step with Array.update_spec as ⟨a', ha'⟩
+  step with Array.update_spec as ⟨b', hb'⟩
+  change agm_table_f64_loop a' b' one_f64 (libm.sinModel_f64 (PI * tb)) 0#usize ⦃ _ ⦄
+  have hA0 := hz a one_f64 (jacobiA_f64 (libm.sinModel_f64 (PI * tb))) rfl
+  have hB0 := hz b (libm.sinModel_f64 (PI * tb)) (jacobiB_f64 (libm.sinModel_f64 (PI * tb))) rfl
+  change a' = a.set 0#usize one_f64 at ha'
+  change b' = b.set 0#usize (libm.sinModel_f64 (PI * tb)) at hb'
+  rw [← ha'] at hA0
+  rw [← hb'] at hB0
+  generalize libm.sinModel_f64 (PI * tb) = kp at *
+  have hdone : ∀ n, TableEnds_f64 kp n → (∀ j < n, ¬ TableEnds_f64 kp j) →
+      tableSteps_f64 kp = n := fun n h1 h2 => (Nat.find_eq_iff _).mpr ⟨h1, fun j hj => h2 j hj⟩
+  unfold agm_table_f64_loop
+  apply loop.spec_decr_nat (fun x => 16 - x.2.2.2.2.val)
+    (fun x => x.2.2.2.2.val ≤ 16 ∧ (∀ j < x.2.2.2.2.val, ¬ TableEnds_f64 kp j) ∧
+      x.2.2.1 = jacobiA_f64 kp x.2.2.2.2.val ∧ x.2.2.2.1 = jacobiB_f64 kp x.2.2.2.2.val ∧
+      Holds_f64 x.1 (jacobiA_f64 kp) x.2.2.2.2.val ∧ Holds_f64 x.2.1 (jacobiB_f64 kp) x.2.2.2.2.val)
+  · rintro ⟨a1, b1, an, bn, n⟩ ⟨hn, hlt, han, hbn, hA, hB⟩
+    simp only at hn hlt han hbn hA hB
+    simp only [agm_table_f64_loop.body, MAX_STEPS, libm.math.sqrt.sqrt, bind_ok]
+    split
+    · rename_i h16
+      have h16' : n.val < 16 := by scalar_tac
+      split
+      · rename_i hstop
+        have hs : AgmStops_f64 (jacobiA_f64 kp n.val) (jacobiB_f64 kp n.val) := by
+          unfold AgmStops_f64; rw [← hbn, ← han]; exact hstop
+        simp only [WP.spec_ok]
+        rw [hdone n.val (Or.inr hs) hlt]
+        exact ⟨rfl, hA, hB⟩
+      · rename_i hstop
+        have hs : ¬ TableEnds_f64 kp n.val := by
+          unfold TableEnds_f64 AgmStops_f64
+          rw [← hbn, ← han]
+          exact fun h => h.elim (by omega) hstop
+        step as ⟨n1, hn1⟩
+        step with Array.update_spec as ⟨a2, ha2⟩
+        step with Array.update_spec as ⟨b2, hb2⟩
+        subst han hbn ha2 hb2
+        rw [hn1]
+        refine ⟨by omega, fun j hj => ?_, rfl, rfl, hA.set n1 hn1 (by omega),
+          hB.set n1 hn1 (by omega), by omega⟩
+        rcases Nat.lt_succ_iff_lt_or_eq.mp hj with h | rfl
+        · exact hlt j h
+        · exact hs
+    · rename_i h16
+      simp only [WP.spec_ok]
+      rw [hdone n.val (Or.inl (by scalar_tac)) hlt]
+      exact ⟨rfl, hA, hB⟩
+  · exact ⟨by simp, by simp, rfl, rfl, hA0, hB0⟩
+
+/-- One step of the recursion, in binary64: `t * sqrt((t * t + b * b) / (t * t + a * a))`. -/
+def descendStep_f64 (a b t : Float) : Float :=
+  t * libm.sqrtModel_f64 ((t * t + b * b) / (t * t + a * a))
+
+/-- `t_0` from `t_n = t`: the steps with `a_n, b_n`, then `a_{n-1}, b_{n-1}`, down to `a_1, b_1`. -/
+def descendOf_f64 (kp : Float) : ℕ → Float → Float
+  | 0, t => t
+  | n + 1, t =>
+    descendOf_f64 kp n (descendStep_f64 (jacobiA_f64 kp (n + 1)) (jacobiB_f64 kp (n + 1)) t)
+
+/-- The Rust `descend_f64`, given arrays that hold `a_0, …, a_n` and `b_0, …, b_n`, never fails and
+returns exactly `descendOf_f64`. -/
+theorem descend_f64_eq (kp t : Float) (n : Std.Usize) (a b : Aeneas.Std.Array Float 17#usize)
+    (hn : n.val ≤ 16) (ha : Holds_f64 a (jacobiA_f64 kp) n.val)
+    (hb : Holds_f64 b (jacobiB_f64 kp) n.val) :
+    descend_f64 t n a b = ok (descendOf_f64 kp n.val t) := by
+  apply special.eq_ok_of_spec
+  unfold descend_f64 descend_f64_loop
+  apply loop.spec_decr_nat (fun x => x.2.val)
+    (fun x => x.2.val ≤ n.val ∧ descendOf_f64 kp x.2.val x.1 = descendOf_f64 kp n.val t)
+  · rintro ⟨x, m⟩ ⟨hm, hinv⟩
+    simp only at hm hinv
+    simp only [descend_f64_loop.body, libm.math.sqrt.sqrt, bind_ok]
+    split
+    · rename_i h0
+      have h0' : 0 < m.val := by scalar_tac
+      have h1 : m.val - 1 + 1 = m.val := by omega
+      step as ⟨bm, hbm⟩
+      step as ⟨am, ham⟩
+      step as ⟨m1, hm1⟩
+      rw [show m1.val = m.val - 1 by omega]
+      refine ⟨by omega, ?_, by omega⟩
+      rw [← hinv, ← h1, hbm, ham, ha.getElem _ hm, hb.getElem _ hm]
+      conv_rhs => rw [descendOf_f64, h1]
+      rfl
+    · rename_i h0
+      have h0' : m.val = 0 := by scalar_tac
+      simp only [WP.spec_ok]
+      rw [← hinv, h0']
+      rfl
+  · exact ⟨le_rfl, rfl⟩
+
+/-- The cotangent of `c * π / n` as the code computes it, in binary64: `1 / tan(c * PI / n)` if
+`4 * c < n`, and `tan((n - 2 * c) * PI / (2 * n))` otherwise. -/
+def cotOf_f64 (c n : Float) : Float :=
+  if 4 * c < n then 1 / libm.tanModel_f64 (c * PI / n)
+  else libm.tanModel_f64 ((n - 2 * c) * PI / (2 * n))
+
+/-- Coefficient `i` of a filter of order `n` for the transition `tb`, in binary64: with
+`kp = sin(PI * tb)`, `N = tableSteps_f64 kp`, `t = descendOf_f64 kp N (a_N * cot)`, `cot` of
+`c = i + 1`, and `s = t + sqrt(1 + t * t)`, the coefficient `1 / (s * s)`. -/
+def coeffOut_f64 (tb n : Float) (i : ℕ) : Float :=
+  let kp := libm.sinModel_f64 (PI * tb)
+  let N := tableSteps_f64 kp
+  let t := descendOf_f64 kp N (jacobiA_f64 kp N * cotOf_f64 (castNat_f64 (i + 1)) n)
+  let s := t + libm.sqrtModel_f64 (1 + t * t)
+  1 / (s * s)
+
+/-- The Rust `coeff_f64`, given what `agm_table_f64` returns for `tb`, never fails, for an index
+below the largest `usize`, and returns exactly `coeffOut_f64`. -/
+theorem coeff_f64_eq (i : Std.Usize) (tb n : Float) (steps : Std.Usize)
+    (a b : Aeneas.Std.Array Float 17#usize) (hi : i.val + 1 ≤ Std.Usize.max)
+    (hs : steps.val = tableSteps_f64 (libm.sinModel_f64 (PI * tb)))
+    (ha : Holds_f64 a (jacobiA_f64 (libm.sinModel_f64 (PI * tb))) steps.val)
+    (hb : Holds_f64 b (jacobiB_f64 (libm.sinModel_f64 (PI * tb))) steps.val) :
+    coeff_f64 i n steps a b = ok (coeffOut_f64 tb n i.val) := by
+  apply special.eq_ok_of_spec
+  have hN : steps.val ≤ 16 := hs ▸ tableSteps_f64_le _
+  unfold coeff_f64
+  step as ⟨i1, hi1⟩
+  simp only [lift, bind_ok, usize_toFloat_eq_castNat_f64, libm.math.tan.tan, libm.math.sqrt.sqrt]
+  have hcot : (if Float.mul (Float.ofBits 4616189618054758400) (castNat_f64 i1.val) < n then
+      ok (Float.div (Float.ofBits 4607182418800017408) (libm.tanModel_f64
+        (Float.div (Float.mul (castNat_f64 i1.val) PI) n)))
+      else ok (libm.tanModel_f64 (Float.div (Float.mul (Float.sub n (Float.mul
+        (Float.ofBits 4611686018427387904) (castNat_f64 i1.val))) PI) (Float.mul
+        (Float.ofBits 4611686018427387904) n)))) =
+      ok (cotOf_f64 (castNat_f64 (i.val + 1)) n) := by
+    rw [hi1]
+    unfold cotOf_f64
+    exact (apply_ite ok _ _ _).symm
+  rw [hcot]
+  simp only [bind_ok]
+  step as ⟨aN, haN⟩
+  rw [descend_f64_eq _ _ steps a b hN ha hb, haN, ha.getElem _ le_rfl]
+  simp only [bind_ok, WP.spec_ok]
+  rw [hs]
+  rfl
 
 /-- The filling loop writes `coeffOut_f64` at each index below `filled`, and leaves the rest. -/
-theorem fill_f64_loop_spec (coeffs : Slice Float) (filled : Std.Usize) (k q n : Float)
-    (hf : filled.val ≤ coeffs.val.length) :
-    fill_f64_loop coeffs filled k q n 0#usize ⦃ fun r =>
-      r.val = (List.range filled.val).map (coeffOut_f64 k q n) ++
+theorem fill_f64_loop_spec (coeffs : Slice Float) (filled steps : Std.Usize) (tb n : Float)
+    (a b : Aeneas.Std.Array Float 17#usize) (hf : filled.val ≤ coeffs.val.length)
+    (hs : steps.val = tableSteps_f64 (libm.sinModel_f64 (PI * tb)))
+    (ha : Holds_f64 a (jacobiA_f64 (libm.sinModel_f64 (PI * tb))) steps.val)
+    (hb : Holds_f64 b (jacobiB_f64 (libm.sinModel_f64 (PI * tb))) steps.val) :
+    fill_f64_loop coeffs filled a b steps n 0#usize ⦃ fun r =>
+      r.val = (List.range filled.val).map (coeffOut_f64 tb n) ++
         coeffs.val.drop filled.val ⦄ := by
   unfold fill_f64_loop
   apply loop.spec_decr_nat (fun s => filled.val - s.2.val)
     (fun s => s.2.val ≤ filled.val ∧
-      s.1.val = (List.range s.2.val).map (coeffOut_f64 k q n) ++ coeffs.val.drop s.2.val)
+      s.1.val = (List.range s.2.val).map (coeffOut_f64 tb n) ++ coeffs.val.drop s.2.val)
   · rintro ⟨cs, j⟩ ⟨hj, hcs⟩
     simp only at hj hcs
     simp only [fill_f64_loop.body]
@@ -333,7 +384,7 @@ theorem fill_f64_loop_spec (coeffs : Slice Float) (filled : Std.Usize) (k q n : 
       have hlt' : j.val < filled.val := by scalar_tac
       have hlen : cs.val.length = coeffs.val.length := by
         rw [hcs]; simp; omega
-      rw [coeff_f64_eq j k q n (by scalar_tac), bind_ok]
+      rw [coeff_f64_eq j tb n steps a b (by scalar_tac) hs ha hb, bind_ok]
       step as ⟨cs', hcs'⟩
       step as ⟨j', hj'⟩
       refine ⟨by omega, ?_, by omega⟩
@@ -345,71 +396,61 @@ theorem fill_f64_loop_spec (coeffs : Slice Float) (filled : Std.Usize) (k q n : 
       rw [hcs, hjn]
   · exact ⟨by simp, by simp⟩
 
-/-- The order of a filter of `count` coefficients, as computed in binary64: `2 * count + 1`. -/
-def orderOfCount_f64 (count : ℕ) : Float := 2 * castNat_f64 count + 1
-
-theorem fill_f64_spec (coeffs : Slice Float) (filled count : Std.Usize) (k q : Float)
+theorem fill_f64_spec (coeffs : Slice Float) (filled count : Std.Usize) (tb : Float)
     (hf : filled.val ≤ coeffs.val.length) :
-    fill_f64 coeffs filled count k q ⦃ fun r =>
-      r.val = (List.range filled.val).map (coeffOut_f64 k q (orderOfCount_f64 count.val)) ++
+    fill_f64 coeffs filled count tb ⦃ fun r =>
+      r.val = (List.range filled.val).map (coeffOut_f64 tb (orderOfCount_f64 count.val)) ++
         coeffs.val.drop filled.val ⦄ := by
   unfold fill_f64
-  simp only [lift, bind_ok, usize_toFloat_eq_castNat_f64]
-  exact fill_f64_loop_spec coeffs filled k q _ hf
+  obtain ⟨⟨steps, a, b⟩, h, hs, ha, hb⟩ := delay.exists_ok_of_spec
+    (agm_table_f64_spec tb (Array.repeat 17#usize (Float.ofBits 0))
+      (Array.repeat 17#usize (Float.ofBits 0)))
+  simp only at hs ha hb
+  rw [← hs] at ha hb
+  simp only [h, lift, bind_ok, usize_toFloat_eq_castNat_f64]
+  exact fill_f64_loop_spec coeffs filled steps tb _ a b hf hs ha hb
 
 /-- **`design_f64` never fails**, for any arguments. It returns the count of `coeff_count_f64`; the
 first `min(count, coeffs.len())` entries of `coeffs` become `coeffOut_f64` with the order
 `2 * count + 1`, and the rest are unchanged. -/
 theorem design_f64_spec (attenuation_db tb : Float) (coeffs : Slice Float) :
     design_f64 attenuation_db tb coeffs ⦃ fun r =>
-      let p := nomeParams_f64 tb
-      let count := countOf_f64 attenuation_db p.2
+      let count := countOf_f64 attenuation_db (logNome_f64 tb)
       let m := min count coeffs.val.length
       r.1.val = count ∧
-        r.2.val = (List.range m).map (coeffOut_f64 p.1 p.2 (orderOfCount_f64 count)) ++
+        r.2.val = (List.range m).map (coeffOut_f64 tb (orderOfCount_f64 count)) ++
           coeffs.val.drop m ⦄ := by
   unfold design_f64
-  rw [transition_params_f64_eq, bind_ok]
-  obtain ⟨count, hc, hcv⟩ := delay.exists_ok_of_spec
-    (count_from_nome_f64_spec attenuation_db (nomeParams_f64 tb).2)
-  change (do
-    let count ← count_from_nome_f64 attenuation_db (nomeParams_f64 tb).2
-    let filled ← if count < Slice.len coeffs then ok count else ok (Slice.len coeffs)
-    let coeffs1 ← fill_f64 coeffs filled count (nomeParams_f64 tb).1 (nomeParams_f64 tb).2
-    ok (count, coeffs1)) ⦃ _ ⦄
+  obtain ⟨count, hc, hcv⟩ := delay.exists_ok_of_spec (coeff_count_f64_eq attenuation_db tb)
   rw [hc, bind_ok]
   have key : ∀ filled : Std.Usize, filled.val = min count.val coeffs.val.length →
       (do
-        let coeffs1 ← fill_f64 coeffs filled count (nomeParams_f64 tb).1 (nomeParams_f64 tb).2
+        let coeffs1 ← fill_f64 coeffs filled count tb
         ok (count, coeffs1)) ⦃ fun r =>
-      let p := nomeParams_f64 tb
-      let count := countOf_f64 attenuation_db p.2
+      let count := countOf_f64 attenuation_db (logNome_f64 tb)
       let m := min count coeffs.val.length
       r.1.val = count ∧
-        r.2.val = (List.range m).map (coeffOut_f64 p.1 p.2 (orderOfCount_f64 count)) ++
+        r.2.val = (List.range m).map (coeffOut_f64 tb (orderOfCount_f64 count)) ++
           coeffs.val.drop m ⦄ := by
     intro filled hf
     obtain ⟨cs, h, hr⟩ := delay.exists_ok_of_spec
-      (fill_f64_spec coeffs filled count (nomeParams_f64 tb).1 (nomeParams_f64 tb).2 (by omega))
+      (fill_f64_spec coeffs filled count tb (by omega))
     rw [h, bind_ok]
     simp only [WP.spec_ok, ← hcv, ← hf]
     exact ⟨trivial, hr⟩
+  dsimp only
   split <;> simp only [bind_ok] <;> apply key <;> scalar_tac
 
 /-- **`design_for_count_f64` never fails**, for any arguments: every entry of `coeffs` becomes
 `coeffOut_f64` with the order `2 * coeffs.len() + 1`. -/
 theorem design_for_count_f64_spec (tb : Float) (coeffs : Slice Float) :
     design_for_count_f64 tb coeffs ⦃ fun r =>
-      let p := nomeParams_f64 tb
       r.val = (List.range coeffs.val.length).map
-        (coeffOut_f64 p.1 p.2 (orderOfCount_f64 coeffs.val.length)) ⦄ := by
+        (coeffOut_f64 tb (orderOfCount_f64 coeffs.val.length)) ⦄ := by
   unfold design_for_count_f64
-  rw [transition_params_f64_eq, bind_ok]
   obtain ⟨cs, h, hr⟩ := delay.exists_ok_of_spec
-    (fill_f64_spec coeffs (Slice.len coeffs) (Slice.len coeffs) (nomeParams_f64 tb).1
-      (nomeParams_f64 tb).2 (by simp))
-  change fill_f64 coeffs (Slice.len coeffs) (Slice.len coeffs) (nomeParams_f64 tb).1
-    (nomeParams_f64 tb).2 ⦃ _ ⦄
+    (fill_f64_spec coeffs (Slice.len coeffs) (Slice.len coeffs) tb (by simp))
+  change fill_f64 coeffs (Slice.len coeffs) (Slice.len coeffs) tb ⦃ _ ⦄
   rw [h]
   simp only [WP.spec_ok]
   simpa using hr

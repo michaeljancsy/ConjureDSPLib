@@ -122,6 +122,9 @@ public import ConjureDSPLib.Prototype.ButterworthF32
 public import ConjureDSPLib.Prototype.ChebyshevExact
 public import ConjureDSPLib.Prototype.ChebyshevF64
 public import ConjureDSPLib.Prototype.ChebyshevF32
+public import ConjureDSPLib.Prototype.EllipticExact
+public import ConjureDSPLib.Prototype.EllipticF64
+public import ConjureDSPLib.Prototype.EllipticF32
 public import ConjureDSPLib.Noise.Basic
 public import ConjureDSPLib.Noise.Spec
 public import ConjureDSPLib.Noise.SpecF64

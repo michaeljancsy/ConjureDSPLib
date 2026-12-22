@@ -135,7 +135,8 @@ structure ProcessedBlock_f64 (state : BypassStateF64) (buffer : Slice Float)
   curve_eq : r.1.curve = state.curve
 
 /-- The delay keeps the number of samples, for any buffer. -/
-theorem delay_length_f64 {buffer buffer' x y : Slice Float} {position latency position' : Std.Usize}
+theorem delay_length_f64 {buffer buffer' x y : Slice Float}
+    {position latency position' : Std.Usize}
     (h : delay.process_f64 buffer position latency x = ok (buffer', position', y)) :
     y.val.length = x.val.length := by
   rcases Nat.eq_zero_or_pos buffer.length with hL | hL
@@ -248,7 +249,8 @@ theorem ProcessedBlock_f64.delays {state : BypassStateF64} {buffer : Slice Float
     simp only [WP.spec_ok, WP.uncurry'_pair] at hs
     obtain ⟨-, hout, hbl, hpos, hrot⟩ := hs
     simp only [show x.length = n from hxl] at hout hpos hrot
-    refine ⟨hlen, fun j hj => ?_, hrest, hbl, by rw [hpos, ite_eq_right (by omega)], by rw [hrot, hx]⟩
+    refine ⟨hlen, fun j hj => ?_, hrest, hbl, by rw [hpos, ite_eq_right (by omega)],
+      by rw [hrot, hx]⟩
     rw [hfirst j hj, hout j hj, hx, ← delayed_take _ _ _ _ _ _ hj]
     rfl
 
@@ -270,7 +272,8 @@ theorem ProcessedBlock_f64.sample {state : BypassStateF64} {buffer : Slice Float
     (hj : j < min dry.length wet.length) :
     ∃ w d, wet.val[j]? = some w ∧
       delayed buffer.val state.dry_position.val latency.val dry.val j = some d ∧
-      r.2.2.2.val[j]? = some (curveMix_f64 state.curve (valueAfter_f64 state.fade (j + 1)) w d) := by
+      r.2.2.2.val[j]? =
+        some (curveMix_f64 state.curve (valueAfter_f64 state.fade (j + 1)) w d) := by
   obtain ⟨hl, hd, -⟩ := h.delays
   have hw : j < wet.val.length := lt_of_lt_of_le hj (min_le_right _ _)
   have hx : j < r.2.2.1.val.length := by
@@ -348,11 +351,11 @@ theorem process_f64_at_rest (state : BypassStateF64) (buffer : Slice Float) (lat
 
 /-! ## A toggle completes -/
 
-/-- **Landing.** `process_f64` never fails. If the fade is heading for 1 (`crossfade.HeadingTo_f64`),
-every output sample `j` processed with `remaining ≤ j + 1` is the delayed dry sample, whatever `wet`
-holds; if it is heading for 0, every such sample is `wet[j]`. Either way the fade left is heading
-for the same value, with `remaining` reduced by the number of samples processed, so the statement
-applies to the next block in turn. -/
+/-- **Landing.** `process_f64` never fails. If the fade is heading for 1
+(`crossfade.HeadingTo_f64`), every output sample `j` processed with `remaining ≤ j + 1` is the
+delayed dry sample, whatever `wet` holds; if it is heading for 0, every such sample is `wet[j]`.
+Either way the fade left is heading for the same value, with `remaining` reduced by the number of
+samples processed, so the statement applies to the next block in turn. -/
 theorem process_f64_lands (state : BypassStateF64) (buffer : Slice Float) (latency : Std.Usize)
     (dry wet : Slice Float) :
     process_f64 state buffer latency dry wet ⦃ fun r =>

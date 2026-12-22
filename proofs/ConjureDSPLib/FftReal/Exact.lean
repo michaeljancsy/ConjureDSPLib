@@ -25,13 +25,13 @@ namespace conjure_dsp_lib.fft_real
 
 /-- The discrete Fourier transform of `x 0, …, x (n - 1)`:
 `X[k] = Σ_{p < n} x[p]·e^(-j2πkp/n)`. -/
-noncomputable def dft (n : ℕ) (x : ℕ → ℝ) (k : ℕ) : ℂ :=
+noncomputable def dft_real (n : ℕ) (x : ℕ → ℝ) (k : ℕ) : ℂ :=
   ∑ p ∈ range n, (x p : ℂ) * Complex.exp (-(2 * Real.pi * (k * p) / n * Complex.I))
 
 /-- FFTReal's layout of the DFT of `n` real samples in `n` real numbers: `Re X[k]` at `k ≤ n/2`,
 and `-Im X[k]` at `n/2 + k` for `k ≥ 1`. -/
-noncomputable def dftLayout (n : ℕ) (x : ℕ → ℝ) (k : ℕ) : ℝ :=
-  if k ≤ n / 2 then (dft n x k).re else -(dft n x (k - n / 2)).im
+noncomputable def dftLayout_real (n : ℕ) (x : ℕ → ℝ) (k : ℕ) : ℝ :=
+  if k ≤ n / 2 then (dft_real n x k).re else -(dft_real n x (k - n / 2)).im
 
 /-- The first entries of `trig` are the exact cosine table for size `2^bits`: for each level
 `l = 3, …, bits - 1`, `cos(i·π/2^l)` at `2^(l-1) - 4 + i`, for `i < 2^(l-1)`. -/
@@ -64,23 +64,23 @@ theorem dft_term (n : ℕ) (a : ℝ) (k p : ℕ) :
   push_cast
   ring
 
-theorem dft_re (n : ℕ) (x : ℕ → ℝ) (k : ℕ) : (dft n x k).re = cosSum n x k := by
-  rw [dft, Complex.re_sum, cosSum]
+theorem dft_re (n : ℕ) (x : ℕ → ℝ) (k : ℕ) : (dft_real n x k).re = cosSum n x k := by
+  rw [dft_real, Complex.re_sum, cosSum]
   refine sum_congr rfl fun p _ => ?_
   rw [dft_term]
   simp only [Complex.add_re, Complex.ofReal_re, Complex.re_ofReal_mul, Complex.I_re, mul_zero,
     add_zero]
 
-theorem dft_im (n : ℕ) (x : ℕ → ℝ) (k : ℕ) : -(dft n x k).im = sinSum n x k := by
-  rw [dft, Complex.im_sum, sinSum, ← sum_neg_distrib]
+theorem dft_im (n : ℕ) (x : ℕ → ℝ) (k : ℕ) : -(dft_real n x k).im = sinSum n x k := by
+  rw [dft_real, Complex.im_sum, sinSum, ← sum_neg_distrib]
   refine sum_congr rfl fun p _ => ?_
   rw [dft_term]
   simp only [Complex.add_im, Complex.ofReal_im, Complex.im_ofReal_mul, Complex.I_im, mul_one,
     zero_add, neg_neg]
 
 theorem dftLayout_eq (n : ℕ) (x : ℕ → ℝ) (k : ℕ) :
-    dftLayout n x k = if k ≤ n / 2 then cosSum n x k else sinSum n x (k - n / 2) := by
-  rw [dftLayout, dft_re, dft_im]
+    dftLayout_real n x k = if k ≤ n / 2 then cosSum n x k else sinSum n x (k - n / 2) := by
+  rw [dftLayout_real, dft_re, dft_im]
 
 /-- Splitting a sum of `2m` terms into its even and odd ones. -/
 theorem sum_range_two_mul' (m : ℕ) (g : ℕ → ℝ) :
@@ -158,9 +158,9 @@ theorem sinSum_half {h : ℕ} (hh : 0 < h) (x : ℕ → ℝ) : sinSum (2 * h) x 
 layout of all of them. -/
 theorem directBlock_dft {h : ℕ} (hh : 0 < h) (t s x : ℕ → ℝ)
     (ht : ∀ i, 0 < i → i < h → t i = Real.cos (i * Real.pi / (2 * h)))
-    (he : ∀ r < 2 * h, s r = dftLayout (2 * h) (fun q => x (2 * q)) r)
-    (ho : ∀ r < 2 * h, s (2 * h + r) = dftLayout (2 * h) (fun q => x (2 * q + 1)) r) :
-    ∀ r < 4 * h, directBlock t h s r = dftLayout (4 * h) x r := by
+    (he : ∀ r < 2 * h, s r = dftLayout_real (2 * h) (fun q => x (2 * q)) r)
+    (ho : ∀ r < 2 * h, s (2 * h + r) = dftLayout_real (2 * h) (fun q => x (2 * q + 1)) r) :
+    ∀ r < 4 * h, directBlock t h s r = dftLayout_real (4 * h) x r := by
   have hh' : (h : ℝ) ≠ 0 := by positivity
   have h0 : 0 < 2 * h := by omega
   have hdiv : 2 * h / 2 = h := by omega
@@ -268,9 +268,9 @@ theorem subSeq_odd (x : ℕ → ℝ) (m c : ℕ) :
 /-- One forward pass, block by block: DFTs of size `2h` become DFTs of size `4h`. -/
 theorem directPass_dft {h m n : ℕ} (hh : 0 < h) (hn : 4 * h ∣ n) (t s x : ℕ → ℝ)
     (ht : ∀ i, 0 < i → i < h → t i = Real.cos (i * Real.pi / (2 * h)))
-    (hs : ∀ k < n, s k = dftLayout (2 * h) (subSeq x (m + 1) (k / (2 * h))) (k % (2 * h))) :
+    (hs : ∀ k < n, s k = dftLayout_real (2 * h) (subSeq x (m + 1) (k / (2 * h))) (k % (2 * h))) :
     ∀ k < n, blocks (4 * h) (directBlock t h) s k =
-      dftLayout (4 * h) (subSeq x m (k / (4 * h))) (k % (4 * h)) := by
+      dftLayout_real (4 * h) (subSeq x m (k / (4 * h))) (k % (4 * h)) := by
   intro k hk
   have h2 : 0 < 2 * h := by omega
   refine directBlock_dft hh t _ _ ht (fun r hr => ?_) (fun r hr => ?_) _
@@ -285,7 +285,7 @@ theorem directPass_dft {h m n : ℕ} (hh : 0 < h) (hn : 4 * h ∣ n) (t s x : �
       Nat.mod_eq_of_lt hr]
 
 theorem direct4_dft (x : ℕ → ℝ) :
-    ∀ r < 4, direct4 (x 0) (x 2) (x 1) (x 3) r = dftLayout 4 x r := by
+    ∀ r < 4, direct4 (x 0) (x 2) (x 1) (x 3) r = dftLayout_real 4 x r := by
   have h32 : Real.cos (3 * Real.pi / 2) = 0 := by
     rw [show 3 * Real.pi / 2 = Real.pi / 2 + Real.pi by ring, Real.cos_add_pi]; simp
   have s32 : Real.sin (3 * Real.pi / 2) = -1 := by
@@ -312,7 +312,7 @@ theorem direct4_dft (x : ℕ → ℝ) :
 
 /-- Passes 1 and 2 give the DFTs of size 4. -/
 theorem directPass12_dft (m : ℕ) (x : ℕ → ℝ) (k : ℕ) :
-    directPass12 (m + 2) x k = dftLayout 4 (subSeq x m (k / 4)) (k % 4) := by
+    directPass12 (m + 2) x k = dftLayout_real 4 (subSeq x m (k / 4)) (k % 4) := by
   rw [← direct4_dft _ _ (Nat.mod_lt k (by norm_num))]
   have e : ∀ i < 4, rev (m + 2) (4 * (k / 4) + i) =
       rev m (k / 4) + (i % 2 * 2 + i / 2) * 2 ^ m := by
@@ -333,7 +333,7 @@ theorem direct8_eq (q : ℝ) (s : ℕ → ℝ) :
 /-- The forward passes give the DFTs of size `2^(j+3)`. -/
 theorem directPasses_dft {b : ℕ} (trig x : ℕ → ℝ) (ht : ExactTable trig (b + 3)) (j : ℕ)
     (hj : j ≤ b) : ∀ k < 2 ^ (b + 3), directPasses (√2 / 2) trig (b + 3) x j k =
-      dftLayout (2 ^ (j + 3)) (subSeq x (b - j) (k / 2 ^ (j + 3))) (k % 2 ^ (j + 3)) := by
+      dftLayout_real (2 ^ (j + 3)) (subSeq x (b - j) (k / 2 ^ (j + 3))) (k % 2 ^ (j + 3)) := by
   induction j with
   | zero =>
     intro k hk
@@ -366,7 +366,7 @@ theorem directPasses_dft {b : ℕ} (trig x : ℕ → ℝ) (ht : ExactTable trig 
 `q = √2/2` and a table of exact cosines, output `k < n` is `Re X[k]` for `k ≤ n/2` and
 `-Im X[k - n/2]` for `k > n/2`. -/
 theorem forward_real_eq_dft (bits : ℕ) (trig x : ℕ → ℝ) (ht : ExactTable trig bits) :
-    ∀ k < 2 ^ bits, forward (√2 / 2) trig bits x k = dftLayout (2 ^ bits) x k := by
+    ∀ k < 2 ^ bits, forward (√2 / 2) trig bits x k = dftLayout_real (2 ^ bits) x k := by
   intro k hk
   match bits, ht with
   | 0, _ =>
@@ -640,34 +640,11 @@ theorem forward_real_inverse (bits : ℕ) (trig f : ℕ → ℝ) (ht : ExactTabl
       inversePasses]
     ring
 
-/-- The inverse transform depends only on the first `n` values. -/
-theorem inverse_congr {α : Type} [Add α] [Sub α] [Mul α] (q two : α) (trig : ℕ → α) (bits : ℕ)
-    {f f' : ℕ → α} (h : ∀ k < 2 ^ bits, f k = f' k) :
-    ∀ k < 2 ^ bits, inverse q two trig bits f k = inverse q two trig bits f' k := by
-  intro k hk
-  match bits with
-  | 0 => exact h k hk
-  | 1 => simp only [inverse]; rw [h 0 (by norm_num), h 1 (by norm_num)]
-  | 2 => exact inverse4_congr two f f' h _ (rev_lt 2 k)
-  | b + 3 =>
-    have hp : ∀ j ≤ b, ∀ k < 2 ^ (b + 3), inversePasses two trig b f j k =
-        inversePasses two trig b f' j k := by
-      intro j
-      induction j with
-      | zero => exact fun _ => h
-      | succ j ih =>
-        intro hj
-        exact blocks_congr
-          ⟨2 ^ j, by rw [show 4 = 2 ^ 2 by norm_num, ← pow_add, ← pow_add]; congr 1; omega⟩
-          (by positivity) _ (inverseBlock_congr two _ _) (ih (by omega))
-    exact blocks_congr ⟨2 ^ (b + 1), by ring⟩ (by norm_num) _ (inverse4_congr two)
-      (blocks_congr ⟨2 ^ b, by ring⟩ (by norm_num) _ (inverse8_congr q two) (hp b le_rfl)) _
-      (rev_lt _ _)
-
 /-- **The inverse transform of the DFT of `x`**, in FFTReal's layout, is `n·x`, in exact
 arithmetic: for every size `n = 2^bits`, with `q = √2/2` and a table of exact cosines. -/
 theorem inverse_real_dft (bits : ℕ) (trig x : ℕ → ℝ) (ht : ExactTable trig bits) :
-    ∀ k < 2 ^ bits, inverse (√2 / 2) 2 trig bits (dftLayout (2 ^ bits) x) k = 2 ^ bits * x k := by
+    ∀ k < 2 ^ bits,
+      inverse (√2 / 2) 2 trig bits (dftLayout_real (2 ^ bits) x) k = 2 ^ bits * x k := by
   intro k hk
   rw [← inverse_congr _ _ _ _ (forward_real_eq_dft bits trig x ht) k hk]
   exact inverse_real_forward bits trig x ht k hk

@@ -17,8 +17,8 @@ proves that with `α` the real numbers they are the DFT and its inverse. A buffe
    `revSucc_rev`.
 3. `forward` and `inverse`, from the passes, each a function on one block (`direct4`, `direct8`,
    `directBlock`, `inverseBlock`, `inverse8`, `inverse4`) applied to every block (`blocks`).
-4. That each pass depends only on the first `n` values (`blocks_congr`), and the list and index
-   facts of the loops.
+4. That each pass, and each transform, depends only on the first `n` values (`blocks_congr`,
+   `forward_congr`, `inverse_congr`), and the list and index facts of the loops.
 -/
 
 @[expose] public section
@@ -407,6 +407,53 @@ theorem inverseBlock_congr (two : α) (t : ℕ → α) (h : ℕ) (s s' : ℕ →
   intro r hr
   unfold inverseBlock
   split_ifs <;> (repeat rw [hs _ (by omega)])
+
+/-- The forward transform depends only on the first `n` values. -/
+theorem forward_congr (q : α) (trig : ℕ → α) (bits : ℕ) {x x' : ℕ → α}
+    (h : ∀ k < 2 ^ bits, x k = x' k) :
+    ∀ k < 2 ^ bits, forward q trig bits x k = forward q trig bits x' k := by
+  intro k hk
+  match bits with
+  | 0 => exact h k hk
+  | 1 => simp only [forward]; rw [h 0 (by norm_num), h 1 (by norm_num)]
+  | 2 =>
+    simp only [forward]
+    rw [h 0 (by norm_num), h 1 (by norm_num), h 2 (by norm_num), h 3 (by norm_num)]
+  | b + 3 =>
+    have h12 : directPass12 (b + 3) x = directPass12 (b + 3) x' := by
+      unfold directPass12
+      rw [show (fun k => x (rev (b + 3) k)) = fun k => x' (rev (b + 3) k) from
+        funext fun k => h _ (rev_lt _ _)]
+    have hp : ∀ j, directPasses q trig (b + 3) x j = directPasses q trig (b + 3) x' j := by
+      intro j
+      induction j with
+      | zero => rw [directPasses, directPasses, h12]
+      | succ j ih => rw [directPasses, directPasses, ih]
+    exact congrFun (hp b) k
+
+/-- The inverse transform depends only on the first `n` values. -/
+theorem inverse_congr (q two : α) (trig : ℕ → α) (bits : ℕ)
+    {f f' : ℕ → α} (h : ∀ k < 2 ^ bits, f k = f' k) :
+    ∀ k < 2 ^ bits, inverse q two trig bits f k = inverse q two trig bits f' k := by
+  intro k hk
+  match bits with
+  | 0 => exact h k hk
+  | 1 => simp only [inverse]; rw [h 0 (by norm_num), h 1 (by norm_num)]
+  | 2 => exact inverse4_congr two f f' h _ (rev_lt 2 k)
+  | b + 3 =>
+    have hp : ∀ j ≤ b, ∀ k < 2 ^ (b + 3), inversePasses two trig b f j k =
+        inversePasses two trig b f' j k := by
+      intro j
+      induction j with
+      | zero => exact fun _ => h
+      | succ j ih =>
+        intro hj
+        exact blocks_congr
+          ⟨2 ^ j, by rw [show 4 = 2 ^ 2 by norm_num, ← pow_add, ← pow_add]; congr 1; omega⟩
+          (by positivity) _ (inverseBlock_congr two _ _) (ih (by omega))
+    exact blocks_congr ⟨2 ^ (b + 1), by ring⟩ (by norm_num) _ (inverse4_congr two)
+      (blocks_congr ⟨2 ^ b, by ring⟩ (by norm_num) _ (inverse8_congr q two) (hp b le_rfl)) _
+      (rev_lt _ _)
 
 end Passes
 

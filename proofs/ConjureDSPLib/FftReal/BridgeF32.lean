@@ -34,32 +34,6 @@ theorem rescaleFactor_two_pow_f32 (bits : ℕ) (hbits : bits ≤ 30) :
   rw [sub_eq_add_neg, zpow_add₀ (by norm_num), ← mul_assoc]
   norm_num
 
-/-- Halving `x` repeatedly stays on the grid while the result is normal. -/
-theorem genericFormat_div_two_pow_f32 (x : ℝ) (bits : ℕ)
-    (hx : Flocq.genericFormat Numerics.binaryRadix (Model.fexpOf FloatFormat.binary32) x)
-    (hsize : x / 2 ^ bits = 0 ∨ (2 : ℝ) ^ (-126 : ℤ) ≤ |x / 2 ^ bits|) :
-    Flocq.genericFormat Numerics.binaryRadix (Model.fexpOf FloatFormat.binary32)
-      (x / 2 ^ bits) := by
-  induction bits with
-  | zero => simpa using hx
-  | succ b ih =>
-    have e : x / 2 ^ (b + 1) = x / 2 ^ b / 2 := by rw [pow_succ, div_div]
-    have e2 : |x / 2 ^ b / 2| = |x / 2 ^ b| / 2 := by
-      rw [abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
-    have h2 : (2 : ℝ) ^ (-125 : ℤ) = 2 ^ (-126 : ℤ) * 2 := by
-      rw [← zpow_add_one₀ (by norm_num)]; norm_num
-    have hs : x / 2 ^ b = 0 ∨ (2 : ℝ) ^ (-125 : ℤ) ≤ |x / 2 ^ b| := by
-      rw [e, e2] at hsize
-      rcases hsize with h | h
-      · left; linarith
-      · right; rw [h2]; linarith
-    have hp : (0 : ℝ) < 2 ^ (-126 : ℤ) := zpow_pos (by norm_num) _
-    rw [e]
-    refine mid_side.genericFormat_half _ _ (ih (hs.imp_right fun h => ?_)) ?_
-    · rw [h2] at h; linarith
-    · rw [mid_side.minSubnormalExponent_f32, mid_side.fracWidth_f32]
-      exact hs
-
 /-- **Rescaling is exact, f32.** For a slice of `n = 2^bits` elements with `bits ≤ 30`,
 `rescale_f32` turns element `k`, when it is finite with value `X` and `X / n` is 0 or at least
 `2^-126` in size, into a finite number of value exactly `X / n`. -/
@@ -95,7 +69,8 @@ theorem rescale_f32_exact (x : Slice Float32) (bits : ℕ) (hbits : bits ≤ 30)
   refine ⟨hrf, ?_⟩
   rw [real_mul_f32 v _ hf hmf hrf, e2]
   exact Model.roundAt_of_genericFormat _
-    (genericFormat_div_two_pow_f32 _ _ (mid_side.genericFormat_real_f32 v hf) hs)
+    (mid_side.genericFormat_div_two_pow _ _ _ (mid_side.genericFormat_real_f32 v hf)
+      (by rw [mid_side.minSubnormalExponent_f32, mid_side.fracWidth_f32]; exact hs))
 
 end conjure_dsp_lib.fft_real
 

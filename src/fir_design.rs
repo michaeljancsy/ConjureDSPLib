@@ -63,9 +63,11 @@
 //!   (`fir_design.linearPhase_real_dft_hann`): the window smooths the target.
 //! - **The delay is `n/2` samples at every frequency** when the window is symmetric about `n/2` and
 //!   `window[0] = 0`, as the Hann window is: the frequency response at `ω` radians per sample is
-//!   `e^(-jωn/2)` times a real number (`fir_design.linearPhase_real_response`). When
-//!   `kernel[0]` is not 0 it has no partner at `i = n`, and between the frequencies `2πk/n` the
-//!   delay need not be `n/2` (worked out outside Lean, not proved).
+//!   `e^(-jωn/2)` times a real number (`fir_design.linearPhase_real_response`). A window of `n`
+//!   entries symmetric about its middle, `(n-1)/2`, does not qualify: put one of `n - 1` entries in
+//!   `window[1..]` and 0 in `window[0]`. When `kernel[0]` is not 0 it has no partner at `i = n`, and
+//!   between the frequencies `2πk/n` the delay need not be `n/2` (worked out outside Lean, not
+//!   proved).
 //!
 //! Sampling the target at `n` points makes the impulse response wrap around (time aliasing). A
 //! smooth target, or a larger `n`, keeps this small; the window does not remove it (worked out
@@ -79,20 +81,23 @@
 //! - The functions never fail, for any arguments (`fir_design.linear_phase_f64_ok`,
 //!   `fir_design.hann_periodic_f64_ok`), and compute exactly the operations above, each rounded, in
 //!   that grouping (`fir_design.linear_phase_f64_eq`, `fir_design.hann_periodic_f64_eq`).
-//! - Multiplying `t[i]`, when finite, by `inv_n` divides it by `n` with no rounding when the result
-//!   is 0 or at least `2^-1022` in size (`2^-126` in `f32`) (`fir_design.mul_inv_n_f64_exact`).
+//! - Multiplying `t[i]`, when finite, by `inv_n` divides it by `n` with no rounding when the exact
+//!   quotient `t[i]/n` is 0 or at least `2^-1022` in size (`2^-126` in `f32`)
+//!   (`fir_design.mul_inv_n_f64_exact`).
 //!
 //! Not proved: any bound on the rounding error of the computed kernel, or that the computed kernel
-//! and Hann window are symmetric. For `n` up to `2^20`, the window's entries `i` and `n - i` were
-//! equal in `f32` and within `2·f64::EPSILON` in `f64`; for pseudo-random smooth targets between 0
-//! and 1, without a window and with the Hann window, the kernel's were within half the type's
-//! `EPSILON` (measured, not proved).
+//! and Hann window are symmetric. For every power of two `n` from 2 to `2^20`, the window's entries
+//! `i` and `n - i` were equal in `f32` and within `2·f64::EPSILON` in `f64`; for a pseudo-random
+//! smooth target between 0 and 1 of each size, without a window and with the Hann window, the
+//! kernel's were within half the type's `EPSILON` (measured, not proved).
 //!
 //! # Sources
 //!
 //! L. R. Rabiner, "Techniques for designing finite-duration impulse-response digital filters",
 //! *IEEE Trans. Communication Technology* COM-19(2), 188–195, 1971, section A and Fig. 2 (the
-//! steps above); J. O. Smith III, *Spectral Audio Signal Processing*, W3K Publishing, 2011, "The
+//! steps above;
+//! <https://web.ece.ucsb.edu/Faculty/Rabiner/ece259/Reprints/029_fir%20design_trans_comm.pdf>);
+//! J. O. Smith III, *Spectral Audio Signal Processing*, W3K Publishing, 2011, "The
 //! Window Method for FIR Filter Design" and "Hann or Hanning or Raised Cosine"
 //! (<https://ccrma.stanford.edu/~jos/sasp/>); F. J. Harris, "On the use of windows for harmonic
 //! analysis with the discrete Fourier transform", *Proc. IEEE* 66(1), 51–83, 1978 (the periodic
@@ -117,8 +122,9 @@ pub fn hann_periodic_f64(window: &mut [f64]) {
 
 /// Designs a linear-phase FIR filter in `f64`: fills `kernel` with the `n = kernel.len()` taps of
 /// the filter whose magnitude at the frequencies `2πk/n`, `0 <= k <= n/2`, follows `amplitude[k]`,
-/// smoothed by `window`, and returns `true`. The exact steps, the delay of `n/2` samples and what
-/// the filter does are in the [module documentation](self) (`fir_design.linear_phase_f64_eq`).
+/// smoothed by `window`, and returns `true`. The exact steps and what the filter does, with the
+/// condition on `window` for a delay of `n/2` samples at every frequency (symmetric about `n/2` and
+/// `window[0] = 0`), are in the [module documentation](self) (`fir_design.linear_phase_f64_eq`).
 ///
 /// `amplitude` has `n/2 + 1` elements, `window` and `spectrum` have `n`, `scratch` at least `n`,
 /// and `trig` at least [`trig_len`](crate::fft_real::trig_len)`(n)`, filled by
@@ -198,8 +204,9 @@ pub fn hann_periodic_f32(window: &mut [f32]) {
 
 /// Designs a linear-phase FIR filter in `f32`: fills `kernel` with the `n = kernel.len()` taps of
 /// the filter whose magnitude at the frequencies `2πk/n`, `0 <= k <= n/2`, follows `amplitude[k]`,
-/// smoothed by `window`, and returns `true`. The exact steps, the delay of `n/2` samples and what
-/// the filter does are in the [module documentation](self) (`fir_design.linear_phase_f32_eq`).
+/// smoothed by `window`, and returns `true`. The exact steps and what the filter does, with the
+/// condition on `window` for a delay of `n/2` samples at every frequency (symmetric about `n/2` and
+/// `window[0] = 0`), are in the [module documentation](self) (`fir_design.linear_phase_f32_eq`).
 ///
 /// `amplitude` has `n/2 + 1` elements, `window` and `spectrum` have `n`, `scratch` at least `n`,
 /// and `trig` at least [`trig_len`](crate::fft_real::trig_len)`(n)`, filled by

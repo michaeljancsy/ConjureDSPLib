@@ -256,6 +256,33 @@ theorem linearPhase_real_apply (trig : ℕ → ℝ) (bits : ℕ) (a w : ℕ → 
     linearPhase_real trig bits a w i = linearPhase_real trig bits a (fun _ => 1) i * w i := by
   simp only [linearPhase_real, linearPhase, kernelOf, mul_one]
 
+/-- **From the inverse FFT to the kernel**, in exact arithmetic: for every `n = 2^bits` with
+`bits ≥ 1` and any `spectrum` and table, the DFT of the kernel that steps 2 to 4 make without a
+window is, at any bin `k`, `(-1)^k/n` times that of the inverse FFT of `spectrum`. -/
+theorem kernelOf_real_dft (bits : ℕ) (hb : 1 ≤ bits) (trig spectrum : ℕ → ℝ) (k : ℕ) :
+    dft_real (2 ^ bits) (kernelOf (√2 / 2) 2 (1 / 2 ^ bits) trig bits spectrum (fun _ => 1)) k =
+      (-1) ^ k * (dft_real (2 ^ bits) (inverse (√2 / 2) 2 trig bits spectrum) k / 2 ^ bits) := by
+  obtain ⟨b, rfl⟩ : ∃ b, bits = b + 1 := ⟨bits - 1, by omega⟩
+  set t := inverse (√2 / 2) 2 trig (b + 1) spectrum with hT
+  set K := kernelOf (√2 / 2) 2 (1 / 2 ^ (b + 1)) trig (b + 1) spectrum (fun _ => 1) with hK
+  obtain ⟨h3, h4⟩ := centered_sums (h := 2 ^ b) (by positivity) t k
+  rw [show 2 * 2 ^ b = 2 ^ (b + 1) by ring] at h3 h4
+  have e : ∀ p, K p = centered (2 ^ (b + 1)) t p * (1 / 2 ^ (b + 1)) := fun p => by
+    rw [hK, kernelOf, ← hT, mul_one]
+  have ec : cosSum (2 ^ (b + 1)) K k =
+      cosSum (2 ^ (b + 1)) (centered (2 ^ (b + 1)) t) k * (1 / 2 ^ (b + 1)) := by
+    unfold cosSum
+    rw [sum_mul]
+    exact sum_congr rfl fun p _ => by rw [e]; ring
+  have es : sinSum (2 ^ (b + 1)) K k =
+      sinSum (2 ^ (b + 1)) (centered (2 ^ (b + 1)) t) k * (1 / 2 ^ (b + 1)) := by
+    unfold sinSum
+    rw [sum_mul]
+    exact sum_congr rfl fun p _ => by rw [e]; ring
+  rw [dft_real_eq, dft_real_eq, ec, es, h3, h4]
+  push_cast
+  ring
+
 /-- **The unwindowed design matches the target at every bin**, in exact arithmetic: for every
 `n = 2^bits` with `bits ≥ 1`, a table of exact cosines and any `k`, the DFT of the kernel at bin `k`
 is `(-1)^k·A[k]`, `A` the target extended evenly and with period `n` (`evenAt_real`). -/
@@ -265,28 +292,9 @@ theorem linearPhase_real_dft_all (bits : ℕ) (hb : 1 ≤ bits) (trig a : ℕ �
       (-1) ^ k * (evenAt_real (2 ^ bits) a k : ℂ) := by
   obtain ⟨b, rfl⟩ : ∃ b, bits = b + 1 := ⟨bits - 1, by omega⟩
   obtain ⟨h1, h2⟩ := inverse_zeroPhase_sums ht a k
-  set t := inverse (√2 / 2) 2 trig (b + 1) (zeroPhase 0 (2 ^ (b + 1)) a) with hT
-  obtain ⟨h3, h4⟩ := centered_sums (h := 2 ^ b) (by positivity) t k
-  rw [show 2 * 2 ^ b = 2 ^ (b + 1) by ring] at h3 h4
-  have ec : cosSum (2 ^ (b + 1)) (linearPhase_real trig (b + 1) a (fun _ => 1)) k =
-      cosSum (2 ^ (b + 1)) (centered (2 ^ (b + 1)) t) k * (1 / 2 ^ (b + 1)) := by
-    unfold cosSum
-    rw [sum_mul]
-    refine sum_congr rfl fun p _ => ?_
-    simp only [linearPhase_real, linearPhase, kernelOf, ← hT]
-    ring
-  have es : sinSum (2 ^ (b + 1)) (linearPhase_real trig (b + 1) a (fun _ => 1)) k =
-      sinSum (2 ^ (b + 1)) (centered (2 ^ (b + 1)) t) k * (1 / 2 ^ (b + 1)) := by
-    unfold sinSum
-    rw [sum_mul]
-    refine sum_congr rfl fun p _ => ?_
-    simp only [linearPhase_real, linearPhase, kernelOf, ← hT]
-    ring
-  have hc : cosSum (2 ^ (b + 1)) (linearPhase_real trig (b + 1) a (fun _ => 1)) k =
-      (-1) ^ k * evenAt_real (2 ^ (b + 1)) a k := by
-    rw [ec, h3, h1]; field_simp
-  rw [dft_real_eq, hc, es, h4, h2]
+  rw [linearPhase_real, linearPhase, kernelOf_real_dft _ hb, dft_real_eq, h1, h2]
   push_cast
+  field_simp
   ring
 
 theorem evenAt_real_low {n k : ℕ} (hn : 0 < n) (hk : k ≤ n / 2) (a : ℕ → ℝ) :

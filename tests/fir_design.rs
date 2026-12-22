@@ -139,11 +139,23 @@ macro_rules! fir_tests {
                 }
             }
 
-            /// The largest difference between `v[i]` and `v[n - i]`.
+            /// The largest difference between `v[i]` and `v[n - i]`, each of them finite.
             fn asymmetry(v: &[$t]) -> f64 {
-                (1..v.len())
-                    .map(|i| (v[i] as f64 - v[v.len() - i] as f64).abs())
-                    .fold(0.0, f64::max)
+                let mut largest = 0.0;
+                for i in 1..v.len() {
+                    let d = (v[i] as f64 - v[v.len() - i] as f64).abs();
+                    assert!(d.is_finite(), "{} {i}", v.len());
+                    largest = f64::max(largest, d);
+                }
+                largest
+            }
+
+            /// `Σ v[i]`, adding halves to keep the test's own rounding error small.
+            fn sum(v: &[$t]) -> f64 {
+                match v {
+                    [x] => *x as f64,
+                    _ => sum(&v[..v.len() / 2]) + sum(&v[v.len() / 2..]),
+                }
             }
 
             #[test]
@@ -154,6 +166,13 @@ macro_rules! fir_tests {
                     let a = smooth(n, 77 + bits as u64);
                     let plain = design(&a, &vec![1.0; n]);
                     let hanned = design(&a, &w);
+                    // The kernels themselves: the sum of the taps is the DFT at bin 0.
+                    let (a0, a1) = (a[0] as f64, a[1] as f64);
+                    assert!((sum(&plain) - a0).abs() <= tol(n), "{n}");
+                    assert!(
+                        (sum(&hanned) - (a0 / 2.0 + a1 / 2.0)).abs() <= tol(n),
+                        "{n}"
+                    );
                     assert!(asymmetry(&w) <= 2.0 * f64::EPSILON);
                     if $t::MANTISSA_DIGITS == 24 {
                         assert_eq!(asymmetry(&w), 0.0);

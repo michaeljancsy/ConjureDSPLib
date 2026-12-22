@@ -2,6 +2,7 @@ module
 
 public import ConjureDSPLib.FirDesign.Basic
 public import ConjureDSPLib.FftReal.SpecF64
+public import ConjureDSPLib.MidSide.SpecF64
 
 /-!
 # The window method in f64: what the translated Rust does
@@ -20,13 +21,11 @@ About the `_f64` functions of `src/fir_design.rs`, as Aeneas translated them. Th
 @[expose] public section
 
 open Aeneas Aeneas.Std Result conjure_dsp_lib.fft_real
+open conjure_dsp_lib.mid_side (half_f64)
 
 namespace conjure_dsp_lib.fir_design
 
 /-! ## The Hann window -/
-
-/-- `0.5` in binary64. -/
-def half_f64 : Float := Float.ofBits 0x3FE0000000000000
 
 /-- Entry `i` of the periodic Hann window of length `n`, in binary64:
 `0.5 - 0.5 * cos((TAU * i) / n)`, with `cos` libm's (`libm.cosModel_f64`) and `i` and `n` converted

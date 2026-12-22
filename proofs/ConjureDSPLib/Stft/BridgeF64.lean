@@ -1,7 +1,7 @@
 module
 
 public import ConjureDSPLib.Stft.SpecF64
-public import ConjureDSPLib.FftReal.BridgeF64
+public import ConjureDSPLib.FirDesign.BridgeF64
 
 /-!
 # The scaling of the magnitudes is exact, in f64
@@ -24,53 +24,42 @@ open FloatLib.Floats.Formats FloatLib.Floats.Formats.BinaryInterchange
 
 namespace conjure_dsp_lib.stft
 
+/-- For `n = 2^(b+1)`, `2.0 / n` is the same number as `1.0 / 2^b`. -/
+theorem edge_f64_eq_rescaleFactor (b : ℕ) (hb : b < 30) :
+    edge_f64 (2 ^ (b + 1)) = rescaleFactor_f64 (2 ^ b) := by
+  have hall : ∀ b : ℕ, b < 30 → edge_f64 (2 ^ (b + 1)) = rescaleFactor_f64 (2 ^ b) := by
+    decide +kernel
+  exact hall b hb
+
+/-- For `n = 2^(b+2)`, `4.0 / n` is the same number as `1.0 / 2^b`. -/
+theorem inner_f64_eq_rescaleFactor (b : ℕ) (hb : b < 29) :
+    inner_f64 (2 ^ (b + 2)) = rescaleFactor_f64 (2 ^ b) := by
+  have hall : ∀ b : ℕ, b < 29 → inner_f64 (2 ^ (b + 2)) = rescaleFactor_f64 (2 ^ b) := by
+    decide +kernel
+  exact hall b hb
+
 /-- **The scale of the bins `0` and `n/2` is exact, f64.** For `n = 2^bits` with
 `2 ≤ bits ≤ 30`, `2.0 / n` is finite with value exactly `2/n`. -/
 theorem edge_f64_exact (bits : ℕ) (h2 : 2 ≤ bits) (hbits : bits ≤ 30) :
     (edge_f64 (2 ^ bits)).isFinite = true ∧ real_f64 (edge_f64 (2 ^ bits)) = 2 / 2 ^ bits := by
-  have hall : ∀ b : ℕ, b < 31 → (edge_f64 (2 ^ b)).isFinite = true ∧
-      Model.toDyadic? (toModel (ofFloat (edge_f64 (2 ^ b)) : Binary64)) =
-        some ⟨false, 2 ^ 52, -51 - (b : ℤ)⟩ := by decide +kernel
-  obtain ⟨hf, hd⟩ := hall bits (by omega)
+  obtain ⟨j, rfl⟩ : ∃ j, bits = j + 1 := ⟨bits - 1, by omega⟩
+  obtain ⟨hf, hv⟩ := rescaleFactor_two_pow_f64 j (by omega)
+  rw [edge_f64_eq_rescaleFactor j (by omega)]
   refine ⟨hf, ?_⟩
-  unfold real_f64 toReal
-  rw [Model.toReal_eq, hd]
-  simp only [Numerics.Dyadic.toReal, Numerics.Dyadic.signedSignificand]
-  rw [zpow_sub₀ (by norm_num), zpow_natCast, mul_div_assoc']
-  norm_num
+  rw [hv, zpow_neg, zpow_natCast, pow_succ]
+  field_simp
 
 /-- **The scale of the bins between is exact, f64.** For `n = 2^bits` with `2 ≤ bits ≤ 30`,
 `4.0 / n` is finite with value exactly `4/n`. -/
 theorem inner_f64_exact (bits : ℕ) (h2 : 2 ≤ bits) (hbits : bits ≤ 30) :
     (inner_f64 (2 ^ bits)).isFinite = true ∧ real_f64 (inner_f64 (2 ^ bits)) = 4 / 2 ^ bits := by
-  have hall : ∀ b : ℕ, b < 31 → (inner_f64 (2 ^ b)).isFinite = true ∧
-      Model.toDyadic? (toModel (ofFloat (inner_f64 (2 ^ b)) : Binary64)) =
-        some ⟨false, 2 ^ 52, -50 - (b : ℤ)⟩ := by decide +kernel
-  obtain ⟨hf, hd⟩ := hall bits (by omega)
+  obtain ⟨j, rfl⟩ : ∃ j, bits = j + 2 := ⟨bits - 2, by omega⟩
+  obtain ⟨hf, hv⟩ := rescaleFactor_two_pow_f64 j (by omega)
+  rw [inner_f64_eq_rescaleFactor j (by omega)]
   refine ⟨hf, ?_⟩
-  unfold real_f64 toReal
-  rw [Model.toReal_eq, hd]
-  simp only [Numerics.Dyadic.toReal, Numerics.Dyadic.signedSignificand]
-  rw [zpow_sub₀ (by norm_num), zpow_natCast, mul_div_assoc']
+  rw [hv, zpow_neg, zpow_natCast, pow_add]
+  field_simp
   norm_num
-
-/-- Multiplying a finite `t` of value `X` by a finite number of value `1 / 2^j` is exact when
-`X / 2^j` is 0 or at least `2^-1022` in size. -/
-theorem mul_two_pow_f64_exact (t m : Float) (j : ℕ) (hf : t.isFinite = true)
-    (hmf : m.isFinite = true) (hm : real_f64 m = 1 / 2 ^ j)
-    (hs : real_f64 t / 2 ^ j = 0 ∨ (2 : ℝ) ^ (-1022 : ℤ) ≤ |real_f64 t / 2 ^ j|) :
-    (t * m).isFinite = true ∧ real_f64 (t * m) = real_f64 t / 2 ^ j := by
-  have e : real_f64 t * real_f64 m = real_f64 t / 2 ^ j := by rw [hm, mul_one_div]
-  have hb : |real_f64 t * real_f64 m| ≤ maxFinite_f64 := by
-    rw [e, abs_div, abs_of_pos (show (0 : ℝ) < 2 ^ j by positivity)]
-    exact (div_le_self (abs_nonneg _) (one_le_pow₀ (by norm_num))).trans
-      (abs_real_le_maxFinite_f64 t hf)
-  have hrf := isFinite_mul_f64 t m hf hmf hb
-  refine ⟨hrf, ?_⟩
-  rw [real_mul_f64 t m hf hmf hrf, e]
-  exact Model.roundAt_of_genericFormat _
-    (mid_side.genericFormat_div_two_pow _ _ _ (mid_side.genericFormat_real_f64 t hf)
-      (by rw [mid_side.minSubnormalExponent_f64, mid_side.fracWidth_f64]; exact hs))
 
 /-- **Scaling the bins `0` and `n/2` is exact, f64.** For `n = 2^bits` with `2 ≤ bits ≤ 30`,
 multiplying a finite `t` of value `X` by `edge_f64 n` gives a finite number of value exactly
@@ -80,12 +69,11 @@ theorem mul_edge_f64_exact (t : Float) (bits : ℕ) (h2 : 2 ≤ bits) (hbits : b
       (2 : ℝ) ^ (-1022 : ℤ) ≤ |real_f64 t * (2 / 2 ^ bits)|) :
     (t * edge_f64 (2 ^ bits)).isFinite = true ∧
       real_f64 (t * edge_f64 (2 ^ bits)) = real_f64 t * (2 / 2 ^ bits) := by
-  obtain ⟨hmf, hm⟩ := edge_f64_exact bits h2 hbits
   obtain ⟨j, rfl⟩ : ∃ j, bits = j + 1 := ⟨bits - 1, by omega⟩
   have e : (2 : ℝ) / 2 ^ (j + 1) = 1 / 2 ^ j := by rw [pow_succ]; field_simp
-  rw [e] at hm hs ⊢
-  rw [mul_one_div] at hs ⊢
-  exact mul_two_pow_f64_exact t _ j hf hmf hm hs
+  rw [e, mul_one_div] at hs ⊢
+  rw [edge_f64_eq_rescaleFactor j (by omega)]
+  exact fir_design.mul_inv_n_f64_exact t j (by omega) hf hs
 
 /-- **Scaling the bins between is exact, f64.** For `n = 2^bits` with `2 ≤ bits ≤ 30`, multiplying
 a finite `t` of value `X` by `inner_f64 n` gives a finite number of value exactly `X·(4/n)`, when
@@ -95,12 +83,11 @@ theorem mul_inner_f64_exact (t : Float) (bits : ℕ) (h2 : 2 ≤ bits) (hbits : 
       (2 : ℝ) ^ (-1022 : ℤ) ≤ |real_f64 t * (4 / 2 ^ bits)|) :
     (t * inner_f64 (2 ^ bits)).isFinite = true ∧
       real_f64 (t * inner_f64 (2 ^ bits)) = real_f64 t * (4 / 2 ^ bits) := by
-  obtain ⟨hmf, hm⟩ := inner_f64_exact bits h2 hbits
   obtain ⟨j, rfl⟩ : ∃ j, bits = j + 2 := ⟨bits - 2, by omega⟩
   have e : (4 : ℝ) / 2 ^ (j + 2) = 1 / 2 ^ j := by rw [pow_add]; field_simp; norm_num
-  rw [e] at hm hs ⊢
-  rw [mul_one_div] at hs ⊢
-  exact mul_two_pow_f64_exact t _ j hf hmf hm hs
+  rw [e, mul_one_div] at hs ⊢
+  rw [inner_f64_eq_rescaleFactor j (by omega)]
+  exact fir_design.mul_inv_n_f64_exact t j (by omega) hf hs
 
 /-- For a finite `v`, `v < 0` (IEEE comparison) holds exactly when the value of `v` is below 0. -/
 theorem lt_zero_f64_iff_real (v : Float) (hv : v.isFinite = true) :

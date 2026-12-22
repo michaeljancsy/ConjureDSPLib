@@ -326,21 +326,21 @@ returns `true`. `mag` becomes `frameMag_f32` of the buffer's samples, each opera
 the order `Basic.lean` writes; `frame` the windowed samples and `spectrum` their forward FFT; both
 halves of the buffer its newer half; and `fill` `n/2`. -/
 theorem analyze_f32_eq (buffer : Slice Float32) (fill : Std.Usize)
-    (window frame spectrum scratch trig mag : Slice Float32) (bits : ℕ) (h2 : 2 ≤ bits)
+    (window mag frame spectrum scratch trig : Slice Float32) (bits : ℕ) (h2 : 2 ≤ bits)
     (hbits : bits ≤ 30) (hb : buffer.length = 2 ^ bits) (hfill : 2 ^ bits ≤ fill.val)
-    (hw : window.length = 2 ^ bits) (hf : frame.length = 2 ^ bits)
-    (hsp : spectrum.length = 2 ^ bits) (hs : 2 ^ bits ≤ scratch.length)
-    (ht : trigLen (2 ^ bits) ≤ trig.length) (hm : mag.length = 2 ^ bits / 2 + 1) :
-    analyze_f32 buffer fill window frame spectrum scratch trig mag ⦃ r => r.1 = true ∧
+    (hw : window.length = 2 ^ bits) (hm : mag.length = 2 ^ bits / 2 + 1)
+    (hf : frame.length = 2 ^ bits) (hsp : spectrum.length = 2 ^ bits)
+    (hs : 2 ^ bits ≤ scratch.length) (ht : trigLen (2 ^ bits) ≤ trig.length) :
+    analyze_f32 buffer fill window mag frame spectrum scratch trig ⦃ r => r.1 = true ∧
       r.2.1.val = buffer.val.drop (2 ^ bits / 2) ++ buffer.val.drop (2 ^ bits / 2) ∧
       r.2.2.1.val = 2 ^ bits / 2 ∧
-      r.2.2.2.1.val = (List.range (2 ^ bits)).map
+      r.2.2.2.1.val = (List.range (2 ^ bits / 2 + 1)).map
+        (frameMag_f32 (vals trig.val) bits (vals window.val) (vals buffer.val)) ∧
+      r.2.2.2.2.1.val = (List.range (2 ^ bits)).map
         (fun i => vals buffer.val i * vals window.val i) ∧
-      r.2.2.2.2.1.val = (List.range (2 ^ bits)).map (forward sqrt2_2_f32 (vals trig.val) bits
+      r.2.2.2.2.2.1.val = (List.range (2 ^ bits)).map (forward sqrt2_2_f32 (vals trig.val) bits
         fun i => vals buffer.val i * vals window.val i) ∧
-      r.2.2.2.2.2.1.length = scratch.length ∧
-      r.2.2.2.2.2.2.val = (List.range (2 ^ bits / 2 + 1)).map
-        (frameMag_f32 (vals trig.val) bits (vals window.val) (vals buffer.val)) ⦄ := by
+      r.2.2.2.2.2.2.length = scratch.length ⦄ := by
   have hh : 2 ^ bits = 2 * (2 ^ bits / 2) := by
     obtain ⟨b, rfl⟩ : ∃ b, bits = b + 1 := ⟨bits - 1, by omega⟩
     rw [pow_succ]; omega
@@ -348,13 +348,13 @@ theorem analyze_f32_eq (buffer : Slice Float32) (fill : Std.Usize)
   have hbl : buffer.len.val = 2 ^ bits := by simpa using hb
   unfold analyze_f32
   dsimp only
-  obtain ⟨b, hv, hbv⟩ := delay.exists_ok_of_spec (valid_sizes_spec buffer.len window.len frame.len
-    spectrum.len scratch.len trig.len mag.len)
+  obtain ⟨b, hv, hbv⟩ := delay.exists_ok_of_spec (valid_sizes_spec buffer.len window.len mag.len
+    frame.len spectrum.len scratch.len trig.len)
   have hvalid : b = true := by
     rw [hbv]
     simp only [Slice.len_val, Slice.length] at hb hw hf hsp hs ht hm ⊢
-    exact ⟨by omega, ⟨bits, hbits, hb⟩, by omega, by omega, by omega, by omega,
-      by rw [hb]; exact ht, by rw [hb]; exact hm⟩
+    exact ⟨by omega, ⟨bits, hbits, hb⟩, by omega, by rw [hb]; exact hm, by omega, by omega,
+      by omega, by rw [hb]; exact ht⟩
   rw [hv, bind_ok, hvalid]
   simp only [↓reduceIte]
   rw [ite_eq_right (show ¬ fill < buffer.len by rw [UScalar.lt_equiv]; omega)]
@@ -383,7 +383,7 @@ theorem analyze_f32_eq (buffer : Slice Float32) (fill : Std.Usize)
     (keep_newer_half_f32_spec buffer (2 ^ bits / 2) (by omega))
   rw [hm1, bind_ok, hb1, bind_ok]
   step as ⟨i, hi⟩
-  refine ⟨?_, by omega, hf1v, hsp1v, hsc1, ?_⟩
+  refine ⟨?_, by omega, ?_, hf1v, hsp1v, hsc1⟩
   · apply List.ext_getElem
     · simp only [Slice.length] at hb1l hb
       simp only [List.length_append, List.length_drop]
@@ -409,15 +409,15 @@ theorem analyze_f32_eq (buffer : Slice Float32) (fill : Std.Usize)
 /-- `analyze_f32` returns `false` and changes nothing when the buffer is not full or the sizes are
 not valid. -/
 theorem analyze_f32_invalid (buffer : Slice Float32) (fill : Std.Usize)
-    (window frame spectrum scratch trig mag : Slice Float32)
-    (h : fill.val < buffer.length ∨ ¬ Valid buffer.length window.length frame.length
-      spectrum.length scratch.length trig.length mag.length) :
-    analyze_f32 buffer fill window frame spectrum scratch trig mag =
-      ok (false, buffer, fill, frame, spectrum, scratch, mag) := by
+    (window mag frame spectrum scratch trig : Slice Float32)
+    (h : fill.val < buffer.length ∨ ¬ Valid buffer.length window.length mag.length
+      frame.length spectrum.length scratch.length trig.length) :
+    analyze_f32 buffer fill window mag frame spectrum scratch trig =
+      ok (false, buffer, fill, mag, frame, spectrum, scratch) := by
   unfold analyze_f32
   dsimp only
-  obtain ⟨b, hv, hbv⟩ := delay.exists_ok_of_spec (valid_sizes_spec buffer.len window.len frame.len
-    spectrum.len scratch.len trig.len mag.len)
+  obtain ⟨b, hv, hbv⟩ := delay.exists_ok_of_spec (valid_sizes_spec buffer.len window.len mag.len
+    frame.len spectrum.len scratch.len trig.len)
   rw [hv, bind_ok]
   cases b with
   | false => simp
@@ -430,21 +430,21 @@ theorem analyze_f32_invalid (buffer : Slice Float32) (fill : Std.Usize)
 
 /-- **`analyze_f32` never fails**, for any arguments. -/
 theorem analyze_f32_ok (buffer : Slice Float32) (fill : Std.Usize)
-    (window frame spectrum scratch trig mag : Slice Float32) :
-    ∃ r, analyze_f32 buffer fill window frame spectrum scratch trig mag = ok r := by
-  by_cases h : fill.val < buffer.length ∨ ¬ Valid buffer.length window.length frame.length
-      spectrum.length scratch.length trig.length mag.length
+    (window mag frame spectrum scratch trig : Slice Float32) :
+    ∃ r, analyze_f32 buffer fill window mag frame spectrum scratch trig = ok r := by
+  by_cases h : fill.val < buffer.length ∨ ¬ Valid buffer.length window.length mag.length
+      frame.length spectrum.length scratch.length trig.length
   · exact ⟨_, analyze_f32_invalid _ _ _ _ _ _ _ _ h⟩
   · rw [not_or, not_not, not_lt] at h
-    obtain ⟨hfill, h4, ⟨bits, hb, hn⟩, hw, hf, hsp, hs, ht, hm⟩ := h
+    obtain ⟨hfill, h4, ⟨bits, hb, hn⟩, hw, hm, hf, hsp, hs, ht⟩ := h
     have h2 : 2 ≤ bits := by
       by_contra hc
       have : 2 ^ bits ≤ 2 ^ 1 := Nat.pow_le_pow_right (by norm_num) (by omega)
       omega
     rw [hn] at hfill hw hf hsp hs ht hm
     obtain ⟨r, hr, _⟩ := delay.exists_ok_of_spec
-      (analyze_f32_eq buffer fill window frame spectrum scratch trig mag bits h2 hb hn hfill hw hf
-        hsp hs ht hm)
+      (analyze_f32_eq buffer fill window mag frame spectrum scratch trig bits h2 hb hn hfill hw hm
+        hf hsp hs ht)
     exact ⟨r, hr⟩
 
 /-! ## The framing -/
@@ -456,19 +456,19 @@ def call_f32 (window trig : Slice Float32) (s : Run Float32) : Call Float32 → 
     let (count, buffer, fill) ← push_f32 s.buffer s.fill input
     ok { s with buffer, fill, taken := s.taken ++ input.val.take count.val }
   | .analyze => do
-    let (done, buffer, fill, frame, spectrum, scratch, mag) ←
-      analyze_f32 s.buffer s.fill window s.frame s.spectrum s.scratch trig s.mag
+    let (done, buffer, fill, mag, frame, spectrum, scratch) ←
+      analyze_f32 s.buffer s.fill window s.mag s.frame s.spectrum s.scratch trig
     ok { s with
-      buffer, fill, frame, spectrum, scratch, mag
+      buffer, fill, mag, frame, spectrum, scratch
       frames := if done then s.frames ++ [mag.val] else s.frames }
 
 /-- Any calls in order, in binary32, after `reset_f32`: the buffers have any contents before it. -/
 def run_f32 (window trig buffer : Slice Float32) (fill : Std.Usize)
-    (frame spectrum scratch mag : Slice Float32) (calls : List (Call Float32)) :
+    (mag frame spectrum scratch : Slice Float32) (calls : List (Call Float32)) :
     Result (Run Float32) := do
   let (buffer, fill) ← reset_f32 buffer fill
   calls.foldlM (call_f32 window trig)
-    { buffer, fill, frame, spectrum, scratch, mag, taken := [], frames := [] }
+    { buffer, fill, mag, frame, spectrum, scratch, taken := [], frames := [] }
 
 /-- What holds between two calls, for `n = 2^bits`. -/
 structure Inv_f32 (window trig : Slice Float32) (bits : ℕ) (s : Run Float32) : Prop where
@@ -524,9 +524,9 @@ theorem call_f32_inv (window trig : Slice Float32) (bits : ℕ) (h2 : 2 ≤ bits
       change WP.spec (ok _) _
       rw [WP.spec_ok]
       exact ⟨hb, hf, hsp, hs, hm, hfill, hhalf, hh, hF⟩
-    · obtain ⟨⟨d, b, f, fr, sp, sc, mg⟩, hr, h1, h3, h4, h5, h6, h7, h8⟩ := delay.exists_ok_of_spec
-        (analyze_f32_eq s.buffer s.fill window s.frame s.spectrum s.scratch trig s.mag bits h2 hbits
-          hb hge hw hf hsp hs ht hm)
+    · obtain ⟨⟨d, b, f, mg, fr, sp, sc⟩, hr, h1, h3, h4, h8, h5, h6, h7⟩ := delay.exists_ok_of_spec
+        (analyze_f32_eq s.buffer s.fill window s.mag s.frame s.spectrum s.scratch trig bits h2 hbits
+          hb hge hw hm hf hsp hs ht)
       simp only at h1 h3 h4 h5 h6 h7 h8
       subst h1
       have hfe : s.fill.val = 2 * (2 ^ bits / 2) := by omega
@@ -561,12 +561,12 @@ that `push_f32` took, in order, and `frames` the magnitudes of each `analyze_f32
   fewer than `n` samples were taken), so `frames` depends only on `taken`, not on how the input
   was split. -/
 theorem run_f32_frames (window trig buffer : Slice Float32) (fill : Std.Usize)
-    (frame spectrum scratch mag : Slice Float32) (bits : ℕ) (h2 : 2 ≤ bits) (hbits : bits ≤ 30)
+    (mag frame spectrum scratch : Slice Float32) (bits : ℕ) (h2 : 2 ≤ bits) (hbits : bits ≤ 30)
     (hb : buffer.length = 2 ^ bits) (hw : window.length = 2 ^ bits)
     (hf : frame.length = 2 ^ bits) (hsp : spectrum.length = 2 ^ bits)
     (hs : 2 ^ bits ≤ scratch.length) (ht : trigLen (2 ^ bits) ≤ trig.length)
     (hm : mag.length = 2 ^ bits / 2 + 1) (calls : List (Call Float32)) :
-    run_f32 window trig buffer fill frame spectrum scratch mag calls ⦃ r =>
+    run_f32 window trig buffer fill mag frame spectrum scratch calls ⦃ r =>
       r.frames = (List.range r.frames.length).map (fun m =>
         (List.range (2 ^ bits / 2 + 1)).map (frameMag_f32 (vals trig.val) bits (vals window.val)
           fun i => vals r.taken (m * (2 ^ bits / 2) + i))) ∧
@@ -597,12 +597,12 @@ theorem run_f32_frames (window trig buffer : Slice Float32) (fill : Std.Usize)
   obtain ⟨⟨b0, f0⟩, hr, hb0, hf0⟩ := delay.exists_ok_of_spec (reset_f32_eq buffer fill)
   simp only at hb0 hf0
   obtain ⟨r, hrun, H⟩ := delay.exists_ok_of_spec (hinv calls
-    { buffer := b0, fill := f0, frame, spectrum, scratch, mag, taken := [], frames := [] }
+    { buffer := b0, fill := f0, mag, frame, spectrum, scratch, taken := [], frames := [] }
     ⟨by simp only [Slice.length, hb0, List.length_replicate]; exact hb, hf, hsp, hs, hm,
       by simp only [hf0]; omega, Or.inl rfl,
       ⟨by simp [hf0], fun i hi => absurd hi (by simp [hf0])⟩,
       ⟨rfl, fun m hm => absurd hm (by simp)⟩⟩)
-  have hrun' : run_f32 window trig buffer fill frame spectrum scratch mag calls = ok r := by
+  have hrun' : run_f32 window trig buffer fill mag frame spectrum scratch calls = ok r := by
     rw [run_f32, hr, bind_ok]
     exact hrun
   rw [hrun', WP.spec_ok]

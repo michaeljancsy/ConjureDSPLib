@@ -31,6 +31,7 @@ This file proves:
    position the first returns, gives the same buffer, position and output samples as one call on
    `audio₁ ++ audio₂`.
 6. `process_f64_empty_buffer`: for `L = 0`, it returns the buffer, position and audio unchanged.
+   `process_f64_length`: for any `L`, the output has as many samples as the input.
 7. `process_f64_ok`: `process_f64` never fails, for every buffer, position, delay and audio.
 8. `process_f64_state_indep`: two calls that differ only in the delay both never fail and return
    the same buffer and position.
@@ -285,6 +286,20 @@ theorem process_f64_empty_buffer (buffer : Slice Float) (position delay_samples 
     process_f64 buffer position delay_samples audio = ok (buffer, position, audio) := by
   have h : Slice.len buffer = 0#usize := UScalar.eq_of_val_eq (by simp [hL])
   simp [process_f64, h]
+
+/-- `process_f64` keeps the number of samples, for any buffer. -/
+theorem process_f64_length {buffer buffer' x y : Slice Float}
+    {position latency position' : Std.Usize}
+    (h : process_f64 buffer position latency x = ok (buffer', position', y)) :
+    y.val.length = x.val.length := by
+  rcases Nat.eq_zero_or_pos buffer.length with hL | hL
+  · rw [process_f64_empty_buffer _ _ _ _ hL] at h
+    simp only [ok.injEq, Prod.mk.injEq] at h
+    rw [h.2.2]
+  · have := process_f64_spec buffer position latency x hL
+    rw [h] at this
+    simp only [WP.spec_ok, WP.uncurry'_pair] at this
+    exact this.1
 
 /-- **Two blocks compose.** Let `audio` be `audio₁` followed by `audio₂`. Running `process_f64`
 on `audio₁`, then on `audio₂` with the buffer and position the first call returned, never fails;

@@ -27,7 +27,8 @@ impl Rng {
 }
 
 macro_rules! stft_tests {
-    ($name:ident, $t:ident, $init:ident, $hann:ident, $reset:ident, $push:ident, $analyze:ident) => {
+    ($name:ident, $t:ident, $init:ident, $hann:ident,
+     $reset:ident, $push:ident, $analyze:ident) => {
         mod $name {
             use super::*;
 
@@ -69,11 +70,11 @@ macro_rules! stft_tests {
                         &mut self.buffer,
                         &mut self.fill,
                         &self.window,
+                        &mut self.mag,
                         &mut self.frame,
                         &mut self.spectrum,
                         &mut self.scratch,
                         &self.trig,
-                        &mut self.mag,
                     )
                 }
 
@@ -271,26 +272,37 @@ macro_rules! stft_tests {
             }
 
             #[test]
+            fn a_wrong_size_shows_as_a_full_buffer_not_analyzed() {
+                let x = random(40, 4);
+                let mut stft = Stft::new(16);
+                stft.mag.pop();
+                assert_eq!($push(&mut stft.buffer, &mut stft.fill, &x), 16);
+                assert!(!stft.analyze());
+                assert_eq!(stft.fill, 16);
+                assert_eq!($push(&mut stft.buffer, &mut stft.fill, &x[16..]), 0);
+            }
+
+            #[test]
             fn invalid_calls_change_nothing() {
-                // Lengths of the buffer, window, frame, spectrum, scratch, table and magnitudes.
+                // Lengths of the buffer, window, magnitudes, frame, spectrum, scratch and table.
                 let call = |fill: usize, len: [usize; 7]| {
                     let v = |i: usize| vec![i as $t + 1.0; len[i]];
-                    let (mut b, w, mut fr, mut sp) = (v(0), v(1), v(2), v(3));
-                    let (mut sc, t, mut m, mut f) = (v(4), v(5), v(6), fill);
-                    let ok = $analyze(&mut b, &mut f, &w, &mut fr, &mut sp, &mut sc, &t, &mut m);
+                    let (mut b, w, mut m, mut fr) = (v(0), v(1), v(2), v(3));
+                    let (mut sp, mut sc, t, mut f) = (v(4), v(5), v(6), fill);
+                    let ok = $analyze(&mut b, &mut f, &w, &mut m, &mut fr, &mut sp, &mut sc, &t);
                     if !ok {
                         assert_eq!(f, fill);
-                        assert_eq!((b, fr, sp, sc, m), (v(0), v(2), v(3), v(4), v(6)));
+                        assert_eq!((b, m, fr, sp, sc), (v(0), v(2), v(3), v(4), v(5)));
                     }
                     ok
                 };
                 for n in 0..=130usize {
-                    let ok = call(n, [n, n, n, n, n, trig_len(n), n / 2 + 1]);
+                    let ok = call(n, [n, n, n / 2 + 1, n, n, n, trig_len(n)]);
                     assert_eq!(ok, n >= 4 && n.is_power_of_two(), "{n}");
                 }
-                let good = [32, 32, 32, 32, 32, 12, 17];
+                let good = [32, 32, 17, 32, 32, 32, 12];
                 assert!(call(32, good));
-                assert!(call(32, [32, 32, 32, 32, 40, 20, 17]));
+                assert!(call(32, [32, 32, 17, 32, 32, 40, 20]));
                 for fill in 0..32 {
                     assert!(!call(fill, good), "{fill}");
                 }
@@ -300,7 +312,7 @@ macro_rules! stft_tests {
                     assert!(!call(32, len), "{i} too short");
                     len[i] += 2;
                     // Only the scratch buffer and the table may be longer.
-                    assert_eq!(call(32, len), i == 4 || i == 5, "{i} longer");
+                    assert_eq!(call(32, len), i == 5 || i == 6, "{i} longer");
                 }
             }
         }

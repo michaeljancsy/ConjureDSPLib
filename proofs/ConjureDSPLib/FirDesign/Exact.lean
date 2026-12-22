@@ -190,11 +190,34 @@ theorem dft_real_hann {n : ℕ} (hn : 0 < n) (x : ℕ → ℝ) (k : ℕ) :
   push_cast
   ring
 
-/-! ## The inverse transform of a zero-phase spectrum -/
+/-! ## The inverse transform of a spectrum, and of a zero-phase one -/
 
 section
-variable {b : ℕ} {trig : ℕ → ℝ} (ht : ExactTable trig (b + 1)) (a : ℕ → ℝ)
+variable {b : ℕ} {trig : ℕ → ℝ} (ht : ExactTable trig (b + 1)) (f a : ℕ → ℝ)
 include ht
+
+/-- The DFT of the inverse transform of any `f`, at the bins `0, …, n/2`: `n` times what `f` holds
+in the FFT's layout, real at 0 and `n/2`. -/
+theorem inverse_sums {k : ℕ} (hk : k ≤ 2 ^ b) :
+    cosSum (2 ^ (b + 1)) (inverse (√2 / 2) 2 trig (b + 1) f) k = 2 ^ (b + 1) * f k ∧
+      sinSum (2 ^ (b + 1)) (inverse (√2 / 2) 2 trig (b + 1) f) k =
+        if k = 0 ∨ k = 2 ^ b then 0 else 2 ^ (b + 1) * f (2 ^ b + k) := by
+  set t := inverse (√2 / 2) 2 trig (b + 1) f with hT
+  have hp : 0 < 2 ^ b := by positivity
+  have hn : 2 ^ (b + 1) = 2 * 2 ^ b := by ring
+  have h2 : 2 ^ (b + 1) / 2 = 2 ^ b := by omega
+  have key : ∀ k < 2 ^ (b + 1), dftLayout_real (2 ^ (b + 1)) t k = 2 ^ (b + 1) * f k :=
+    fun k hk => by
+      rw [← forward_real_eq_dft (b + 1) trig t ht k hk, hT, forward_real_inverse _ _ _ ht k hk]
+  constructor
+  · have := key k (by omega)
+    rwa [dftLayout_eq, h2, ite_eq_left hk] at this
+  · split_ifs with h
+    · rcases h with rfl | rfl
+      · exact sinSum_zero _ _
+      · rw [hn]; exact sinSum_half hp _
+    · have := key (2 ^ b + k) (by omega)
+      rwa [dftLayout_eq, h2, ite_eq_right (by omega), Nat.add_sub_cancel_left] at this
 
 /-- The inverse transform of the zero-phase target: its DFT is `n` times the target. -/
 theorem inverse_zeroPhase_sums (k : ℕ) :
@@ -206,22 +229,15 @@ theorem inverse_zeroPhase_sums (k : ℕ) :
   have hp : 0 < 2 ^ b := by positivity
   have hn : 2 ^ (b + 1) = 2 * 2 ^ b := by ring
   have h2 : 2 ^ (b + 1) / 2 = 2 ^ b := by omega
-  have key : ∀ k < 2 ^ (b + 1), dftLayout_real (2 ^ (b + 1)) t k =
-      2 ^ (b + 1) * zeroPhase 0 (2 ^ (b + 1)) a k := fun k hk => by
-    rw [← forward_real_eq_dft (b + 1) trig t ht k hk, hT, forward_real_inverse _ _ _ ht k hk]
   have low : ∀ k ≤ 2 ^ b, cosSum (2 ^ (b + 1)) t k = 2 ^ (b + 1) * a k ∧
       sinSum (2 ^ (b + 1)) t k = 0 := by
     intro k hk
-    constructor
-    · have := key k (by omega)
-      rwa [dftLayout_eq, zeroPhase, h2, ite_eq_left hk, ite_eq_left hk] at this
-    · rcases Nat.eq_zero_or_pos k with rfl | h0
-      · exact sinSum_zero _ _
-      rcases Nat.eq_or_lt_of_le hk with rfl | hlt
-      · rw [hn]; exact sinSum_half hp _
-      · have := key (2 ^ b + k) (by omega)
-        rwa [dftLayout_eq, zeroPhase, h2, ite_eq_right (by omega), ite_eq_right (by omega),
-          Nat.add_sub_cancel_left, mul_zero] at this
+    obtain ⟨h1, h3⟩ := inverse_sums ht (zeroPhase 0 (2 ^ (b + 1)) a) hk
+    refine ⟨by rw [h1, zeroPhase, h2, ite_eq_left hk], ?_⟩
+    rw [h3]
+    split_ifs with h
+    · rfl
+    · rw [zeroPhase, h2, ite_eq_right (by omega), mul_zero]
   obtain ⟨hc, hs⟩ := sums_mod (n := 2 ^ (b + 1)) (by positivity) t k
   rw [← hc, ← hs, evenAt_real, h2]
   have hlt := Nat.mod_lt k (show 0 < 2 ^ (b + 1) by positivity)

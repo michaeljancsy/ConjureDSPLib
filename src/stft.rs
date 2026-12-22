@@ -18,7 +18,8 @@
 //!
 //! [`push_f64`] copies samples into a buffer of `n` until it is full; [`analyze_f64`] turns a full
 //! buffer into `n/2 + 1` magnitudes and keeps the newer half of its samples for the next frame.
-//! Alternate the two until the input is used up:
+//! Alternate the two until the input is used up. If `analyze` returns `false` when `fill` is `n`, a
+//! size is not valid: stop, because `push` will take no more samples.
 //!
 //! ```
 //! use conjure_dsp_lib::{fft_real, fir_design, stft::*};
@@ -31,8 +32,8 @@
 //!
 //! let (mut buffer, mut fill) = ([0.0; N], 0);
 //! reset_f64(&mut buffer, &mut fill);
-//! let (mut frame, mut spectrum, mut scratch) = ([0.0; N], [0.0; N], [0.0; N]);
 //! let mut mag = [0.0; N / 2 + 1];
+//! let (mut frame, mut spectrum, mut scratch) = ([0.0; N], [0.0; N], [0.0; N]);
 //!
 //! // A sine of amplitude 0.5 at bin 8 (an eighth of the sample rate).
 //! let input: [f64; 200] =
@@ -41,11 +42,13 @@
 //! while used < input.len() {
 //!     used += push_f64(&mut buffer, &mut fill, &input[used..]);
 //!     if analyze_f64(
-//!         &mut buffer, &mut fill, &window, &mut frame, &mut spectrum, &mut scratch, &trig,
-//!         &mut mag,
+//!         &mut buffer, &mut fill, &window, &mut mag, &mut frame, &mut spectrum, &mut scratch,
+//!         &trig,
 //!     ) {
 //!         assert!((mag[8] - 0.5).abs() < 1e-12);
 //!         frames += 1;
+//!     } else {
+//!         assert!(fill < N, "a size is not valid");
 //!     }
 //! }
 //! assert_eq!(frames, 5); // starting at samples 0, 32, 64, 96 and 128
@@ -84,7 +87,8 @@
 //!
 //! - **A sine at the center of a bin reads its amplitude.** For `x[i] = A·cos(2πci/n + φ)` with a
 //!   whole number `c`, `2 ≤ c ≤ n/2 - 2`: `mag[c] = |A|`, `mag[c - 1] = mag[c + 1] = |A|/2`, and
-//!   every other `mag[k]` is 0 (`stft.frameMag_real_sine`).
+//!   every other `mag[k]` is 0 (`stft.frameMag_real_sine`). For `c = 1` or `c = n/2 - 1`, the
+//!   reading at bin 0 or bin `n/2` depends on `φ` (worked out outside Lean, not proved).
 //! - **A constant** `A` reads `|A|` at bins 0 and 1, and 0 at the others
 //!   (`stft.frameMag_real_const`).
 //! - **The highest frequency**, `x[i] = A·(-1)^i`, reads `|A|` at bins `n/2` and `n/2 - 1`, and 0
@@ -115,9 +119,10 @@
 //! the amplitudes `A` = 0.001, 0.25, 1 and 100, every `mag[k]` was within `4·EPSILON·A` of the
 //! reading above, `EPSILON` being the type's (measured, not proved).
 //!
-//! In step 4 the squares, or their sum, overflow and `mag[k]` is `+∞` when `|X[k]|` is above about
-//! `2^512` (`2^64` in `f32`), and a square below `2^-1022` (`2^-126`) loses precision (follows from
-//! IEEE 754 rounding, not proved).
+//! In step 4 a square, or the sum, overflows, and `mag[k]` is `+∞`, when `|X[k]|` is above about
+//! `2^512` (`2^64` in `f32`) and the FFT itself has not overflowed; if it has, any `mag[k]` can be
+//! `+∞` or NaN. A square below `2^-1022` (`2^-126`) can lose precision (follows from IEEE 754
+//! rounding, not proved).
 //!
 //! # Sources
 //!
@@ -143,11 +148,11 @@ const MAX_LEN: usize = 1 << 30;
 fn valid_sizes(
     n: usize,
     window: usize,
+    mag: usize,
     frame: usize,
     spectrum: usize,
     scratch: usize,
     trig: usize,
-    mag: usize,
 ) -> bool {
     // `n & (n - 1)` clears the lowest binary digit 1 of `n`; a power of two has only one.
     if n < 4 || n & (n - 1) != 0 {
@@ -155,11 +160,11 @@ fn valid_sizes(
     }
     n <= MAX_LEN
         && window == n
+        && mag == n / 2 + 1
         && frame == n
         && spectrum == n
         && scratch >= n
         && trig >= trig_len(n)
-        && mag == n / 2 + 1
 }
 
 /// Empties the analysis buffer, in `f64`: every element of `buffer` becomes `0.0`, and `fill`
@@ -213,21 +218,21 @@ pub fn analyze_f64(
     buffer: &mut [f64],
     fill: &mut usize,
     window: &[f64],
+    mag: &mut [f64],
     frame: &mut [f64],
     spectrum: &mut [f64],
     scratch: &mut [f64],
     trig: &[f64],
-    mag: &mut [f64],
 ) -> bool {
     let n = buffer.len();
     let valid = valid_sizes(
         n,
         window.len(),
+        mag.len(),
         frame.len(),
         spectrum.len(),
         scratch.len(),
         trig.len(),
-        mag.len(),
     );
     if !valid || *fill < n {
         return false;
@@ -341,21 +346,21 @@ pub fn analyze_f32(
     buffer: &mut [f32],
     fill: &mut usize,
     window: &[f32],
+    mag: &mut [f32],
     frame: &mut [f32],
     spectrum: &mut [f32],
     scratch: &mut [f32],
     trig: &[f32],
-    mag: &mut [f32],
 ) -> bool {
     let n = buffer.len();
     let valid = valid_sizes(
         n,
         window.len(),
+        mag.len(),
         frame.len(),
         spectrum.len(),
         scratch.len(),
         trig.len(),
-        mag.len(),
     );
     if !valid || *fill < n {
         return false;

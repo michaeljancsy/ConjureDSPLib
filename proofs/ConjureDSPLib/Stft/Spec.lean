@@ -29,9 +29,9 @@ theorem MAX_LEN_eq : MAX_LEN ⦃ m => m.val = 2 ^ 30 ⦄ := by
   rfl
 
 /-- `valid_sizes` never fails, and returns whether the sizes are `Valid`. -/
-theorem valid_sizes_spec (n window frame spectrum scratch trig mag : Std.Usize) :
-    valid_sizes n window frame spectrum scratch trig mag ⦃ b =>
-      b = true ↔ Valid n.val window.val frame.val spectrum.val scratch.val trig.val mag.val ⦄ := by
+theorem valid_sizes_spec (n window mag frame spectrum scratch trig : Std.Usize) :
+    valid_sizes n window mag frame spectrum scratch trig ⦃ b =>
+      b = true ↔ Valid n.val window.val mag.val frame.val spectrum.val scratch.val trig.val ⦄ := by
   have hmax : (2 : ℕ) ^ 30 ≤ Usize.max := by scalar_tac
   unfold valid_sizes
   split
@@ -67,9 +67,9 @@ theorem valid_sizes_spec (n window frame spectrum scratch trig mag : Std.Usize) 
         · intro h
           rw [hb] at h
           exact ⟨b, (Nat.pow_le_pow_iff_right (by norm_num)).mp h, hb⟩
-      have e : Valid n.val window.val frame.val spectrum.val scratch.val trig.val mag.val ↔
-          n ≤ i2 ∧ window = n ∧ frame = n ∧ spectrum = n ∧ n ≤ scratch ∧
-            trigLen n.val ≤ trig.val ∧ mag.val = n.val / 2 + 1 := by
+      have e : Valid n.val window.val mag.val frame.val spectrum.val scratch.val trig.val ↔
+          n ≤ i2 ∧ window = n ∧ mag.val = n.val / 2 + 1 ∧ frame = n ∧ spectrum = n ∧
+            n ≤ scratch ∧ trigLen n.val ≤ trig.val := by
         unfold Valid
         rw [hsize]
         simp only [UScalar.eq_equiv, UScalar.le_equiv, h4, true_and]
@@ -80,26 +80,26 @@ theorem valid_sizes_spec (n window frame spectrum scratch trig mag : Std.Usize) 
       by_cases h2 : window = n
       swap
       · simp [h1, h2]
-      by_cases h3 : frame = n
+      simp only [h1, h2, ↓reduceIte, true_and]
+      step as ⟨i3, hi3⟩
+      step as ⟨i4, hi4⟩
+      have hm : mag = i4 ↔ mag.val = n.val / 2 + 1 := by rw [UScalar.eq_equiv, hi4, hi3]
+      rw [← hm]
+      by_cases h3 : mag = i4
       swap
-      · simp [h1, h2, h3]
-      by_cases h5 : spectrum = n
+      · simp [h3]
+      by_cases h5 : frame = n
       swap
-      · simp [h1, h2, h3, h5]
-      by_cases h6 : n ≤ scratch
+      · simp [h3, h5]
+      by_cases h6 : spectrum = n
       swap
-      · simp [h1, h2, h3, h5, h6]
-      simp only [h1, h2, h3, h5, h6, ge_iff_le, ↓reduceIte, true_and]
-      step with trig_len_eq as ⟨i3, hi3⟩
-      split
-      · step as ⟨i4, hi4⟩
-        step as ⟨i5, hi5⟩
-        simp only [decide_eq_true_eq, UScalar.eq_equiv]
-        have : trigLen n.val ≤ trig.val := by scalar_tac
-        simp only [this, true_and, hi5, hi4]
-      · simp only [WP.spec_ok, Bool.false_eq_true, false_iff, not_and]
-        intro h
-        scalar_tac
+      · simp [h3, h5, h6]
+      by_cases h7 : n ≤ scratch
+      swap
+      · simp [h3, h5, h6, h7]
+      simp only [h3, h5, h6, h7, ge_iff_le, ↓reduceIte, true_and]
+      step with trig_len_eq as ⟨i5, hi5⟩
+      simp only [decide_eq_true_eq, UScalar.le_equiv, hi5]
 
 end conjure_dsp_lib.stft
 

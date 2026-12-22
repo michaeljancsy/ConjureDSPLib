@@ -21,10 +21,10 @@ open Aeneas Aeneas.Std conjure_dsp_lib.fft_real
 namespace conjure_dsp_lib.stft
 
 /-- The sizes `analyze_*` accepts, for a buffer of `n` samples: `n = 2^bits` with `2 ≤ bits ≤ 30`,
-and the lengths of `window`, `frame`, `spectrum`, `scratch`, `trig` and `mag`. -/
-def Valid (n window frame spectrum scratch trig mag : ℕ) : Prop :=
-  4 ≤ n ∧ ValidSize n ∧ window = n ∧ frame = n ∧ spectrum = n ∧ n ≤ scratch ∧ trigLen n ≤ trig ∧
-    mag = n / 2 + 1
+and the lengths of `window`, `mag`, `frame`, `spectrum`, `scratch` and `trig`. -/
+def Valid (n window mag frame spectrum scratch trig : ℕ) : Prop :=
+  4 ≤ n ∧ ValidSize n ∧ window = n ∧ mag = n / 2 + 1 ∧ frame = n ∧ spectrum = n ∧ n ≤ scratch ∧
+    trigLen n ≤ trig
 
 /-- The code's test for a power of two: for `n > 0`, `n & (n - 1)` is 0 exactly when `n = 2^b`. -/
 theorem and_pred_eq_zero_iff {n : ℕ} (hn : 0 < n) : n &&& (n - 1) = 0 ↔ ∃ b, n = 2 ^ b := by

@@ -32,6 +32,7 @@ public import ConjureDSPLib.Smoother.BlockF64
 public import ConjureDSPLib.Smoother.BlockF32
 public import ConjureDSPLib.Smoother.FmaF64
 public import ConjureDSPLib.Smoother.FmaF32
+public import ConjureDSPLib.LinearSmoother.Basic
 public import ConjureDSPLib.LinearSmoother.SpecF64
 public import ConjureDSPLib.LinearSmoother.SpecF32
 public import ConjureDSPLib.LinearSmoother.BridgeF64
@@ -42,6 +43,10 @@ public import ConjureDSPLib.Crossfade.SpecF64
 public import ConjureDSPLib.Crossfade.SpecF32
 public import ConjureDSPLib.Crossfade.BridgeF64
 public import ConjureDSPLib.Crossfade.BridgeF32
+public import ConjureDSPLib.Bypass.SpecF64
+public import ConjureDSPLib.Bypass.SpecF32
+public import ConjureDSPLib.Bypass.BridgeF64
+public import ConjureDSPLib.Bypass.BridgeF32
 public import ConjureDSPLib.Allpass1.SpecF64
 public import ConjureDSPLib.Allpass1.SpecF32
 public import ConjureDSPLib.Allpass1.Block
@@ -169,6 +174,9 @@ public import ConjureDSPLib.FirDesign.SpecF64
 public import ConjureDSPLib.FirDesign.SpecF32
 public import ConjureDSPLib.FirDesign.BridgeF64
 public import ConjureDSPLib.FirDesign.BridgeF32
+public import ConjureDSPLib.FirDesign.ResponseExact
+public import ConjureDSPLib.FirDesign.ResponseF64
+public import ConjureDSPLib.FirDesign.ResponseF32
 public import ConjureDSPLib.Stft.Basic
 public import ConjureDSPLib.Stft.Exact
 public import ConjureDSPLib.Stft.Spec
@@ -188,3 +196,6 @@ public import ConjureDSPLib.Special.BesselF32
 public import ConjureDSPLib.Special.Agm
 public import ConjureDSPLib.Special.AgmF64
 public import ConjureDSPLib.Special.AgmF32
+public import ConjureDSPLib.Special.Jacobi
+public import ConjureDSPLib.Special.JacobiF64
+public import ConjureDSPLib.Special.JacobiF32

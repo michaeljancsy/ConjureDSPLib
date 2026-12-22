@@ -105,9 +105,9 @@ def matchedHalfGap_f64 (w0 zeta : Float) : Float :=
       (y + matchedSinhRest_f64 y) * matchedSinhRest_f64 x
 
 /-- `D`, for `s0 - 4 * e * phi1`: `4 * e` times the sum `matchedHalfGap_f64` if
-`zeta * w0 ≤ 3.2`. -/
+`zeta * w0 ≤ matched.SERIES_LIMIT` (3.2). -/
 def matchedExcess_f64 (w0 zeta : Float) : Float :=
-  if zeta * w0 ≤ 3.2 then 4 * matchedE_f64 w0 zeta * matchedHalfGap_f64 w0 zeta
+  if zeta * w0 ≤ matched.SERIES_LIMIT then 4 * matchedE_f64 w0 zeta * matchedHalfGap_f64 w0 zeta
   else matchedS0_f64 w0 zeta - 4 * matchedE_f64 w0 zeta * matchedPhi1_f64 w0
 
 /-- `m = expm1(-zeta * w0) * expm1(-zeta * w0)`. -/
@@ -141,7 +141,7 @@ def matchedBeta2_f64 (w0 zeta : Float) : Float :=
 
 /-- The low-pass's `g`, for `t - s0`. -/
 def matchedLowPassGap_f64 (w0 zeta t : Float) : Float :=
-  if zeta * w0 ≤ 3.2 then
+  if zeta * w0 ≤ matched.SERIES_LIMIT then
     2 * matchedE_f64 w0 zeta * matchedSin_f64 w0 *
       (matchedSinhRest_f64 (zeta * w0) / zeta + 2 * matchedSinRest_f64 (0.5 * w0)) -
         matchedExcess_f64 w0 zeta
@@ -234,6 +234,24 @@ def matchedBandPassSimple_f64 (freq_hz sample_rate_hz q : Float) : CoeffsF64 :=
 
 /-! ## The translated code -/
 
+/-- A call that returns `a`, followed by `f`, is `f a`. -/
+private theorem bind_eq {α β : Type} {x : Result α} {a : α} {f : α → Result β} {y : Result β}
+    (hx : x = ok a) (hf : f a = y) : (do let v ← x; f v) = y := by
+  rw [hx, bind_ok]; exact hf
+
+/-- A test between two results is the result of the test. -/
+private theorem ite_ok {α : Type} (c : Prop) [Decidable c] (a b : α) :
+    (if c then ok a else ok b : Result α) = ok (if c then a else b) := by
+  split <;> rfl
+
+/-- Two nested tests whose results share all but the first component. -/
+private theorem ite_ok_pair {α β : Type} (c d : Prop) [Decidable c] [Decidable d] (a b : α)
+    (x : β) : (if c then if d then ok (a, x) else ok (b, x) else ok (b, x) : Result (α × β)) =
+      ok (if c then if d then a else b else b, x) := by
+  split
+  · split <;> rfl
+  · rfl
+
 /-- `poles` never fails and returns `a1`, `a2`, `s0`, `e` and `d`. -/
 theorem matched.poles_eq (w0 zeta : Float) :
     matched.poles w0 zeta =
@@ -243,7 +261,7 @@ theorem matched.poles_eq (w0 zeta : Float) :
   by_cases h : zeta ≤ 1 <;>
     simp only [matched.poles, libm.math.exp.exp, libm.math.expm1.expm1, libm.math.sqrt.sqrt,
       libm.math.sin.sin, bind_ok, matchedA1_f64, matchedS0_f64, h1, h, ite_true, ite_false] <;>
-    rfl
+    exact ite_ok_pair _ _ _ _ _
 
 /-- `phis` never fails and returns `phi0`, `phi1` and `s`. -/
 theorem matched.phis_eq (w0 : Float) :
@@ -256,10 +274,16 @@ theorem matched.cubic_rest_eq (v : Float) :
     matched.cubic_rest v = ok (matchedCubicRest_f64 v) := rfl
 
 /-- `sin_rest` never fails and returns `matchedSinRest_f64 u`. -/
-theorem matched.sin_rest_eq (u : Float) : matched.sin_rest u = ok (matchedSinRest_f64 u) := rfl
+theorem matched.sin_rest_eq (u : Float) :
+    matched.sin_rest u = ok (matchedSinRest_f64 u) := by
+  simp only [matched.sin_rest, matched.cubic_rest_eq, bind_ok]
+  rfl
 
 /-- `sinh_rest` never fails and returns `matchedSinhRest_f64 u`. -/
-theorem matched.sinh_rest_eq (u : Float) : matched.sinh_rest u = ok (matchedSinhRest_f64 u) := rfl
+theorem matched.sinh_rest_eq (u : Float) :
+    matched.sinh_rest u = ok (matchedSinhRest_f64 u) := by
+  simp only [matched.sinh_rest, matched.cubic_rest_eq, bind_ok]
+  rfl
 
 /-- `half_gap` never fails and returns `matchedHalfGap_f64 w0 zeta`. -/
 theorem matched.half_gap_eq (w0 zeta : Float) :
@@ -274,15 +298,14 @@ theorem matched.half_gap_eq (w0 zeta : Float) :
 theorem matched.excess_eq (w0 zeta : Float) :
     matched.excess w0 zeta (matchedS0_f64 w0 zeta) (matchedE_f64 w0 zeta) (matchedPhi1_f64 w0) =
       ok (matchedExcess_f64 w0 zeta) := by
-  have h1 : matched.SERIES_LIMIT = 3.2 := rfl
-  by_cases h : zeta * w0 ≤ 3.2 <;>
-    simp only [matched.excess, matched.half_gap_eq, bind_ok, matchedExcess_f64, h1, h, ite_true,
-      ite_false] <;>
-    rfl
+  simp only [matched.excess, matched.half_gap_eq, bind_ok]
+  exact ite_ok _ _ _
 
 /-- `one_minus_e_squared` never fails and returns `matchedM_f64 w0 zeta`. -/
 theorem matched.one_minus_e_squared_eq (w0 zeta : Float) :
-    matched.one_minus_e_squared w0 zeta = ok (matchedM_f64 w0 zeta) := rfl
+    matched.one_minus_e_squared w0 zeta = ok (matchedM_f64 w0 zeta) := by
+  simp only [matched.one_minus_e_squared, libm.math.expm1.expm1, bind_ok]
+  rfl
 
 /-- `real_part` never fails and returns `dd - 2 * m * phi1`. -/
 theorem matched.real_part_eq (dd m phi1 : Float) :
@@ -299,11 +322,8 @@ theorem matched.low_pass_gap_eq (w0 zeta t : Float) :
     matched.low_pass_gap w0 zeta t (matchedS0_f64 w0 zeta) (matchedE_f64 w0 zeta)
         (matchedSin_f64 w0) (matchedExcess_f64 w0 zeta) =
       ok (matchedLowPassGap_f64 w0 zeta t) := by
-  have h1 : matched.SERIES_LIMIT = 3.2 := rfl
-  by_cases h : zeta * w0 ≤ 3.2 <;>
-    simp only [matched.low_pass_gap, matched.sin_rest_eq, matched.sinh_rest_eq, bind_ok,
-      matchedLowPassGap_f64, h1, h, ite_true, ite_false] <;>
-    rfl
+  simp only [matched.low_pass_gap, matched.sin_rest_eq, matched.sinh_rest_eq, bind_ok]
+  exact ite_ok _ _ _
 
 /-- `nyquist_root` never fails and returns `matchedNyquistRoot_f64 f0 q`. -/
 theorem matched.nyquist_root_eq (f0 q : Float) :
@@ -315,8 +335,9 @@ theorem CoeffsF64.matched_low_pass_eq (freq_hz sample_rate_hz q : Float) :
     matched.CoeffsF64.matched_low_pass freq_hz sample_rate_hz q =
       ok (matchedLowPass_f64 freq_hz sample_rate_hz q) := by
   simp only [matched.CoeffsF64.matched_low_pass, matched.poles_eq, matched.phis_eq,
-    matched.excess_eq, matched.one_minus_e_squared_eq, matched.real_part_eq,
-    matched.low_pass_gap_eq, libm.math.sqrt.sqrt, bind_ok]
+    matched.one_minus_e_squared_eq, matched.real_part_eq, libm.math.sqrt.sqrt, bind_ok]
+  refine bind_eq (matched.excess_eq _ _) ?_
+  refine bind_eq (matched.low_pass_gap_eq _ _ _) ?_
   rfl
 
 /-- Matched high-pass: never fails, and returns exactly `matchedHighPass_f64`, each
@@ -325,8 +346,8 @@ theorem CoeffsF64.matched_high_pass_eq (freq_hz sample_rate_hz q : Float) :
     matched.CoeffsF64.matched_high_pass freq_hz sample_rate_hz q =
       ok (matchedHighPass_f64 freq_hz sample_rate_hz q) := by
   simp only [matched.CoeffsF64.matched_high_pass, matched.poles_eq, matched.phis_eq,
-    matched.excess_eq, matched.one_minus_e_squared_eq, matched.real_part_eq, libm.math.sqrt.sqrt,
-    bind_ok]
+    matched.one_minus_e_squared_eq, matched.real_part_eq, libm.math.sqrt.sqrt, bind_ok]
+  refine bind_eq (matched.excess_eq _ _) ?_
   rfl
 
 /-- Matched band-pass: never fails, and returns exactly `matchedBandPass_f64`, each
@@ -335,8 +356,9 @@ theorem CoeffsF64.matched_band_pass_eq (freq_hz sample_rate_hz q : Float) :
     matched.CoeffsF64.matched_band_pass freq_hz sample_rate_hz q =
       ok (matchedBandPass_f64 freq_hz sample_rate_hz q) := by
   simp only [matched.CoeffsF64.matched_band_pass, matched.poles_eq, matched.phis_eq,
-    matched.excess_eq, matched.one_minus_e_squared_eq, matched.band_squares_eq,
-    libm.math.sqrt.sqrt, bind_ok]
+    matched.one_minus_e_squared_eq, libm.math.sqrt.sqrt, bind_ok]
+  refine bind_eq (matched.excess_eq _ _) ?_
+  refine bind_eq (matched.band_squares_eq _ _) ?_
   rfl
 
 /-- Matched peaking EQ: never fails, and returns exactly `matchedPeak_f64`, each
@@ -345,8 +367,9 @@ theorem CoeffsF64.matched_peak_eq (freq_hz sample_rate_hz q gain_db : Float) :
     matched.CoeffsF64.matched_peak freq_hz sample_rate_hz q gain_db =
       ok (matchedPeak_f64 freq_hz sample_rate_hz q gain_db) := by
   simp only [matched.CoeffsF64.matched_peak, matched.poles_eq, matched.phis_eq,
-    matched.excess_eq, matched.one_minus_e_squared_eq, matched.band_squares_eq,
-    libm.math.sqrt.sqrt, libm.math.pow.pow, bind_ok]
+    matched.one_minus_e_squared_eq, libm.math.sqrt.sqrt, libm.math.pow.pow, bind_ok]
+  refine bind_eq (matched.excess_eq _ _) ?_
+  refine bind_eq (matched.band_squares_eq _ _) ?_
   rfl
 
 /-- Simpler low-pass: never fails, and returns exactly `matchedLowPassSimple_f64`, each

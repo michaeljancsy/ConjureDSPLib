@@ -84,6 +84,10 @@ public import ConjureDSPLib.Biquad.Exact
 public import ConjureDSPLib.Biquad.CookbookExact
 public import ConjureDSPLib.Biquad.CookbookF64
 public import ConjureDSPLib.Biquad.CookbookF32
+public import ConjureDSPLib.Biquad.MatchedRoots
+public import ConjureDSPLib.Biquad.MatchedStable
+public import ConjureDSPLib.Biquad.MatchedStableF32
+public import ConjureDSPLib.Biquad.MatchedStableF64
 public import ConjureDSPLib.Biquad.MatchedExact
 public import ConjureDSPLib.Biquad.MatchedF64
 public import ConjureDSPLib.Biquad.MatchedF32

@@ -44,6 +44,7 @@ pub mod biquad;
 pub mod bypass;
 pub mod clip;
 pub mod complex;
+pub mod compressor;
 pub mod convolution;
 pub mod crossfade;
 pub mod delay;

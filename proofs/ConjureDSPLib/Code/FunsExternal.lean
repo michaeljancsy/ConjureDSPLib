@@ -66,6 +66,14 @@ opaque sinhModel_f64 : Float → Float
 opaque asinhModel_f32 : Float32 → Float32
 /-- libm's `sinhf` (binary32): an unknown function. -/
 opaque sinhModel_f32 : Float32 → Float32
+/-- libm's `log10` (binary64): an unknown function. -/
+opaque log10Model_f64 : Float → Float
+/-- libm's `log10f` (binary32): an unknown function. -/
+opaque log10Model_f32 : Float32 → Float32
+/-- libm's `exp10` (binary64): an unknown function. -/
+opaque exp10Model_f64 : Float → Float
+/-- libm's `exp10f` (binary32): an unknown function. -/
+opaque exp10Model_f32 : Float32 → Float32
 /-- libm's `tanh` (binary64): an unknown function. -/
 opaque tanhModel_f64 : Float → Float
 /-- libm's `tanhf` (binary32): an unknown function. -/
@@ -130,6 +138,14 @@ def libm.math.cos.cos (x : Float) : Result Float := ok (libm.cosModel_f64 x)
 @[rust_fun "libm::math::cosf::cosf"]
 def libm.math.cosf.cosf (x : Float32) : Result Float32 := ok (libm.cosModel_f32 x)
 
+/-- [libm::math::exp10::exp10]: never fails; returns `libm.exp10Model_f64 x`. -/
+@[rust_fun "libm::math::exp10::exp10"]
+def libm.math.exp10.exp10 (x : Float) : Result Float := ok (libm.exp10Model_f64 x)
+
+/-- [libm::math::exp10f::exp10f]: never fails; returns `libm.exp10Model_f32 x`. -/
+@[rust_fun "libm::math::exp10f::exp10f"]
+def libm.math.exp10f.exp10f (x : Float32) : Result Float32 := ok (libm.exp10Model_f32 x)
+
 /-- [libm::math::cosh::cosh]: never fails; returns `libm.coshModel_f64 x`. -/
 @[rust_fun "libm::math::cosh::cosh"]
 def libm.math.cosh.cosh (x : Float) : Result Float := ok (libm.coshModel_f64 x)
@@ -169,6 +185,14 @@ def libm.math.ilogb.ilogb (x : Float) : Result Std.I32 := ok (libm.ilogbModel_f6
 /-- [libm::math::ilogbf::ilogbf]: never fails; returns `libm.ilogbModel_f32 x`. -/
 @[rust_fun "libm::math::ilogbf::ilogbf"]
 def libm.math.ilogbf.ilogbf (x : Float32) : Result Std.I32 := ok (libm.ilogbModel_f32 x)
+
+/-- [libm::math::log10::log10]: never fails; returns `libm.log10Model_f64 x`. -/
+@[rust_fun "libm::math::log10::log10"]
+def libm.math.log10.log10 (x : Float) : Result Float := ok (libm.log10Model_f64 x)
+
+/-- [libm::math::log10f::log10f]: never fails; returns `libm.log10Model_f32 x`. -/
+@[rust_fun "libm::math::log10f::log10f"]
+def libm.math.log10f.log10f (x : Float32) : Result Float32 := ok (libm.log10Model_f32 x)
 
 /-- [libm::math::pow::pow]: never fails; returns `libm.powModel_f64 x y`. -/
 @[rust_fun "libm::math::pow::pow"]

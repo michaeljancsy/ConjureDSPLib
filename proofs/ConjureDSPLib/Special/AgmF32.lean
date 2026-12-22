@@ -565,7 +565,7 @@ theorem agmVal_f32_approx (hsqrt : complex.SqrtRounded_f32) (a b : Float32)
   have hend : AgmEnds_f32 (agmStart_f32 a b) (agmSteps_f32 a b) := Nat.find_spec _
   have hn := agmSteps_f32_le a b
   generalize agmSteps_f32 a b = n at hend hn ⊢
-  have hlt := lt_iff_real_f32 a b ha hb ha0.le hb0.le
+  have hlt := lt_iff_real_f32 a b ha hb
   unfold agmStart_f32 at hend ⊢
   split_ifs at hend ⊢ with h
   · rw [agm_real_comm]

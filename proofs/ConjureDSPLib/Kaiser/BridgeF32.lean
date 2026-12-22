@@ -57,10 +57,7 @@ theorem castNat_floor_lt_iff_f32 (q : Float32) (hq : q.isFinite = true)
   · set m := ⌊real_f32 q⌋₊ with hm
     have hfl : (m : ℝ) ≤ real_f32 q := Nat.floor_le h0
     have hcf := gain.isFinite_castNat_f32 m h64
-    have hc0 : 0 ≤ real_f32 (castNat_f32 m) := by
-      rw [gain.real_castNat_f32_eq_roundAt m h64]
-      exact special.roundAt_nonneg_f32 (Nat.cast_nonneg m)
-    rw [special.lt_iff_real_f32 _ _ hcf hq hc0 h0]
+    rw [special.lt_iff_real_f32 _ _ hcf hq]
     rcases le_or_gt m (2 ^ 24) with h24 | h24
     · rw [gain.real_castNat_f32 m h24]
     · have hbig : (2 : ℝ) ^ 24 ≤ real_f32 q := by

@@ -57,10 +57,7 @@ theorem castNat_floor_lt_iff_f64 (q : Float) (hq : q.isFinite = true)
   · set m := ⌊real_f64 q⌋₊ with hm
     have hfl : (m : ℝ) ≤ real_f64 q := Nat.floor_le h0
     have hcf := gain.isFinite_castNat_f64 m h64
-    have hc0 : 0 ≤ real_f64 (castNat_f64 m) := by
-      rw [gain.real_castNat_f64_eq_roundAt m h64]
-      exact special.roundAt_nonneg_f64 (Nat.cast_nonneg m)
-    rw [special.lt_iff_real_f64 _ _ hcf hq hc0 h0]
+    rw [special.lt_iff_real_f64 _ _ hcf hq]
     rcases le_or_gt m (2 ^ 53) with h53 | h53
     · rw [gain.real_castNat_f64 m h53]
     · have hbig : (2 : ℝ) ^ 53 ≤ real_f64 q := by

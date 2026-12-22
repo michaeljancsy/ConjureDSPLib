@@ -179,9 +179,10 @@ pub fn elliptic_f64(
     g
 }
 
-/// The selectivity `k` of the low-pass that [`elliptic_f32`] designs, in `f32`: the same as
-/// [`elliptic_selectivity_f64`] in `f32` (`prototype.elliptic_selectivity_f32_spec`). The limit in
-/// the documentation of [`elliptic_f32`] applies.
+/// The selectivity `k` of the low-pass that [`elliptic_f32`] designs, in `f32`: computed in `f64`
+/// as [`elliptic_selectivity_f64`] does, then rounded to `f32`
+/// (`prototype.elliptic_selectivity_f32_spec`). The limit in the documentation of [`elliptic_f32`]
+/// applies.
 pub fn elliptic_selectivity_f32(n: usize, ripple_db: f32, stop_db: f32) -> f32 {
     if n == 0 {
         return 0.0;
@@ -189,14 +190,14 @@ pub fn elliptic_selectivity_f32(n: usize, ripple_db: f32, stop_db: f32) -> f32 {
     degree_f64(n, ripple_db as f64, stop_db as f64).k as f32
 }
 
-/// Poles and zeros of the elliptic low-pass of order `n`, in `f32`: the same as [`elliptic_f64`] in
-/// `f32`, with the `f32` functions of `libm` and of [`special`](crate::special)
+/// Poles and zeros of the elliptic low-pass of order `n`, in `f32`: computed in `f64` as
+/// [`elliptic_f64`] does, then each pole, each zero and the gain rounded to `f32`
 /// (`prototype.elliptic_f32_spec`).
 ///
 /// **Limit:** meant for designs with a nome `q` of at most 0.2 (see the module documentation).
 /// `elliptic_selectivity_f32(..) <= 0.982` keeps `q` within this limit: the stop band must start at
 /// least about 1.8 % above the pass band (measured, not proved). Past 0.2 the response at the band
-/// edges gets less accurate, and above about 0.45 it can be wrong altogether (measured, not
+/// edges gets less accurate, and above about 0.5 it can be wrong altogether (measured, not
 /// proved). Nothing is checked at run time (a property of the code, not proved).
 pub fn elliptic_f32(
     n: usize,

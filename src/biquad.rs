@@ -115,15 +115,22 @@
 //!
 //! [`CoeffsF64::bilinear1`] does the same for a first-order section, reading only `n1`, `n0`,
 //! `d1` and `d0`: with `a0 = d1 + d0·K`, `b0 = (n1 + n0·K)/a0`, `b1 = (n0·K - n1)/a0`,
-//! `a1 = (d0·K - d1)/a0` and `b2 = a2 = 0`. Use it for first-order sections: through `bilinear`,
-//! `n2 = d2 = 0` gives `b0 - b1 + b2 = 1 - a1 + a2 = 0` in exact arithmetic
-//! (`biquad.bilinear_real_sums`), a pole at `z = -1` canceled by a zero there, which rounding need
-//! not cancel (worked out outside Lean, not proved).
+//! `a1 = (d0·K - d1)/a0` and `b2 = a2 = 0`. `bilinear` uses the same formulas when `n2` and `d2`
+//! are both 0 (compare equal to `0.0`): the second-order ones would add a pole at `z = -1` and a
+//! zero there to cancel it (`biquad.bilinear_real_sums`), which rounding need not do.
 //!
 //! Both compute the operations their documentation lists, in that order, with libm's `tan`
 //! (`tanf` in `f32`), and never panic, for any arguments (`biquad.CoeffsF64.bilinear_eq`,
 //! `biquad.CoeffsF64.bilinear1_eq` and the `CoeffsF32` ones, under the assumptions in
 //! `proofs/README.md`, where libm's `tan` is an unknown function that always returns).
+//!
+//! For a first-order section, one whose `n2` and `d2` are zeros, `bilinear` returns what
+//! `bilinear1` does, with `b2 = a2 = 0` (`biquad.bilinear_first_order_f64`,
+//! `biquad.bilinear_first_order_f32`), and the stored coefficients are stable: when `d1`, `d0` and
+//! the computed `k` are finite and above 0 and the computed `d0 * k` and `d1 + d0 * k` are finite,
+//! `|a1| <= 1`, and `|a1| < 1` when also `4u·d1 <= P` and `4u·P <= d1`, `P` the value of the
+//! computed `d0 * k` and `u` = 2⁻⁵³ in `f64` and 2⁻²⁴ in `f32` (`biquad.bilinear1_stable_f64`,
+//! `biquad.bilinear1_stable_f32`).
 //!
 //! Proved in Lean of the formulas above in exact arithmetic, for real coefficients and a real
 //! `K`, when `a0 ≠ 0` (`proofs/ConjureDSPLib/Biquad/Exact.lean`):
@@ -145,13 +152,15 @@
 //!   `(b0 + b1)/(1 + a1) = n0/d0` (for `K ≠ 0` and `d0 ≠ 0`), `(b0 - b1)/(1 - a1) = n1/d1` (for
 //!   `d1 ≠ 0`), and `|a1| < 1` for `K > 0` and `d1, d0 > 0` (`biquad.bilinear1_real_transfer`,
 //!   `biquad.bilinear1_real_dc`, `biquad.bilinear1_real_nyquist`, `biquad.bilinear1_real_match`,
-//!   `biquad.bilinear1_real_stable`).
+//!   `biquad.bilinear1_real_stable`); and for `n2 = d2 = 0`, `K ≠ 0` and `d1 + d0·K ≠ 0` it has the
+//!   transfer function of the second-order formulas at every `z ≠ -1`
+//!   (`biquad.bilinear_real_first_order`).
 //!
 //! Not proved: the frequency response of the stored floating-point coefficients, that rounding
-//! keeps the poles inside the unit circle, and anything that depends on how accurate libm's `tan`
-//! is. Measured, not proved: in `f32` at 48 kHz, the stored coefficients of `1/(s² + s/Q + 1)`
-//! fail `|a1| < 1 + a2` at 0.5 and 2 Hz for `Q` = 0.5, 1/√2, 2 and 10, and at 1 Hz for `Q` = 1/√2
-//! and 10.
+//! keeps the poles of a second-order section inside the unit circle, and anything that depends on
+//! how accurate libm's `tan` is. Measured, not proved: in `f32` at 48 kHz, the stored coefficients
+//! of `1/(s² + s/Q + 1)` fail `|a1| < 1 + a2` at 0.5 and 2 Hz for `Q` = 0.5, 1/√2, 2 and 10, and at
+//! 1 Hz for `Q` = 1/√2 and 10.
 //!
 //! Intended arguments: `0 < freq_hz < sample_rate_hz / 2`, and finite section coefficients with
 //! `a0 ≠ 0`. Nothing is checked. Outside these ranges the coefficients may be infinite or NaN:
@@ -377,7 +386,8 @@ impl CoeffsF64 {
 
     /// Coefficients from the analog section `section` by the bilinear transform, prewarped so
     /// that `s = j` lands at `freq_hz`; see the module documentation for the method, the
-    /// intended arguments and what is proved. Computed, each operation in `f64`, as
+    /// intended arguments and what is proved. When `n2 == 0.0` and `d2 == 0.0`, the result of
+    /// [`Self::bilinear1`]. Otherwise computed, each operation in `f64`, as
     /// `k = libm::tan(PI * freq_hz / sample_rate_hz)` (`PI` is `core::f64::consts::PI`; the
     /// multiplication first, then the division), `k2 = k * k`,
     /// `a0 = (d2 + d1 * k) + d0 * k2`, then

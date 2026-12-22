@@ -4,8 +4,7 @@
 //! filters: make sections of them with
 //! [`analog::sections_from_poles_f64`](crate::analog::sections_from_poles_f64), move these to a
 //! frequency with the transforms of [`analog`](crate::analog), and make them digital with
-//! [`biquad::CoeffsF64::bilinear`](crate::biquad::CoeffsF64::bilinear), or
-//! [`bilinear1`](crate::biquad::CoeffsF64::bilinear1) for the first-order section of an odd order.
+//! [`biquad::CoeffsF64::bilinear`](crate::biquad::CoeffsF64::bilinear).
 //!
 //! **Layout.** A filter of order `n` has `n / 2` conjugate pairs of poles and, when `n` is odd, a
 //! real pole. The caller passes a slice `poles` of at least `n / 2 + n % 2` entries:
@@ -30,6 +29,13 @@
 //!
 //! When `n` is 0 or a slice is too short, nothing is written and the return value is `0.0`.
 //!
+//! **In `f32`.** Each `f32` function computes in `f64` what the `f64` function does, from its
+//! levels converted to `f64` (exactly), and rounds each finished pole, zero and gain to `f32`
+//! (`prototype.butterworth_f32_spec`, `prototype.chebyshev1_f32_spec`,
+//! `prototype.chebyshev2_f32_spec`, `prototype.elliptic_f32_spec`,
+//! `prototype.elliptic_selectivity_f32_spec`; that the conversions are exact and round to nearest,
+//! `castToFloat_real`, `castToFloat32_real`).
+//!
 //! **Butterworth.** The low-pass with `|H(jω)|² = 1/(1 + ω^(2n))` (`ω` the frequency in radians per
 //! second), so `|H|² = 1/2`, about -3 dB, at 1 rad/s: the maximally flat low-pass (a standard
 //! result, not proved in Lean) of S. Butterworth, "On the Theory of Filter Amplifiers",
@@ -47,11 +53,11 @@
 //! poles[i] = (-libm::sin(theta), libm::cos(theta))
 //! ```
 //!
-//! For odd `n` the real pole is written as exactly `(-1.0, 0.0)`. The gain is `1.0`. The `f32`
-//! function is the same in `f32`, with `sinf` and `cosf`. Meant for `1 <= n <= 64`.
+//! For odd `n` the real pole is written as exactly `(-1.0, 0.0)`. The gain is `1.0`. Meant for
+//! `1 <= n <= 64`.
 //!
 //! Proved in Lean (`proofs/ConjureDSPLib/Prototype/`), under the assumptions in
-//! `proofs/README.md`; each `_f64` theorem named here has an `_f32` version:
+//! `proofs/README.md`:
 //!
 //! - **Never panics, and computes exactly the operations above**, for any arguments: the first
 //!   `n / 2 + n % 2` entries are the stated poles, the others are unchanged, and the result is
@@ -131,11 +137,10 @@
 //!     gain         = gain * -(-(1.0 / sh))
 //! ```
 //!
-//! The `f32` functions are the same in `f32`, with `sqrtf`, `expm1f`, `asinhf`, `sinhf`, `coshf`,
-//! `sinf` and `cosf`. Meant for `1 <= n <= 64` and `ripple_db` or `stop_db` finite and above 0.
-//! Far outside the typical levels (above about 3082 dB, or 385 dB in `f32`, where `expm1`
-//! overflows, or so close to 0 that it rounds to 0), and for other values, the results may be 0,
-//! infinite or NaN (measured, not proved).
+//! Meant for `1 <= n <= 64` and `ripple_db` or `stop_db` finite and above 0.
+//! Far outside the typical levels (above about 3082 dB, where `expm1` overflows, or so close to 0
+//! that it rounds to 0), and for other values, the results may be 0, infinite or NaN (measured, not
+//! proved).
 //!
 //! Proved in Lean, as above:
 //!
@@ -231,9 +236,6 @@
 //! (DLMF eq. 22.8.1) and Jacobi's imaginary transformation (DLMF Table 22.6.1), which avoids
 //! dividing by a `cn` near 0.
 //!
-//! The `f32` functions are the same in `f32`, with the `f32` functions of `libm` and of
-//! [`special`](crate::special) and `f32::EPSILON`.
-//!
 //! **Intended arguments:** `1 <= n <= 32`, `0 < ripple_db < stop_db`, `ripple_db` from about 0.001
 //! and `stop_db` up to about 200, and a nome `q` of at most 0.5 (0.2 in `f32`). To check a design,
 //! `q` is `exp(-PI * ellipk_kp_f64(k1) / (nf * ellipk_f64(k1)))`, with `k1` as in step 1. It grows
@@ -248,15 +250,14 @@
 //! and attenuations of 20, 40, 60, 80, 100, 120, 150 and 200 dB, `|H(j)|²` and `|H(j/k)|²`,
 //! evaluated in `f64` from the stored values, are within a relative `3e-12` of `1/(1 + ε_p²)` and
 //! `1/(1 + ε_s²)` when `q <= 0.2`, and within `2e-9` when `q <= 0.5`; from the stored `f32` values,
-//! within `4e-3` when `q <= 0.2` (measured, not proved). For `q` above about 0.7 (0.45 in `f32`)
+//! within `1e-3` when `q <= 0.2` (measured, not proved). For `q` above about 0.7 (0.5 in `f32`)
 //! the response at the edges can be wrong altogether (measured, not proved). The limit comes from
 //! the storage format: the exact design rounded to `f64` or `f32` is about as far off (measured,
 //! not proved).
 //!
 //! `jacobi` is given `kp` and, in step 4, `k` as complementary moduli. `kp` is above 0 for `q` up
-//! to 0.93 (0.86 in `f32`), and can be 0 beyond. `k` is above 0 for `n` from 1 to 32, the ripples
-//! above and attenuations of 3.5, 20, 200 and 3082 dB (385 instead of 3082 in `f32`), with `q` up
-//! to 0.93 (0.86 in `f32`) (measured, not proved).
+//! to 0.93, and can be 0 beyond. `k` is above 0 for `n` from 1 to 32, the ripples
+//! above and attenuations of 3.5, 20, 200 and 3082 dB, with `q` up to 0.93 (measured, not proved).
 //!
 //! Proved in Lean, as above:
 //!

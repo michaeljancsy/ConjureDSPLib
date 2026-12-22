@@ -9,7 +9,7 @@ use crate::complex::ZERO_EXPONENT;
 pub struct ExtremumF64 {
     /// Its frequency `ω`.
     pub w: f64,
-    /// `|H(jω)|²` there, [`super::power_f64`] of the section at `w`.
+    /// `|H(jω)|²` there.
     pub power: f64,
     /// `true` for a peak (local maximum of the magnitude), `false` for a dip (local minimum).
     pub is_peak: bool,
@@ -20,7 +20,7 @@ pub struct ExtremumF64 {
 pub struct ExtremumF32 {
     /// Its frequency `ω`.
     pub w: f32,
-    /// `|H(jω)|²` there, [`super::power_f32`] of the section at `w`.
+    /// `|H(jω)|²` there.
     pub power: f32,
     /// `true` for a peak (local maximum of the magnitude), `false` for a dip (local minimum).
     pub is_peak: bool,
@@ -81,34 +81,54 @@ pub struct ExtremaF32 {
 /// `analog.lowPass_peak_power`). These are Hallauer's eqs. 10.11 and 10.12 (squared) with
 /// `ζ = 1/(2Q)` and `ω_n = 1` (worked out outside Lean, not proved).
 ///
-/// **What it computes**, each operation rounded in `f64`, in this order and grouping, with
-/// `sqrt` libm's `sqrt`:
+/// **What it computes**, each operation rounded in `f64`, with `sqrt`, `ilogb` and `scalbn` libm's:
 ///
-/// ```text
-/// N2 = n2 * n2    N1 = n1 * n1 - 2.0 * (n2 * n0)    N0 = n0 * n0
-/// D2 = d2 * d2    D1 = d1 * d1 - 2.0 * (d2 * d0)    D0 = d0 * d0
-/// p2 = N2 * D1 - N1 * D2
-/// p1 = 2.0 * (N2 * D0 - N0 * D2)
-/// p0 = N1 * D0 - N0 * D1
-/// if p2 == 0.0:
-///     if p1 != 0.0: ua = -p0 / p1, a peak when p1 < 0.0
-/// else:
-///     disc = p1 * p1 - 4.0 * (p2 * p0)
-///     if disc > 0.0:
-///         r  = sqrt(disc)
-///         q  = if p1 >= 0.0 { -0.5 * (p1 + r) } else { -0.5 * (p1 - r) }
-///         ua = q / p2,  a peak when p1 >= 0.0
-///         ub = p0 / q,  a peak when p1 < 0.0
-/// ```
+/// 1. *Scaling.* The section at `2^k` times the frequency, with the numerator and the denominator
+///    also scaled by powers of two, each coefficient by `scalbn`: `n2` by `2^(2k-m)`, `n1` by
+///    `2^(k-m)`, `n0` by `2^-m`, and `d2`, `d1`, `d0` the same with `n` in place of `m`. With `e2`,
+///    `e1` and `e0` the exponents (`ilogb`) of `d2`, `d1` and `d0`, `k` is `(e0 - e2)/2` rounded
+///    down when `d2` and `d0` are not 0, else `e1 - e2` when `d2` and `d1` are not, else `e0 - e1`
+///    when `d1` and `d0` are not; else the same of the numerator; else 0. `m` and `n` are the
+///    largest exponents of `n2·2^(2k)`, `n1·2^k`, `n0` and of `d2·2^(2k)`, `d1·2^k`, `d0`
+///    (`analog.normalize_f64_eq`).
+/// 2. *The coefficients of `P`*, of the scaled section (`analog.stationary_f64_eq`):
 ///
-/// A root `u` is kept when `u > 0.0` and `u` is finite; a missing root is never kept. Kept roots
-/// are sorted by `u` (`ub` first only when both are kept and `ub < ua`), and each becomes
-/// `w = sqrt(u)` and `power = power_f64(s, w)` ([`super::power_f64`]). So nothing is reported
-/// when `p2` and `p1` are zero, or when the computed `disc` is not above zero
-/// (`analog.extrema_f64_spec`). An exact double root of `P` can still give a computed `disc`
+///    ```text
+///    c  = n0 * d2 - n2 * d0
+///    p2 = (n2 * d1 - n1 * d2) * (n2 * d1 + n1 * d2) + 2.0 * ((n2 * d2) * c)
+///    p1 = -2.0 * (c * (n2 * d0 + n0 * d2))
+///    p0 = (n1 * d0 - n0 * d1) * (n1 * d0 + n0 * d1) + 2.0 * ((n0 * d0) * c)
+///    ```
+/// 3. *The roots:*
+///
+///    ```text
+///    if p2 == 0.0:
+///        if p1 != 0.0: ua = -p0 / p1, a peak when p1 < 0.0
+///    else:
+///        disc = p1 * p1 - 4.0 * (p2 * p0)
+///        if disc > 0.0:
+///            r  = sqrt(disc)
+///            q  = if p1 >= 0.0 { -0.5 * (p1 + r) } else { -0.5 * (p1 - r) }
+///            ua = q / p2,  a peak when p1 >= 0.0
+///            ub = p0 / q,  a peak when p1 < 0.0
+///    ```
+///
+///    A root `u` is kept when `u > 0.0` and `u` is finite; a missing root is never kept. Kept roots
+///    are sorted by `u` (`ub` first only when both are kept and `ub < ua`).
+/// 4. *Back to the section:* with `v = sqrt(u)`, `w = scalbn(v, k)` and `power` is
+///    [`super::power_f64`] of the scaled section at `v`, times `2^(2(m-n))` by `scalbn`.
+///
+/// So nothing is reported when `p2` and `p1` are zero, or when the computed `disc` is not above
+/// zero (`analog.extrema_f64_spec`). An exact double root of `P` can still give a computed `disc`
 /// above zero; then two nearly equal `w` are reported, one peak and one dip (worked out outside
 /// Lean, not proved). For the Cookbook all-pass `(1, -1/Q, 1)/(1, 1/Q, 1)`, `P` is identically zero
 /// (`analog.allPass_statPoly_eq_zero`).
+///
+/// In exact arithmetic step 2 gives `p2`, `p1` and `p0` as defined above
+/// (`analog.statCoefs_real_eq`), and scaling the frequency by `r`, the numerator by `a` and the
+/// denominator by `b` turns `P(u)` into `(a·b·r)²·P(r²·u)` and, for `b ≠ 0`, `|H|²` at `v` into
+/// `(a/b)²` times that at `r·v` (`analog.statPoly_scaled`, `analog.power_real_scaled`): step 4
+/// undoes step 1.
 ///
 /// In exact arithmetic, with `p2 ≠ 0` and `disc > 0`, `q ≠ 0`, `q/p2` and `p0/q` are the roots of
 /// `P`, `P'` is negative at `q/p2` exactly when `p1 >= 0`, and `P'(p0/q) = -P'(q/p2)`
@@ -120,31 +140,27 @@ pub struct ExtremaF32 {
 /// choice of `q` avoids cancellation in `p1 ± r` (W. H. Press et al., *Numerical Recipes in C*,
 /// 2nd ed., 1992, §5.6, eqs. 5.6.4–5.6.5; a standard result, not proved in Lean).
 ///
-/// **Accuracy.** When the section's zeros are lightly damped (`n1² ≪ 2·n2·n0`), most of the
-/// damping term `n1²` is lost to rounding in `N1`, and the same for the poles in `D1`; `p2` and
-/// `p0` can then cancel. `N1` itself cancels when `n1² ≈ 2·n2·n0`, and `disc` when the two roots
-/// nearly coincide. Each can cost the computed `w` digits (worked out outside Lean, not proved).
-/// The tests check, for 200 values of `Q` spaced evenly in log, from 0.75 to 100 for the
-/// low-pass and from 0.1 to 100 for the Cookbook peaking EQ at ±12 dB, that `w` and `power` are
-/// within `8·ε` of the closed forms in `f64` and, in `f32`, within `5·ε` of `extrema_f64` of the
-/// same coefficient values, relative, with `ε` the format's machine epsilon (measured, not proved).
+/// **Accuracy.** `p2` and `p0` can cancel, and `disc` does when the two roots nearly coincide. Each
+/// can cost the computed `w` digits (worked out outside Lean, not proved). The tests check, for
+/// 200 values of `Q` spaced evenly in log, from 0.75 to 100 for the low-pass and from 0.1 to 100
+/// for the Cookbook peaking EQ at ±12 dB, that `w` and `power` are within `8·ε` of the closed forms,
+/// relative, with `ε = f64::EPSILON`; and within `16·ε` for peaking EQs of `Q` 0.7, 2 and 30 placed
+/// at 200 frequencies from 20 Hz to 200 kHz (measured, not proved).
 ///
-/// **Range.** For a section placed at `ω₀` (`n1`, `d1` times `ω₀`, `n0`, `d0` times `ω₀²`), `disc`
-/// grows as `ω₀⁸`, so a section placed at a high frequency can overflow and lose its extrema,
-/// especially in `f32` (worked out outside Lean, not proved). The tests check one case: a peaking
-/// EQ placed at `1e5` rad/s loses its extremum in `f32` but not in `f64`. So call this on the
-/// prototype normalized to 1 rad/s and multiply each `w` by `ω₀`; `power` is unchanged (worked out
-/// outside Lean, not proved). With a NaN or infinite coefficient, `count = 0`: every coefficient
-/// enters `p2`, which is then not finite, and no root passes the test above (a property of the
-/// code, not proved; checked by the tests). At a pole on the axis
-/// (`d1 = 0`, `d2·d0 > 0`), `D` has a double root, so `P` vanishes there too and the pole's
-/// frequency can be reported as a peak, with `power` very large or infinite (worked out outside
-/// Lean, not proved; checked by the tests).
+/// **Range.** The scaled coefficients are finite and at most 2 in size, wherever the section is
+/// placed, and `p2`, `p1`, `p0` and `disc` are finite, for every section of finite coefficients
+/// (`analog.scaledSection_f64_small`, `analog.extrema_f64_disc_finite`), taking as hypotheses that
+/// `ilogb` gives the exponent of a finite nonzero number and that `scalbn` rounds to nearest
+/// (`analog.IlogbBounds_f64`, `analog.ScalbnRounds_f64`). With a NaN or infinite coefficient,
+/// `count = 0` (`analog.extrema_f64_of_not_finite`, `analog.extrema_f32_of_not_finite`). At a pole
+/// on the axis (`d1 = 0`, `d2·d0 > 0`), `D` has a double root, so `P` vanishes there too and the
+/// pole's frequency can be reported as a peak, with `power` very large or infinite (worked out
+/// outside Lean, not proved; checked by the tests).
 ///
 /// Proved in Lean (`proofs/ConjureDSPLib/Analog/Extrema*.lean`), under the assumptions in
 /// `proofs/README.md`: **never panics, and computes exactly the operations above**, for any
-/// section, with `sqrt` an unknown function (`analog.extrema_f64_spec`; `analog.extrema_f32_spec`
-/// for [`extrema_f32`]); and the exact-arithmetic facts cited above.
+/// section, with libm's functions unknown functions (`analog.extrema_f64_spec`;
+/// `analog.extrema_f32_spec` for [`extrema_f32`]); and the exact-arithmetic facts cited above.
 ///
 /// Not proved: an error bound on the computed `w` and `power`, which inherit the conditioning of
 /// the roots of `P`.
@@ -373,8 +389,8 @@ fn extremum_f64(z: &NormalizedF64, u: f64, is_peak: bool) -> ExtremumF64 {
 }
 
 /// The peaks and dips of one section's magnitude, in `f32`: the coefficients converted to `f64`
-/// (exactly), [`extrema_f64`], and each `w` and `power` rounded to `f32`
-/// (`analog.extrema_f32_spec`).
+/// (exactly, `castToFloat_real`), [`extrema_f64`], and each `w` and `power` rounded to `f32`
+/// (`castToFloat32_real`; `analog.extrema_f32_spec`).
 pub fn extrema_f32(s: &SectionF32) -> ExtremaF32 {
     let x = extrema_f64(&SectionF64 {
         n2: s.n2 as f64,

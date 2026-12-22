@@ -45,7 +45,7 @@
 //! never for the finite nonzero `m` here (worked out outside Lean, not proved: read from libm
 //! 0.2.16's `ilogb`).
 //!
-//! The `f32` functions are the same in `f32`, with `ilogbf` and `scalbnf`. Every function
+//! The `f32` functions of these are the same in `f32`, with `ilogbf` and `scalbnf`. Every function
 //! computes exactly the operations above and never panics, for any arguments
 //! (`complex.add_f64_eq`, `complex.sub_f64_eq`, `complex.neg_f64_eq`, `complex.conj_f64_eq`,
 //! `complex.scale_f64_eq`, `complex.norm_sqr_f64_eq`, `complex.mul_f64_eq`,
@@ -155,42 +155,64 @@
 //! **Roots of a quadratic.** [`quad_roots_f64`] returns the roots of `a·x² + b·x + c = 0` for
 //! complex `a`, `b`, `c`, in the form that avoids cancellation (W. H. Press, S. A. Teukolsky,
 //! W. T. Vetterling, B. P. Flannery, *Numerical Recipes in C*, 2nd ed., Cambridge University
-//! Press, 1992, §5.6, eqs. 5.6.4–5.6.5; W. Kahan, "On the Cost of Floating-Point Computation
-//! Without Extra-Precise Arithmetic", 2004, §1), with the operations above:
+//! Press, 1992, §5.6, eqs. 5.6.4–5.6.5), of coefficients scaled by powers of two, with the
+//! discriminant computed more precisely than `f64` (W. Kahan, "On the Cost of Floating-Point
+//! Computation Without Extra-Precise Arithmetic", 2004). With `e(z)` the exponent
+//! `ilogb(max(|z.re|, |z.im|))`, or -100000 when both parts are zero and 0 when one is infinite or
+//! NaN, and `z·2^n` meaning `scalbn` of both parts:
 //!
 //! ```text
 //! a == 0 (both parts):  b == 0 (both parts): count 0
-//!                       otherwise:           count 1, x1 = div(neg(c), b)
+//!                       otherwise:           count 1,
+//!                                            x1 = div(neg(c·2^-e(c)), b·2^-e(b))·2^(e(c)-e(b))
 //! otherwise, count 2:
-//!   d  = sub(mul(b, b), scale(mul(a, c), 4.0))         b² - 4ac
+//!   g  = (e(a) + e(c)) / 2, rounded down
+//!   ea = 2g - e(c),  ec = e(c),  t = max(e(b), g),  n = g - t
+//!   a' = a·2^-ea,    b' = b·2^-t,    c' = c·2^-ec
+//!   d  = disc(a'·2^n, b', c'·2^n)                       b² - 4ac, of the scaled coefficients
 //!   r  = sqrt(d)
-//!   s  = b.re * r.re + b.im * r.im                      Re(conj(b)·r)
-//!   t  = if s >= 0 { add(b, r) } else { sub(b, r) }
-//!   q  = scale(t, -0.5)                                 -(b ± r)/2
-//!   x1 = div(q, a)
-//!   x2 = if q == 0 (both parts) { (0, 0) } else { div(c, q) }
+//!   s  = b'.re * r.re + b'.im * r.im                    Re(conj(b')·r)
+//!   v  = if s >= 0 { add(b', r) } else { sub(b', r) }
+//!   q  = scale(v, -0.5)                                 -(b' ± r)/2
+//!   x1 = div(q, a')·2^(t-ea)
+//!   x2 = if q == 0 (both parts) { (0, 0) } else { div(c', q)·2^(ec-t) }
+//! ```
+//!
+//! `disc(a, b, c)` adds up the products of `b² - 4ac`, keeping the rounding error of every product
+//! and sum and adding them at the end (T. Ogita, S. M. Rump and S. Oishi, "Accurate sum and dot
+//! product", SIAM Journal on Scientific Computing 26(6), 1955–1988, 2005; the products by T. J.
+//! Dekker, "A floating-point technique for extending the available precision", Numerische
+//! Mathematik 18, 224–242, 1971):
+//!
+//! ```text
+//! split(x)        = (h, x - h)         with g = 134217729.0 * x,  h = g - (g - x)
+//! two_prod(x, y)  = (p, xl * yl - (((p - xh * yh) - xl * yh) - xh * yl))    with p = x * y
+//! two_sum(x, y)   = (s, y - (s - x))   if |x| >= |y|, else (s, x - (s - y)),  with s = x + y
+//! add(t, x, y)    = (s, t.1 + (e + f)) with (p, e) = two_prod(x, y),  (s, f) = two_sum(t.0, p)
+//!
+//! ar = -4.0 * a.re,  ai = 4.0 * a.im
+//! re: two_prod(b.re, b.re), then add (-b.im, b.im), (ar, c.re), (ai, c.im)
+//! im: two_prod(2.0 * b.re, b.im), then add (ar, c.im), (-ai, c.re)
+//! disc = (re.0 + re.1, im.0 + im.1)
 //! ```
 //!
 //! Roots that are not set are `(0, 0)`. The tests for zero are IEEE comparisons, so a part that is
-//! NaN counts as nonzero. The sign rule: `|b + r|² - |b - r|² = 4·Re(conj(b)·r)`, so the chosen `t`
-//! has `|t|² ≥ |b|² + |r|²`: `b ± r` does not cancel. In exact arithmetic `|t| ≥ |b|`, so
+//! NaN counts as nonzero. The sign rule: `|b + r|² - |b - r|² = 4·Re(conj(b)·r)`, so the chosen `v`
+//! has `|v|² ≥ |b|² + |r|²`: `b ± r` does not cancel. In exact arithmetic `|v| ≥ |b|`, so
 //! `|q| ≥ |b|/2` (`complex.norm_le_quadT_real`). For real `b` and `r` it picks the sign of `b`
 //! (worked out outside Lean, not proved). The second root uses `x1·x2 = c/a`. Real coefficients are
 //! passed as `ComplexF64 { re, im: 0.0 }`.
 //!
-//! Not fixed: when the two roots nearly coincide, `b² - 4ac` itself cancels, and the roots can lose
-//! up to half their digits (Kahan, §1; a standard result, not proved in Lean). Fixing that needs
-//! `b² - 4ac` computed more precisely than `f64`. Intended range: `b·b` and `4·a·c` are normal
-//! numbers, neither overflowing nor underflowing; outside it the roots can be wrong, for example
-//! `a = c = 1e-200`, `b = 0` gives `0` and `0` instead of `±i`, and `a = c = 1e200` gives roots
-//! with NaN parts (a property of the code, not proved; checked by the tests). With an infinite or
-//! NaN part in a coefficient, roots can be infinite or NaN (a property of the code, not proved).
+//! [`quad_roots_f32`] converts the coefficients to `f64`, calls [`quad_roots_f64`] and rounds each
+//! part of the roots to `f32` (`complex.quad_roots_f32_eq`). With an infinite or NaN part in a
+//! coefficient, roots can be infinite or NaN (a property of the code, not proved).
 //!
 //! Proved in Lean, under the assumptions in `proofs/README.md`:
 //!
 //! - **The operations.** [`sqrt_f64`] and [`quad_roots_f64`] compute exactly the operations above
-//!   and never panic, for any arguments (`complex.sqrt_f64_eq`, `complex.quad_roots_f64_eq` and
-//!   the `_f32` ones), assuming that libm's `sqrt`, `hypot`, `ilogb` and `scalbn` never panic.
+//!   and never panic, for any arguments (`complex.sqrt_f64_eq`, `complex.quad_roots_f64_eq`,
+//!   `complex.disc_f64_eq` and the `_f32` ones of the first two), assuming that libm's `sqrt`,
+//!   `hypot`, `ilogb` and `scalbn` never panic.
 //! - **Exact arithmetic.** With an exact square root and `hypot(x, y) = √(x² + y²)`, the square
 //!   root formula gives `ρ` with `ρ² = w` and `Re ρ ≥ 0`, and `Im ρ` has the sign of `y` when
 //!   `y ≠ 0` (`complex.csqrt_real_sq`, `complex.csqrt_real_re_nonneg`,
@@ -201,27 +223,41 @@
 //!   only when `b = c = 0` (`complex.quadX1_real_root`, `complex.quadX2_real_root`,
 //!   `complex.quadRoots_real_sum`, `complex.quadRoots_real_prod`,
 //!   `complex.quadQ_real_eq_zero`).
-//! - **Real coefficients give real roots.** Suppose `a`, `b`, `c` have finite real parts and
-//!   imaginary parts `+0` or `-0`, `a.re ≠ 0`, the computed `d` has a finite real part `D` with
-//!   `0 ≤ D ≤ f64::MAX / 2`, and the computed `q` has a finite real part. Then `count` is 2 and
-//!   both roots have imaginary part `+0` or `-0`, so `x.im == 0.0`
-//!   (`complex.cquadRoots_f64_real_im_zero`).
+//! - **The scaling** changes no root: in exact arithmetic the roots of the scaled coefficients,
+//!   scaled back, are `x1` and `x2` (`complex.quadRoots_scaled`).
+//! - **The discriminant is accurate however much cancels.** When every part of `a`, `b` and `c` is
+//!   finite, and 0 or of size from `2^-480` to `2^480`, both parts of `disc(a, b, c)` are finite;
+//!   the real part is within `u·|D| + 58·u²·M` of `D = b₁² - b₂² - 4a₁c₁ + 4a₂c₂`, with
+//!   `M = b₁² + b₂² + 4|a₁c₁| + 4|a₂c₂|`, and the imaginary part within `u·|D| + 34·u²·M` of
+//!   `D = 2b₁b₂ - 4a₁c₂ - 4a₂c₁`, with `M = 2|b₁b₂| + 4|a₁c₂| + 4|a₂c₁|` (`₁` marks a real part,
+//!   `₂` an imaginary part, and `u = 2^-53`; `complex.discr_f64_re_error`,
+//!   `complex.discr_f64_im_error`). They rest on three exact steps, each with its conditions on the
+//!   sizes of its arguments in the theorem: `h + l = x` with halves of at most 26 bits,
+//!   `p + e = x·y` and `s + e = x + y` (`complex.split_f64_exact`, `complex.two_prod_f64_exact`,
+//!   `complex.two_sum_f64_exact`).
+//! - **Real coefficients give real roots.** Suppose `a`, `b`, `c` have imaginary parts `+0` or `-0`
+//!   and `a.re` is finite and not 0. Suppose also that `b'.re`, `(a'·2^n).re` and `(c'·2^n).re` are
+//!   finite, and 0 or of size from `2^-480` to `2^480`; `a'.re` is finite and not 0 and `c'.re`
+//!   finite; the computed `d` has a real part `D` with `0 ≤ D ≤ f64::MAX / 2`; and the computed `q`
+//!   has a finite real part. Then `count` is 2 and both roots have imaginary part `+0` or `-0`, so
+//!   `x.im == 0.0` (`complex.cquadRoots_f64_real_im_zero`); the `f32` roots then do too
+//!   (`complex.cquadRoots_f32_im_zero`).
 //!   The theorem also takes as hypotheses that libm's `sqrt` is correctly rounded on finite
 //!   arguments of at least 0, that `hypot(x, ±0)` is `|x|`, that `scalbn` of a zero is a zero,
-//!   and that `div`'s scaling of the divisor (`a`, and `q` when `q.re ≠ 0`) is exact with a
+//!   and that `div`'s scaling of the divisor (`a'`, and `q` when `q.re ≠ 0`) is exact with a
 //!   finite scaled denominator that is not tiny (`complex.SqrtRounded_f64`,
 //!   `complex.HypotOfZero_f64`, `complex.ScalbnKeepsZero_f64`, `complex.DividesExactly_f64`).
 //!
-//! No error bound is proved for the roots: their accuracy depends on how close together they are
-//! (Kahan, §1). The tests use pseudo-random coefficient parts of size about `2⁻³⁰` to `2³¹` in
-//! `f64` (`2⁻¹⁰` to `2¹¹` in `f32`). In them, each root `x` has
+//! No error bound is proved for the roots. The tests use pseudo-random coefficient parts of size
+//! about `2⁻³⁰` to `2³¹` in `f64` (`2⁻¹⁰` to `2¹¹` in `f32`). In them, each root `x` has
 //! `|a·x² + b·x + c| / (|a||x|² + |b||x| + |c|)` below `8ε`, `x1·x2` is within `8ε` of `c/a`
 //! relatively (`ε` the machine epsilon); and roots with whole-number parts below `2²⁰` (`2¹⁰` in
-//! `f32`), at least `(|x1| + |x2|)/4` apart, are computed within `8ε·|x|` (measured, not
-//! proved).
+//! `f32`), at least `(|x1| + |x2|)/4` apart, are computed within `8ε·|x|`; and
+//! `quad_roots_f64` computes the roots `m` and `m + 1` within `4ε` relatively for whole `m` up to
+//! `2²²` and a whole `a` up to 256 (measured, not proved).
 //!
-//! The `f32` functions are the same in `f32`, with libm's `sqrtf` and `hypotf`, and
-//! `f32::MIN_POSITIVE` in place of `f64::MIN_POSITIVE`.
+//! [`sqrt_f32`] is the same in `f32`, with libm's `sqrtf` and `hypotf`, and `f32::MIN_POSITIVE` in
+//! place of `f64::MIN_POSITIVE`.
 //!
 //! Nothing is checked at run time (a property of the code, not proved).
 //!

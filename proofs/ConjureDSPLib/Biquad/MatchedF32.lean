@@ -33,8 +33,8 @@ def matchedRound_f32 (c : CoeffsF64) : CoeffsF32 where
   a2 := Float.castToFloat32 c.a2
 
 /-- `round_f32` never fails and returns `matchedRound_f32 c`. -/
-theorem matched.round_f32_eq (c : CoeffsF64) : matched.round_f32 c = ok (matchedRound_f32 c) :=
-  rfl
+theorem matched.round_f32_eq (c : CoeffsF64) : matched.round_f32 c = ok (matchedRound_f32 c) := by
+  simp only [matched.round_f32, lift, bind_ok, matchedRound_f32]
 
 /-- Low-pass: never fails, and returns `matchedLowPass_f64` of the arguments
 converted to binary64, each coefficient rounded to binary32. -/
@@ -44,7 +44,7 @@ theorem CoeffsF32.matched_low_pass_eq (freq_hz sample_rate_hz q : Float32) :
         (Float32.castToFloat freq_hz) (Float32.castToFloat sample_rate_hz)
         (Float32.castToFloat q))) := by
   simp only [matched.CoeffsF32.matched_low_pass, CoeffsF64.matched_low_pass_eq,
-    bind_ok, matched.round_f32_eq]
+    lift, bind_ok, matched.round_f32_eq]
 
 /-- High-pass: never fails, and returns `matchedHighPass_f64` of the arguments
 converted to binary64, each coefficient rounded to binary32. -/
@@ -54,7 +54,7 @@ theorem CoeffsF32.matched_high_pass_eq (freq_hz sample_rate_hz q : Float32) :
         (Float32.castToFloat freq_hz) (Float32.castToFloat sample_rate_hz)
         (Float32.castToFloat q))) := by
   simp only [matched.CoeffsF32.matched_high_pass, CoeffsF64.matched_high_pass_eq,
-    bind_ok, matched.round_f32_eq]
+    lift, bind_ok, matched.round_f32_eq]
 
 /-- Band-pass: never fails, and returns `matchedBandPass_f64` of the arguments
 converted to binary64, each coefficient rounded to binary32. -/
@@ -64,7 +64,7 @@ theorem CoeffsF32.matched_band_pass_eq (freq_hz sample_rate_hz q : Float32) :
         (Float32.castToFloat freq_hz) (Float32.castToFloat sample_rate_hz)
         (Float32.castToFloat q))) := by
   simp only [matched.CoeffsF32.matched_band_pass, CoeffsF64.matched_band_pass_eq,
-    bind_ok, matched.round_f32_eq]
+    lift, bind_ok, matched.round_f32_eq]
 
 /-- Peaking EQ: never fails, and returns `matchedPeak_f64` of the arguments
 converted to binary64, each coefficient rounded to binary32. -/
@@ -74,7 +74,7 @@ theorem CoeffsF32.matched_peak_eq (freq_hz sample_rate_hz q gain_db : Float32) :
         (Float32.castToFloat freq_hz) (Float32.castToFloat sample_rate_hz)
         (Float32.castToFloat q) (Float32.castToFloat gain_db))) := by
   simp only [matched.CoeffsF32.matched_peak, CoeffsF64.matched_peak_eq,
-    bind_ok, matched.round_f32_eq]
+    lift, bind_ok, matched.round_f32_eq]
 
 /-- Simpler low-pass: never fails, and returns `matchedLowPassSimple_f64` of the arguments
 converted to binary64, each coefficient rounded to binary32. -/
@@ -84,7 +84,7 @@ theorem CoeffsF32.matched_low_pass_simple_eq (freq_hz sample_rate_hz q : Float32
         (Float32.castToFloat freq_hz) (Float32.castToFloat sample_rate_hz)
         (Float32.castToFloat q))) := by
   simp only [matched.CoeffsF32.matched_low_pass_simple, CoeffsF64.matched_low_pass_simple_eq,
-    bind_ok, matched.round_f32_eq]
+    lift, bind_ok, matched.round_f32_eq]
 
 /-- Simpler high-pass: never fails, and returns `matchedHighPassSimple_f64` of the arguments
 converted to binary64, each coefficient rounded to binary32. -/
@@ -94,7 +94,7 @@ theorem CoeffsF32.matched_high_pass_simple_eq (freq_hz sample_rate_hz q : Float3
         (Float32.castToFloat freq_hz) (Float32.castToFloat sample_rate_hz)
         (Float32.castToFloat q))) := by
   simp only [matched.CoeffsF32.matched_high_pass_simple, CoeffsF64.matched_high_pass_simple_eq,
-    bind_ok, matched.round_f32_eq]
+    lift, bind_ok, matched.round_f32_eq]
 
 /-- Simpler band-pass: never fails, and returns `matchedBandPassSimple_f64` of the arguments
 converted to binary64, each coefficient rounded to binary32. -/
@@ -104,7 +104,7 @@ theorem CoeffsF32.matched_band_pass_simple_eq (freq_hz sample_rate_hz q : Float3
         (Float32.castToFloat freq_hz) (Float32.castToFloat sample_rate_hz)
         (Float32.castToFloat q))) := by
   simp only [matched.CoeffsF32.matched_band_pass_simple, CoeffsF64.matched_band_pass_simple_eq,
-    bind_ok, matched.round_f32_eq]
+    lift, bind_ok, matched.round_f32_eq]
 
 end conjure_dsp_lib.biquad
 

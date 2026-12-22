@@ -3748,15 +3748,723 @@ def biquad.cookbook.CoeffsF32.band_pass
           q))))
     }
 
+/-- [conjure_dsp_lib::biquad::matched::poles]:
+    Source: 'src/biquad/matched.rs', lines 10:0-18:1 -/
+def biquad.matched.poles
+  (w0 : Float) (zeta : Float) : Result (Float × Float) := do
+  let e ← libm.math.exp.exp (Float.mul (Float.neg zeta) w0)
+  let c ←
+    if zeta <= (Float.ofBits 4607182418800017408)
+    then
+      do
+      let fl ←
+        libm.math.sqrt.sqrt (Float.sub (Float.ofBits 4607182418800017408)
+          (Float.mul zeta zeta))
+      libm.math.cos.cos (Float.mul fl w0)
+    else
+      do
+      let fl ←
+        libm.math.sqrt.sqrt (Float.sub (Float.mul zeta zeta)
+          (Float.ofBits 4607182418800017408))
+      libm.math.cosh.cosh (Float.mul fl w0)
+  let fl ←
+    libm.math.exp.exp (Float.mul (Float.mul (Float.ofBits 13835058055282163712)
+      zeta) w0)
+  ok (Float.mul (Float.mul (Float.ofBits 13835058055282163712) e) c, fl)
+
+/-- [conjure_dsp_lib::biquad::matched::phis]:
+    Source: 'src/biquad/matched.rs', lines 21:0-26:1 -/
+def biquad.matched.phis (w0 : Float) : Result (Float × Float × Float) := do
+  let s ← libm.math.sin.sin (Float.mul (Float.ofBits 4602678819172646912) w0)
+  ok (Float.sub (Float.ofBits 4607182418800017408) (Float.mul s s), Float.mul s
+    s, Float.mul (Float.mul (Float.ofBits 4616189618054758400) (Float.sub
+    (Float.ofBits 4607182418800017408) (Float.mul s s))) (Float.mul s s))
+
+/-- [conjure_dsp_lib::biquad::matched::squares]:
+    Source: 'src/biquad/matched.rs', lines 29:0-33:1 -/
+def biquad.matched.squares
+  (a1 : Float) (a2 : Float) : Result (Float × Float × Float) := do
+  ok (Float.mul (Float.add (Float.add (Float.ofBits 4607182418800017408) a1)
+    a2) (Float.add (Float.add (Float.ofBits 4607182418800017408) a1) a2),
+    Float.mul (Float.add (Float.sub (Float.ofBits 4607182418800017408) a1) a2)
+    (Float.add (Float.sub (Float.ofBits 4607182418800017408) a1) a2), Float.mul
+    (Float.ofBits 13839561654909534208) a2)
+
+/-- [conjure_dsp_lib::biquad::matched::power]:
+    Source: 'src/biquad/matched.rs', lines 36:0-38:1 -/
+def biquad.matched.power
+  (a : (Float × Float × Float)) (phi : (Float × Float × Float)) :
+  Result Float
+  := do
+  let (fl, fl1, fl2) := a
+  let (fl3, fl4, fl5) := phi
+  ok (Float.add (Float.add (Float.mul fl fl3) (Float.mul fl1 fl4)) (Float.mul
+    fl2 fl5))
+
+/-- [conjure_dsp_lib::biquad::matched::power_slope]:
+    Source: 'src/biquad/matched.rs', lines 41:0-43:1 -/
+def biquad.matched.power_slope
+  (a : (Float × Float × Float)) (phi : (Float × Float × Float)) :
+  Result Float
+  := do
+  let (fl, fl1, fl2) := a
+  let (fl3, fl4, _) := phi
+  ok (Float.add (Float.add (Float.neg fl) fl1) (Float.mul (Float.mul
+    (Float.ofBits 4616189618054758400) (Float.sub fl3 fl4)) fl2))
+
+/-- [conjure_dsp_lib::biquad::matched::numerator]:
+    Source: 'src/biquad/matched.rs', lines 46:0-52:1 -/
+def biquad.matched.numerator
+  (bb0 : Float) (bb1 : Float) (bb2 : Float) :
+  Result (Float × Float × Float)
+  := do
+  let r0 ← libm.math.sqrt.sqrt bb0
+  let r1 ← libm.math.sqrt.sqrt bb1
+  let fl ←
+    libm.math.sqrt.sqrt (Float.add (Float.mul (Float.mul
+      (Float.ofBits 4602678819172646912) (Float.add r0 r1)) (Float.mul
+      (Float.ofBits 4602678819172646912) (Float.add r0 r1))) bb2)
+  ok (Float.mul (Float.ofBits 4602678819172646912) (Float.add (Float.mul
+    (Float.ofBits 4602678819172646912) (Float.add r0 r1)) fl), Float.mul
+    (Float.ofBits 4602678819172646912) (Float.sub r0 r1), Float.div (Float.neg
+    bb2) (Float.mul (Float.ofBits 4616189618054758400) (Float.mul
+    (Float.ofBits 4602678819172646912) (Float.add (Float.mul
+    (Float.ofBits 4602678819172646912) (Float.add r0 r1)) fl))))
+
+/-- [conjure_dsp_lib::biquad::matched::nyquist_root]:
+    Source: 'src/biquad/matched.rs', lines 55:0-59:1 -/
+def biquad.matched.nyquist_root (f0 : Float) (q : Float) : Result Float := do
+  libm.math.sqrt.sqrt (Float.add (Float.mul (Float.sub
+    (Float.ofBits 4607182418800017408) (Float.mul f0 f0)) (Float.sub
+    (Float.ofBits 4607182418800017408) (Float.mul f0 f0))) (Float.div
+    (Float.mul f0 f0) (Float.mul q q)))
+
+/-- [conjure_dsp_lib::biquad::matched::round_f32]:
+    Source: 'src/biquad/matched.rs', lines 62:0-70:1 -/
+def biquad.matched.round_f32
+  (c : biquad.CoeffsF64) : Result biquad.CoeffsF32 := do
+  let fl ← lift (Float.castToFloat32 c.b0)
+  let fl1 ← lift (Float.castToFloat32 c.b1)
+  let fl2 ← lift (Float.castToFloat32 c.b2)
+  let fl3 ← lift (Float.castToFloat32 c.a1)
+  let fl4 ← lift (Float.castToFloat32 c.a2)
+  ok { b0 := fl, b1 := fl1, b2 := fl2, a1 := fl3, a2 := fl4 }
+
+/-- [conjure_dsp_lib::biquad::matched::{conjure_dsp_lib::biquad::CoeffsF64}::matched_low_pass]:
+    Source: 'src/biquad/matched.rs', lines 97:4-112:5
+    Visibility: public -/
+def biquad.matched.CoeffsF64.matched_low_pass
+  (freq_hz : Float) (sample_rate_hz : Float) (q : Float) :
+  Result biquad.CoeffsF64
+  := do
+  let (a1, a2) ←
+    biquad.matched.poles (Float.div (Float.mul (Float.mul
+      (Float.ofBits 4611686018427387904) core.f64.consts.PI) freq_hz)
+      sample_rate_hz) (Float.div (Float.ofBits 4607182418800017408) (Float.mul
+      (Float.ofBits 4611686018427387904) q))
+  let phi ←
+    biquad.matched.phis (Float.div (Float.mul (Float.mul
+      (Float.ofBits 4611686018427387904) core.f64.consts.PI) freq_hz)
+      sample_rate_hz)
+  let a ← biquad.matched.squares a1 a2
+  let fl ← biquad.matched.power a phi
+  let (fl1, _, _) := a
+  let (fl2, fl3, _) := phi
+  let fl4 ←
+    libm.math.sqrt.sqrt (Float.div (Float.sub (Float.mul fl (Float.mul q q))
+      (Float.mul fl1 fl2)) fl3)
+  ok
+    {
+      b0 :=
+        (Float.mul
+          (Float.ofBits 4602678819172646912)
+          (Float.add
+          (Float.add
+          (Float.add
+          (Float.ofBits 4607182418800017408)
+          a1)
+          a2)
+          fl4)),
+      b1 :=
+        (Float.sub
+          (Float.add
+          (Float.add
+          (Float.ofBits 4607182418800017408)
+          a1)
+          a2)
+          (Float.mul
+          (Float.ofBits 4602678819172646912)
+          (Float.add
+          (Float.add
+          (Float.add
+          (Float.ofBits 4607182418800017408)
+          a1)
+          a2)
+          fl4))),
+      b2 := (Float.ofBits 0),
+      a1,
+      a2
+    }
+
+/-- [conjure_dsp_lib::biquad::matched::{conjure_dsp_lib::biquad::CoeffsF64}::matched_high_pass]:
+    Source: 'src/biquad/matched.rs', lines 118:4-130:5
+    Visibility: public -/
+def biquad.matched.CoeffsF64.matched_high_pass
+  (freq_hz : Float) (sample_rate_hz : Float) (q : Float) :
+  Result biquad.CoeffsF64
+  := do
+  let (a1, a2) ←
+    biquad.matched.poles (Float.div (Float.mul (Float.mul
+      (Float.ofBits 4611686018427387904) core.f64.consts.PI) freq_hz)
+      sample_rate_hz) (Float.div (Float.ofBits 4607182418800017408) (Float.mul
+      (Float.ofBits 4611686018427387904) q))
+  let phi ←
+    biquad.matched.phis (Float.div (Float.mul (Float.mul
+      (Float.ofBits 4611686018427387904) core.f64.consts.PI) freq_hz)
+      sample_rate_hz)
+  let t ← biquad.matched.squares a1 a2
+  let fl ← biquad.matched.power t phi
+  let fl1 ← libm.math.sqrt.sqrt fl
+  let (_, fl2, _) := phi
+  ok
+    {
+      b0 :=
+        (Float.div
+          (Float.mul
+          q
+          fl1)
+          (Float.mul
+          (Float.ofBits 4616189618054758400)
+          fl2)),
+      b1 :=
+        (Float.mul
+          (Float.ofBits 13835058055282163712)
+          (Float.div
+          (Float.mul
+          q
+          fl1)
+          (Float.mul
+          (Float.ofBits 4616189618054758400)
+          fl2))),
+      b2 :=
+        (Float.div
+          (Float.mul
+          q
+          fl1)
+          (Float.mul
+          (Float.ofBits 4616189618054758400)
+          fl2)),
+      a1,
+      a2
+    }
+
+/-- [conjure_dsp_lib::biquad::matched::{conjure_dsp_lib::biquad::CoeffsF64}::matched_band_pass]:
+    Source: 'src/biquad/matched.rs', lines 145:4-163:5
+    Visibility: public -/
+def biquad.matched.CoeffsF64.matched_band_pass
+  (freq_hz : Float) (sample_rate_hz : Float) (q : Float) :
+  Result biquad.CoeffsF64
+  := do
+  let (a1, a2) ←
+    biquad.matched.poles (Float.div (Float.mul (Float.mul
+      (Float.ofBits 4611686018427387904) core.f64.consts.PI) freq_hz)
+      sample_rate_hz) (Float.div (Float.ofBits 4607182418800017408) (Float.mul
+      (Float.ofBits 4611686018427387904) q))
+  let phi ←
+    biquad.matched.phis (Float.div (Float.mul (Float.mul
+      (Float.ofBits 4611686018427387904) core.f64.consts.PI) freq_hz)
+      sample_rate_hz)
+  let a ← biquad.matched.squares a1 a2
+  let r1 ← biquad.matched.power a phi
+  let r2 ← biquad.matched.power_slope a phi
+  let (fl, fl1, _) := phi
+  let fl2 ←
+    libm.math.sqrt.sqrt (Float.add r2 (Float.mul (Float.mul
+      (Float.ofBits 4616189618054758400) (Float.sub fl1 fl)) (Float.div
+      (Float.sub r1 (Float.mul r2 fl1)) (Float.mul
+      (Float.ofBits 4616189618054758400) (Float.mul fl1 fl1)))))
+  let fl3 ←
+    libm.math.sqrt.sqrt (Float.add (Float.div (Float.sub r1 (Float.mul r2 fl1))
+      (Float.mul (Float.ofBits 4616189618054758400) (Float.mul fl1 fl1)))
+      (Float.mul (Float.mul (Float.ofBits 13826050856027422720) fl2) (Float.mul
+      (Float.ofBits 13826050856027422720) fl2)))
+  ok
+    {
+      b0 :=
+        (Float.mul
+          (Float.ofBits 4602678819172646912)
+          (Float.sub
+          fl3
+          (Float.mul
+          (Float.ofBits 13826050856027422720)
+          fl2))),
+      b1 := (Float.mul (Float.ofBits 13826050856027422720) fl2),
+      b2 :=
+        (Float.sub
+          (Float.neg
+          (Float.mul
+          (Float.ofBits 4602678819172646912)
+          (Float.sub
+          fl3
+          (Float.mul
+          (Float.ofBits 13826050856027422720)
+          fl2))))
+          (Float.mul
+          (Float.ofBits 13826050856027422720)
+          fl2)),
+      a1,
+      a2
+    }
+
+/-- [conjure_dsp_lib::biquad::matched::{conjure_dsp_lib::biquad::CoeffsF64}::matched_peak]:
+    Source: 'src/biquad/matched.rs', lines 182:4-194:5
+    Visibility: public -/
+def biquad.matched.CoeffsF64.matched_peak
+  (freq_hz : Float) (sample_rate_hz : Float) (q : Float) (gain_db : Float) :
+  Result biquad.CoeffsF64
+  := do
+  let g ←
+    libm.math.pow.pow (Float.ofBits 4621819117588971520) (Float.div gain_db
+      (Float.ofBits 4626322717216342016))
+  let fl ← libm.math.sqrt.sqrt g
+  let (a1, a2) ←
+    biquad.matched.poles (Float.div (Float.mul (Float.mul
+      (Float.ofBits 4611686018427387904) core.f64.consts.PI) freq_hz)
+      sample_rate_hz) (Float.div (Float.ofBits 4607182418800017408) (Float.mul
+      (Float.mul (Float.ofBits 4611686018427387904) fl) q))
+  let phi ←
+    biquad.matched.phis (Float.div (Float.mul (Float.mul
+      (Float.ofBits 4611686018427387904) core.f64.consts.PI) freq_hz)
+      sample_rate_hz)
+  let a ← biquad.matched.squares a1 a2
+  let fl1 ← biquad.matched.power a phi
+  let fl2 ← biquad.matched.power_slope a phi
+  let (fl3, fl4, _) := phi
+  let (fl5, _, _) := a
+  let (b0, b1, b2) ←
+    biquad.matched.numerator fl5 (Float.add (Float.add (Float.mul fl2
+      (Float.mul g g)) fl5) (Float.mul (Float.mul
+      (Float.ofBits 4616189618054758400) (Float.sub fl4 fl3)) (Float.div
+      (Float.sub (Float.sub (Float.mul fl1 (Float.mul g g)) (Float.mul
+      (Float.mul fl2 (Float.mul g g)) fl4)) fl5) (Float.mul
+      (Float.ofBits 4616189618054758400) (Float.mul fl4 fl4))))) (Float.div
+      (Float.sub (Float.sub (Float.mul fl1 (Float.mul g g)) (Float.mul
+      (Float.mul fl2 (Float.mul g g)) fl4)) fl5) (Float.mul
+      (Float.ofBits 4616189618054758400) (Float.mul fl4 fl4)))
+  ok { b0, b1, b2, a1, a2 }
+
+/-- [conjure_dsp_lib::biquad::matched::{conjure_dsp_lib::biquad::CoeffsF64}::matched_low_pass_simple]:
+    Source: 'src/biquad/matched.rs', lines 207:4-221:5
+    Visibility: public -/
+def biquad.matched.CoeffsF64.matched_low_pass_simple
+  (freq_hz : Float) (sample_rate_hz : Float) (q : Float) :
+  Result biquad.CoeffsF64
+  := do
+  let (a1, a2) ←
+    biquad.matched.poles (Float.div (Float.mul (Float.mul
+      (Float.ofBits 4611686018427387904) core.f64.consts.PI) freq_hz)
+      sample_rate_hz) (Float.div (Float.ofBits 4607182418800017408) (Float.mul
+      (Float.ofBits 4611686018427387904) q))
+  let fl ←
+    biquad.matched.nyquist_root (Float.div (Float.div (Float.mul (Float.mul
+      (Float.ofBits 4611686018427387904) core.f64.consts.PI) freq_hz)
+      sample_rate_hz) core.f64.consts.PI) q
+  ok
+    {
+      b0 :=
+        (Float.mul
+          (Float.ofBits 4602678819172646912)
+          (Float.add
+          (Float.add
+          (Float.add
+          (Float.ofBits 4607182418800017408)
+          a1)
+          a2)
+          (Float.div
+          (Float.mul
+          (Float.add
+          (Float.sub
+          (Float.ofBits 4607182418800017408)
+          a1)
+          a2)
+          (Float.mul
+          (Float.div
+          (Float.div
+          (Float.mul
+          (Float.mul
+          (Float.ofBits 4611686018427387904)
+          core.f64.consts.PI)
+          freq_hz)
+          sample_rate_hz)
+          core.f64.consts.PI)
+          (Float.div
+          (Float.div
+          (Float.mul
+          (Float.mul
+          (Float.ofBits 4611686018427387904)
+          core.f64.consts.PI)
+          freq_hz)
+          sample_rate_hz)
+          core.f64.consts.PI)))
+          fl))),
+      b1 :=
+        (Float.sub
+          (Float.add
+          (Float.add
+          (Float.ofBits 4607182418800017408)
+          a1)
+          a2)
+          (Float.mul
+          (Float.ofBits 4602678819172646912)
+          (Float.add
+          (Float.add
+          (Float.add
+          (Float.ofBits 4607182418800017408)
+          a1)
+          a2)
+          (Float.div
+          (Float.mul
+          (Float.add
+          (Float.sub
+          (Float.ofBits 4607182418800017408)
+          a1)
+          a2)
+          (Float.mul
+          (Float.div
+          (Float.div
+          (Float.mul
+          (Float.mul
+          (Float.ofBits 4611686018427387904)
+          core.f64.consts.PI)
+          freq_hz)
+          sample_rate_hz)
+          core.f64.consts.PI)
+          (Float.div
+          (Float.div
+          (Float.mul
+          (Float.mul
+          (Float.ofBits 4611686018427387904)
+          core.f64.consts.PI)
+          freq_hz)
+          sample_rate_hz)
+          core.f64.consts.PI)))
+          fl)))),
+      b2 := (Float.ofBits 0),
+      a1,
+      a2
+    }
+
+/-- [conjure_dsp_lib::biquad::matched::{conjure_dsp_lib::biquad::CoeffsF64}::matched_high_pass_simple]:
+    Source: 'src/biquad/matched.rs', lines 227:4-238:5
+    Visibility: public -/
+def biquad.matched.CoeffsF64.matched_high_pass_simple
+  (freq_hz : Float) (sample_rate_hz : Float) (q : Float) :
+  Result biquad.CoeffsF64
+  := do
+  let (a1, a2) ←
+    biquad.matched.poles (Float.div (Float.mul (Float.mul
+      (Float.ofBits 4611686018427387904) core.f64.consts.PI) freq_hz)
+      sample_rate_hz) (Float.div (Float.ofBits 4607182418800017408) (Float.mul
+      (Float.ofBits 4611686018427387904) q))
+  let fl ←
+    biquad.matched.nyquist_root (Float.div (Float.div (Float.mul (Float.mul
+      (Float.ofBits 4611686018427387904) core.f64.consts.PI) freq_hz)
+      sample_rate_hz) core.f64.consts.PI) q
+  ok
+    {
+      b0 :=
+        (Float.mul
+          (Float.ofBits 4598175219545276416)
+          (Float.div
+          (Float.add
+          (Float.sub
+          (Float.ofBits 4607182418800017408)
+          a1)
+          a2)
+          fl)),
+      b1 :=
+        (Float.mul
+          (Float.ofBits 13835058055282163712)
+          (Float.mul
+          (Float.ofBits 4598175219545276416)
+          (Float.div
+          (Float.add
+          (Float.sub
+          (Float.ofBits 4607182418800017408)
+          a1)
+          a2)
+          fl))),
+      b2 :=
+        (Float.mul
+          (Float.ofBits 4598175219545276416)
+          (Float.div
+          (Float.add
+          (Float.sub
+          (Float.ofBits 4607182418800017408)
+          a1)
+          a2)
+          fl)),
+      a1,
+      a2
+    }
+
+/-- [conjure_dsp_lib::biquad::matched::{conjure_dsp_lib::biquad::CoeffsF64}::matched_band_pass_simple]:
+    Source: 'src/biquad/matched.rs', lines 250:4-265:5
+    Visibility: public -/
+def biquad.matched.CoeffsF64.matched_band_pass_simple
+  (freq_hz : Float) (sample_rate_hz : Float) (q : Float) :
+  Result biquad.CoeffsF64
+  := do
+  let (a1, a2) ←
+    biquad.matched.poles (Float.div (Float.mul (Float.mul
+      (Float.ofBits 4611686018427387904) core.f64.consts.PI) freq_hz)
+      sample_rate_hz) (Float.div (Float.ofBits 4607182418800017408) (Float.mul
+      (Float.ofBits 4611686018427387904) q))
+  let fl ←
+    biquad.matched.nyquist_root (Float.div (Float.div (Float.mul (Float.mul
+      (Float.ofBits 4611686018427387904) core.f64.consts.PI) freq_hz)
+      sample_rate_hz) core.f64.consts.PI) q
+  ok
+    {
+      b0 :=
+        (Float.mul
+          (Float.ofBits 4602678819172646912)
+          (Float.sub
+          (Float.div
+          (Float.add
+          (Float.add
+          (Float.ofBits 4607182418800017408)
+          a1)
+          a2)
+          (Float.mul
+          (Float.mul
+          core.f64.consts.PI
+          (Float.div
+          (Float.div
+          (Float.mul
+          (Float.mul
+          (Float.ofBits 4611686018427387904)
+          core.f64.consts.PI)
+          freq_hz)
+          sample_rate_hz)
+          core.f64.consts.PI))
+          q))
+          (Float.mul
+          (Float.ofBits 13826050856027422720)
+          (Float.div
+          (Float.mul
+          (Float.add
+          (Float.sub
+          (Float.ofBits 4607182418800017408)
+          a1)
+          a2)
+          (Float.div
+          (Float.div
+          (Float.div
+          (Float.mul
+          (Float.mul
+          (Float.ofBits 4611686018427387904)
+          core.f64.consts.PI)
+          freq_hz)
+          sample_rate_hz)
+          core.f64.consts.PI)
+          q))
+          fl)))),
+      b1 :=
+        (Float.mul
+          (Float.ofBits 13826050856027422720)
+          (Float.div
+          (Float.mul
+          (Float.add
+          (Float.sub
+          (Float.ofBits 4607182418800017408)
+          a1)
+          a2)
+          (Float.div
+          (Float.div
+          (Float.div
+          (Float.mul
+          (Float.mul
+          (Float.ofBits 4611686018427387904)
+          core.f64.consts.PI)
+          freq_hz)
+          sample_rate_hz)
+          core.f64.consts.PI)
+          q))
+          fl)),
+      b2 :=
+        (Float.sub
+          (Float.neg
+          (Float.mul
+          (Float.ofBits 4602678819172646912)
+          (Float.sub
+          (Float.div
+          (Float.add
+          (Float.add
+          (Float.ofBits 4607182418800017408)
+          a1)
+          a2)
+          (Float.mul
+          (Float.mul
+          core.f64.consts.PI
+          (Float.div
+          (Float.div
+          (Float.mul
+          (Float.mul
+          (Float.ofBits 4611686018427387904)
+          core.f64.consts.PI)
+          freq_hz)
+          sample_rate_hz)
+          core.f64.consts.PI))
+          q))
+          (Float.mul
+          (Float.ofBits 13826050856027422720)
+          (Float.div
+          (Float.mul
+          (Float.add
+          (Float.sub
+          (Float.ofBits 4607182418800017408)
+          a1)
+          a2)
+          (Float.div
+          (Float.div
+          (Float.div
+          (Float.mul
+          (Float.mul
+          (Float.ofBits 4611686018427387904)
+          core.f64.consts.PI)
+          freq_hz)
+          sample_rate_hz)
+          core.f64.consts.PI)
+          q))
+          fl)))))
+          (Float.mul
+          (Float.ofBits 13826050856027422720)
+          (Float.div
+          (Float.mul
+          (Float.add
+          (Float.sub
+          (Float.ofBits 4607182418800017408)
+          a1)
+          a2)
+          (Float.div
+          (Float.div
+          (Float.div
+          (Float.mul
+          (Float.mul
+          (Float.ofBits 4611686018427387904)
+          core.f64.consts.PI)
+          freq_hz)
+          sample_rate_hz)
+          core.f64.consts.PI)
+          q))
+          fl))),
+      a1,
+      a2
+    }
+
+/-- [conjure_dsp_lib::biquad::matched::{conjure_dsp_lib::biquad::CoeffsF32}::matched_low_pass]:
+    Source: 'src/biquad/matched.rs', lines 273:4-279:5
+    Visibility: public -/
+def biquad.matched.CoeffsF32.matched_low_pass
+  (freq_hz : Float32) (sample_rate_hz : Float32) (q : Float32) :
+  Result biquad.CoeffsF32
+  := do
+  let fl ← lift (Float32.castToFloat freq_hz)
+  let fl1 ← lift (Float32.castToFloat sample_rate_hz)
+  let fl2 ← lift (Float32.castToFloat q)
+  let cf ← biquad.matched.CoeffsF64.matched_low_pass fl fl1 fl2
+  biquad.matched.round_f32 cf
+
+/-- [conjure_dsp_lib::biquad::matched::{conjure_dsp_lib::biquad::CoeffsF32}::matched_high_pass]:
+    Source: 'src/biquad/matched.rs', lines 283:4-289:5
+    Visibility: public -/
+def biquad.matched.CoeffsF32.matched_high_pass
+  (freq_hz : Float32) (sample_rate_hz : Float32) (q : Float32) :
+  Result biquad.CoeffsF32
+  := do
+  let fl ← lift (Float32.castToFloat freq_hz)
+  let fl1 ← lift (Float32.castToFloat sample_rate_hz)
+  let fl2 ← lift (Float32.castToFloat q)
+  let cf ← biquad.matched.CoeffsF64.matched_high_pass fl fl1 fl2
+  biquad.matched.round_f32 cf
+
+/-- [conjure_dsp_lib::biquad::matched::{conjure_dsp_lib::biquad::CoeffsF32}::matched_band_pass]:
+    Source: 'src/biquad/matched.rs', lines 293:4-299:5
+    Visibility: public -/
+def biquad.matched.CoeffsF32.matched_band_pass
+  (freq_hz : Float32) (sample_rate_hz : Float32) (q : Float32) :
+  Result biquad.CoeffsF32
+  := do
+  let fl ← lift (Float32.castToFloat freq_hz)
+  let fl1 ← lift (Float32.castToFloat sample_rate_hz)
+  let fl2 ← lift (Float32.castToFloat q)
+  let cf ← biquad.matched.CoeffsF64.matched_band_pass fl fl1 fl2
+  biquad.matched.round_f32 cf
+
+/-- [conjure_dsp_lib::biquad::matched::{conjure_dsp_lib::biquad::CoeffsF32}::matched_peak]:
+    Source: 'src/biquad/matched.rs', lines 303:4-310:5
+    Visibility: public -/
+def biquad.matched.CoeffsF32.matched_peak
+  (freq_hz : Float32) (sample_rate_hz : Float32) (q : Float32)
+  (gain_db : Float32) :
+  Result biquad.CoeffsF32
+  := do
+  let fl ← lift (Float32.castToFloat freq_hz)
+  let fl1 ← lift (Float32.castToFloat sample_rate_hz)
+  let fl2 ← lift (Float32.castToFloat q)
+  let fl3 ← lift (Float32.castToFloat gain_db)
+  let cf ← biquad.matched.CoeffsF64.matched_peak fl fl1 fl2 fl3
+  biquad.matched.round_f32 cf
+
+/-- [conjure_dsp_lib::biquad::matched::{conjure_dsp_lib::biquad::CoeffsF32}::matched_low_pass_simple]:
+    Source: 'src/biquad/matched.rs', lines 314:4-320:5
+    Visibility: public -/
+def biquad.matched.CoeffsF32.matched_low_pass_simple
+  (freq_hz : Float32) (sample_rate_hz : Float32) (q : Float32) :
+  Result biquad.CoeffsF32
+  := do
+  let fl ← lift (Float32.castToFloat freq_hz)
+  let fl1 ← lift (Float32.castToFloat sample_rate_hz)
+  let fl2 ← lift (Float32.castToFloat q)
+  let cf ← biquad.matched.CoeffsF64.matched_low_pass_simple fl fl1 fl2
+  biquad.matched.round_f32 cf
+
+/-- [conjure_dsp_lib::biquad::matched::{conjure_dsp_lib::biquad::CoeffsF32}::matched_high_pass_simple]:
+    Source: 'src/biquad/matched.rs', lines 324:4-330:5
+    Visibility: public -/
+def biquad.matched.CoeffsF32.matched_high_pass_simple
+  (freq_hz : Float32) (sample_rate_hz : Float32) (q : Float32) :
+  Result biquad.CoeffsF32
+  := do
+  let fl ← lift (Float32.castToFloat freq_hz)
+  let fl1 ← lift (Float32.castToFloat sample_rate_hz)
+  let fl2 ← lift (Float32.castToFloat q)
+  let cf ← biquad.matched.CoeffsF64.matched_high_pass_simple fl fl1 fl2
+  biquad.matched.round_f32 cf
+
+/-- [conjure_dsp_lib::biquad::matched::{conjure_dsp_lib::biquad::CoeffsF32}::matched_band_pass_simple]:
+    Source: 'src/biquad/matched.rs', lines 334:4-340:5
+    Visibility: public -/
+def biquad.matched.CoeffsF32.matched_band_pass_simple
+  (freq_hz : Float32) (sample_rate_hz : Float32) (q : Float32) :
+  Result biquad.CoeffsF32
+  := do
+  let fl ← lift (Float32.castToFloat freq_hz)
+  let fl1 ← lift (Float32.castToFloat sample_rate_hz)
+  let fl2 ← lift (Float32.castToFloat q)
+  let cf ← biquad.matched.CoeffsF64.matched_band_pass_simple fl fl1 fl2
+  biquad.matched.round_f32 cf
+
 /-- [conjure_dsp_lib::biquad::{impl core::clone::Clone for conjure_dsp_lib::biquad::CoeffsF64}::clone]:
-    Source: 'src/biquad.rs', lines 177:9-177:14
+    Source: 'src/biquad.rs', lines 291:9-291:14
     Visibility: public -/
 def biquad.CoeffsF64.Insts.CoreCloneClone.clone
   (self : biquad.CoeffsF64) : Result biquad.CoeffsF64 := do
   ok self
 
 /-- Trait implementation: [conjure_dsp_lib::biquad::{impl core::clone::Clone for conjure_dsp_lib::biquad::CoeffsF64}]
-    Source: 'src/biquad.rs', lines 177:9-177:14 -/
+    Source: 'src/biquad.rs', lines 291:9-291:14 -/
 @[reducible]
 def biquad.CoeffsF64.Insts.CoreCloneClone : core.clone.Clone biquad.CoeffsF64
   := {
@@ -3764,7 +4472,7 @@ def biquad.CoeffsF64.Insts.CoreCloneClone : core.clone.Clone biquad.CoeffsF64
 }
 
 /-- Trait implementation: [conjure_dsp_lib::biquad::{impl core::marker::Copy for conjure_dsp_lib::biquad::CoeffsF64}]
-    Source: 'src/biquad.rs', lines 177:16-177:20 -/
+    Source: 'src/biquad.rs', lines 291:16-291:20 -/
 @[reducible]
 def biquad.CoeffsF64.Insts.CoreMarkerCopy : core.marker.Copy biquad.CoeffsF64
   := {
@@ -3772,14 +4480,14 @@ def biquad.CoeffsF64.Insts.CoreMarkerCopy : core.marker.Copy biquad.CoeffsF64
 }
 
 /-- Trait implementation: [conjure_dsp_lib::biquad::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::biquad::CoeffsF64}]
-    Source: 'src/biquad.rs', lines 177:29-177:38 -/
+    Source: 'src/biquad.rs', lines 291:29-291:38 -/
 @[reducible]
 def biquad.CoeffsF64.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq biquad.CoeffsF64 := {
 }
 
 /-- [conjure_dsp_lib::biquad::{impl core::cmp::PartialEq<conjure_dsp_lib::biquad::CoeffsF64> for conjure_dsp_lib::biquad::CoeffsF64}::eq]:
-    Source: 'src/biquad.rs', lines 177:29-177:38
+    Source: 'src/biquad.rs', lines 291:29-291:38
     Visibility: public -/
 def biquad.CoeffsF64.Insts.CoreCmpPartialEqCoeffsF64.eq
   (self : biquad.CoeffsF64) (other : biquad.CoeffsF64) : Result Bool := do
@@ -3796,7 +4504,7 @@ def biquad.CoeffsF64.Insts.CoreCmpPartialEqCoeffsF64.eq
   else ok false
 
 /-- Trait implementation: [conjure_dsp_lib::biquad::{impl core::cmp::PartialEq<conjure_dsp_lib::biquad::CoeffsF64> for conjure_dsp_lib::biquad::CoeffsF64}]
-    Source: 'src/biquad.rs', lines 177:29-177:38 -/
+    Source: 'src/biquad.rs', lines 291:29-291:38 -/
 @[reducible]
 def biquad.CoeffsF64.Insts.CoreCmpPartialEqCoeffsF64 : core.cmp.PartialEq
   biquad.CoeffsF64 biquad.CoeffsF64 := {
@@ -3804,7 +4512,7 @@ def biquad.CoeffsF64.Insts.CoreCmpPartialEqCoeffsF64 : core.cmp.PartialEq
 }
 
 /-- [conjure_dsp_lib::biquad::{conjure_dsp_lib::biquad::CoeffsF64}::IDENTITY]
-    Source: 'src/biquad.rs', lines 196:4-202:6
+    Source: 'src/biquad.rs', lines 310:4-316:6
     Visibility: public -/
 @[global_simps, irreducible]
 def biquad.CoeffsF64.IDENTITY : biquad.CoeffsF64 :=
@@ -3817,7 +4525,7 @@ def biquad.CoeffsF64.IDENTITY : biquad.CoeffsF64 :=
   }
 
 /-- [conjure_dsp_lib::biquad::{conjure_dsp_lib::biquad::CoeffsF64}::bilinear]:
-    Source: 'src/biquad.rs', lines 220:4-231:5
+    Source: 'src/biquad.rs', lines 334:4-345:5
     Visibility: public -/
 def biquad.CoeffsF64.bilinear
   («section» : analog.SectionF64) (freq_hz : Float) (sample_rate_hz : Float)
@@ -3948,7 +4656,7 @@ def biquad.CoeffsF64.bilinear
     }
 
 /-- [conjure_dsp_lib::biquad::{conjure_dsp_lib::biquad::CoeffsF64}::bilinear1]:
-    Source: 'src/biquad.rs', lines 238:4-248:5
+    Source: 'src/biquad.rs', lines 352:4-362:5
     Visibility: public -/
 def biquad.CoeffsF64.bilinear1
   («section» : analog.SectionF64) (freq_hz : Float) (sample_rate_hz : Float)
@@ -4001,14 +4709,14 @@ def biquad.CoeffsF64.bilinear1
     }
 
 /-- [conjure_dsp_lib::biquad::{impl core::clone::Clone for conjure_dsp_lib::biquad::StateF64}::clone]:
-    Source: 'src/biquad.rs', lines 253:9-253:14
+    Source: 'src/biquad.rs', lines 367:9-367:14
     Visibility: public -/
 def biquad.StateF64.Insts.CoreCloneClone.clone
   (self : biquad.StateF64) : Result biquad.StateF64 := do
   ok self
 
 /-- Trait implementation: [conjure_dsp_lib::biquad::{impl core::clone::Clone for conjure_dsp_lib::biquad::StateF64}]
-    Source: 'src/biquad.rs', lines 253:9-253:14 -/
+    Source: 'src/biquad.rs', lines 367:9-367:14 -/
 @[reducible]
 def biquad.StateF64.Insts.CoreCloneClone : core.clone.Clone biquad.StateF64
   := {
@@ -4016,7 +4724,7 @@ def biquad.StateF64.Insts.CoreCloneClone : core.clone.Clone biquad.StateF64
 }
 
 /-- Trait implementation: [conjure_dsp_lib::biquad::{impl core::marker::Copy for conjure_dsp_lib::biquad::StateF64}]
-    Source: 'src/biquad.rs', lines 253:16-253:20 -/
+    Source: 'src/biquad.rs', lines 367:16-367:20 -/
 @[reducible]
 def biquad.StateF64.Insts.CoreMarkerCopy : core.marker.Copy biquad.StateF64
   := {
@@ -4024,14 +4732,14 @@ def biquad.StateF64.Insts.CoreMarkerCopy : core.marker.Copy biquad.StateF64
 }
 
 /-- Trait implementation: [conjure_dsp_lib::biquad::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::biquad::StateF64}]
-    Source: 'src/biquad.rs', lines 253:38-253:47 -/
+    Source: 'src/biquad.rs', lines 367:38-367:47 -/
 @[reducible]
 def biquad.StateF64.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq biquad.StateF64 := {
 }
 
 /-- [conjure_dsp_lib::biquad::{impl core::cmp::PartialEq<conjure_dsp_lib::biquad::StateF64> for conjure_dsp_lib::biquad::StateF64}::eq]:
-    Source: 'src/biquad.rs', lines 253:38-253:47
+    Source: 'src/biquad.rs', lines 367:38-367:47
     Visibility: public -/
 def biquad.StateF64.Insts.CoreCmpPartialEqStateF64.eq
   (self : biquad.StateF64) (other : biquad.StateF64) : Result Bool := do
@@ -4040,7 +4748,7 @@ def biquad.StateF64.Insts.CoreCmpPartialEqStateF64.eq
   else ok false
 
 /-- Trait implementation: [conjure_dsp_lib::biquad::{impl core::cmp::PartialEq<conjure_dsp_lib::biquad::StateF64> for conjure_dsp_lib::biquad::StateF64}]
-    Source: 'src/biquad.rs', lines 253:38-253:47 -/
+    Source: 'src/biquad.rs', lines 367:38-367:47 -/
 @[reducible]
 def biquad.StateF64.Insts.CoreCmpPartialEqStateF64 : core.cmp.PartialEq
   biquad.StateF64 biquad.StateF64 := {
@@ -4048,7 +4756,7 @@ def biquad.StateF64.Insts.CoreCmpPartialEqStateF64 : core.cmp.PartialEq
 }
 
 /-- [conjure_dsp_lib::biquad::step_f64]:
-    Source: 'src/biquad.rs', lines 263:0-268:1
+    Source: 'src/biquad.rs', lines 377:0-382:1
     Visibility: public -/
 def biquad.step_f64
   (c : biquad.CoeffsF64) (state : biquad.StateF64) (x : Float) :
@@ -4085,7 +4793,7 @@ def biquad.step_f64
     })
 
 /-- [conjure_dsp_lib::biquad::process_f64]: loop body 0:
-    Source: 'src/biquad.rs', lines 275:4-278:5
+    Source: 'src/biquad.rs', lines 389:4-392:5
     Visibility: public -/
 @[rust_loop_body]
 def biquad.process_f64_loop.body
@@ -4105,7 +4813,7 @@ def biquad.process_f64_loop.body
   else ok (done (state, buf))
 
 /-- [conjure_dsp_lib::biquad::process_f64]: loop 0:
-    Source: 'src/biquad.rs', lines 275:4-278:5
+    Source: 'src/biquad.rs', lines 389:4-392:5
     Visibility: public -/
 @[rust_loop]
 def biquad.process_f64_loop
@@ -4118,7 +4826,7 @@ def biquad.process_f64_loop
     (state, buf, i)
 
 /-- [conjure_dsp_lib::biquad::process_f64]:
-    Source: 'src/biquad.rs', lines 272:0-279:1
+    Source: 'src/biquad.rs', lines 386:0-393:1
     Visibility: public -/
 @[reducible]
 def biquad.process_f64
@@ -4128,14 +4836,14 @@ def biquad.process_f64
   biquad.process_f64_loop c state buf 0#usize
 
 /-- [conjure_dsp_lib::biquad::{impl core::clone::Clone for conjure_dsp_lib::biquad::CoeffsF32}::clone]:
-    Source: 'src/biquad.rs', lines 282:9-282:14
+    Source: 'src/biquad.rs', lines 396:9-396:14
     Visibility: public -/
 def biquad.CoeffsF32.Insts.CoreCloneClone.clone
   (self : biquad.CoeffsF32) : Result biquad.CoeffsF32 := do
   ok self
 
 /-- Trait implementation: [conjure_dsp_lib::biquad::{impl core::clone::Clone for conjure_dsp_lib::biquad::CoeffsF32}]
-    Source: 'src/biquad.rs', lines 282:9-282:14 -/
+    Source: 'src/biquad.rs', lines 396:9-396:14 -/
 @[reducible]
 def biquad.CoeffsF32.Insts.CoreCloneClone : core.clone.Clone biquad.CoeffsF32
   := {
@@ -4143,7 +4851,7 @@ def biquad.CoeffsF32.Insts.CoreCloneClone : core.clone.Clone biquad.CoeffsF32
 }
 
 /-- Trait implementation: [conjure_dsp_lib::biquad::{impl core::marker::Copy for conjure_dsp_lib::biquad::CoeffsF32}]
-    Source: 'src/biquad.rs', lines 282:16-282:20 -/
+    Source: 'src/biquad.rs', lines 396:16-396:20 -/
 @[reducible]
 def biquad.CoeffsF32.Insts.CoreMarkerCopy : core.marker.Copy biquad.CoeffsF32
   := {
@@ -4151,14 +4859,14 @@ def biquad.CoeffsF32.Insts.CoreMarkerCopy : core.marker.Copy biquad.CoeffsF32
 }
 
 /-- Trait implementation: [conjure_dsp_lib::biquad::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::biquad::CoeffsF32}]
-    Source: 'src/biquad.rs', lines 282:29-282:38 -/
+    Source: 'src/biquad.rs', lines 396:29-396:38 -/
 @[reducible]
 def biquad.CoeffsF32.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq biquad.CoeffsF32 := {
 }
 
 /-- [conjure_dsp_lib::biquad::{impl core::cmp::PartialEq<conjure_dsp_lib::biquad::CoeffsF32> for conjure_dsp_lib::biquad::CoeffsF32}::eq]:
-    Source: 'src/biquad.rs', lines 282:29-282:38
+    Source: 'src/biquad.rs', lines 396:29-396:38
     Visibility: public -/
 def biquad.CoeffsF32.Insts.CoreCmpPartialEqCoeffsF32.eq
   (self : biquad.CoeffsF32) (other : biquad.CoeffsF32) : Result Bool := do
@@ -4175,7 +4883,7 @@ def biquad.CoeffsF32.Insts.CoreCmpPartialEqCoeffsF32.eq
   else ok false
 
 /-- Trait implementation: [conjure_dsp_lib::biquad::{impl core::cmp::PartialEq<conjure_dsp_lib::biquad::CoeffsF32> for conjure_dsp_lib::biquad::CoeffsF32}]
-    Source: 'src/biquad.rs', lines 282:29-282:38 -/
+    Source: 'src/biquad.rs', lines 396:29-396:38 -/
 @[reducible]
 def biquad.CoeffsF32.Insts.CoreCmpPartialEqCoeffsF32 : core.cmp.PartialEq
   biquad.CoeffsF32 biquad.CoeffsF32 := {
@@ -4183,7 +4891,7 @@ def biquad.CoeffsF32.Insts.CoreCmpPartialEqCoeffsF32 : core.cmp.PartialEq
 }
 
 /-- [conjure_dsp_lib::biquad::{conjure_dsp_lib::biquad::CoeffsF32}::IDENTITY]
-    Source: 'src/biquad.rs', lines 301:4-307:6
+    Source: 'src/biquad.rs', lines 415:4-421:6
     Visibility: public -/
 @[global_simps, irreducible]
 def biquad.CoeffsF32.IDENTITY : biquad.CoeffsF32 :=
@@ -4196,7 +4904,7 @@ def biquad.CoeffsF32.IDENTITY : biquad.CoeffsF32 :=
   }
 
 /-- [conjure_dsp_lib::biquad::{conjure_dsp_lib::biquad::CoeffsF32}::bilinear]:
-    Source: 'src/biquad.rs', lines 311:4-322:5
+    Source: 'src/biquad.rs', lines 425:4-436:5
     Visibility: public -/
 def biquad.CoeffsF32.bilinear
   («section» : analog.SectionF32) (freq_hz : Float32)
@@ -4327,7 +5035,7 @@ def biquad.CoeffsF32.bilinear
     }
 
 /-- [conjure_dsp_lib::biquad::{conjure_dsp_lib::biquad::CoeffsF32}::bilinear1]:
-    Source: 'src/biquad.rs', lines 326:4-336:5
+    Source: 'src/biquad.rs', lines 440:4-450:5
     Visibility: public -/
 def biquad.CoeffsF32.bilinear1
   («section» : analog.SectionF32) (freq_hz : Float32)
@@ -4380,14 +5088,14 @@ def biquad.CoeffsF32.bilinear1
     }
 
 /-- [conjure_dsp_lib::biquad::{impl core::clone::Clone for conjure_dsp_lib::biquad::StateF32}::clone]:
-    Source: 'src/biquad.rs', lines 341:9-341:14
+    Source: 'src/biquad.rs', lines 455:9-455:14
     Visibility: public -/
 def biquad.StateF32.Insts.CoreCloneClone.clone
   (self : biquad.StateF32) : Result biquad.StateF32 := do
   ok self
 
 /-- Trait implementation: [conjure_dsp_lib::biquad::{impl core::clone::Clone for conjure_dsp_lib::biquad::StateF32}]
-    Source: 'src/biquad.rs', lines 341:9-341:14 -/
+    Source: 'src/biquad.rs', lines 455:9-455:14 -/
 @[reducible]
 def biquad.StateF32.Insts.CoreCloneClone : core.clone.Clone biquad.StateF32
   := {
@@ -4395,7 +5103,7 @@ def biquad.StateF32.Insts.CoreCloneClone : core.clone.Clone biquad.StateF32
 }
 
 /-- Trait implementation: [conjure_dsp_lib::biquad::{impl core::marker::Copy for conjure_dsp_lib::biquad::StateF32}]
-    Source: 'src/biquad.rs', lines 341:16-341:20 -/
+    Source: 'src/biquad.rs', lines 455:16-455:20 -/
 @[reducible]
 def biquad.StateF32.Insts.CoreMarkerCopy : core.marker.Copy biquad.StateF32
   := {
@@ -4403,14 +5111,14 @@ def biquad.StateF32.Insts.CoreMarkerCopy : core.marker.Copy biquad.StateF32
 }
 
 /-- Trait implementation: [conjure_dsp_lib::biquad::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::biquad::StateF32}]
-    Source: 'src/biquad.rs', lines 341:38-341:47 -/
+    Source: 'src/biquad.rs', lines 455:38-455:47 -/
 @[reducible]
 def biquad.StateF32.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq biquad.StateF32 := {
 }
 
 /-- [conjure_dsp_lib::biquad::{impl core::cmp::PartialEq<conjure_dsp_lib::biquad::StateF32> for conjure_dsp_lib::biquad::StateF32}::eq]:
-    Source: 'src/biquad.rs', lines 341:38-341:47
+    Source: 'src/biquad.rs', lines 455:38-455:47
     Visibility: public -/
 def biquad.StateF32.Insts.CoreCmpPartialEqStateF32.eq
   (self : biquad.StateF32) (other : biquad.StateF32) : Result Bool := do
@@ -4419,7 +5127,7 @@ def biquad.StateF32.Insts.CoreCmpPartialEqStateF32.eq
   else ok false
 
 /-- Trait implementation: [conjure_dsp_lib::biquad::{impl core::cmp::PartialEq<conjure_dsp_lib::biquad::StateF32> for conjure_dsp_lib::biquad::StateF32}]
-    Source: 'src/biquad.rs', lines 341:38-341:47 -/
+    Source: 'src/biquad.rs', lines 455:38-455:47 -/
 @[reducible]
 def biquad.StateF32.Insts.CoreCmpPartialEqStateF32 : core.cmp.PartialEq
   biquad.StateF32 biquad.StateF32 := {
@@ -4427,7 +5135,7 @@ def biquad.StateF32.Insts.CoreCmpPartialEqStateF32 : core.cmp.PartialEq
 }
 
 /-- [conjure_dsp_lib::biquad::step_f32]:
-    Source: 'src/biquad.rs', lines 351:0-356:1
+    Source: 'src/biquad.rs', lines 465:0-470:1
     Visibility: public -/
 def biquad.step_f32
   (c : biquad.CoeffsF32) (state : biquad.StateF32) (x : Float32) :
@@ -4464,7 +5172,7 @@ def biquad.step_f32
     })
 
 /-- [conjure_dsp_lib::biquad::process_f32]: loop body 0:
-    Source: 'src/biquad.rs', lines 363:4-366:5
+    Source: 'src/biquad.rs', lines 477:4-480:5
     Visibility: public -/
 @[rust_loop_body]
 def biquad.process_f32_loop.body
@@ -4484,7 +5192,7 @@ def biquad.process_f32_loop.body
   else ok (done (state, buf))
 
 /-- [conjure_dsp_lib::biquad::process_f32]: loop 0:
-    Source: 'src/biquad.rs', lines 363:4-366:5
+    Source: 'src/biquad.rs', lines 477:4-480:5
     Visibility: public -/
 @[rust_loop]
 def biquad.process_f32_loop
@@ -4497,7 +5205,7 @@ def biquad.process_f32_loop
     (state, buf, i)
 
 /-- [conjure_dsp_lib::biquad::process_f32]:
-    Source: 'src/biquad.rs', lines 360:0-367:1
+    Source: 'src/biquad.rs', lines 474:0-481:1
     Visibility: public -/
 @[reducible]
 def biquad.process_f32
@@ -4507,7 +5215,7 @@ def biquad.process_f32
   biquad.process_f32_loop c state buf 0#usize
 
 /-- [conjure_dsp_lib::biquad::step_fma_f64]:
-    Source: 'src/biquad.rs', lines 384:0-389:1
+    Source: 'src/biquad.rs', lines 498:0-503:1
     Visibility: public -/
 def biquad.step_fma_f64
   (c : biquad.CoeffsF64) (state : biquad.StateF64) (x : Float) :
@@ -4519,7 +5227,7 @@ def biquad.step_fma_f64
   ok (y, { s1 := (Float.add fl state.s2), s2 := fl1 })
 
 /-- [conjure_dsp_lib::biquad::process_fma_f64]: loop body 0:
-    Source: 'src/biquad.rs', lines 397:4-400:5
+    Source: 'src/biquad.rs', lines 511:4-514:5
     Visibility: public -/
 @[rust_loop_body]
 def biquad.process_fma_f64_loop.body
@@ -4539,7 +5247,7 @@ def biquad.process_fma_f64_loop.body
   else ok (done (state, buf))
 
 /-- [conjure_dsp_lib::biquad::process_fma_f64]: loop 0:
-    Source: 'src/biquad.rs', lines 397:4-400:5
+    Source: 'src/biquad.rs', lines 511:4-514:5
     Visibility: public -/
 @[rust_loop]
 def biquad.process_fma_f64_loop
@@ -4553,7 +5261,7 @@ def biquad.process_fma_f64_loop
     (state, buf, i)
 
 /-- [conjure_dsp_lib::biquad::process_fma_f64]:
-    Source: 'src/biquad.rs', lines 394:0-401:1
+    Source: 'src/biquad.rs', lines 508:0-515:1
     Visibility: public -/
 @[reducible]
 def biquad.process_fma_f64
@@ -4563,7 +5271,7 @@ def biquad.process_fma_f64
   biquad.process_fma_f64_loop c state buf 0#usize
 
 /-- [conjure_dsp_lib::biquad::step_fma_f32]:
-    Source: 'src/biquad.rs', lines 418:0-423:1
+    Source: 'src/biquad.rs', lines 532:0-537:1
     Visibility: public -/
 def biquad.step_fma_f32
   (c : biquad.CoeffsF32) (state : biquad.StateF32) (x : Float32) :
@@ -4575,7 +5283,7 @@ def biquad.step_fma_f32
   ok (y, { s1 := (Float32.add fl state.s2), s2 := fl1 })
 
 /-- [conjure_dsp_lib::biquad::process_fma_f32]: loop body 0:
-    Source: 'src/biquad.rs', lines 431:4-434:5
+    Source: 'src/biquad.rs', lines 545:4-548:5
     Visibility: public -/
 @[rust_loop_body]
 def biquad.process_fma_f32_loop.body
@@ -4595,7 +5303,7 @@ def biquad.process_fma_f32_loop.body
   else ok (done (state, buf))
 
 /-- [conjure_dsp_lib::biquad::process_fma_f32]: loop 0:
-    Source: 'src/biquad.rs', lines 431:4-434:5
+    Source: 'src/biquad.rs', lines 545:4-548:5
     Visibility: public -/
 @[rust_loop]
 def biquad.process_fma_f32_loop
@@ -4609,7 +5317,7 @@ def biquad.process_fma_f32_loop
     (state, buf, i)
 
 /-- [conjure_dsp_lib::biquad::process_fma_f32]:
-    Source: 'src/biquad.rs', lines 428:0-435:1
+    Source: 'src/biquad.rs', lines 542:0-549:1
     Visibility: public -/
 @[reducible]
 def biquad.process_fma_f32

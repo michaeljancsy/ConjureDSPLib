@@ -161,22 +161,14 @@ def matchedBandPassSimple_f64 (freq_hz sample_rate_hz q : Float) : CoeffsF64 :=
 
 /-! ## The translated code -/
 
-/-- The Rust code's constants, written as Aeneas writes them, are the numbers they look like. -/
-theorem matched.constants_f64 :
-    Float.ofBits 0 = 0 ∧ Float.ofBits 4607182418800017408 = 1 ∧
-      Float.ofBits 4611686018427387904 = 2 ∧ Float.ofBits 13835058055282163712 = -2 ∧
-      Float.ofBits 4616189618054758400 = 4 ∧ Float.ofBits 13839561654909534208 = -4 ∧
-      Float.ofBits 4602678819172646912 = 0.5 ∧ Float.ofBits 13826050856027422720 = -0.5 ∧
-      Float.ofBits 4598175219545276416 = 0.25 ∧ Float.ofBits 4621819117588971520 = 10 ∧
-      Float.ofBits 4626322717216342016 = 20 :=
-  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-
 /-- `poles` never fails and returns `a1` and `a2` of eq. (12). -/
 theorem matched.poles_eq (w0 zeta : Float) :
     matched.poles w0 zeta = ok (matchedA1_f64 w0 zeta, matchedA2_f64 w0 zeta) := by
-  simp only [matched.poles, libm.math.exp.exp, libm.math.sqrt.sqrt, libm.math.cos.cos,
-    libm.math.cosh.cosh, bind_ok, matchedA1_f64, matchedA2_f64]
-  split <;> rfl
+  have h1 : Float.ofBits 4607182418800017408 = 1 := rfl
+  by_cases h : zeta ≤ 1 <;>
+    simp only [matched.poles, libm.math.exp.exp, libm.math.sqrt.sqrt, libm.math.cos.cos,
+      libm.math.cosh.cosh, bind_ok, matchedA1_f64, matchedA2_f64, h1, h, ite_true, ite_false] <;>
+    rfl
 
 /-- `phis` never fails and returns `phi0`, `phi1` and `phi2`. -/
 theorem matched.phis_eq (w0 : Float) :
@@ -215,8 +207,7 @@ theorem CoeffsF64.matched_low_pass_eq (freq_hz sample_rate_hz q : Float) :
     matched.CoeffsF64.matched_low_pass freq_hz sample_rate_hz q =
       ok (matchedLowPass_f64 freq_hz sample_rate_hz q) := by
   simp only [matched.CoeffsF64.matched_low_pass, matched.poles_eq, matched.phis_eq,
-    matched.squares_eq, matched.power_eq, matched.power_slope_eq, matched.numerator_eq,
-    matched.nyquist_root_eq, libm.math.sqrt.sqrt, libm.math.pow.pow, bind_ok]
+    matched.squares_eq, matched.power_eq, libm.math.sqrt.sqrt, bind_ok]
   rfl
 
 /-- Matched high-pass: never fails, and returns exactly `matchedHighPass_f64`, each operation in
@@ -225,8 +216,7 @@ theorem CoeffsF64.matched_high_pass_eq (freq_hz sample_rate_hz q : Float) :
     matched.CoeffsF64.matched_high_pass freq_hz sample_rate_hz q =
       ok (matchedHighPass_f64 freq_hz sample_rate_hz q) := by
   simp only [matched.CoeffsF64.matched_high_pass, matched.poles_eq, matched.phis_eq,
-    matched.squares_eq, matched.power_eq, matched.power_slope_eq, matched.numerator_eq,
-    matched.nyquist_root_eq, libm.math.sqrt.sqrt, libm.math.pow.pow, bind_ok]
+    matched.squares_eq, matched.power_eq, libm.math.sqrt.sqrt, bind_ok]
   rfl
 
 /-- Matched band-pass: never fails, and returns exactly `matchedBandPass_f64`, each operation in
@@ -235,8 +225,7 @@ theorem CoeffsF64.matched_band_pass_eq (freq_hz sample_rate_hz q : Float) :
     matched.CoeffsF64.matched_band_pass freq_hz sample_rate_hz q =
       ok (matchedBandPass_f64 freq_hz sample_rate_hz q) := by
   simp only [matched.CoeffsF64.matched_band_pass, matched.poles_eq, matched.phis_eq,
-    matched.squares_eq, matched.power_eq, matched.power_slope_eq, matched.numerator_eq,
-    matched.nyquist_root_eq, libm.math.sqrt.sqrt, libm.math.pow.pow, bind_ok]
+    matched.squares_eq, matched.power_eq, matched.power_slope_eq, libm.math.sqrt.sqrt, bind_ok]
   rfl
 
 /-- Matched peaking EQ: never fails, and returns exactly `matchedPeak_f64`, each operation in
@@ -244,9 +233,9 @@ binary64. -/
 theorem CoeffsF64.matched_peak_eq (freq_hz sample_rate_hz q gain_db : Float) :
     matched.CoeffsF64.matched_peak freq_hz sample_rate_hz q gain_db =
       ok (matchedPeak_f64 freq_hz sample_rate_hz q gain_db) := by
-  simp only [matched.CoeffsF64.matched_peak, matched.poles_eq, matched.phis_eq,
-    matched.squares_eq, matched.power_eq, matched.power_slope_eq, matched.numerator_eq,
-    matched.nyquist_root_eq, libm.math.sqrt.sqrt, libm.math.pow.pow, bind_ok]
+  simp only [matched.CoeffsF64.matched_peak, matched.poles_eq, matched.phis_eq, matched.squares_eq,
+    matched.power_eq, matched.power_slope_eq, matched.numerator_eq, libm.math.sqrt.sqrt,
+    libm.math.pow.pow, bind_ok]
   rfl
 
 /-- Simpler low-pass: never fails, and returns exactly `matchedLowPassSimple_f64`, each operation in
@@ -254,9 +243,8 @@ binary64. -/
 theorem CoeffsF64.matched_low_pass_simple_eq (freq_hz sample_rate_hz q : Float) :
     matched.CoeffsF64.matched_low_pass_simple freq_hz sample_rate_hz q =
       ok (matchedLowPassSimple_f64 freq_hz sample_rate_hz q) := by
-  simp only [matched.CoeffsF64.matched_low_pass_simple, matched.poles_eq, matched.phis_eq,
-    matched.squares_eq, matched.power_eq, matched.power_slope_eq, matched.numerator_eq,
-    matched.nyquist_root_eq, libm.math.sqrt.sqrt, libm.math.pow.pow, bind_ok]
+  simp only [matched.CoeffsF64.matched_low_pass_simple, matched.poles_eq, matched.nyquist_root_eq,
+    bind_ok]
   rfl
 
 /-- Simpler high-pass: never fails, and returns exactly `matchedHighPassSimple_f64`, each operation in
@@ -264,9 +252,8 @@ binary64. -/
 theorem CoeffsF64.matched_high_pass_simple_eq (freq_hz sample_rate_hz q : Float) :
     matched.CoeffsF64.matched_high_pass_simple freq_hz sample_rate_hz q =
       ok (matchedHighPassSimple_f64 freq_hz sample_rate_hz q) := by
-  simp only [matched.CoeffsF64.matched_high_pass_simple, matched.poles_eq, matched.phis_eq,
-    matched.squares_eq, matched.power_eq, matched.power_slope_eq, matched.numerator_eq,
-    matched.nyquist_root_eq, libm.math.sqrt.sqrt, libm.math.pow.pow, bind_ok]
+  simp only [matched.CoeffsF64.matched_high_pass_simple, matched.poles_eq, matched.nyquist_root_eq,
+    bind_ok]
   rfl
 
 /-- Simpler band-pass: never fails, and returns exactly `matchedBandPassSimple_f64`, each operation in
@@ -274,9 +261,8 @@ binary64. -/
 theorem CoeffsF64.matched_band_pass_simple_eq (freq_hz sample_rate_hz q : Float) :
     matched.CoeffsF64.matched_band_pass_simple freq_hz sample_rate_hz q =
       ok (matchedBandPassSimple_f64 freq_hz sample_rate_hz q) := by
-  simp only [matched.CoeffsF64.matched_band_pass_simple, matched.poles_eq, matched.phis_eq,
-    matched.squares_eq, matched.power_eq, matched.power_slope_eq, matched.numerator_eq,
-    matched.nyquist_root_eq, libm.math.sqrt.sqrt, libm.math.pow.pow, bind_ok]
+  simp only [matched.CoeffsF64.matched_band_pass_simple, matched.poles_eq, matched.nyquist_root_eq,
+    bind_ok]
   rfl
 
 end conjure_dsp_lib.biquad

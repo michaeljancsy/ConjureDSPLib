@@ -169,6 +169,13 @@ public import ConjureDSPLib.FirDesign.SpecF64
 public import ConjureDSPLib.FirDesign.SpecF32
 public import ConjureDSPLib.FirDesign.BridgeF64
 public import ConjureDSPLib.FirDesign.BridgeF32
+public import ConjureDSPLib.Stft.Basic
+public import ConjureDSPLib.Stft.Exact
+public import ConjureDSPLib.Stft.Spec
+public import ConjureDSPLib.Stft.SpecF64
+public import ConjureDSPLib.Stft.SpecF32
+public import ConjureDSPLib.Stft.BridgeF64
+public import ConjureDSPLib.Stft.BridgeF32
 public import ConjureDSPLib.Noise.Basic
 public import ConjureDSPLib.Noise.Spec
 public import ConjureDSPLib.Noise.SpecF64

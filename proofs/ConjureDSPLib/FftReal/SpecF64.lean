@@ -535,7 +535,8 @@ theorem forward_f64_eq (x f scratch trig : Slice Float) (bits : ℕ) (hbits : bi
   simp only at hf1l hs1l hd hrest
   rw [hr, bind_ok]
   step with forward_f64_loop_spec (x := x) (b := c) as ⟨f2, s2, hf2l, hs2l, hf2, hs2⟩
-  refine ⟨eq_map_range (n := x.length) (by scalar_tac) fun k hk => ?_, by omega, fun h => by omega, ?_⟩
+  refine ⟨eq_map_range (n := x.length) (by scalar_tac) fun k hk => ?_, by omega,
+    fun h => by omega, ?_⟩
   · rw [hf2 k (by omega)]; rfl
   · exact drop_eq_drop (by scalar_tac) fun k hk => by rw [hs2 k (by omega), hrest k hk]
 

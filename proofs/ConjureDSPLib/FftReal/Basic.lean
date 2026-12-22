@@ -279,26 +279,30 @@ theorem directBlock_three_h (t : ℕ → α) {h : ℕ} (s : ℕ → α) (hh : 0 
       s (3 * h) := by
   unfold directBlock; split_ifs <;> first | omega | rfl
 
-theorem directBlock_lo (t : ℕ → α) {h : ℕ} (s : ℕ → α) {i : ℕ} (hi : 0 < i) (hi2 : i < h) :
+theorem directBlock_lo (t : ℕ → α) {h : ℕ} (s : ℕ → α) {i : ℕ}
+    (hi : 0 < i) (hi2 : i < h) :
     directBlock t h s i =
       s i + (s (2 * h + i) * t i - s (3 * h + i) * t (h - i)) := by
   unfold directBlock; split_ifs <;> first | omega | rfl
 
-theorem directBlock_two_h_sub (t : ℕ → α) {h : ℕ} (s : ℕ → α) {i : ℕ} (hi : 0 < i) (hi2 : i < h) :
+theorem directBlock_two_h_sub (t : ℕ → α) {h : ℕ} (s : ℕ → α) {i : ℕ}
+    (hi : 0 < i) (hi2 : i < h) :
     directBlock t h s (2 * h - i) =
       s i - (s (2 * h + i) * t i - s (3 * h + i) * t (h - i)) := by
   unfold directBlock
   rw [show 2 * h - (2 * h - i) = i by omega]
   split_ifs <;> first | omega | rfl
 
-theorem directBlock_two_h_add (t : ℕ → α) {h : ℕ} (s : ℕ → α) {i : ℕ} (hi : 0 < i) (hi2 : i < h) :
+theorem directBlock_two_h_add (t : ℕ → α) {h : ℕ} (s : ℕ → α) {i : ℕ}
+    (hi : 0 < i) (hi2 : i < h) :
     directBlock t h s (2 * h + i) =
       (s (2 * h + i) * t (h - i) + s (3 * h + i) * t i) + s (h + i) := by
   unfold directBlock
   rw [show 2 * h + i - 2 * h = i by omega]
   split_ifs <;> first | omega | rfl
 
-theorem directBlock_four_h_sub (t : ℕ → α) {h : ℕ} (s : ℕ → α) {i : ℕ} (hi : 0 < i) (hi2 : i < h) :
+theorem directBlock_four_h_sub (t : ℕ → α) {h : ℕ} (s : ℕ → α) {i : ℕ}
+    (hi : 0 < i) (hi2 : i < h) :
     directBlock t h s (4 * h - i) =
       (s (2 * h + i) * t (h - i) + s (3 * h + i) * t i) - s (h + i) := by
   unfold directBlock
@@ -325,26 +329,30 @@ theorem inverseBlock_three_h (two : α) (t : ℕ → α) {h : ℕ} (s : ℕ → 
       s (3 * h) * two := by
   unfold inverseBlock; split_ifs <;> first | omega | rfl
 
-theorem inverseBlock_lo (two : α) (t : ℕ → α) {h : ℕ} (s : ℕ → α) {i : ℕ} (hi : 0 < i) (hi2 : i < h) :
+theorem inverseBlock_lo (two : α) (t : ℕ → α) {h : ℕ} (s : ℕ → α) {i : ℕ}
+    (hi : 0 < i) (hi2 : i < h) :
     inverseBlock two t h s i =
       s i + s (2 * h - i) := by
   unfold inverseBlock; split_ifs <;> first | omega | rfl
 
-theorem inverseBlock_h_add (two : α) (t : ℕ → α) {h : ℕ} (s : ℕ → α) {i : ℕ} (hi : 0 < i) (hi2 : i < h) :
+theorem inverseBlock_h_add (two : α) (t : ℕ → α) {h : ℕ} (s : ℕ → α) {i : ℕ}
+    (hi : 0 < i) (hi2 : i < h) :
     inverseBlock two t h s (h + i) =
       s (2 * h + i) - s (4 * h - i) := by
   unfold inverseBlock
   rw [show h + i - h = i by omega]
   split_ifs <;> first | omega | rfl
 
-theorem inverseBlock_two_h_add (two : α) (t : ℕ → α) {h : ℕ} (s : ℕ → α) {i : ℕ} (hi : 0 < i) (hi2 : i < h) :
+theorem inverseBlock_two_h_add (two : α) (t : ℕ → α) {h : ℕ} (s : ℕ → α) {i : ℕ}
+    (hi : 0 < i) (hi2 : i < h) :
     inverseBlock two t h s (2 * h + i) =
       (s i - s (2 * h - i)) * t i + (s (2 * h + i) + s (4 * h - i)) * t (h - i) := by
   unfold inverseBlock
   rw [show 2 * h + i - 2 * h = i by omega]
   split_ifs <;> first | omega | rfl
 
-theorem inverseBlock_three_h_add (two : α) (t : ℕ → α) {h : ℕ} (s : ℕ → α) {i : ℕ} (hi : 0 < i) (hi2 : i < h) :
+theorem inverseBlock_three_h_add (two : α) (t : ℕ → α) {h : ℕ} (s : ℕ → α) {i : ℕ}
+    (hi : 0 < i) (hi2 : i < h) :
     inverseBlock two t h s (3 * h + i) =
       (s (2 * h + i) + s (4 * h - i)) * t i - (s i - s (2 * h - i)) * t (h - i) := by
   unfold inverseBlock

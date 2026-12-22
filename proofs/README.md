@@ -894,7 +894,8 @@ Also measured, not proved:
   rounded once to nearest, the operation of Lean's `Float.fma` / `Float32.fma` that Aeneas
   translates it to; done by the processor's instruction, or by the platform's software `fma`
   routine where there is none. That this grouping is the one clang chooses (except for
-  `biquad::step_df1_fma_*`, `crossfade::*_fma_*` and `complex::mul_fma_*`, not checked) is worked out outside Lean, not proved.
+  `biquad::step_df1_fma_*`, `crossfade::*_fma_*` and `complex::mul_fma_*`, not checked) is worked
+  out outside Lean, not proved.
 - For the smoother (`smoother::*`), the floating-point error bound is proved, under the
   conditions above, against the exact smoother with the stored coefficient `c = 1 - a`
   (`process_f64_block_error`, `process_f32_block_error` and their `_of_inputs` forms). In

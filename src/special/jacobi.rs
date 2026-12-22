@@ -142,8 +142,8 @@ fn amplitude_f32(phi: f32, n: usize, a: &[f32; 17], c: &[f32; 17]) -> f32 {
 /// **Intended arguments:** `0 <= k <= 1`, `0 < kp <= 1` with `kp = √(1 - k²)`, and `|u| <= 4K(k)`.
 /// **`kp = 0.0` gives wrong values:** `jacobi_f64(1.0, 1.0, 0.0)` returns `sn = 0.8414…`, which is
 /// `sin 1`, where `sn(1, 1) = tanh 1 = 0.7615…` (measured, not proved). For `k = 1` pass a tiny
-/// `kp` instead, such as `1e-300` (`1e-30` in `f32`). Nothing is checked at run time: arguments that do not satisfy
-/// `k² + k'² = 1` give meaningless numbers or NaN (a property of the code, not proved).
+/// `kp` instead, such as `1e-300` (`1e-30` in `f32`). Nothing is checked at run time: when
+/// `k² + k'² = 1` does not hold, the results mean nothing (a property of the code, not proved).
 ///
 /// Proved in Lean (`proofs/ConjureDSPLib/Special/`), under the assumptions in `proofs/README.md`:
 ///
@@ -163,13 +163,13 @@ fn amplitude_f32(phi: f32, n: usize, a: &[f32; 17], c: &[f32; 17]) -> f32 {
 ///   proved).
 ///
 /// **Accuracy** (measured, not proved), against mpmath with 260-bit precision, for 14 values of
-/// `kp` from `1e-20` to 1 and `u = 4K·i/1200`, `|i| <= 1200`. The largest absolute error of `sn`
-/// is `4.3e-14` (`3.0e-16` for `|u| <= K`). Those of `cn` and `dn` are `2.4e-13` for
-/// `kp >= 1e-8` and `5.0e-9` over all of them. In `f32` they are `1.5e-5` (`1.5e-7`) for `sn`, and
-/// for `cn` and `dn` `4.4e-6` for `kp >= 1e-4` and `1.9e-4` over all. Near `u = K` with `k` close
-/// to 1, `cn` and `dn` are small and lose relative accuracy: the relative error of `dn` reaches
-/// `2.3e-8` at `kp = 1e-8`, and at `kp = 1e-20` `dn` has no correct digits there. For larger
-/// `|u|` the errors grow, since `φ_N` does (expected, not measured).
+/// `kp` from `1e-20` to 1, `k = √(1 - kp²)` rounded, and `u = 4K·i/1200`, `|i| <= 1200`. The
+/// largest absolute error of `sn` is `4.3e-14` (`3.0e-16` for `|u| <= K`). Those of `cn` and `dn`
+/// are `2.4e-13` for `kp >= 1e-8` and `5.0e-9` over all of them. In `f32` they are `1.5e-5`
+/// (`1.5e-7`) for `sn`, and for `cn` and `dn` `4.4e-6` for `kp >= 1e-4` and `1.9e-4` over all. Near
+/// `u = K` with `k` close to 1, `cn` and `dn` are small and lose relative accuracy: the relative
+/// error of `dn` reaches `2.2e-8` at `kp = 1e-8`, and at `kp = 1e-20` `dn` has no correct digits
+/// there. For larger `|u|` the errors grow, since `φ_N` does (expected, not measured).
 pub fn jacobi_f64(u: f64, k: f64, kp: f64) -> SnCnDnF64 {
     let mut a = [0.0; 17];
     let mut c = [0.0; 17];

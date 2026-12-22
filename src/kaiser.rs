@@ -38,11 +38,12 @@
 //! # How close the filter comes
 //!
 //! Kaiser's formulas for `β` and `M` are empirical estimates: that the filter reaches the
-//! attenuation `A` is a standard result, not proved in Lean, and holds only approximately. The
-//! same ripple, `10^(-A/20)`, is meant for both bands. For `A` = 40, 60, 80 and 100, `wc` = 0.5, 1,
-//! `π/2`, 2 and 2.6, and `dw` = 0.1 and 0.2, the ripple in both bands was at worst 1.1 dB above that
-//! target; for `dw = 0.8`, where the filters have 19 to 52 taps, at worst 5.5 dB above (measured,
-//! not proved). Where it matters, measure the filter's response, and raise `M` or `A` if needed.
+//! attenuation `A` is a standard result, not proved in Lean, and holds only approximately. The same
+//! ripple, `10^(-A/20)`, is meant for both bands. For `A` = 40, 60, 80 and 100, `wc` = 0.5, 1,
+//! `π/2`, 2 and 2.6, and `dw` = 0.1 and 0.2, the ripple in both bands was at worst 1.1 dB above
+//! that target; for `dw = 0.8`, where the filters have 19 to 52 taps, at worst 5.5 dB above
+//! (measured, not proved). Where it matters, measure the filter's response, and raise `M` or `A` if
+//! needed.
 //!
 //! On real numbers, `β ≥ 0` for every `A` (`kaiser.shape_real_nonneg`). It is continuous at
 //! `A = 21` (`kaiser.shape_real_continuousAt_21`) but not at `A = 50`, where the formula for

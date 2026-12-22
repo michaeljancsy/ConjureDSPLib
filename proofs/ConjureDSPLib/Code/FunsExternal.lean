@@ -50,8 +50,24 @@ opaque cosModel_f32 : Float32 → Float32
 opaque sinModel_f64 : Float → Float
 /-- libm's `sinf` (binary32): an unknown function. -/
 opaque sinModel_f32 : Float32 → Float32
+/-- libm's `asinh` (binary64): an unknown function. -/
+opaque asinhModel_f64 : Float → Float
+/-- libm's `sinh` (binary64): an unknown function. -/
+opaque sinhModel_f64 : Float → Float
+/-- libm's `asinhf` (binary32): an unknown function. -/
+opaque asinhModel_f32 : Float32 → Float32
+/-- libm's `sinhf` (binary32): an unknown function. -/
+opaque sinhModel_f32 : Float32 → Float32
 
 end libm
+
+/-- [libm::math::asinh::asinh]: never fails; returns `libm.asinhModel_f64 x`. -/
+@[rust_fun "libm::math::asinh::asinh"]
+def libm.math.asinh.asinh (x : Float) : Result Float := ok (libm.asinhModel_f64 x)
+
+/-- [libm::math::asinhf::asinhf]: never fails; returns `libm.asinhModel_f32 x`. -/
+@[rust_fun "libm::math::asinhf::asinhf"]
+def libm.math.asinhf.asinhf (x : Float32) : Result Float32 := ok (libm.asinhModel_f32 x)
 
 /-- [libm::math::cos::cos]: never fails; returns `libm.cosModel_f64 x`. -/
 @[rust_fun "libm::math::cos::cos"]
@@ -102,6 +118,14 @@ def libm.math.sin.sin (x : Float) : Result Float := ok (libm.sinModel_f64 x)
 /-- [libm::math::sinf::sinf]: never fails; returns `libm.sinModel_f32 x`. -/
 @[rust_fun "libm::math::sinf::sinf"]
 def libm.math.sinf.sinf (x : Float32) : Result Float32 := ok (libm.sinModel_f32 x)
+
+/-- [libm::math::sinh::sinh]: never fails; returns `libm.sinhModel_f64 x`. -/
+@[rust_fun "libm::math::sinh::sinh"]
+def libm.math.sinh.sinh (x : Float) : Result Float := ok (libm.sinhModel_f64 x)
+
+/-- [libm::math::sinhf::sinhf]: never fails; returns `libm.sinhModel_f32 x`. -/
+@[rust_fun "libm::math::sinhf::sinhf"]
+def libm.math.sinhf.sinhf (x : Float32) : Result Float32 := ok (libm.sinhModel_f32 x)
 
 /-- [libm::math::sqrt::sqrtf]: never fails; returns `libm.sqrtModel_f32 x`. -/
 @[rust_fun "libm::math::sqrt::sqrtf"]

@@ -38,18 +38,6 @@ namespace conjure_dsp_lib.kaiser
 
 /-! ## The order -/
 
-/-- For finite binary64 numbers of value at least 0, the IEEE comparison `a < b` is the order of
-their values. -/
-theorem lt_iff_real_f64 (a b : Float) (ha : a.isFinite = true) (hb : b.isFinite = true)
-    (ha0 : 0 ≤ real_f64 a) (hb0 : 0 ≤ real_f64 b) : a < b ↔ real_f64 a < real_f64 b := by
-  have hca := special.unpack_canonical Float.Model.Format.binary64 a.toModel.toBits.toBitVec ha
-  have hcb := special.unpack_canonical Float.Model.Format.binary64 b.toModel.toBits.toBitVec hb
-  rw [real_f64_eq_unpack] at ha0 hb0 ⊢
-  rw [real_f64_eq_unpack]
-  show decide (a.toModel.unpack.lt b.toModel.unpack = true) = true ↔ _
-  rw [decide_eq_true_iff]
-  exact unpacked_lt_iff _ _ _ _ hca hcb ha0 hb0
-
 /-- A finite binary64 number of at least `2^53` is a whole number. -/
 theorem exists_nat_of_large_f64 (q : Float) (hq : q.isFinite = true)
     (h : (2 : ℝ) ^ 53 ≤ real_f64 q) : ∃ k : ℕ, real_f64 q = k := by
@@ -72,7 +60,7 @@ theorem castNat_floor_lt_iff_f64 (q : Float) (hq : q.isFinite = true)
     have hc0 : 0 ≤ real_f64 (castNat_f64 m) := by
       rw [gain.real_castNat_f64_eq_roundAt m h64]
       exact special.roundAt_nonneg_f64 (Nat.cast_nonneg m)
-    rw [lt_iff_real_f64 _ _ hcf hq hc0 h0]
+    rw [special.lt_iff_real_f64 _ _ hcf hq hc0 h0]
     rcases le_or_gt m (2 ^ 53) with h53 | h53
     · rw [gain.real_castNat_f64 m h53]
     · have hbig : (2 : ℝ) ^ 53 ≤ real_f64 q := by

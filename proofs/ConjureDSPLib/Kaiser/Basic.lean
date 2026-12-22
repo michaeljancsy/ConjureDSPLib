@@ -6,10 +6,9 @@ public import ConjureDSPLib.MidSide.Basic
 /-!
 # The Kaiser window design: facts shared by both precisions
 
-1. Lean's float model: `unpacked_lt_iff` (for canonical values at least 0, Lean's IEEE comparison
-   `<` is the order of their real values), `exists_nat_of_large` (a canonical value of at least
-   `2^p`, `p` the precision, is a whole number), `genericFormat_half_int` (half of a whole
-   number of at most `2^p` in size is on the grid) and `roundAt_neg_nearest`.
+1. Lean's float model: `exists_nat_of_large` (a canonical value of at least `2^p`, `p` the
+   precision, is a whole number), `genericFormat_half_int` (half of a whole number of at most `2^p`
+   in size is on the grid) and `roundAt_neg_nearest`.
 2. Real numbers: `ceil_of_floor` (the rounding up that `order_*` does with integer casts).
 3. `usize`: `usize_max_eq`, `usize_max_lt` (its largest value).
 4. Lists: `reverse_map_range` (a list whose entries `i` and `n - 1 - i` agree is its own reverse).
@@ -36,44 +35,6 @@ open FloatLib FloatLib.Floats FloatLib.Floats.Formats FloatLib.Floats.Formats.Bi
 theorem roundAt_neg_nearest (fmt : FloatFormat) (x : ℝ) :
     Model.roundAt fmt (-x) = -Model.roundAt fmt x :=
   Model.roundAt_neg fmt x
-
-/-- `x < y` and `y ≤ x` are opposite in Lean's unpacked model when neither is NaN or infinite. -/
-theorem unpacked_lt_iff_not_le (p : ℕ) (emin : ℤ) (x y : UnpackedFloat)
-    (hx : Canonical p emin x) (hy : Canonical p emin y) :
-    UnpackedFloat.lt x y = true ↔ ¬ UnpackedFloat.le y x = true := by
-  have key : ∀ (e₁ e₂ : ℤ) (m₁ m₂ : ℕ), ((compare e₂ e₁).then (compare m₂ m₁)) =
-      ((compare e₁ e₂).then (compare m₁ m₂)).swap := fun e₁ e₂ m₁ m₂ => by
-    rw [Ordering.swap_then, ← Std.OrientedCmp.eq_swap, ← Std.OrientedCmp.eq_swap]
-  cases x with
-  | infinity s => exact absurd hx (by simp [Canonical])
-  | notANumber => exact absurd hx (by simp [Canonical])
-  | zero s₁ =>
-    cases y with
-    | infinity s => exact absurd hy (by simp [Canonical])
-    | notANumber => exact absurd hy (by simp [Canonical])
-    | zero s₂ => simp [UnpackedFloat.lt, UnpackedFloat.le, UnpackedFloat.compare]
-    | finite s₂ m₂ e₂ hm₂ =>
-      cases s₂ <;> simp [UnpackedFloat.lt, UnpackedFloat.le, UnpackedFloat.compare]
-  | finite s₁ m₁ e₁ hm₁ =>
-    cases y with
-    | infinity s => exact absurd hy (by simp [Canonical])
-    | notANumber => exact absurd hy (by simp [Canonical])
-    | zero s₂ => cases s₁ <;> simp [UnpackedFloat.lt, UnpackedFloat.le, UnpackedFloat.compare]
-    | finite s₂ m₂ e₂ hm₂ =>
-      cases s₁ <;> cases s₂ <;>
-        simp only [UnpackedFloat.lt, UnpackedFloat.le, UnpackedFloat.compare, key e₁ e₂ m₁ m₂] <;>
-        first
-        | decide
-        | (generalize (compare e₁ e₂).then (compare m₁ m₂) = o; cases o <;> decide)
-
-/-- **Lean's `<` on values at least 0**: for two canonical values (finite or zero) whose real
-values are at least 0, the IEEE comparison `<` holds exactly when the first real value is below
-the second. -/
-theorem unpacked_lt_iff (p : ℕ) (emin : ℤ) (x y : UnpackedFloat)
-    (hx : Canonical p emin x) (hy : Canonical p emin y)
-    (hx0 : 0 ≤ Model.unpackedToReal x) (hy0 : 0 ≤ Model.unpackedToReal y) :
-    UnpackedFloat.lt x y = true ↔ Model.unpackedToReal x < Model.unpackedToReal y := by
-  rw [unpacked_lt_iff_not_le p emin x y hx hy, unpacked_le_iff p emin y x hy hx hy0 hx0, not_le]
 
 /-- A canonical value of at least `2^(p+1)`, for a format with `p` fraction bits, is a whole
 number. -/

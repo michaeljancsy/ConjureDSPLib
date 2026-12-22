@@ -38,18 +38,6 @@ namespace conjure_dsp_lib.kaiser
 
 /-! ## The order -/
 
-/-- For finite binary32 numbers of value at least 0, the IEEE comparison `a < b` is the order of
-their values. -/
-theorem lt_iff_real_f32 (a b : Float32) (ha : a.isFinite = true) (hb : b.isFinite = true)
-    (ha0 : 0 ≤ real_f32 a) (hb0 : 0 ≤ real_f32 b) : a < b ↔ real_f32 a < real_f32 b := by
-  have hca := special.unpack_canonical Float.Model.Format.binary32 a.toModel.toBits.toBitVec ha
-  have hcb := special.unpack_canonical Float.Model.Format.binary32 b.toModel.toBits.toBitVec hb
-  rw [real_f32_eq_unpack] at ha0 hb0 ⊢
-  rw [real_f32_eq_unpack]
-  show decide (a.toModel.unpack.lt b.toModel.unpack = true) = true ↔ _
-  rw [decide_eq_true_iff]
-  exact unpacked_lt_iff _ _ _ _ hca hcb ha0 hb0
-
 /-- A finite binary32 number of at least `2^24` is a whole number. -/
 theorem exists_nat_of_large_f32 (q : Float32) (hq : q.isFinite = true)
     (h : (2 : ℝ) ^ 24 ≤ real_f32 q) : ∃ k : ℕ, real_f32 q = k := by
@@ -72,7 +60,7 @@ theorem castNat_floor_lt_iff_f32 (q : Float32) (hq : q.isFinite = true)
     have hc0 : 0 ≤ real_f32 (castNat_f32 m) := by
       rw [gain.real_castNat_f32_eq_roundAt m h64]
       exact special.roundAt_nonneg_f32 (Nat.cast_nonneg m)
-    rw [lt_iff_real_f32 _ _ hcf hq hc0 h0]
+    rw [special.lt_iff_real_f32 _ _ hcf hq hc0 h0]
     rcases le_or_gt m (2 ^ 24) with h24 | h24
     · rw [gain.real_castNat_f32 m h24]
     · have hbig : (2 : ℝ) ^ 24 ≤ real_f32 q := by

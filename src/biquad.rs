@@ -28,9 +28,11 @@
 //! the same steps with fused multiply-adds, in the grouping their documentation gives
 //! (`biquad.step_fma_f64_eq`), with the same whole-block error bounds
 //! (`biquad.process_fma_f64_block_error`). `step_df1_fma_f64` and its block functions do the same
-//! for direct form I (`biquad.step_df1_fma_f64_eq`, `biquad.process_df1_fma_f64_block_error`).
-//! Where the build cannot assume a fused multiply-add instruction, `mul_add` is expected to be a
-//! call to the C library's `fma`, which can be much slower (expected, not measured).
+//! steps as the unfused direct form I functions, with fused multiply-adds
+//! (`biquad.step_df1_fma_f64_eq`); `process_df1_fma_f64` has the same whole-block error bound as
+//! `process_df1_f64` (`biquad.process_df1_fma_f64_block_error`). Where the build cannot assume a
+//! fused multiply-add instruction, `mul_add` is expected to be a call to the C library's `fma`,
+//! which can be much slower (expected, not measured).
 //!
 //! One set of coefficients can be shared by several channels, each with its own state. The
 //! coefficients can change between calls; the state is kept.
@@ -187,8 +189,8 @@ pub struct CoeffsF64 {
 impl CoeffsF64 {
     /// Coefficients `b0 = 1`, all others 0. From the zero state, every finite nonzero input and
     /// `+0.0` pass through unchanged, bit for bit. `-0.0` comes out as `+0.0` or `-0.0`,
-    /// depending on the inputs before it. An infinite or NaN input makes the state NaN from then
-    /// on (worked out outside Lean, not proved).
+    /// depending on the inputs before it. An infinite or NaN input makes every output after it
+    /// NaN (worked out outside Lean, not proved).
     pub const IDENTITY: Self = Self {
         b0: 1.0,
         b1: 0.0,
@@ -292,8 +294,8 @@ pub struct CoeffsF32 {
 impl CoeffsF32 {
     /// Coefficients `b0 = 1`, all others 0. From the zero state, every finite nonzero input and
     /// `+0.0` pass through unchanged, bit for bit. `-0.0` comes out as `+0.0` or `-0.0`,
-    /// depending on the inputs before it. An infinite or NaN input makes the state NaN from then
-    /// on (worked out outside Lean, not proved).
+    /// depending on the inputs before it. An infinite or NaN input makes every output after it
+    /// NaN (worked out outside Lean, not proved).
     pub const IDENTITY: Self = Self {
         b0: 1.0,
         b1: 0.0,
@@ -720,6 +722,16 @@ mod tests {
                     let mut state = $state::default();
                     $process(&id, &mut state, &mut buf);
                     assert_eq!(buf, input);
+                }
+
+                #[test]
+                fn identity_after_a_non_finite_input_gives_nan() {
+                    for bad in [<$t>::INFINITY, <$t>::NEG_INFINITY, <$t>::NAN] {
+                        let mut buf: [$t; 8] = [0.3, -1.0, bad, 0.5, 0.0, -2.0, 1.0, 0.25];
+                        $process(&$coeffs::IDENTITY, &mut $state::default(), &mut buf);
+                        assert_eq!(buf[..2], [0.3, -1.0]);
+                        assert!(buf[3..].iter().all(|y| y.is_nan()));
+                    }
                 }
 
                 #[test]
@@ -1317,6 +1329,16 @@ mod df1_tests {
                         let n = n as f64;
                         let h = libm::pow(r, n) * libm::sin((n + 1.0) * theta) / libm::sin(theta);
                         assert!((f64::from(*y) - h).abs() <= $tol, "{n}: {y} vs {h}");
+                    }
+                }
+
+                #[test]
+                fn identity_after_a_non_finite_input_gives_nan() {
+                    for bad in [<$t>::INFINITY, <$t>::NEG_INFINITY, <$t>::NAN] {
+                        let mut buf: [$t; 8] = [0.3, -1.0, bad, 0.5, 0.0, -2.0, 1.0, 0.25];
+                        $process(&$coeffs::IDENTITY, &mut $state::default(), &mut buf);
+                        assert_eq!(buf[..2], [0.3, -1.0]);
+                        assert!(buf[3..].iter().all(|y| y.is_nan()));
                     }
                 }
 

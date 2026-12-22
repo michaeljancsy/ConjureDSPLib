@@ -107,16 +107,6 @@ theorem runMem_f64_length (T a ar β : Float) (L : ℕ) (m : MemoryF64) (xs : Li
   | nil => rfl
   | cons x xs ih => simp only [runMem_f64, List.length_cons, ih]
 
-/-- The first `n` outputs and the memory after them depend only on the first `n` inputs. -/
-theorem runMem_f64_take (T a ar β : Float) (L : ℕ) (m : MemoryF64) (xs : List Float) (n : ℕ) :
-    (runMem_f64 T a ar β L m (xs.take n)).1 = (runMem_f64 T a ar β L m xs).1.take n := by
-  induction xs generalizing m n with
-  | nil => simp [runMem_f64]
-  | cons x xs ih =>
-    cases n with
-    | zero => rfl
-    | succ n => simp only [List.take_succ_cons, runMem_f64, ih]
-
 /-! ## Time order -/
 
 /-- The lengths of the buffers do not change. -/
@@ -145,17 +135,6 @@ theorem stepMem_f64_c (T a ar β : Float) {L : ℕ} (hL : 0 < L) (m : MemoryF64)
       ((m.c.take L).rotate m.position ++ [clipControl_f64 (size_f64 x) m.e β]).drop 1 := by
   simp only [stepMem_f64, hL.ne', ↓reduceIte]
   exact set_take_rotate _ _ _ _ hL hl
-
-/-- The lengths of the buffers do not change over a list of samples. -/
-theorem runMem_f64_buffer_length (T a ar β : Float) (L : ℕ) (m : MemoryF64) (xs : List Float) :
-    (runMem_f64 T a ar β L m xs).2.audio.length = m.audio.length ∧
-      (runMem_f64 T a ar β L m xs).2.c.length = m.c.length := by
-  induction xs generalizing m with
-  | nil => exact ⟨rfl, rfl⟩
-  | cons x xs ih =>
-    obtain ⟨h1, h2⟩ := stepMem_f64_length T a ar β L m x
-    obtain ⟨h3, h4⟩ := ih (stepMem_f64 T a ar β L m x).2
-    exact ⟨h3.trans h1, h4.trans h2⟩
 
 /-- **The position** after `n ≥ 1` samples is `(p + n) mod L`; `n = 0` leaves it as it is. -/
 theorem runMem_f64_position (T a ar β : Float) {L : ℕ} (hL : 0 < L) (m : MemoryF64)

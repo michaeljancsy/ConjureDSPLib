@@ -100,7 +100,7 @@ theorem clipControl_f64_zero {ax e : Float} (hax : ax.isFinite = true) (hax0 : 0
   rw [hD]
   apply ite_eq_right
   intro h
-  have := (lt_iff_real_f64 hax hQf).mp h
+  have := (special.lt_iff_real_f64 _ _ hax hQf).mp h
   rw [hQ] at this
   exact lt_irrefl _ this
 

@@ -61,15 +61,14 @@ variable {T a ar β : Float32} {L : ℕ} {ρ : ℝ}
 /-! ## One operation of the limiter at a time -/
 
 /-- Binary32's largest finite value is at least 1. -/
-theorem one_le_maxFinite_f32 : 1 ≤ maxFinite_f32 := by
-  have h := abs_real_le_maxFinite_f32 one_f32 one_isFinite_f32
-  rwa [real_f32_one, abs_one] at h
+theorem one_le_maxFinite_f32 : 1 ≤ maxFinite_f32 :=
+  one_le_two.trans mid_side.two_le_maxFinite_f32
 
 /-- The size of a finite sample is finite, with the absolute value of the sample. -/
 theorem size_f32_real {x : Float32} (hx : x.isFinite = true) :
     (size_f32 x).isFinite = true ∧ real_f32 (size_f32 x) = |real_f32 x| := by
   unfold size_f32
-  have h := lt_iff_real_f32 hx zero_isFinite_f32
+  have h := special.lt_iff_real_f32 _ _ hx zero_isFinite_f32
   rw [real_f32_zero] at h
   split_ifs with h1
   · exact ⟨isFinite_neg_f32 x hx, by rw [real_neg_f32 x hx, abs_of_neg (h.mp h1)]⟩
@@ -123,7 +122,7 @@ theorem clipControl_f32_ge {ax e : Float32} (hs : SettingsF32 T a ar β L ρ)
         · exact ⟨hf, le_rfl⟩
         · rcases hQ' with h1 | ⟨h1, -⟩
           · exact absurd (lt_inf_f32 hax h1) h
-          · exact ⟨h1, not_lt.mp fun h2 => h ((lt_iff_real_f32 hax h1).mpr h2)⟩
+          · exact ⟨h1, not_lt.mp fun h2 => h ((special.lt_iff_real_f32 _ _ hax h1).mpr h2)⟩
       exact clip_control_rounded_ge hβ0 hβ1 he0 hax0 hu0 hu1 hη hP hR0 hR hD0 hD
         (div_ge_f32 hRf hDf hR0 hD0 hQ.1).1 hQ.2
   · intro h0
@@ -175,7 +174,7 @@ theorem levelStep_f32_ge {xm e : Float32} (hs : SettingsF32 T a ar β L ρ)
     intro C hC
     have h1 := mul_le_mul_of_nonneg_left hC hs.a_pos.le
     split_ifs with h
-    · have := level_ge hs.ar_le ((lt_iff_real_f32 hxm he).mp h).le
+    · have := level_ge hs.ar_le ((special.lt_iff_real_f32 _ _ hxm he).mp h).le
       linarith
     · linarith
   have hone : real_f32 ar = 1 → real_f32 (if xm < e then ar else a) = 1 := by
@@ -239,12 +238,12 @@ theorem gainFor_f32_range {e : Float32} (hT : T.isFinite = true) (hT0 : 0 ≤ re
       (e.isFinite = true → real_f32 T < real_f32 e → real_f32 (gainFor_f32 T e) ≤
         real_f32 T / real_f32 e * (1 + unitRoundoff_f32) + underflowErr_f32) := by
   rcases he with he | ⟨hef, he0⟩
-  · obtain ⟨h1, h2⟩ := div_inf_f32 hT he
+  · obtain ⟨h1, h2⟩ := real_div_inf_f32 hT he
     unfold gainFor_f32
     rw [ite_eq_left (lt_inf_f32 hT he), h2]
     refine ⟨h1, le_rfl, zero_le_one, fun _ => rfl, fun h => ?_⟩
     rw [he.not_finite] at h; cases h
-  · have hlt := lt_iff_real_f32 hT hef
+  · have hlt := special.lt_iff_real_f32 _ _ hT hef
     unfold gainFor_f32
     split_ifs with h
     · have h1 := hlt.mp h
@@ -305,7 +304,8 @@ theorem foldl_max_f32 (l : List Float32) (v : Float32) (hv : NonNeg_f32 v)
           · exact Or.inl h1
           · rcases hz with h2 | ⟨h2, -⟩
             · exact absurd (lt_inf_f32 h1 h2) h
-            · exact Or.inr ⟨h2, h1, not_lt.mp fun h3 => h ((lt_iff_real_f32 h1 h2).mpr h3)⟩
+            · exact Or.inr ⟨h2, h1, not_lt.mp fun h3 =>
+                h ((special.lt_iff_real_f32 _ _ h1 h2).mpr h3)⟩
         · rcases hv with h1 | ⟨h1, -⟩
           · exact Or.inl h1
           · exact Or.inr ⟨h1, h1, le_rfl⟩

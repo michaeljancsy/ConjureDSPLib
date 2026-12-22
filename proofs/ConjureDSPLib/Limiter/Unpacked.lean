@@ -2,7 +2,7 @@ module
 public import ConjureDSPLib.Special.Basic
 
 /-!
-# Lean's float model: overflow and order
+# Lean's float model: overflow and infinity
 
 Facts about `UnpackedFloat`, the model of a floating-point number in Lean's core library, that hold
 for binary32 and binary64 alike. `IsPos u` says that `u` is `+∞` or a finite number of value at
@@ -13,9 +13,8 @@ least 0 (either zero included). This file proves:
 2. `add_isPos`, `mul_isPos`, `div_isPos`: a sum of two `IsPos` numbers, a product of an `IsPos`
    number with a finite one of value above 0 (or of two finite `IsPos` numbers), and a quotient of
    an `IsPos` number by a finite one of value above 0, rounded and stored, are finite or `+∞`: never
-   NaN and never `-∞`. `div_inf`: a finite number divided by `+∞` is a zero.
-3. `unpacked_lt_iff`: for finite numbers, the IEEE comparison `<` is the order of the values.
-   `unpacked_lt_inf`, `unpacked_inf_lt`: the comparisons with `+∞`.
+   NaN and never `-∞`.
+3. `unpacked_lt_inf`, `unpacked_inf_lt`: the comparisons with `+∞`.
 -/
 
 @[expose] public section
@@ -25,7 +24,7 @@ namespace conjure_dsp_lib.limiter
 open Float.Model (UnpackedFloat Format)
 open Float.Model.UnpackedFloat (pack unpack Sign roundWithAccuracy Accuracy)
 open FloatLib.Floats.Formats.BinaryInterchange
-open special (Canonical unpackedToReal_finite_pos unpackedToReal_finite_neg val_lt_of_exp_lt)
+open special (unpackedToReal_finite_neg)
 
 /-! ## Rounding and storing a positive number -/
 
@@ -151,101 +150,7 @@ theorem div_isPos (fmt : FloatFormat) (hfmt : fmt.isIEEE = true) {x y : Unpacked
   · exact stored_zero fmt _
   · exact unpack_pack_round_pos fmt hfmt _ _ _
 
-/-- A finite value divided by `+∞` is a zero. -/
-theorem div_inf (fmt : FloatFormat) {x : UnpackedFloat} (hx : x.isFinite = true) :
-    ∃ s, unpack fmt.toModel (pack fmt.toModel
-      (UnpackedFloat.div fmt.toModel x (.infinity .positive))) = .zero s := by
-  cases x with
-  | notANumber => simp [UnpackedFloat.isFinite] at hx
-  | infinity s => simp [UnpackedFloat.isFinite] at hx
-  | zero s => exact ⟨_, unpack_pack_zero fmt _⟩
-  | finite s m e hm => exact ⟨_, unpack_pack_zero fmt _⟩
-
-/-! ## Order -/
-
-/-- For canonical positive finite values, comparing exponents and then mantissas compares the real
-values. -/
-theorem compare_then_iff (p : ℕ) (emin : ℤ) (m₁ m₂ : ℕ) (e₁ e₂ : ℤ) (h₁ : 0 < m₁) (h₂ : 0 < m₂)
-    (hx : Canonical p emin (.finite .positive m₁ e₁ h₁))
-    (hy : Canonical p emin (.finite .positive m₂ e₂ h₂)) :
-    ((compare e₁ e₂).then (compare m₁ m₂) = .lt ↔ (m₁ : ℝ) * 2 ^ e₁ < m₂ * 2 ^ e₂) := by
-  obtain ⟨hx1, hx2, hx3⟩ := hx
-  obtain ⟨hy1, hy2, hy3⟩ := hy
-  rcases lt_trichotomy e₁ e₂ with he | he | he
-  · simp only [compare_lt_iff_lt.mpr he, Ordering.lt_then, true_iff]
-    exact val_lt_of_exp_lt p emin m₁ m₂ e₁ e₂ hx1 hx2 hy3 he
-  · subst he
-    simp only [compare_eq_iff_eq.mpr, Ordering.eq_then, compare_lt_iff_lt]
-    rw [mul_lt_mul_iff_left₀ (zpow_pos (by norm_num) e₁)]
-    exact Nat.cast_lt.symm
-  · simp only [compare_gt_iff_gt.mpr he, Ordering.gt_then, reduceCtorEq, false_iff, not_lt]
-    exact (val_lt_of_exp_lt p emin m₂ m₁ e₂ e₁ hy1 hy2 hx3 he).le
-
-/-- **Lean's `<` on finite values** is the order of the real values, for any signs. -/
-theorem unpacked_lt_iff (p : ℕ) (emin : ℤ) (x y : UnpackedFloat)
-    (hx : Canonical p emin x) (hy : Canonical p emin y) :
-    UnpackedFloat.lt x y = true ↔ Model.unpackedToReal x < Model.unpackedToReal y := by
-  have pos : ∀ (m : ℕ) (e : ℤ) (hm : 0 < m),
-      0 < Model.unpackedToReal (.finite .positive m e hm) := by
-    intro m e hm
-    rw [unpackedToReal_finite_pos]
-    exact mul_pos (by exact_mod_cast hm) (zpow_pos (by norm_num) e)
-  have neg : ∀ (m : ℕ) (e : ℤ) (hm : 0 < m), Model.unpackedToReal (.finite .negative m e hm) =
-      -Model.unpackedToReal (.finite .positive m e hm) := by
-    intro m e hm
-    rw [Model.unpackedToReal_finite, Model.unpackedToReal_finite]
-    simp [Model.modelSignBit]
-  cases x with
-  | infinity s => exact absurd hx (by simp [Canonical])
-  | notANumber => exact absurd hx (by simp [Canonical])
-  | zero s₁ =>
-    cases y with
-    | infinity s => exact absurd hy (by simp [Canonical])
-    | notANumber => exact absurd hy (by simp [Canonical])
-    | zero s₂ => simp [UnpackedFloat.lt, UnpackedFloat.compare, Model.unpackedToReal_zero]
-    | finite s₂ m₂ e₂ h₂ =>
-      have := pos m₂ e₂ h₂
-      cases s₂ with
-      | negative =>
-        rw [neg, Model.unpackedToReal_zero]
-        simp only [UnpackedFloat.lt, UnpackedFloat.compare]
-        simpa using this.le
-      | positive =>
-        rw [Model.unpackedToReal_zero]
-        simpa [UnpackedFloat.lt, UnpackedFloat.compare] using this
-  | finite s₁ m₁ e₁ h₁ =>
-    have p1 := pos m₁ e₁ h₁
-    cases y with
-    | infinity s => exact absurd hy (by simp [Canonical])
-    | notANumber => exact absurd hy (by simp [Canonical])
-    | zero s₂ =>
-      cases s₁ with
-      | negative =>
-        rw [neg, Model.unpackedToReal_zero]
-        simpa [UnpackedFloat.lt, UnpackedFloat.compare] using p1
-      | positive =>
-        rw [Model.unpackedToReal_zero]
-        simp only [UnpackedFloat.lt, UnpackedFloat.compare]
-        simpa using p1.le
-    | finite s₂ m₂ e₂ h₂ =>
-      have p2 := pos m₂ e₂ h₂
-      cases s₁ <;> cases s₂
-      · rw [neg, neg, neg_lt_neg_iff, unpackedToReal_finite_pos, unpackedToReal_finite_pos,
-          ← compare_then_iff p emin m₂ m₁ e₂ e₁ h₂ h₁ hy hx]
-        simp only [UnpackedFloat.lt, UnpackedFloat.compare, beq_iff_eq, Option.some.injEq,
-          Ordering.swap_then]
-        rw [← Std.OrientedCmp.eq_swap (cmp := compare) (a := e₂) (b := e₁),
-          ← Std.OrientedCmp.eq_swap (cmp := compare) (a := m₂) (b := m₁)]
-      · rw [neg]
-        simp only [UnpackedFloat.lt, UnpackedFloat.compare, BEq.rfl, true_iff]
-        linarith
-      · rw [neg]
-        simp only [UnpackedFloat.lt, UnpackedFloat.compare]
-        simp only [Option.some_beq_some, beq_iff_eq, reduceCtorEq, false_iff, not_lt]
-        linarith
-      · rw [unpackedToReal_finite_pos, unpackedToReal_finite_pos,
-          ← compare_then_iff p emin m₁ m₂ e₁ e₂ h₁ h₂ hx hy]
-        simp only [UnpackedFloat.lt, UnpackedFloat.compare, beq_iff_eq, Option.some.injEq]
+/-! ## Comparisons with `+∞` -/
 
 /-- Every finite value is below `+∞`. -/
 theorem unpacked_lt_inf {x : UnpackedFloat} (hx : x.isFinite = true) :

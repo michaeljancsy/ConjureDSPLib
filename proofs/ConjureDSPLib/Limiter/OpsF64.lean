@@ -1,5 +1,6 @@
 module
 
+public import ConjureDSPLib.Compressor.BridgeF64
 public import ConjureDSPLib.Limiter.Basic
 public import ConjureDSPLib.Limiter.ModelF64
 public import ConjureDSPLib.Limiter.Unpacked
@@ -17,8 +18,8 @@ This file proves, for each operation the limiter uses:
 1. which results are finite or `+∞`: `add_nonNeg_f64`, `mul_nonNeg_f64`, `div_nonNeg_f64`;
 2. one-sided rounding bounds: `add_ge_f64`, `mul_ge_f64`, `mul_le_f64`, `sub_ge_f64`, `div_ge_f64`,
    `one_sub_f64` (`1 - k` for `k ≤ 1`);
-3. comparisons: `lt_iff_real_f64` (finite numbers compare as their values), `lt_inf_f64`,
-   `not_inf_lt_f64`, `of_lt_f64`.
+3. comparisons: `lt_inf_f64`, `not_inf_lt_f64`, `of_lt_f64`;
+4. `real_div_inf_f64`: a finite number divided by `+∞` has the value 0.
 -/
 
 @[expose] public section
@@ -131,13 +132,9 @@ theorem div_nonNeg_f64 {x d : Float} (hx : x.isFinite = true) (hx0 : 0 ≤ real_
     exact roundAt_nonneg_f64 (div_nonneg hx0 hd0.le)
 
 /-- A finite value divided by `+∞` is finite, with the value 0. -/
-theorem div_inf_f64 {x d : Float} (hx : x.isFinite = true) (hd : IsInf_f64 d) :
+theorem real_div_inf_f64 {x d : Float} (hx : x.isFinite = true) (hd : IsInf_f64 d) :
     (x / d).isFinite = true ∧ real_f64 (x / d) = 0 := by
-  obtain ⟨s, hs⟩ := div_inf FloatFormat.binary64 ((isFinite_iff_f64 x).mp hx)
-  have h : (x / d).toModel.unpack = .zero s := by
-    change (Float.Model.pack (UnpackedFloat.div _ x.toModel.unpack d.toModel.unpack)).unpack = _
-    rw [unpack_pack_f64, show d.toModel.unpack = _ from hd]
-    exact hs
+  obtain ⟨s, h⟩ := compressor.div_inf_f64 x d hx hd
   rw [isFinite_iff_f64, real_f64_eq_unpack, h]
   exact ⟨rfl, Model.unpackedToReal_zero _⟩
 
@@ -263,16 +260,6 @@ theorem one_sub_f64 {k : Float} (hk : k.isFinite = true) (hk0 : 0 ≤ real_f64 k
 
 /-! ## Comparisons -/
 
-/-- For finite numbers, the IEEE comparison `<` is the order of the values. -/
-theorem lt_iff_real_f64 {a b : Float} (ha : a.isFinite = true) (hb : b.isFinite = true) :
-    a < b ↔ real_f64 a < real_f64 b := by
-  have hca := special.unpack_canonical Float.Model.Format.binary64 a.toModel.toBits.toBitVec ha
-  have hcb := special.unpack_canonical Float.Model.Format.binary64 b.toModel.toBits.toBitVec hb
-  rw [real_f64_eq_unpack, real_f64_eq_unpack]
-  change decide (a.toModel.unpack.lt b.toModel.unpack = true) = true ↔ _
-  rw [decide_eq_true_iff]
-  exact unpacked_lt_iff _ _ _ _ hca hcb
-
 /-- Every finite number is below `+∞`. -/
 theorem lt_inf_f64 {a b : Float} (ha : a.isFinite = true) (hb : IsInf_f64 b) : a < b := by
   change decide (a.toModel.unpack.lt b.toModel.unpack = true) = true
@@ -289,7 +276,7 @@ theorem not_inf_lt_f64 {a b : Float} (ha : IsInf_f64 a) : ¬ a < b := by
 theorem of_lt_f64 {a b : Float} (ha : a.isFinite = true) (h : a < b) :
     IsInf_f64 b ∨ (b.isFinite = true ∧ real_f64 a < real_f64 b) := by
   by_cases hb : b.isFinite = true
-  · exact Or.inr ⟨hb, (lt_iff_real_f64 ha hb).mp h⟩
+  · exact Or.inr ⟨hb, (special.lt_iff_real_f64 _ _ ha hb).mp h⟩
   · left
     change decide (a.toModel.unpack.lt b.toModel.unpack = true) = true at h
     rw [decide_eq_true_iff] at h

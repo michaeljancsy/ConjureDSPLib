@@ -18,8 +18,8 @@
 //! `f32` ones, and for the smoother `step_coeff_fma_*` and `process_coeff_fma_*`, for the direct
 //! form I biquad `step_df1_fma_*`, `process_df1_fma_*`, `process_df1_cascade_fma_*` and
 //! `process_df1_varying_fma_*`), of the crossfade (`crossfade::linear_fma_*` and the others), of
-//! complex multiplication (`complex::mul_fma_*`) and of partitioned convolution
-//! (`convolution::process_fma_*`, `convolution::process_crossfade_fma_*` and
+//! `interp2` (`process_fma_*`), of complex multiplication (`complex::mul_fma_*`) and of partitioned
+//! convolution (`convolution::process_fma_*`, `convolution::process_crossfade_fma_*` and
 //! `convolution::process_two_stage_fma_*`), which call `f64::mul_add` and `f32::mul_add`; those are
 //! in `std`, not `core`, on stable Rust. With it on, the crate is not `no_std` and links the
 //! standard library, so the build no longer rules out allocation and system calls as above; every
@@ -51,6 +51,7 @@ pub mod delay;
 pub mod fft_real;
 pub mod fir_design;
 pub mod gain;
+pub mod interp2;
 pub mod limiter;
 pub mod linear_smoother;
 pub mod mid_side;

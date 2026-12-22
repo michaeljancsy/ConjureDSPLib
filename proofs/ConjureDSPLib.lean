@@ -130,6 +130,14 @@ public import ConjureDSPLib.Limiter.SpecF64
 public import ConjureDSPLib.Limiter.SpecF32
 public import ConjureDSPLib.Limiter.NoClipF64
 public import ConjureDSPLib.Limiter.NoClipF32
+public import ConjureDSPLib.Interp2.Basic
+public import ConjureDSPLib.Interp2.Spec
+public import ConjureDSPLib.Interp2.SpecF64
+public import ConjureDSPLib.Interp2.SpecF32
+public import ConjureDSPLib.Interp2.BridgeF64
+public import ConjureDSPLib.Interp2.BridgeF32
+public import ConjureDSPLib.Interp2.FmaF64
+public import ConjureDSPLib.Interp2.FmaF32
 public import ConjureDSPLib.Complex.Basic
 public import ConjureDSPLib.Complex.Exact
 public import ConjureDSPLib.Complex.SpecF64

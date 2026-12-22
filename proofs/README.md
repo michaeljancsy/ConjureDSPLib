@@ -242,6 +242,12 @@ index, no arithmetic overflow on indices, and it terminates.
 | (the limiter, exact arithmetic) | `limiter.out_real_abs_le` (with `limiter.abs_le_level_real`) | `Limiter/Exact.lean` | **No clipping.** For every input `x`, every `N`, every `T > 0`, `0 < a ≤ 1`, `aᵣ ≤ a` and `β = (1 - a)^(N+1)`, starting from the level 0 and silence: every output is at most `T` in size. The reason: the level after sample `n + N` is at least `\|x(n)\|`. |
 | (the limiter, exact arithmetic) | `limiter.clip_real_le`, `limiter.clip_real_first`, `limiter.level_real_le` | `Limiter/Exact.lean` | For `0 ≤ β < 1` (and, except for `clip_real_first`, `0 ≤ aᵣ ≤ a ≤ 1`), with `c(n)` the detector input of sample `n` (`clip_real`): `c(n) ≤ \|x(n)\|/(1 - β)`; at the first sample the two are equal; and for inputs at most `M` in size, the level is at most `M/(1 - β)`. |
 | (the limiter, exact arithmetic) | `limiter.coeff_real_overshoot` | `Limiter/Exact.lean` | For `α > 1` and `a = 1 - ((α - 1)/α)^(1/(N+1))`: `0 < a < 1`, and `1/(1 - (1 - a)^(N+1)) = α`. |
+| `interp2::process_f64` | `interp2.process_f64_ok` | `Interp2/SpecF64.lean` | Never fails, for every filter, history, position, input and output. |
+| `interp2::process_f64` | `interp2.process_f64_eq` | `Interp2/SpecF64.lean` | For any filter `h` of `N` taps, history of length `L`, position `p₀`, input and output, with `S = history.rotate p₀ ++ input` (the history read oldest first from index `p₀ mod L`, then the input) and `n = min(input length, ⌊output length / 2⌋)`: never fails; the output keeps its length; for `k < 2n`, with `p = k mod 2` and `m = ⌊k/2⌋`, output sample `k` is exactly `outSample_f64 h S L k`: `s = h[p] * S[L + m]`, then `s = s + h[2i + p] * S[L + m - i]` for `i = 1, 2, …` below `K = min(⌈(N - p)/2⌉, L)` (`interp2.tapCount`), each operation in binary64 in that order, and `0` when `K = 0`; every later output sample is unchanged; the new history has length `L`, and read oldest first from the new position it is the last `L` of the first `L + n` samples of `S`; the new position is `(p₀ + n) mod L`, or `p₀` when `L = 0`. |
+| `interp2::process_f64` | `interp2.process_f64_append` | `Interp2/SpecF64.lean` | For any filter, history (empty or too short included) and position, an input equal to `input₁` followed by `input₂` and an output equal to `output₁` followed by `output₂`, where `output₁` has exactly twice as many samples as `input₁`: a call on the first pair, a call on the second with the history and position the first returned, and one call on the whole all never fail; the two calls end with the same history and position as the one call, and their outputs, joined, are its output. |
+| `interp2::process_f64` | `interp2.process_f64_eq_zero_stuffed` (from `interp2.dot_zeroStuffed` in `Interp2/Basic.lean`) | `Interp2/BridgeF64.lean` | **The same as zero-stuffing and filtering at the doubled rate.** When every tap is finite and `N ≤ 2L`: never fails, and for `k < 2n`, with `v` the signal `S` with a `0` after every sample, output sample `k` is the float `direct_f64 h S L k`, or both are zeros, of either sign (`interp2.EqOrZeros_f64`). `direct_f64` is the whole filter: `s = h[0] * v[2L + k]`, then `s = s + h[j] * v[2L + k - j]` for `j = 1, 2, …, N - 1`, each operation in binary64 in that order (`0` when `N = 0`). The samples may be anything, infinities and NaN included. |
+| `interp2::process_f64` | `interp2.process_f64_error` (from `interp2.dot_error_gamma` in `Interp2/Basic.lean`) | `Interp2/BridgeF64.lean` | **Error of each output.** For `k < 2n`, with `p`, `m`, `K` and `S` as in `process_f64_eq`: when output sample `k` is finite and `K·u < 1`, it is within `γ·Σ \|h[2i + p]·S[L + m - i]\| + 2·K·(1 + γ)·η` of `Σ h[2i + p]·S[L + m - i]`, both sums exact and over `i < K`, with `γ = K·u/(1 - K·u)` (`interp2.gamma_real`), `u = 2⁻⁵³` and `η = 2⁻¹⁰⁷⁵`. |
+| `interp2::process_f32` | `interp2.process_f32_ok`, `interp2.process_f32_eq`, `interp2.process_f32_append` (`Interp2/SpecF32.lean`), `interp2.process_f32_eq_zero_stuffed`, `interp2.process_f32_error` | `Interp2/BridgeF32.lean` | The same in binary32, with `u = 2⁻²⁴` and `η = 2⁻¹⁵⁰`. |
 | `complex::ComplexF64::new`, `add_f64`, `sub_f64`, `neg_f64`, `conj_f64`, `scale_f64`, `norm_sqr_f64`, `mul_f64` | `complex.ComplexF64.new_eq`, `complex.add_f64_eq`, `complex.sub_f64_eq`, `complex.neg_f64_eq`, `complex.conj_f64_eq`, `complex.scale_f64_eq`, `complex.norm_sqr_f64_eq`, `complex.mul_f64_eq` | `Complex/SpecF64.lean` | Never fail, and return exactly, with `z = a + ib` and `w = c + id`: the number `re + i·im`; `cadd_f64`, `(a + c, b + d)`; `csub_f64`, `(a - c, b - d)`; `cneg_f64`, `(-a, -b)`; `cconj_f64`, `(a, -b)`; `cscale_f64`, `(a * r, b * r)`; `cnormSqr_f64`, `a * a + b * b`; and `cmul_f64`, `(a * c - b * d, a * d + b * c)`, each operation in binary64, in that order and grouping. |
 | `complex::div_f64` | `complex.div_f64_eq` | `Complex/SpecF64.lean` | Never fails, and returns exactly `cdiv_f64 z w`: when `c` and `d` are finite and `c != +0 \|\| d != +0` (IEEE comparison, so `-0` equals `+0`), `cdivScaled_f64 n z w` with `n = divShift_f64 w`, `0.wrapping_sub(ilogb(max(\|c\|, \|d\|)))` (Rust's `abs` and `max`); that is `cdivUnscaled_f64 a b c' d'` with `c' = scalbn(c, n)`, `d' = scalbn(d, n)`, then each part scaled by `scalbn(·, n)`. Otherwise `cdivUnscaled_f64 a b c d`, which is `((a * c + b * d) / (c * c + d * d), (b * c - a * d) / (c * c + d * d))`, each operation in binary64. libm's `ilogb` and `scalbn` are the unknown functions `libm.ilogbModel_f64` and `libm.scalbnModel_f64` (see "What is assumed, not proved"). |
 | `complex::conj_f64`, `add_f64`, `mul_f64` | `complex.cconj_cconj_f64`, `complex.cadd_comm_f64`, `complex.cmul_comm_f64` (from `complex.neg_neg_f64`, `complex.add_comm_f64`, `complex.mul_comm_f64` for single floats, and `complex.unpacked_neg_neg`, `complex.unpacked_add_comm`, `complex.unpacked_mul_comm` in `Complex/Basic.lean`) | `Complex/SpecF64.lean` | **Exact identities**, for every argument, infinities, NaN and signed zeros included: `cconj_f64 (cconj_f64 z) = z`, `cadd_f64 z w = cadd_f64 w z` and `cmul_f64 z w = cmul_f64 w z`, as Lean floats (bit for bit, except that the model has a single NaN). |
@@ -767,11 +773,12 @@ With the cargo feature `std`, the crate also has `one_pole::step_fma_f64` / `pro
 `process_df1_cascade_fma_f64` / `process_df1_varying_fma_f64`,
 `svf::step_fma_f64` / `process_fma_f64`, `svf_smoothed::step_fma_f64` / `process_fma_f64`,
 `crossfade::linear_step_fma_f64` / `linear_fma_f64` and `equal_power_step_fma_f64` /
-`equal_power_fma_f64`, `complex::mul_fma_f64`, `convolution::process_fma_f64`,
-`process_crossfade_fma_f64` and `process_two_stage_fma_f64`, and their `_f32` versions. They call
-Rust's `mul_add`, which Aeneas translates to Lean's `Float.fma` / `Float32.fma`: `x·y + z` computed
-exactly and rounded once (Lean core's model `Float.Model.UnpackedFloat.fma`). Which products are
-fused is fixed by the code, on every processor:
+`equal_power_fma_f64`, `interp2::process_fma_f64`, `complex::mul_fma_f64`,
+`convolution::process_fma_f64`, `process_crossfade_fma_f64` and `process_two_stage_fma_f64`, and
+their `_f32` versions. They call Rust's `mul_add`, which Aeneas translates to Lean's `Float.fma` /
+`Float32.fma`: `x·y + z` computed exactly and rounded once (Lean core's model
+`Float.Model.UnpackedFloat.fma`). Which products are fused is fixed by the code, on every
+processor:
 
 | Rust function | Computes (each `fma(a, b, z)` is `a·b + z` rounded once; every other operation rounded on its own) |
 |---|---|
@@ -784,20 +791,20 @@ fused is fixed by the code, on every processor:
 | `svf_smoothed::step_fma_*` | the filtering is `svf::step_fma_*`; the glides and the coefficients are those of the unfused functions |
 | `crossfade::linear_step_fma_*` | `from` at `f = 0`, `to` at `f = 1`, otherwise `y = fma(f, to, (1 - f)·from)` |
 | `crossfade::equal_power_step_fma_*` | the same ends, otherwise `y = fma(w_to, to, w_from·from)`, with `w_from = cos(f·FRAC_PI_2)` and `w_to = sin(f·FRAC_PI_2)` |
+| `interp2::process_fma_*` | for each output `s = h[p]·x[m]`, then `s = fma(h[2i + p], x[m - i], s)` for `i = 1, 2, …`, with `p` 0 for the even outputs and 1 for the odd ones |
 | `complex::mul_fma_*` | `re = fma(a, c, -(b·d))`, `im = fma(a, d, b·c)`, for `(a + ib)·(c + id)` |
 | `convolution::process_fma_*`, `process_crossfade_fma_*`, `process_two_stage_fma_*` | in the product of two spectra, for `0 < k < B`, `fma(xr, hr, -(xs·hs))` at `k` and `fma(xr, hs, xs·hr)` at `B + k`, with `xr`, `hr` the factors' values at `k` and `xs`, `hs` those at `B + k` |
 
-For the filters except `biquad::step_df1_fma_*`, whose grouping is not checked against clang, this
-is the grouping clang gives the unfused expressions under its default `-ffp-contract=on`, which
-fuses a product into the addition or subtraction that uses it, within one expression, trying the
-left operand first; on Apple silicon each `fma` is then one instruction (worked out outside Lean,
-not proved). So each of those fused filter steps computes the same as the same step written that way
-in C or C++ and compiled by clang there (worked out outside Lean, not proved: checked against Apple
-clang 17, arm64, -O2). For the SVF
-this is the step only. Its coefficients, `d` included, come from `CoeffsF64::new` and the design
-functions, which do not fuse, while clang also fuses `1 + g·(g + k)` in `d = 1/(1 + g·(g + k))`;
-so a C or C++ SVF built that way can get a different `d`, and the whole filter matches only if
-`d` is computed unfused there too (worked out outside Lean, not proved).
+For `one_pole`, `smoother`, `allpass1`, `biquad::step_fma_*` and `svf`, this is the grouping clang
+gives the unfused expressions under its default `-ffp-contract=on`, which fuses a product into the
+addition or subtraction that uses it, within one expression, trying the left operand first; on Apple
+silicon each `fma` is then one instruction (worked out outside Lean, not proved). So each of those
+fused filter steps computes the same as the same step written that way in C or C++ and compiled by
+clang there (worked out outside Lean, not proved: checked against Apple clang 17, arm64, -O2). For
+the SVF this is the step only. Its coefficients, `d` included, come from `CoeffsF64::new` and the
+design functions, which do not fuse, while clang also fuses `1 + g·(g + k)` in
+`d = 1/(1 + g·(g + k))`; so a C or C++ SVF built that way can get a different `d`, and the whole
+filter matches only if `d` is computed unfused there too (worked out outside Lean, not proved).
 
 | Rust function | Theorem | File | Says |
 |---|---|---|---|
@@ -835,6 +842,9 @@ so a C or C++ SVF built that way can get a different `d`, and the whole filter m
 | `crossfade::linear_fma_f64`, `equal_power_fma_f64` | `crossfade.linear_fma_f64_spec`, `crossfade.equal_power_fma_f64_spec`, and the `_lands`, `set_target_…_lands` and `_append` theorems with `linear_fma_f64` and `equal_power_fma_f64` in the name | `Crossfade/SpecF64.lean` | The statements of the unfused blocks' theorems, with `linMixFma_f64` and `eqpMixFma_f64`. |
 | `crossfade::linear_step_fma_f64` | `crossfade.linMixFma_f64_error` | `Crossfade/BridgeF64.lean` | The statement of `linMix_f64_error`, with the same conditions and bound, for `linMixFma_f64`. No error bound is proved for the equal-power curve. |
 | `crossfade::*_fma_f32` | the `_f32` versions of the theorems above | `Crossfade/SpecF32.lean`, `Crossfade/BridgeF32.lean` | The same in binary32. |
+| `interp2::process_fma_f64` | `interp2.process_fma_f64_ok`, `interp2.process_fma_f64_eq`, `interp2.process_fma_f64_append` | `Interp2/FmaF64.lean` | The statements of `process_f64_ok`, `process_f64_eq` and `process_f64_append`, with each step `s = h[2i + p].fma S[L + m - i] s` (`outSampleFma_f64`); the first product is a plain one. |
+| `interp2::process_fma_f64` | `interp2.process_fma_f64_eq_zero_stuffed`, `interp2.process_fma_f64_error` | `Interp2/FmaF64.lean` | The statements of `process_f64_eq_zero_stuffed`, against the whole filter with the same fused steps (`directFma_f64`), and of `process_f64_error`, with the same bound and conditions, for the fused function. |
+| `interp2::process_fma_f32` | the `_f32` versions of the five theorems above | `Interp2/FmaF32.lean` | The same in binary32. |
 | `complex::mul_fma_f64` | `complex.mul_fma_f64_eq` | `Complex/SpecF64.lean` | Exactly `cmulFma_f64`, `(fma(a, c, -(b * d)), fma(a, d, b * c))`, in binary64; never fails. No error bound is proved for it. |
 | `complex::mul_fma_f32` | `complex.mul_fma_f32_eq` | `Complex/SpecF32.lean` | The same in binary32. |
 | `convolution::process_fma_f64`, `process_crossfade_fma_f64` | `convolution.process_fma_f64_ok`, `convolution.process_fma_f64_eq`, `convolution.process_fma_f64_invalid`, `convolution.process_fma_f64_calls` (and `convolution.process_fma_f64_step`), `convolution.process_crossfade_fma_f64_ok`, `convolution.process_crossfade_fma_f64_eq`, `convolution.process_crossfade_fma_f64_invalid`, `convolution.process_crossfade_fma_f64_eq_process` | `Convolution/FmaF64.lean` | The statements of the unfused `process_f64` and `process_crossfade_f64` theorems, with `mulReFma_f64 = fma(xr, hr, -(xs * hs))` and `mulImFma_f64 = fma(xr, hs, xs * hr)` for `mulRe` and `mulIm`. No error bound is proved for them. |
@@ -1048,9 +1058,9 @@ Also measured, not proved:
   that Rust's `f64::mul_add` / `f32::mul_add` computes IEEE 754's fused multiply-add, `a·b + c`
   rounded once to nearest, the operation of Lean's `Float.fma` / `Float32.fma` that Aeneas
   translates it to; done by the processor's instruction, or by the platform's software `fma`
-  routine where there is none. That this grouping is the one clang chooses (except for
-  `biquad::step_df1_fma_*`, `crossfade::*_fma_*` and `complex::mul_fma_*`, not checked) is worked
-  out outside Lean, not proved.
+  routine where there is none. That this grouping is the one clang chooses for
+  `one_pole`, `smoother`, `allpass1`, `biquad::step_fma_*` and `svf` is worked out outside Lean, not
+  proved.
 - For the smoother (`smoother::*`), the floating-point error bound is proved, under the
   conditions above, against the exact smoother with the stored coefficient `c = 1 - a`
   (`process_f64_block_error`, `process_f32_block_error` and their `_of_inputs` forms). In
@@ -1078,6 +1088,10 @@ Also measured, not proved:
   DAFx-16, 2016, eqs. (2)–(11)); that a fade makes no audible click; and that a NaN position gives
   NaN (for the linear curve this follows from IEEE 754 rounding, not proved; for the equal-power
   curve, where libm's `cos` and `sin` of NaN are NaN, it is a property of the code, not proved).
+- For interpolation to twice the rate (`interp2::*`), nothing is proved about the frequency
+  response of the filter it is given: that it suppresses the images above the original band is a
+  property of the caller's filter. The equality with the zero-stuffed signal says only that both are
+  zeros where the output is zero, not that their signs agree.
 - For the bypass (`bypass::*`), not proved: that a toggle makes no audible click (the crate's tests
   check one example's largest sample-to-sample change, with and without a fade; measured, not
   proved); and anything about a `latency` that is not the processor's.
@@ -1734,6 +1748,15 @@ Also measured, not proved:
   `complex.roundAt_real_f64` from `Complex/`, `smoother.coeff_f64_exact` from
   `Smoother/BridgeF64.lean` and `delay.unpack_zero_of_real_eq_zero_f64` from
   `Delay/InterpInputF64.lean`.
+- `Interp2/` has `Basic.lean` (for any number type: the sum of products in the code's order
+  (`interp2.dot`), one branch against the whole filter on the zero-stuffed signal, splitting a
+  block, and the rounding-error argument of a sum of products; and the circular buffer's indices),
+  `Spec.lean` (the two integer helpers), `SpecF64.lean`/`SpecF32.lean` (what the translated code
+  computes), `BridgeF64.lean`/`BridgeF32.lean` (the zero-stuffed signal, zeros of either sign, and
+  the error bounds) and `FmaF64.lean`/`FmaF32.lean` (all of it for the fused functions). It reuses
+  `delay.write_f64_spec`, `delay.write_f64_rotate`, `delay.exists_ok_of_spec` and
+  `delay.real_f64_zero` from `Delay/`, `special.one_add_pow_le` from `Special/Basic.lean` and
+  `fft_real.IsZero_f64` from `FftReal/NegF64.lean`.
 - `Cast.lean` relates Lean's conversion of a float to `usize` (Rust's `as usize`) to the float's
   real value (`toUScalar_usize_val_f64` / `_f32`), gives it for every unpacked float
   (`toUSize_toNat_eq`), and for `+∞` (`toUScalar_usize_val_inf_f64` / `_f32`).

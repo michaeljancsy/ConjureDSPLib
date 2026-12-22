@@ -122,6 +122,27 @@ theorem vals_take (l : List α) {t k : ℕ} (hk : k < t) (hl : k < l.length) :
     vals (l.take t) k = vals l k := by
   rw [vals_eq _ _ (by simp; omega), vals_eq _ _ hl, List.getElem_take]
 
+/-- A list whose elements from `s` to `s + t - 1` were replaced by the first `t` of `input`. -/
+theorem eq_take_append_drop {l l' input : List α} {s t : ℕ} (hl : l'.length = l.length)
+    (hs : s + t ≤ l.length) (ht : t ≤ input.length)
+    (h : vals l' = fun k => if s ≤ k ∧ k < s + t then vals input (k - s) else vals l k) :
+    l' = l.take s ++ input.take t ++ l.drop (s + t) := by
+  apply List.ext_getElem (by simp; omega)
+  intro k hk hk'
+  rw [← vals_eq _ _ hk, h]
+  simp only
+  rcases (by omega : k < s ∨ (s ≤ k ∧ k < s + t) ∨ s + t ≤ k) with h1 | h1 | h1
+  · rw [ite_eq_right (by omega), List.getElem_append_left (by simp; omega),
+      List.getElem_append_left (by simp; omega), List.getElem_take, vals_eq _ _ (by omega)]
+  · rw [ite_eq_left h1, List.getElem_append_left (by simp; omega),
+      List.getElem_append_right (by simp; omega), List.getElem_take, vals_eq _ _ (by omega)]
+    congr 1
+    simp; omega
+  · rw [ite_eq_right (by omega), List.getElem_append_right (by simp; omega), List.getElem_drop,
+      vals_eq _ _ (by omega)]
+    congr 1
+    simp; omega
+
 /-- Writing the first `t` samples of `input` after the first `fill`. -/
 theorem Holds.push {h m fill t : ℕ} {taken buffer buffer' input : List α}
     (H : Holds h taken m buffer fill) (ht : t ≤ input.length)

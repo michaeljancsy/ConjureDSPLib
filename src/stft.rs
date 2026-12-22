@@ -113,8 +113,8 @@
 //!
 //! Not proved: any bound on the rounding error of the magnitudes. For every power of two `n` from 8
 //! to `2^14`, and sines at the center of four pseudo-random bins from 2 to `n/2 - 2` for each of
-//! the amplitudes `A` = 0.001, 0.25, 1 and 100, every `mag[k]` was within `4·EPSILON·A` of the reading
-//! above, `EPSILON` being the type's (measured, not proved).
+//! the amplitudes `A` = 0.001, 0.25, 1 and 100, every `mag[k]` was within `4·EPSILON·A` of the
+//! reading above, `EPSILON` being the type's (measured, not proved).
 //!
 //! In step 4 the squares, or their sum, overflow and `mag[k]` is `+∞` when `|X[k]|` is above about
 //! `2^512` (`2^64` in `f32`), and a square below `2^-1022` (`2^-126`) loses precision (follows from

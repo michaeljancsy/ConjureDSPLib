@@ -14,9 +14,9 @@
 //! Cross-Fading and Dry-Wet Mixing", Proc. 19th Int. Conf. on Digital Audio Effects (DAFx-16),
 //! Brno, 2016, pp. 109–112: the crossfade is eq. (1), the linear curve eq. (17) with `r = 1`, and
 //! the equal-power curve eq. (16) with `r = 0`, where `r` is the correlation of the two signals
-//! (1 for identical ones, 0 for uncorrelated ones). For two signals of the same power, the mix has
-//! `w_from² + 2·w_from·w_to·r + w_to²` times that power (eqs. (2)–(11); a standard result, not
-//! proved in Lean). In exact arithmetic that factor is
+//! (1 for identical ones, 0 for uncorrelated ones). For two zero-mean signals of the same power, the
+//! mix has `w_from² + 2·w_from·w_to·r + w_to²` times that power (eqs. (2)–(11); a standard result,
+//! not proved in Lean). In exact arithmetic that factor is
 //!
 //! - 1 at every `f` for the linear curve with `r = 1` (`crossfade.linear_real_mixPower`) and for
 //!   the equal-power curve with `r = 0` (`crossfade.equalPower_real_mixPower`);
@@ -52,7 +52,8 @@
 //!   `crossfade.linMix_f64_one` and the `eqpMix` ones).
 //! - **A fade completes.** After `linear_smoother::set_target_f64(fade, 1.0, n)`, output sample
 //!   `n - 1` (counting from 0) of the next block and every later one of it are `to`, in the same
-//!   sense, and after `set_target_f64(fade, 0.0, n)` they are `from`
+//!   sense, and after `set_target_f64(fade, 0.0, n)` they are `from` (within the shorter of the
+//!   two lengths)
 //!   (`crossfade.set_target_linear_f64_lands`, `crossfade.set_target_equal_power_f64_lands`). The
 //!   same holds across any number of blocks, until the next `set_target`, by applying
 //!   `crossfade.linear_f64_lands` or `crossfade.equal_power_f64_lands` to each block in turn (no
@@ -78,10 +79,6 @@
 //! either input makes the output infinite or NaN (follows from IEEE 754 rounding, not proved). On
 //! the equal-power curve a NaN `f` gives NaN because libm's `cos` and `sin` of NaN are NaN (a
 //! property of the code, not proved).
-//!
-//! The linear curve is not computed as `from + f * (to - from)`, which has one multiplication
-//! fewer, because at `f = 1` that need not be `to` exactly, and `to - from` can overflow when the
-//! two are large and of opposite sign (worked out outside Lean, not proved).
 //!
 //! **Switching between two filters.** Run both on copies of the input, in two buffers of your own,
 //! and crossfade from the old one's output to the new one's:
@@ -415,8 +412,8 @@ mod tests {
     /// unit roundoff's exponent and `$tol` the tolerance on levels that are constant in exact
     /// arithmetic.
     macro_rules! crossfade_tests {
-        ($name:ident, $t:ty, $state:ident, $set:ident, $process:ident, $lin_step:ident, $eqp_step:ident,
-         $lin:ident, $eqp:ident, $u:expr, $tol:expr) => {
+        ($name:ident, $t:ty, $state:ident, $set:ident, $process:ident,
+         $lin_step:ident, $eqp_step:ident, $lin:ident, $eqp:ident, $u:expr, $tol:expr) => {
             mod $name {
                 use super::*;
                 use linear_smoother::{$process, $set, $state};
@@ -567,13 +564,23 @@ mod tests {
                 }
 
                 #[test]
+                fn equal_power_weights_are_cos_and_sin() {
+                    // cos(π/8) and sin(π/8).
+                    let (cos, sin): (f64, f64) = (0.9238795325112867, 0.3826834323650898);
+                    assert!(($eqp_step(0.25, 1.0, 0.0) - cos as $t).abs() <= $tol);
+                    assert!(($eqp_step(0.25, 0.0, 1.0) - sin as $t).abs() <= $tol);
+                }
+
+                #[test]
                 fn linear_weights_sum_to_one() {
                     let mut rng = Rng(3);
                     for _ in 0..100_000 {
                         // Sums of f32 weights are exact in f64. For the f64 ones the exact sum
                         // is within 2^-54 of 1, and rounds to 1.
                         let f = rng.unit() as $t;
-                        let (w_from, w_to) = ((1.0 - f) as f64, f as f64);
+                        let (w_from, w_to) = ($lin_step(f, 1.0, 0.0), $lin_step(f, 0.0, 1.0));
+                        assert_eq!(w_to, f);
+                        let (w_from, w_to) = (w_from as f64, w_to as f64);
                         if f >= 0.5 {
                             assert_eq!(1.0 - w_from, w_to);
                         } else {
@@ -652,6 +659,7 @@ mod tests {
                             }
                             // Uniform noise in [-1, 1) has mean square 1/3.
                             let db = 10.0 * libm::log10(3.0 * sum / WINDOW as f64);
+                            assert!(db.is_finite());
                             worst = worst.max(db.abs());
                             lowest = lowest.min(db);
                         }

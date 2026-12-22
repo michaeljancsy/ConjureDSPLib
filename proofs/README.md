@@ -865,11 +865,11 @@ Also measured, not proved:
   model).
 - For the crossfade (`crossfade::*`), not proved: an error bound for the equal-power curve, and that
   its computed weights' squares add to 1 (both depend on the accuracy of libm's `cos` and `sin`);
-  that `mixPower_real` is the power of a mix of two signals of equal power and correlation `r` (a
-  standard result, not proved in Lean: M. Fink, M. Holters and U. Zölzer, DAFx-16, 2016, eqs.
-  (2)–(11)); that a fade makes no audible click; and that a NaN position gives NaN (for the linear
-  curve this follows from IEEE 754 rounding, not proved; for the equal-power curve, where libm's
-  `cos` and `sin` of NaN are NaN, it is a property of the code, not proved).
+  that `mixPower_real` is the power of a mix of two zero-mean signals of the same power and
+  correlation `r` (a standard result, not proved in Lean: M. Fink, M. Holters and U. Zölzer,
+  DAFx-16, 2016, eqs. (2)–(11)); that a fade makes no audible click; and that a NaN position gives
+  NaN (for the linear curve this follows from IEEE 754 rounding, not proved; for the equal-power
+  curve, where libm's `cos` and `sin` of NaN are NaN, it is a property of the code, not proved).
 - For mid/side (`mid_side::*`), not proved: that multiplying by `0.5` gives the same float as
   dividing by 2 (worked out outside Lean, not proved: both round `x/2`); which zero a round trip
   returns for a zero input: it can have the other sign (for example `left = -0.0`,

@@ -5,9 +5,10 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 /-!
 # Crossfade curves in exact arithmetic
 
-For two signals of equal power with correlation `r`, mixed with weights `w` and `v`, the mix has
-`mixPower_real w v r = w² + 2·w·v·r + v²` times that power (M. Fink, M. Holters and U. Zölzer,
-DAFx-16, eqs. (2)–(11); that this is the power of a mix is not proved here). On real numbers:
+For two zero-mean signals of the same power with correlation `r`, mixed with weights `w` and `v`,
+the mix has `mixPower_real w v r = w² + 2·w·v·r + v²` times that power (M. Fink, M. Holters and
+U. Zölzer, DAFx-16, eqs. (2)–(11); that this is the power of a mix is not proved here). On
+real numbers:
 
 1. `linear_real_mixPower`: the linear weights `1 - f` and `f` give 1 at every `f` for `r = 1`.
 2. `equalPower_real_mixPower`: the equal-power weights `cos(f·π/2)` and `sin(f·π/2)` give 1 at

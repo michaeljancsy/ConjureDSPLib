@@ -4718,7 +4718,7 @@ def complex.QuadRootsF32.Insts.CoreCmpPartialEqQuadRootsF32 :
 }
 
 /-- [conjure_dsp_lib::crossfade::linear_step_f64]:
-    Source: 'src/crossfade.rs', lines 116:0-124:1
+    Source: 'src/crossfade.rs', lines 113:0-121:1
     Visibility: public -/
 def crossfade.linear_step_f64
   (f : Float) («from» : Float) («to» : Float) : Result Float := do
@@ -4732,7 +4732,7 @@ def crossfade.linear_step_f64
         «from») (Float.mul f «to»))
 
 /-- [conjure_dsp_lib::crossfade::equal_power_step_f64]:
-    Source: 'src/crossfade.rs', lines 130:0-141:1
+    Source: 'src/crossfade.rs', lines 127:0-138:1
     Visibility: public -/
 def crossfade.equal_power_step_f64
   (f : Float) («from» : Float) («to» : Float) : Result Float := do
@@ -4771,7 +4771,7 @@ def linear_smoother.step_f64
   else ok (state.value, state)
 
 /-- [conjure_dsp_lib::crossfade::linear_f64]: loop body 0:
-    Source: 'src/crossfade.rs', lines 155:4-159:5
+    Source: 'src/crossfade.rs', lines 152:4-156:5
     Visibility: public -/
 @[rust_loop_body]
 def crossfade.linear_f64_loop.body
@@ -4792,7 +4792,7 @@ def crossfade.linear_f64_loop.body
   else ok (done (fade, «to»))
 
 /-- [conjure_dsp_lib::crossfade::linear_f64]: loop 0:
-    Source: 'src/crossfade.rs', lines 155:4-159:5
+    Source: 'src/crossfade.rs', lines 152:4-156:5
     Visibility: public -/
 @[rust_loop]
 def crossfade.linear_f64_loop
@@ -4806,7 +4806,7 @@ def crossfade.linear_f64_loop
     (fade, «to», i)
 
 /-- [conjure_dsp_lib::crossfade::linear_f64]:
-    Source: 'src/crossfade.rs', lines 147:0-160:1
+    Source: 'src/crossfade.rs', lines 144:0-157:1
     Visibility: public -/
 def crossfade.linear_f64
   (fade : linear_smoother.StateF64) («from» : Slice Float)
@@ -4821,7 +4821,7 @@ def crossfade.linear_f64
   crossfade.linear_f64_loop fade «from» «to» n 0#usize
 
 /-- [conjure_dsp_lib::crossfade::equal_power_f64]: loop body 0:
-    Source: 'src/crossfade.rs', lines 172:4-176:5
+    Source: 'src/crossfade.rs', lines 169:4-173:5
     Visibility: public -/
 @[rust_loop_body]
 def crossfade.equal_power_f64_loop.body
@@ -4842,7 +4842,7 @@ def crossfade.equal_power_f64_loop.body
   else ok (done (fade, «to»))
 
 /-- [conjure_dsp_lib::crossfade::equal_power_f64]: loop 0:
-    Source: 'src/crossfade.rs', lines 172:4-176:5
+    Source: 'src/crossfade.rs', lines 169:4-173:5
     Visibility: public -/
 @[rust_loop]
 def crossfade.equal_power_f64_loop
@@ -4856,7 +4856,7 @@ def crossfade.equal_power_f64_loop
     (fade, «to», i)
 
 /-- [conjure_dsp_lib::crossfade::equal_power_f64]:
-    Source: 'src/crossfade.rs', lines 164:0-177:1
+    Source: 'src/crossfade.rs', lines 161:0-174:1
     Visibility: public -/
 def crossfade.equal_power_f64
   (fade : linear_smoother.StateF64) («from» : Slice Float)
@@ -4871,7 +4871,7 @@ def crossfade.equal_power_f64
   crossfade.equal_power_f64_loop fade «from» «to» n 0#usize
 
 /-- [conjure_dsp_lib::crossfade::linear_step_fma_f64]:
-    Source: 'src/crossfade.rs', lines 185:0-193:1
+    Source: 'src/crossfade.rs', lines 182:0-190:1
     Visibility: public -/
 def crossfade.linear_step_fma_f64
   (f : Float) («from» : Float) («to» : Float) : Result Float := do
@@ -4885,7 +4885,7 @@ def crossfade.linear_step_fma_f64
         (Float.ofBits 4607182418800017408) f) «from»))
 
 /-- [conjure_dsp_lib::crossfade::equal_power_step_fma_f64]:
-    Source: 'src/crossfade.rs', lines 200:0-211:1
+    Source: 'src/crossfade.rs', lines 197:0-208:1
     Visibility: public -/
 def crossfade.equal_power_step_fma_f64
   (f : Float) («from» : Float) («to» : Float) : Result Float := do
@@ -4900,7 +4900,7 @@ def crossfade.equal_power_step_fma_f64
       ok (std.f64.mul_add w_to «to» (Float.mul w_from «from»))
 
 /-- [conjure_dsp_lib::crossfade::linear_fma_f64]: loop body 0:
-    Source: 'src/crossfade.rs', lines 224:4-228:5
+    Source: 'src/crossfade.rs', lines 221:4-225:5
     Visibility: public -/
 @[rust_loop_body]
 def crossfade.linear_fma_f64_loop.body
@@ -4921,7 +4921,7 @@ def crossfade.linear_fma_f64_loop.body
   else ok (done (fade, «to»))
 
 /-- [conjure_dsp_lib::crossfade::linear_fma_f64]: loop 0:
-    Source: 'src/crossfade.rs', lines 224:4-228:5
+    Source: 'src/crossfade.rs', lines 221:4-225:5
     Visibility: public -/
 @[rust_loop]
 def crossfade.linear_fma_f64_loop
@@ -4935,7 +4935,7 @@ def crossfade.linear_fma_f64_loop
     (fade, «to», i)
 
 /-- [conjure_dsp_lib::crossfade::linear_fma_f64]:
-    Source: 'src/crossfade.rs', lines 216:0-229:1
+    Source: 'src/crossfade.rs', lines 213:0-226:1
     Visibility: public -/
 def crossfade.linear_fma_f64
   (fade : linear_smoother.StateF64) («from» : Slice Float)
@@ -4950,7 +4950,7 @@ def crossfade.linear_fma_f64
   crossfade.linear_fma_f64_loop fade «from» «to» n 0#usize
 
 /-- [conjure_dsp_lib::crossfade::equal_power_fma_f64]: loop body 0:
-    Source: 'src/crossfade.rs', lines 242:4-246:5
+    Source: 'src/crossfade.rs', lines 239:4-243:5
     Visibility: public -/
 @[rust_loop_body]
 def crossfade.equal_power_fma_f64_loop.body
@@ -4971,7 +4971,7 @@ def crossfade.equal_power_fma_f64_loop.body
   else ok (done (fade, «to»))
 
 /-- [conjure_dsp_lib::crossfade::equal_power_fma_f64]: loop 0:
-    Source: 'src/crossfade.rs', lines 242:4-246:5
+    Source: 'src/crossfade.rs', lines 239:4-243:5
     Visibility: public -/
 @[rust_loop]
 def crossfade.equal_power_fma_f64_loop
@@ -4985,7 +4985,7 @@ def crossfade.equal_power_fma_f64_loop
     (fade, «to», i)
 
 /-- [conjure_dsp_lib::crossfade::equal_power_fma_f64]:
-    Source: 'src/crossfade.rs', lines 234:0-247:1
+    Source: 'src/crossfade.rs', lines 231:0-244:1
     Visibility: public -/
 def crossfade.equal_power_fma_f64
   (fade : linear_smoother.StateF64) («from» : Slice Float)
@@ -5000,7 +5000,7 @@ def crossfade.equal_power_fma_f64
   crossfade.equal_power_fma_f64_loop fade «from» «to» n 0#usize
 
 /-- [conjure_dsp_lib::crossfade::linear_step_f32]:
-    Source: 'src/crossfade.rs', lines 252:0-260:1
+    Source: 'src/crossfade.rs', lines 249:0-257:1
     Visibility: public -/
 def crossfade.linear_step_f32
   (f : Float32) («from» : Float32) («to» : Float32) : Result Float32 := do
@@ -5014,7 +5014,7 @@ def crossfade.linear_step_f32
         «from») (Float32.mul f «to»))
 
 /-- [conjure_dsp_lib::crossfade::equal_power_step_f32]:
-    Source: 'src/crossfade.rs', lines 266:0-277:1
+    Source: 'src/crossfade.rs', lines 263:0-274:1
     Visibility: public -/
 def crossfade.equal_power_step_f32
   (f : Float32) («from» : Float32) («to» : Float32) : Result Float32 := do
@@ -5055,7 +5055,7 @@ def linear_smoother.step_f32
   else ok (state.value, state)
 
 /-- [conjure_dsp_lib::crossfade::linear_f32]: loop body 0:
-    Source: 'src/crossfade.rs', lines 291:4-295:5
+    Source: 'src/crossfade.rs', lines 288:4-292:5
     Visibility: public -/
 @[rust_loop_body]
 def crossfade.linear_f32_loop.body
@@ -5076,7 +5076,7 @@ def crossfade.linear_f32_loop.body
   else ok (done (fade, «to»))
 
 /-- [conjure_dsp_lib::crossfade::linear_f32]: loop 0:
-    Source: 'src/crossfade.rs', lines 291:4-295:5
+    Source: 'src/crossfade.rs', lines 288:4-292:5
     Visibility: public -/
 @[rust_loop]
 def crossfade.linear_f32_loop
@@ -5090,7 +5090,7 @@ def crossfade.linear_f32_loop
     (fade, «to», i)
 
 /-- [conjure_dsp_lib::crossfade::linear_f32]:
-    Source: 'src/crossfade.rs', lines 283:0-296:1
+    Source: 'src/crossfade.rs', lines 280:0-293:1
     Visibility: public -/
 def crossfade.linear_f32
   (fade : linear_smoother.StateF32) («from» : Slice Float32)
@@ -5105,7 +5105,7 @@ def crossfade.linear_f32
   crossfade.linear_f32_loop fade «from» «to» n 0#usize
 
 /-- [conjure_dsp_lib::crossfade::equal_power_f32]: loop body 0:
-    Source: 'src/crossfade.rs', lines 308:4-312:5
+    Source: 'src/crossfade.rs', lines 305:4-309:5
     Visibility: public -/
 @[rust_loop_body]
 def crossfade.equal_power_f32_loop.body
@@ -5126,7 +5126,7 @@ def crossfade.equal_power_f32_loop.body
   else ok (done (fade, «to»))
 
 /-- [conjure_dsp_lib::crossfade::equal_power_f32]: loop 0:
-    Source: 'src/crossfade.rs', lines 308:4-312:5
+    Source: 'src/crossfade.rs', lines 305:4-309:5
     Visibility: public -/
 @[rust_loop]
 def crossfade.equal_power_f32_loop
@@ -5140,7 +5140,7 @@ def crossfade.equal_power_f32_loop
     (fade, «to», i)
 
 /-- [conjure_dsp_lib::crossfade::equal_power_f32]:
-    Source: 'src/crossfade.rs', lines 300:0-313:1
+    Source: 'src/crossfade.rs', lines 297:0-310:1
     Visibility: public -/
 def crossfade.equal_power_f32
   (fade : linear_smoother.StateF32) («from» : Slice Float32)
@@ -5155,7 +5155,7 @@ def crossfade.equal_power_f32
   crossfade.equal_power_f32_loop fade «from» «to» n 0#usize
 
 /-- [conjure_dsp_lib::crossfade::linear_step_fma_f32]:
-    Source: 'src/crossfade.rs', lines 321:0-329:1
+    Source: 'src/crossfade.rs', lines 318:0-326:1
     Visibility: public -/
 def crossfade.linear_step_fma_f32
   (f : Float32) («from» : Float32) («to» : Float32) : Result Float32 := do
@@ -5169,7 +5169,7 @@ def crossfade.linear_step_fma_f32
         (Float32.ofBits 1065353216) f) «from»))
 
 /-- [conjure_dsp_lib::crossfade::equal_power_step_fma_f32]:
-    Source: 'src/crossfade.rs', lines 336:0-347:1
+    Source: 'src/crossfade.rs', lines 333:0-344:1
     Visibility: public -/
 def crossfade.equal_power_step_fma_f32
   (f : Float32) («from» : Float32) («to» : Float32) : Result Float32 := do
@@ -5186,7 +5186,7 @@ def crossfade.equal_power_step_fma_f32
       ok (std.f32.mul_add w_to «to» (Float32.mul w_from «from»))
 
 /-- [conjure_dsp_lib::crossfade::linear_fma_f32]: loop body 0:
-    Source: 'src/crossfade.rs', lines 360:4-364:5
+    Source: 'src/crossfade.rs', lines 357:4-361:5
     Visibility: public -/
 @[rust_loop_body]
 def crossfade.linear_fma_f32_loop.body
@@ -5207,7 +5207,7 @@ def crossfade.linear_fma_f32_loop.body
   else ok (done (fade, «to»))
 
 /-- [conjure_dsp_lib::crossfade::linear_fma_f32]: loop 0:
-    Source: 'src/crossfade.rs', lines 360:4-364:5
+    Source: 'src/crossfade.rs', lines 357:4-361:5
     Visibility: public -/
 @[rust_loop]
 def crossfade.linear_fma_f32_loop
@@ -5221,7 +5221,7 @@ def crossfade.linear_fma_f32_loop
     (fade, «to», i)
 
 /-- [conjure_dsp_lib::crossfade::linear_fma_f32]:
-    Source: 'src/crossfade.rs', lines 352:0-365:1
+    Source: 'src/crossfade.rs', lines 349:0-362:1
     Visibility: public -/
 def crossfade.linear_fma_f32
   (fade : linear_smoother.StateF32) («from» : Slice Float32)
@@ -5236,7 +5236,7 @@ def crossfade.linear_fma_f32
   crossfade.linear_fma_f32_loop fade «from» «to» n 0#usize
 
 /-- [conjure_dsp_lib::crossfade::equal_power_fma_f32]: loop body 0:
-    Source: 'src/crossfade.rs', lines 378:4-382:5
+    Source: 'src/crossfade.rs', lines 375:4-379:5
     Visibility: public -/
 @[rust_loop_body]
 def crossfade.equal_power_fma_f32_loop.body
@@ -5257,7 +5257,7 @@ def crossfade.equal_power_fma_f32_loop.body
   else ok (done (fade, «to»))
 
 /-- [conjure_dsp_lib::crossfade::equal_power_fma_f32]: loop 0:
-    Source: 'src/crossfade.rs', lines 378:4-382:5
+    Source: 'src/crossfade.rs', lines 375:4-379:5
     Visibility: public -/
 @[rust_loop]
 def crossfade.equal_power_fma_f32_loop
@@ -5271,7 +5271,7 @@ def crossfade.equal_power_fma_f32_loop
     (fade, «to», i)
 
 /-- [conjure_dsp_lib::crossfade::equal_power_fma_f32]:
-    Source: 'src/crossfade.rs', lines 370:0-383:1
+    Source: 'src/crossfade.rs', lines 367:0-380:1
     Visibility: public -/
 def crossfade.equal_power_fma_f32
   (fade : linear_smoother.StateF32) («from» : Slice Float32)

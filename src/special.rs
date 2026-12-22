@@ -80,15 +80,14 @@
 //! `K(k) = π/(2·M(1, k'))` with `k' = √(1 - k²)` the complementary modulus (DLMF eq. 19.8.5;
 //! Abramowitz and Stegun, eq. 17.6.3; a standard result, not proved in Lean). [`ellipk_f64`]
 //! takes `k` and [`ellipk_kp_f64`] takes `k'`: near `k = 1`, forming `k'` from a rounded `k` loses
-//! accuracy. `K'(k) = K(k')` is `ellipk_kp_f64(k)`.
+//! accuracy (worked out outside Lean, not proved). `K'(k) = K(k')` is `ellipk_kp_f64(k)`.
 //!
 //! [`agm_f64`] returns `0.0` if an argument is a zero. Otherwise it swaps `a` and `b` if `b > a`
 //! and then, with `i = 0`, while `i < 32` and not `a - b <= f64::EPSILON * a`, computes
 //! `an = 0.5 * (a + b)`, `bn = sqrt(a * b)`, `a = an`, `b = bn`, `i = i + 1`; it returns `a`
-//! (`special.agm_f64_eq`). `sqrt` is `libm`'s. The tolerance is relative because `a` and `b` can
-//! settle on two neighboring values without meeting, and the cap ends the loop for a NaN. For
-//! `a = 1` and `b = 10^(-0.01·i)`, `i` from 0 to 30000, the loop takes at most 13 steps, and in
-//! `f32`, `i` from 0 to 3700, at most 9 (measured, not proved).
+//! (`special.agm_f64_eq`). `sqrt` is `libm`'s. For `a = 1` and `b = 10^(-0.01·i)`, `i` from 0 to
+//! 30000, the loop takes at most 13 steps, and in `f32`, `i` from 0 to 3700, at most 9 (measured,
+//! not proved).
 //!
 //! **Intended arguments:** for `agm`, `a` and `b` above 0 and at most `2^511` (`2^63` in `f32`),
 //! with `a·b` at least `2^-1021` (`2^-125`); for `ellipk_kp`, `2^-1021 <= kp <= 1` (`2^-125`);
@@ -100,8 +99,8 @@
 //! with `u = 2^-53`, `n <= 32` the number of steps the loop takes (`special.agmSteps_f64`), and
 //! `M` as a real number (`special.agm_real`, from Mathlib's `NNReal.agm`):
 //!
-//! - **Never panics**, for any argument, NaN and infinities included (`special.agm_f64_eq`,
-//!   `special.ellipk_kp_f64_eq`, `special.ellipk_f64_eq`).
+//! - **Never panics**, for any argument, NaN and infinities included, if `libm`'s `sqrt` never
+//!   does (`special.agm_f64_eq`, `special.ellipk_kp_f64_eq`, `special.ellipk_f64_eq`).
 //! - **Exact facts.** `agm_f64(a, b)` is `agm_f64(b, a)`, bit for bit, for all `a` and `b`
 //!   (`special.agm_f64_comm`; for a NaN result this says only that both are NaN), and
 //!   `agm_f64(a, a)` is `a` for finite `a > 0` (`special.agm_f64_self`). `ellipk_kp_f64(1.0)` is

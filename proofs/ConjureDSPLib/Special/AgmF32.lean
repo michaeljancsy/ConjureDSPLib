@@ -185,8 +185,8 @@ theorem not_agmStops_f32_of_isNaN (a b : Float32)
     ¬ AgmStops_f32 a b := by
   have h1 := unpacked_sub_isNaN Float.Model.Format.binary32 _ _ h
   have h2 : (a - b).toModel.unpack.isNaN = true := by
-    change (Float32.ofModel (Float32.Model.pack (Float.Model.UnpackedFloat.sub Float.Model.Format.binary32
-      a.toModel.unpack b.toModel.unpack))).toModel.unpack.isNaN = true
+    change (Float32.ofModel (Float32.Model.pack (Float.Model.UnpackedFloat.sub
+      Float.Model.Format.binary32 a.toModel.unpack b.toModel.unpack))).toModel.unpack.isNaN = true
     revert h1
     generalize Float.Model.UnpackedFloat.sub Float.Model.Format.binary32
       a.toModel.unpack b.toModel.unpack = v
@@ -248,7 +248,8 @@ theorem eps_mul_f32 (a : Float32) (ha : a.isFinite = true) (ha0 : 0 < real_f32 a
   have hf : (core.f32.F32.EPSILON * a).isFinite = true := by
     apply isFinite_mul_f32 _ _ isFinite_eps_f32 ha
     rw [real_eps_f32, abs_mul, abs_of_pos he]
-    exact (mul_le_of_le_one_left (abs_nonneg _) (by norm_num)).trans (abs_real_le_maxFinite_f32 a ha)
+    exact (mul_le_of_le_one_left (abs_nonneg _) (by norm_num)).trans
+      (abs_real_le_maxFinite_f32 a ha)
   have h := abs_real_mul_sub_le_f32 _ _ isFinite_eps_f32 ha hf
   rw [real_eps_f32, abs_of_nonneg (mul_nonneg he.le ha0.le)] at h
   refine ⟨hf, ?_, by linarith [(abs_le.mp h).2]⟩

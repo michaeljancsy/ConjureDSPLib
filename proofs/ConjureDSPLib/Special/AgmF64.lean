@@ -248,7 +248,8 @@ theorem eps_mul_f64 (a : Float) (ha : a.isFinite = true) (ha0 : 0 < real_f64 a) 
   have hf : (core.f64.F64.EPSILON * a).isFinite = true := by
     apply isFinite_mul_f64 _ _ isFinite_eps_f64 ha
     rw [real_eps_f64, abs_mul, abs_of_pos he]
-    exact (mul_le_of_le_one_left (abs_nonneg _) (by norm_num)).trans (abs_real_le_maxFinite_f64 a ha)
+    exact (mul_le_of_le_one_left (abs_nonneg _) (by norm_num)).trans
+      (abs_real_le_maxFinite_f64 a ha)
   have h := abs_real_mul_sub_le_f64 _ _ isFinite_eps_f64 ha hf
   rw [real_eps_f64, abs_of_nonneg (mul_nonneg he.le ha0.le)] at h
   refine ⟨hf, ?_, by linarith [(abs_le.mp h).2]⟩

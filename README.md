@@ -64,6 +64,9 @@ shared by both precisions.
   (`process`), or one sample at a time, reading before writing, for feedback (`read`, `write`);
   and reads between samples, by four-point cubic Lagrange interpolation (`read_interp`), also
   from a delay of 0 by taking the sample about to be written (`read_interp_with_input`).
+- `interp2`: interpolation to twice the sample rate with an FIR filter you supply, split into its
+  even-indexed and odd-indexed taps (`process`), a block at a time, with the last inputs in a
+  buffer the caller owns.
 - `complex`: complex numbers (`ComplexF64`, `ComplexF32`) for filter design, with plain functions
   (no operators): add, subtract, negate, conjugate, scale by a real number, squared magnitude,
   multiply and divide. Multiplication and division follow the C standard's Annex G, without its
@@ -134,9 +137,10 @@ With the optional cargo feature `std`, `one_pole`, `smoother`, `allpass1`, `biqu
 `_f32` ones, and for the smoother also `step_coeff_fma_f64` and `process_coeff_fma_f64`, and for the
 direct form I biquad `step_df1_fma_f64`, `process_df1_fma_f64`, `process_df1_cascade_fma_f64` and
 `process_df1_varying_fma_f64`), `crossfade` fused versions of its functions (`linear_fma_f64`,
-`linear_step_fma_f64` and the others), `complex` a fused multiplication (`mul_fma_f64`,
-`mul_fma_f32`) and `convolution` fused products of spectra (`process_fma_f64`,
-`process_crossfade_fma_f64`, `process_two_stage_fma_f64` and the `_f32` ones); see
+`linear_step_fma_f64` and the others), `interp2` a fused `process` (`process_fma_f64`,
+`process_fma_f32`), `complex` a fused multiplication (`mul_fma_f64`, `mul_fma_f32`) and
+`convolution` fused products of spectra (`process_fma_f64`, `process_crossfade_fma_f64`,
+`process_two_stage_fma_f64` and the `_f32` ones); see
 [Fused multiply-add](#fused-multiply-add-the-std-feature).
 
 ## How to use it
@@ -225,6 +229,9 @@ processor:
 - `crossfade::linear_step_fma_*`: `y = f.mul_add(to, (1 - f)·from)`;
   `crossfade::equal_power_step_fma_*`: `y = w_to.mul_add(to, w_from·from)`. At `f = 0` and
   `f = 1` they return `from` and `to`, like the unfused ones. These are not checked against clang.
+- `interp2::process_fma_*`: for the even outputs `acc = h[0]·x[m]`, then
+  `acc = h[2n].mul_add(x[m - n], acc)` for `n = 1, 2, …`, and in the same way with `h[2n + 1]` for
+  the odd ones (`h` the filter, `x` the input).
 - `complex::mul_fma_*`: `re = a.mul_add(c, -(b·d))`, `im = a.mul_add(d, b·c)`, for
   `(a + ib)·(c + id)`. This one is not checked against clang, and no error bound is proved for
   it.
@@ -234,13 +241,13 @@ processor:
   stored at `k` and `xs`, `hs` those at `B + k`. Also not checked against clang, and with no error
   bound proved.
 
-For the other filters, this is how clang contracts the unfused expressions with its default
-`-ffp-contract=on`, so on Apple silicon each fused step computes the same as the same step
-written in C or C++ and built with clang (worked out outside Lean, not proved: checked against
-Apple clang 17, arm64, -O2). For the SVF that is the step only: clang also fuses
-`1 + g·(g + k)` in the coefficient calculation, so a C or C++ SVF can get a different `d` from
-this crate's unfused `CoeffsF64::new`, and the whole filter matches only if `d` is computed
-unfused there too (worked out outside Lean, not proved).
+For `one_pole`, `smoother`, `allpass1`, `biquad::step_fma_*` and `svf`, this is how clang contracts
+the unfused expressions with its default `-ffp-contract=on`, so on Apple silicon each of those fused
+steps computes the same as the same step written in C or C++ and built with clang (worked out
+outside Lean, not proved: checked against Apple clang 17, arm64, -O2). For the SVF that is the step
+only: clang also fuses `1 + g·(g + k)` in the coefficient calculation, so a C or C++ SVF can get a
+different `d` from this crate's unfused `CoeffsF64::new`, and the whole filter matches only if `d`
+is computed unfused there too (worked out outside Lean, not proved).
 
 The proofs show that each fused function computes exactly this grouping and never fails, and
 that each fused filter meets the same whole-block error bounds (and, for the smoother, the same
@@ -248,7 +255,8 @@ settling bounds) as its unfused version, with the same constants. The `_of_input
 theorems have exactly the unfused ones' conditions; the others replace the no-overflow condition
 `NoOverflow_*` by `NoOverflowFma_*`, which is about the fused function's own intermediate
 results. The fused linear crossfade meets the unfused one's error bound, under the same
-conditions. Tighter bounds for the fused versions are not proved.
+conditions, and so does the fused `interp2`, when its own output is finite. Tighter bounds for the
+fused versions are not proved.
 
 Advice on speed (expected, not measured): where the build cannot assume a fused multiply-add
 instruction (x86-64 without the `fma` target feature, which is Rust's default for x86-64), each
@@ -285,6 +293,7 @@ substitute for them.
 | `svf` | Design functions compute exactly the stated operations (libm modeled, see below); whole-block error bound (*) |
 | `svf_smoothed` | With `P` the control period (1 if it is 0): two blocks in turn, with the same sample rate and control period, give the outputs and final state of one; the coefficients are recomputed only at the sample that finds the countdown at 0, then every `P` samples; each run between two redesigns is exactly `svf::process` with that run's coefficients; from the first redesign at which every smoother has landed, the coefficients are those designed at the targets, bit for bit (a NaN is only known to stay NaN), when every smoother at rest at the start has its value equal to its target bit for bit; `ramp_steps` is at most `max_steps`. In exact arithmetic, without input, the sum of the squares of the filter's two state values never grows, however the coefficients change, when at every sample `g ≥ 0`, `k ≥ 0` and `d` is exact. No error bound across redesigns |
 | `delay` | Exact outputs for any buffer, position and delay; splitting a block changes nothing; reading then writing one sample matches a one-sample block when the delay used is at least 1 (a delay of at least 1 and a buffer of at least 2 samples); the interpolated read computes exactly the stated formula, and at a whole-number delay from 2 to `L - 2` returns the value of the sample `read` returns (a buffer of at most 2^53 samples in `f64`, 2^24 in `f32`, the delay and every sample finite); the read from delay 0 returns the input at a delay of 0 or below, `-∞` or NaN (a buffer of at least 5 samples), and from delay 2 up returns exactly what the interpolated read returns (a finite delay of at least 2, or `+∞`) |
+| `interp2` | Exact outputs, for any filter, history, position and block lengths; splitting a block changes nothing, when the first block's output is exactly twice as long as its input; for finite taps and a history of at least half as many samples as the filter has taps, rounded up, each output is the float that the whole filter gives, term by term, on the signal with a zero after every sample, or both are zeros; each finite output is within a stated bound of the exact sum, when it has fewer than `2^53` terms (`2^24` in `f32`) |
 | `complex` | Addition and multiplication commute and conjugating twice gives the number back, bit for bit (a NaN part is only known to stay NaN); for a finite number, multiplying by one gives its value back; for finite parts and a finite result, each part of a product, and of a quotient (given a nonzero divisor, a finite computed denominator, a scaled denominator that is not tiny, and that libm's `scalbn` scales exactly), is within a stated bound of exact arithmetic; in exact arithmetic, the square root formula squares back to its argument and the quadratic's roots solve the equation (`a ≠ 0`); for real coefficients with the computed `b² - 4ac` at least 0 and no more than half the largest finite value, both computed roots have imaginary part `±0` (given no overflow, divisors that are not tiny, and hypotheses about libm) |
 | `analog` | In exact arithmetic, the formulas are `H(jω)` and `\|H(jω)\|²`, for one section and for a cascade (given no denominator zero at `s = jω`); for finite computed results, `power`'s numerator, denominator and quotient are each within a stated bound of exact arithmetic (the quotient when the denominator's bound is below the exact denominator; the numerator's bound relative apart from underflow terms when `n0·n2 ≤ 0`, the denominator's when `d0·d2 ≤ 0`); no error bound for `response` or the cascades |
 | `analog` (`extrema`) | Each function computes exactly the stated operations (libm modeled, see below). In exact arithmetic, with `u = ω²`: `\|H(jω)\|²` is a ratio of quadratics in `u`, whose derivative, where the denominator is not zero, has the sign of a quadratic `P(u)` (written out in the module's documentation); when the denominator is positive for every `u > 0`, a positive root of `P` where `P` decreases is a strict local maximum of `\|H\|²`, and one where it increases a strict local minimum; the code's formulas give roots of `P` (when `P` has two distinct real roots, or is linear and not constant), and the sign of `P'` at each matches its peak-or-dip label; the Cookbook all-pass `(s² - s/Q + 1)/(s² + s/Q + 1)` has `P = 0`; the low-pass `1/(s² + s/Q + 1)` peaks at `u = 1 - 1/(2Q²)` with `\|H\|² = Q²/(1 - 1/(4Q²))` when `Q > 1/√2`; no error bound for the computed frequencies |
@@ -306,6 +315,7 @@ substitute for them.
 | fused `one_pole`, `smoother`, `allpass1`, `biquad`, `svf` (`std` feature) | Never fail; compute exactly the stated fused operations; the same whole-block error bounds (and, for the smoother, settling bounds) as the unfused version, with the same constants ((*) for the biquad and the SVF) |
 | fused `svf_smoothed` (`std` feature) | The same as `svf_smoothed`, with the fused `svf` functions |
 | fused `crossfade` (`std` feature) | Never fails; computes exactly the stated fused operations; the same exact ends, landing and joining of blocks as the unfused version, and for the linear curve the same error bound |
+| fused `interp2` (`std` feature) | The same as `interp2`, with the whole filter fused in the same way and the same error bound |
 | fused `complex` multiplication and `convolution` (`std` feature) | Never fail; compute exactly the stated fused operations; no error bound proved |
 
 (†) Every public DSP function. For the SVF design functions, `svf_smoothed`, the bilinear transform
@@ -430,6 +440,8 @@ noted.
   `delay.read_interp_with_input_f64_eq_read_interp`,
   `delay.read_interp_with_input_f64_whole_eq_read`; in exact arithmetic,
   `delay.interpIn_real_continuousAt`.
+- `interp2`: `interp2.process_f64_ok`, `interp2.process_f64_eq`, `interp2.process_f64_append`,
+  `interp2.process_f64_eq_zero_stuffed`, `interp2.process_f64_error`.
 - `complex`: `complex.mul_f64_eq`, `complex.div_f64_eq`, `complex.cconj_cconj_f64`,
   `complex.cadd_comm_f64`, `complex.cmul_comm_f64`, `complex.cmul_one_f64`,
   `complex.cnormSqr_f64_nonneg`, `complex.cmul_f64_re_error`, `complex.cdiv_f64_re_error`,
@@ -539,7 +551,9 @@ noted.
   `svf_smoothed.process_fma_f64_varying`, `svf_smoothed.process_fma_f64_eq_svf`,
   `svf_smoothed.process_fma_f64_eq_svf_of_redesign`,
   `crossfade.linear_fma_f64_spec`, `crossfade.equal_power_fma_f64_spec`,
-  `crossfade.linMixFma_f64_error`, `complex.mul_fma_f64_eq`.
+  `crossfade.linMixFma_f64_error`, `interp2.process_fma_f64_eq`,
+  `interp2.process_fma_f64_append`, `interp2.process_fma_f64_eq_zero_stuffed`,
+  `interp2.process_fma_f64_error`, `complex.mul_fma_f64_eq`.
 
 </details>
 
@@ -622,6 +636,9 @@ In brief; the full list is in
 - **Interpolated delay read.** What `delay::read_interp_*` and `delay::read_interp_with_input_*`
   compute is proved exactly, and the size of the formula in exact arithmetic; no bound on the
   rounded result is proved.
+- **Interpolation to twice the rate.** Nothing is proved about the frequency response of the filter
+  given to `interp2::process_*`: that it suppresses the images above the original band is a property
+  of the caller's filter.
 - **Crossfade.** Not proved: an error bound for the equal-power curve, and that its computed
   weights' squares add to 1 (both depend on libm's accuracy); that a fade makes no audible click;
   that a NaN fade position gives NaN (for the linear curve this follows from IEEE 754 rounding, not
@@ -733,7 +750,7 @@ In brief; the full list is in
 
 - Not a plug-in framework: nothing about plug-in formats, hosts, threads, parameters, saved state
   or user interfaces.
-- Not a complete DSP library: no resampling, no SIMD.
+- Not a complete DSP library: no resampling except to twice the rate (`interp2`), no SIMD.
 - No performance claims.
 - Not checked for every input: apart from buffer sizes, where a function's documentation says so,
   nothing is validated at run time. For example, the SVF design functions are meant for

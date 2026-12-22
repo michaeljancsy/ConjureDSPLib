@@ -6401,7 +6401,7 @@ def convolution.previous_slot
   else s - 1#usize
 
 /-- [conjure_dsp_lib::fft_real::trig_len]:
-    Source: 'src/fft_real.rs', lines 167:0-173:1
+    Source: 'src/fft_real.rs', lines 168:0-174:1
     Visibility: public -/
 def fft_real.trig_len (n : Std.Usize) : Result Std.Usize := do
   if n >= 16#usize
@@ -6443,7 +6443,7 @@ def convolution.stream_partitions
               else ok parts
 
 /-- [conjure_dsp_lib::fft_real::rescale_f64]: loop body 0:
-    Source: 'src/fft_real.rs', lines 486:4-489:5
+    Source: 'src/fft_real.rs', lines 487:4-490:5
     Visibility: public -/
 @[rust_loop_body]
 def fft_real.rescale_f64_loop.body
@@ -6459,7 +6459,7 @@ def fft_real.rescale_f64_loop.body
   else ok (done x)
 
 /-- [conjure_dsp_lib::fft_real::rescale_f64]: loop 0:
-    Source: 'src/fft_real.rs', lines 486:4-489:5
+    Source: 'src/fft_real.rs', lines 487:4-490:5
     Visibility: public -/
 @[rust_loop]
 def fft_real.rescale_f64_loop
@@ -6471,7 +6471,7 @@ def fft_real.rescale_f64_loop
     (x, i)
 
 /-- [conjure_dsp_lib::fft_real::rescale_f64]:
-    Source: 'src/fft_real.rs', lines 482:0-490:1
+    Source: 'src/fft_real.rs', lines 483:0-491:1
     Visibility: public -/
 def fft_real.rescale_f64 (x : Slice Float) : Result (Slice Float) := do
   let n := Slice.len x
@@ -6480,7 +6480,7 @@ def fft_real.rescale_f64 (x : Slice Float) : Result (Slice Float) := do
     fl) 0#usize
 
 /-- [conjure_dsp_lib::fft_real::direct_block_f64]: loop body 0:
-    Source: 'src/fft_real.rs', lines 336:4-348:5 -/
+    Source: 'src/fft_real.rs', lines 337:4-349:5 -/
 @[rust_loop_body]
 def fft_real.direct_block_f64_loop.body
   (sf : Slice Float) (trig : Slice Float) (nbr : Std.Usize) (b : Std.Usize)
@@ -6530,7 +6530,7 @@ def fft_real.direct_block_f64_loop.body
   else ok (done df)
 
 /-- [conjure_dsp_lib::fft_real::direct_block_f64]: loop 0:
-    Source: 'src/fft_real.rs', lines 336:4-348:5 -/
+    Source: 'src/fft_real.rs', lines 337:4-349:5 -/
 @[rust_loop]
 def fft_real.direct_block_f64_loop
   (df : Slice Float) (sf : Slice Float) (trig : Slice Float) (nbr : Std.Usize)
@@ -6543,7 +6543,7 @@ def fft_real.direct_block_f64_loop
     (df, i)
 
 /-- [conjure_dsp_lib::fft_real::direct_block_f64]:
-    Source: 'src/fft_real.rs', lines 329:0-349:1 -/
+    Source: 'src/fft_real.rs', lines 330:0-350:1 -/
 def fft_real.direct_block_f64
   (df : Slice Float) (sf : Slice Float) (trig : Slice Float) (nbr : Std.Usize)
   (b : Std.Usize) :
@@ -6566,7 +6566,7 @@ def fft_real.direct_block_f64
   fft_real.direct_block_f64_loop s sf trig nbr b h 1#usize
 
 /-- [conjure_dsp_lib::fft_real::direct_pass_n_f64]: loop body 0:
-    Source: 'src/fft_real.rs', lines 322:4-325:5 -/
+    Source: 'src/fft_real.rs', lines 323:4-326:5 -/
 @[rust_loop_body]
 def fft_real.direct_pass_n_f64_loop.body
   (sf : Slice Float) (trig : Slice Float) (nbr : Std.Usize) (n : Std.Usize)
@@ -6582,7 +6582,7 @@ def fft_real.direct_pass_n_f64_loop.body
   else ok (done df)
 
 /-- [conjure_dsp_lib::fft_real::direct_pass_n_f64]: loop 0:
-    Source: 'src/fft_real.rs', lines 322:4-325:5 -/
+    Source: 'src/fft_real.rs', lines 323:4-326:5 -/
 @[rust_loop]
 def fft_real.direct_pass_n_f64_loop
   (df : Slice Float) (sf : Slice Float) (trig : Slice Float) (nbr : Std.Usize)
@@ -6595,7 +6595,7 @@ def fft_real.direct_pass_n_f64_loop
     (df, b)
 
 /-- [conjure_dsp_lib::fft_real::direct_pass_n_f64]:
-    Source: 'src/fft_real.rs', lines 320:0-326:1 -/
+    Source: 'src/fft_real.rs', lines 321:0-327:1 -/
 @[reducible]
 def fft_real.direct_pass_n_f64
   (df : Slice Float) (sf : Slice Float) (trig : Slice Float) (nbr : Std.Usize)
@@ -6605,12 +6605,12 @@ def fft_real.direct_pass_n_f64
   fft_real.direct_pass_n_f64_loop df sf trig nbr n 0#usize
 
 /-- [conjure_dsp_lib::fft_real::SQRT2_2_F64]
-    Source: 'src/fft_real.rs', lines 158:0-158:58 -/
+    Source: 'src/fft_real.rs', lines 159:0-159:58 -/
 @[global_simps, irreducible]
 def fft_real.SQRT2_2_F64 : Float := core.f64.consts.FRAC_1_SQRT_2
 
 /-- [conjure_dsp_lib::fft_real::direct_pass_3_f64]: loop body 0:
-    Source: 'src/fft_real.rs', lines 303:4-315:5 -/
+    Source: 'src/fft_real.rs', lines 304:4-316:5 -/
 @[rust_loop_body]
 def fft_real.direct_pass_3_f64_loop.body
   (sf : Slice Float) (n : Std.Usize) (df : Slice Float) (b : Std.Usize) :
@@ -6659,7 +6659,7 @@ def fft_real.direct_pass_3_f64_loop.body
   else ok (done df)
 
 /-- [conjure_dsp_lib::fft_real::direct_pass_3_f64]: loop 0:
-    Source: 'src/fft_real.rs', lines 303:4-315:5 -/
+    Source: 'src/fft_real.rs', lines 304:4-316:5 -/
 @[rust_loop]
 def fft_real.direct_pass_3_f64_loop
   (df : Slice Float) (sf : Slice Float) (n : Std.Usize) (b : Std.Usize) :
@@ -6670,7 +6670,7 @@ def fft_real.direct_pass_3_f64_loop
     (df, b)
 
 /-- [conjure_dsp_lib::fft_real::direct_pass_3_f64]:
-    Source: 'src/fft_real.rs', lines 301:0-316:1 -/
+    Source: 'src/fft_real.rs', lines 302:0-317:1 -/
 @[reducible]
 def fft_real.direct_pass_3_f64
   (df : Slice Float) (sf : Slice Float) (n : Std.Usize) :
@@ -6679,7 +6679,7 @@ def fft_real.direct_pass_3_f64
   fft_real.direct_pass_3_f64_loop df sf n 0#usize
 
 /-- [conjure_dsp_lib::fft_real::next_reversed]: loop body 0:
-    Source: 'src/fft_real.rs', lines 192:4-195:5 -/
+    Source: 'src/fft_real.rs', lines 193:4-196:5 -/
 @[rust_loop_body]
 def fft_real.next_reversed_loop.body
   (r : Std.Usize) (bit : Std.Usize) :
@@ -6695,7 +6695,7 @@ def fft_real.next_reversed_loop.body
   else ok (done (r, bit))
 
 /-- [conjure_dsp_lib::fft_real::next_reversed]: loop 0:
-    Source: 'src/fft_real.rs', lines 192:4-195:5 -/
+    Source: 'src/fft_real.rs', lines 193:4-196:5 -/
 @[rust_loop]
 def fft_real.next_reversed_loop
   (r : Std.Usize) (bit : Std.Usize) : Result (Std.Usize × Std.Usize) := do
@@ -6704,7 +6704,7 @@ def fft_real.next_reversed_loop
     (r, bit)
 
 /-- [conjure_dsp_lib::fft_real::next_reversed]:
-    Source: 'src/fft_real.rs', lines 189:0-197:1 -/
+    Source: 'src/fft_real.rs', lines 190:0-198:1 -/
 def fft_real.next_reversed
   (r : Std.Usize) (n : Std.Usize) : Result Std.Usize := do
   let bit ← n / 2#usize
@@ -6712,7 +6712,7 @@ def fft_real.next_reversed
   r1 + bit1
 
 /-- [conjure_dsp_lib::fft_real::direct_pass_1_2_f64]: loop body 0:
-    Source: 'src/fft_real.rs', lines 285:4-297:5 -/
+    Source: 'src/fft_real.rs', lines 286:4-298:5 -/
 @[rust_loop_body]
 def fft_real.direct_pass_1_2_f64_loop.body
   (x : Slice Float) (n : Std.Usize) (df : Slice Float) (b : Std.Usize)
@@ -6743,7 +6743,7 @@ def fft_real.direct_pass_1_2_f64_loop.body
   else ok (done df)
 
 /-- [conjure_dsp_lib::fft_real::direct_pass_1_2_f64]: loop 0:
-    Source: 'src/fft_real.rs', lines 285:4-297:5 -/
+    Source: 'src/fft_real.rs', lines 286:4-298:5 -/
 @[rust_loop]
 def fft_real.direct_pass_1_2_f64_loop
   (df : Slice Float) (x : Slice Float) (n : Std.Usize) (b : Std.Usize)
@@ -6756,7 +6756,7 @@ def fft_real.direct_pass_1_2_f64_loop
     (df, b, r0)
 
 /-- [conjure_dsp_lib::fft_real::direct_pass_1_2_f64]:
-    Source: 'src/fft_real.rs', lines 282:0-298:1 -/
+    Source: 'src/fft_real.rs', lines 283:0-299:1 -/
 @[reducible]
 def fft_real.direct_pass_1_2_f64
   (df : Slice Float) (x : Slice Float) (n : Std.Usize) :
@@ -6765,11 +6765,11 @@ def fft_real.direct_pass_1_2_f64
   fft_real.direct_pass_1_2_f64_loop df x n 0#usize 0#usize
 
 /-- [conjure_dsp_lib::fft_real::MAX_BITS]
-    Source: 'src/fft_real.rs', lines 163:0-163:27 -/
+    Source: 'src/fft_real.rs', lines 164:0-164:27 -/
 @[global_simps, irreducible] def fft_real.MAX_BITS : Std.Usize := 30#usize
 
 /-- [conjure_dsp_lib::fft_real::size_bits]: loop body 0:
-    Source: 'src/fft_real.rs', lines 179:4-182:5 -/
+    Source: 'src/fft_real.rs', lines 180:4-183:5 -/
 @[rust_loop_body]
 def fft_real.size_bits_loop.body
   (n : Std.Usize) (bits : Std.Usize) (len : Std.Usize) :
@@ -6786,7 +6786,7 @@ def fft_real.size_bits_loop.body
   else ok (done bits)
 
 /-- [conjure_dsp_lib::fft_real::size_bits]: loop 0:
-    Source: 'src/fft_real.rs', lines 179:4-182:5 -/
+    Source: 'src/fft_real.rs', lines 180:4-183:5 -/
 @[rust_loop]
 def fft_real.size_bits_loop
   (n : Std.Usize) (bits : Std.Usize) (len : Std.Usize) : Result Std.Usize := do
@@ -6795,13 +6795,13 @@ def fft_real.size_bits_loop
     (bits, len)
 
 /-- [conjure_dsp_lib::fft_real::size_bits]:
-    Source: 'src/fft_real.rs', lines 176:0-184:1 -/
+    Source: 'src/fft_real.rs', lines 177:0-185:1 -/
 @[reducible]
 def fft_real.size_bits (n : Std.Usize) : Result Std.Usize := do
   fft_real.size_bits_loop n 0#usize 1#usize
 
 /-- [conjure_dsp_lib::fft_real::forward_f64]: loop body 0:
-    Source: 'src/fft_real.rs', lines 267:8-275:9
+    Source: 'src/fft_real.rs', lines 268:8-276:9
     Visibility: public -/
 @[rust_loop_body]
 def fft_real.forward_f64_loop.body
@@ -6827,7 +6827,7 @@ def fft_real.forward_f64_loop.body
   else ok (done (f, scratch))
 
 /-- [conjure_dsp_lib::fft_real::forward_f64]: loop 0:
-    Source: 'src/fft_real.rs', lines 267:8-275:9
+    Source: 'src/fft_real.rs', lines 268:8-276:9
     Visibility: public -/
 @[rust_loop]
 def fft_real.forward_f64_loop
@@ -6841,7 +6841,7 @@ def fft_real.forward_f64_loop
     (f, scratch, to_scratch, nbr)
 
 /-- [conjure_dsp_lib::fft_real::forward_f64]:
-    Source: 'src/fft_real.rs', lines 238:0-278:1
+    Source: 'src/fft_real.rs', lines 239:0-279:1
     Visibility: public -/
 def fft_real.forward_f64
   (x : Slice Float) (f : Slice Float) (scratch : Slice Float)
@@ -7120,7 +7120,7 @@ def convolution.copy_output_f64
   convolution.copy_output_f64_loop audio time block 0#usize
 
 /-- [conjure_dsp_lib::fft_real::inverse_pass_1_2_f64]: loop body 0:
-    Source: 'src/fft_real.rs', lines 463:4-477:5 -/
+    Source: 'src/fft_real.rs', lines 464:4-478:5 -/
 @[rust_loop_body]
 def fft_real.inverse_pass_1_2_f64_loop.body
   (sf : Slice Float) (n : Std.Usize) (x : Slice Float) (b : Std.Usize)
@@ -7158,7 +7158,7 @@ def fft_real.inverse_pass_1_2_f64_loop.body
   else ok (done x)
 
 /-- [conjure_dsp_lib::fft_real::inverse_pass_1_2_f64]: loop 0:
-    Source: 'src/fft_real.rs', lines 463:4-477:5 -/
+    Source: 'src/fft_real.rs', lines 464:4-478:5 -/
 @[rust_loop]
 def fft_real.inverse_pass_1_2_f64_loop
   (x : Slice Float) (sf : Slice Float) (n : Std.Usize) (b : Std.Usize)
@@ -7171,7 +7171,7 @@ def fft_real.inverse_pass_1_2_f64_loop
     (x, b, r0)
 
 /-- [conjure_dsp_lib::fft_real::inverse_pass_1_2_f64]:
-    Source: 'src/fft_real.rs', lines 460:0-478:1 -/
+    Source: 'src/fft_real.rs', lines 461:0-479:1 -/
 @[reducible]
 def fft_real.inverse_pass_1_2_f64
   (x : Slice Float) (sf : Slice Float) (n : Std.Usize) :
@@ -7180,7 +7180,7 @@ def fft_real.inverse_pass_1_2_f64
   fft_real.inverse_pass_1_2_f64_loop x sf n 0#usize 0#usize
 
 /-- [conjure_dsp_lib::fft_real::inverse_pass_3_f64]: loop body 0:
-    Source: 'src/fft_real.rs', lines 442:4-454:5 -/
+    Source: 'src/fft_real.rs', lines 443:4-455:5 -/
 @[rust_loop_body]
 def fft_real.inverse_pass_3_f64_loop.body
   (sf : Slice Float) (n : Std.Usize) (df : Slice Float) (b : Std.Usize) :
@@ -7227,7 +7227,7 @@ def fft_real.inverse_pass_3_f64_loop.body
   else ok (done df)
 
 /-- [conjure_dsp_lib::fft_real::inverse_pass_3_f64]: loop 0:
-    Source: 'src/fft_real.rs', lines 442:4-454:5 -/
+    Source: 'src/fft_real.rs', lines 443:4-455:5 -/
 @[rust_loop]
 def fft_real.inverse_pass_3_f64_loop
   (df : Slice Float) (sf : Slice Float) (n : Std.Usize) (b : Std.Usize) :
@@ -7238,7 +7238,7 @@ def fft_real.inverse_pass_3_f64_loop
     (df, b)
 
 /-- [conjure_dsp_lib::fft_real::inverse_pass_3_f64]:
-    Source: 'src/fft_real.rs', lines 440:0-455:1 -/
+    Source: 'src/fft_real.rs', lines 441:0-456:1 -/
 @[reducible]
 def fft_real.inverse_pass_3_f64
   (df : Slice Float) (sf : Slice Float) (n : Std.Usize) :
@@ -7247,7 +7247,7 @@ def fft_real.inverse_pass_3_f64
   fft_real.inverse_pass_3_f64_loop df sf n 0#usize
 
 /-- [conjure_dsp_lib::fft_real::inverse_block_f64]: loop body 0:
-    Source: 'src/fft_real.rs', lines 422:4-436:5 -/
+    Source: 'src/fft_real.rs', lines 423:4-437:5 -/
 @[rust_loop_body]
 def fft_real.inverse_block_f64_loop.body
   (sf : Slice Float) (trig : Slice Float) (nbr : Std.Usize) (b : Std.Usize)
@@ -7290,7 +7290,7 @@ def fft_real.inverse_block_f64_loop.body
   else ok (done df)
 
 /-- [conjure_dsp_lib::fft_real::inverse_block_f64]: loop 0:
-    Source: 'src/fft_real.rs', lines 422:4-436:5 -/
+    Source: 'src/fft_real.rs', lines 423:4-437:5 -/
 @[rust_loop]
 def fft_real.inverse_block_f64_loop
   (df : Slice Float) (sf : Slice Float) (trig : Slice Float) (nbr : Std.Usize)
@@ -7303,7 +7303,7 @@ def fft_real.inverse_block_f64_loop
     (df, i)
 
 /-- [conjure_dsp_lib::fft_real::inverse_block_f64]:
-    Source: 'src/fft_real.rs', lines 415:0-437:1 -/
+    Source: 'src/fft_real.rs', lines 416:0-438:1 -/
 def fft_real.inverse_block_f64
   (df : Slice Float) (sf : Slice Float) (trig : Slice Float) (nbr : Std.Usize)
   (b : Std.Usize) :
@@ -7328,7 +7328,7 @@ def fft_real.inverse_block_f64
   fft_real.inverse_block_f64_loop s sf trig nbr b h 1#usize
 
 /-- [conjure_dsp_lib::fft_real::inverse_pass_n_f64]: loop body 0:
-    Source: 'src/fft_real.rs', lines 408:4-411:5 -/
+    Source: 'src/fft_real.rs', lines 409:4-412:5 -/
 @[rust_loop_body]
 def fft_real.inverse_pass_n_f64_loop.body
   (sf : Slice Float) (trig : Slice Float) (nbr : Std.Usize) (n : Std.Usize)
@@ -7344,7 +7344,7 @@ def fft_real.inverse_pass_n_f64_loop.body
   else ok (done df)
 
 /-- [conjure_dsp_lib::fft_real::inverse_pass_n_f64]: loop 0:
-    Source: 'src/fft_real.rs', lines 408:4-411:5 -/
+    Source: 'src/fft_real.rs', lines 409:4-412:5 -/
 @[rust_loop]
 def fft_real.inverse_pass_n_f64_loop
   (df : Slice Float) (sf : Slice Float) (trig : Slice Float) (nbr : Std.Usize)
@@ -7357,7 +7357,7 @@ def fft_real.inverse_pass_n_f64_loop
     (df, b)
 
 /-- [conjure_dsp_lib::fft_real::inverse_pass_n_f64]:
-    Source: 'src/fft_real.rs', lines 406:0-412:1 -/
+    Source: 'src/fft_real.rs', lines 407:0-413:1 -/
 @[reducible]
 def fft_real.inverse_pass_n_f64
   (df : Slice Float) (sf : Slice Float) (trig : Slice Float) (nbr : Std.Usize)
@@ -7367,7 +7367,7 @@ def fft_real.inverse_pass_n_f64
   fft_real.inverse_pass_n_f64_loop df sf trig nbr n 0#usize
 
 /-- [conjure_dsp_lib::fft_real::inverse_f64]: loop body 0:
-    Source: 'src/fft_real.rs', lines 389:8-397:9
+    Source: 'src/fft_real.rs', lines 390:8-398:9
     Visibility: public -/
 @[rust_loop_body]
 def fft_real.inverse_f64_loop.body
@@ -7389,7 +7389,7 @@ def fft_real.inverse_f64_loop.body
   else ok (done (x, scratch))
 
 /-- [conjure_dsp_lib::fft_real::inverse_f64]: loop 0:
-    Source: 'src/fft_real.rs', lines 389:8-397:9
+    Source: 'src/fft_real.rs', lines 390:8-398:9
     Visibility: public -/
 @[rust_loop]
 def fft_real.inverse_f64_loop
@@ -7403,7 +7403,7 @@ def fft_real.inverse_f64_loop
     (x, scratch, nbr, to_scratch)
 
 /-- [conjure_dsp_lib::fft_real::inverse_f64]:
-    Source: 'src/fft_real.rs', lines 358:0-402:1
+    Source: 'src/fft_real.rs', lines 359:0-403:1
     Visibility: public -/
 def fft_real.inverse_f64
   (f : Slice Float) (x : Slice Float) (scratch : Slice Float)
@@ -8139,7 +8139,7 @@ def convolution.process_crossfade_fma_f64
             time_new1, scratch3)
 
 /-- [conjure_dsp_lib::fft_real::rescale_f32]: loop body 0:
-    Source: 'src/fft_real.rs', lines 779:4-782:5
+    Source: 'src/fft_real.rs', lines 780:4-783:5
     Visibility: public -/
 @[rust_loop_body]
 def fft_real.rescale_f32_loop.body
@@ -8155,7 +8155,7 @@ def fft_real.rescale_f32_loop.body
   else ok (done x)
 
 /-- [conjure_dsp_lib::fft_real::rescale_f32]: loop 0:
-    Source: 'src/fft_real.rs', lines 779:4-782:5
+    Source: 'src/fft_real.rs', lines 780:4-783:5
     Visibility: public -/
 @[rust_loop]
 def fft_real.rescale_f32_loop
@@ -8167,7 +8167,7 @@ def fft_real.rescale_f32_loop
     (x, i)
 
 /-- [conjure_dsp_lib::fft_real::rescale_f32]:
-    Source: 'src/fft_real.rs', lines 775:0-783:1
+    Source: 'src/fft_real.rs', lines 776:0-784:1
     Visibility: public -/
 def fft_real.rescale_f32 (x : Slice Float32) : Result (Slice Float32) := do
   let n := Slice.len x
@@ -8178,7 +8178,7 @@ def fft_real.rescale_f32 (x : Slice Float32) : Result (Slice Float32) := do
   fft_real.rescale_f32_loop x n m 0#usize
 
 /-- [conjure_dsp_lib::fft_real::direct_block_f32]: loop body 0:
-    Source: 'src/fft_real.rs', lines 629:4-641:5 -/
+    Source: 'src/fft_real.rs', lines 630:4-642:5 -/
 @[rust_loop_body]
 def fft_real.direct_block_f32_loop.body
   (sf : Slice Float32) (trig : Slice Float32) (nbr : Std.Usize) (b : Std.Usize)
@@ -8228,7 +8228,7 @@ def fft_real.direct_block_f32_loop.body
   else ok (done df)
 
 /-- [conjure_dsp_lib::fft_real::direct_block_f32]: loop 0:
-    Source: 'src/fft_real.rs', lines 629:4-641:5 -/
+    Source: 'src/fft_real.rs', lines 630:4-642:5 -/
 @[rust_loop]
 def fft_real.direct_block_f32_loop
   (df : Slice Float32) (sf : Slice Float32) (trig : Slice Float32)
@@ -8241,7 +8241,7 @@ def fft_real.direct_block_f32_loop
     (df, i)
 
 /-- [conjure_dsp_lib::fft_real::direct_block_f32]:
-    Source: 'src/fft_real.rs', lines 622:0-642:1 -/
+    Source: 'src/fft_real.rs', lines 623:0-643:1 -/
 def fft_real.direct_block_f32
   (df : Slice Float32) (sf : Slice Float32) (trig : Slice Float32)
   (nbr : Std.Usize) (b : Std.Usize) :
@@ -8264,7 +8264,7 @@ def fft_real.direct_block_f32
   fft_real.direct_block_f32_loop s sf trig nbr b h 1#usize
 
 /-- [conjure_dsp_lib::fft_real::direct_pass_n_f32]: loop body 0:
-    Source: 'src/fft_real.rs', lines 615:4-618:5 -/
+    Source: 'src/fft_real.rs', lines 616:4-619:5 -/
 @[rust_loop_body]
 def fft_real.direct_pass_n_f32_loop.body
   (sf : Slice Float32) (trig : Slice Float32) (nbr : Std.Usize) (n : Std.Usize)
@@ -8280,7 +8280,7 @@ def fft_real.direct_pass_n_f32_loop.body
   else ok (done df)
 
 /-- [conjure_dsp_lib::fft_real::direct_pass_n_f32]: loop 0:
-    Source: 'src/fft_real.rs', lines 615:4-618:5 -/
+    Source: 'src/fft_real.rs', lines 616:4-619:5 -/
 @[rust_loop]
 def fft_real.direct_pass_n_f32_loop
   (df : Slice Float32) (sf : Slice Float32) (trig : Slice Float32)
@@ -8293,7 +8293,7 @@ def fft_real.direct_pass_n_f32_loop
     (df, b)
 
 /-- [conjure_dsp_lib::fft_real::direct_pass_n_f32]:
-    Source: 'src/fft_real.rs', lines 613:0-619:1 -/
+    Source: 'src/fft_real.rs', lines 614:0-620:1 -/
 @[reducible]
 def fft_real.direct_pass_n_f32
   (df : Slice Float32) (sf : Slice Float32) (trig : Slice Float32)
@@ -8303,13 +8303,13 @@ def fft_real.direct_pass_n_f32
   fft_real.direct_pass_n_f32_loop df sf trig nbr n 0#usize
 
 /-- [conjure_dsp_lib::fft_real::SQRT2_2_F32]
-    Source: 'src/fft_real.rs', lines 160:0-160:65 -/
+    Source: 'src/fft_real.rs', lines 161:0-161:65 -/
 @[global_simps, irreducible]
 def fft_real.SQRT2_2_F32 : Result Float32 :=
   ok (Float.castToFloat32 core.f64.consts.FRAC_1_SQRT_2)
 
 /-- [conjure_dsp_lib::fft_real::direct_pass_3_f32]: loop body 0:
-    Source: 'src/fft_real.rs', lines 596:4-608:5 -/
+    Source: 'src/fft_real.rs', lines 597:4-609:5 -/
 @[rust_loop_body]
 def fft_real.direct_pass_3_f32_loop.body
   (sf : Slice Float32) (n : Std.Usize) (df : Slice Float32) (b : Std.Usize) :
@@ -8359,7 +8359,7 @@ def fft_real.direct_pass_3_f32_loop.body
   else ok (done df)
 
 /-- [conjure_dsp_lib::fft_real::direct_pass_3_f32]: loop 0:
-    Source: 'src/fft_real.rs', lines 596:4-608:5 -/
+    Source: 'src/fft_real.rs', lines 597:4-609:5 -/
 @[rust_loop]
 def fft_real.direct_pass_3_f32_loop
   (df : Slice Float32) (sf : Slice Float32) (n : Std.Usize) (b : Std.Usize) :
@@ -8370,7 +8370,7 @@ def fft_real.direct_pass_3_f32_loop
     (df, b)
 
 /-- [conjure_dsp_lib::fft_real::direct_pass_3_f32]:
-    Source: 'src/fft_real.rs', lines 594:0-609:1 -/
+    Source: 'src/fft_real.rs', lines 595:0-610:1 -/
 @[reducible]
 def fft_real.direct_pass_3_f32
   (df : Slice Float32) (sf : Slice Float32) (n : Std.Usize) :
@@ -8379,7 +8379,7 @@ def fft_real.direct_pass_3_f32
   fft_real.direct_pass_3_f32_loop df sf n 0#usize
 
 /-- [conjure_dsp_lib::fft_real::direct_pass_1_2_f32]: loop body 0:
-    Source: 'src/fft_real.rs', lines 578:4-590:5 -/
+    Source: 'src/fft_real.rs', lines 579:4-591:5 -/
 @[rust_loop_body]
 def fft_real.direct_pass_1_2_f32_loop.body
   (x : Slice Float32) (n : Std.Usize) (df : Slice Float32) (b : Std.Usize)
@@ -8413,7 +8413,7 @@ def fft_real.direct_pass_1_2_f32_loop.body
   else ok (done df)
 
 /-- [conjure_dsp_lib::fft_real::direct_pass_1_2_f32]: loop 0:
-    Source: 'src/fft_real.rs', lines 578:4-590:5 -/
+    Source: 'src/fft_real.rs', lines 579:4-591:5 -/
 @[rust_loop]
 def fft_real.direct_pass_1_2_f32_loop
   (df : Slice Float32) (x : Slice Float32) (n : Std.Usize) (b : Std.Usize)
@@ -8426,7 +8426,7 @@ def fft_real.direct_pass_1_2_f32_loop
     (df, b, r0)
 
 /-- [conjure_dsp_lib::fft_real::direct_pass_1_2_f32]:
-    Source: 'src/fft_real.rs', lines 575:0-591:1 -/
+    Source: 'src/fft_real.rs', lines 576:0-592:1 -/
 @[reducible]
 def fft_real.direct_pass_1_2_f32
   (df : Slice Float32) (x : Slice Float32) (n : Std.Usize) :
@@ -8435,7 +8435,7 @@ def fft_real.direct_pass_1_2_f32
   fft_real.direct_pass_1_2_f32_loop df x n 0#usize 0#usize
 
 /-- [conjure_dsp_lib::fft_real::forward_f32]: loop body 0:
-    Source: 'src/fft_real.rs', lines 560:8-568:9
+    Source: 'src/fft_real.rs', lines 561:8-569:9
     Visibility: public -/
 @[rust_loop_body]
 def fft_real.forward_f32_loop.body
@@ -8461,7 +8461,7 @@ def fft_real.forward_f32_loop.body
   else ok (done (f, scratch))
 
 /-- [conjure_dsp_lib::fft_real::forward_f32]: loop 0:
-    Source: 'src/fft_real.rs', lines 560:8-568:9
+    Source: 'src/fft_real.rs', lines 561:8-569:9
     Visibility: public -/
 @[rust_loop]
 def fft_real.forward_f32_loop
@@ -8475,7 +8475,7 @@ def fft_real.forward_f32_loop
     (f, scratch, to_scratch, nbr)
 
 /-- [conjure_dsp_lib::fft_real::forward_f32]:
-    Source: 'src/fft_real.rs', lines 531:0-571:1
+    Source: 'src/fft_real.rs', lines 532:0-572:1
     Visibility: public -/
 def fft_real.forward_f32
   (x : Slice Float32) (f : Slice Float32) (scratch : Slice Float32)
@@ -8755,7 +8755,7 @@ def convolution.copy_output_f32
   convolution.copy_output_f32_loop audio time block 0#usize
 
 /-- [conjure_dsp_lib::fft_real::inverse_pass_1_2_f32]: loop body 0:
-    Source: 'src/fft_real.rs', lines 756:4-770:5 -/
+    Source: 'src/fft_real.rs', lines 757:4-771:5 -/
 @[rust_loop_body]
 def fft_real.inverse_pass_1_2_f32_loop.body
   (sf : Slice Float32) (n : Std.Usize) (x : Slice Float32) (b : Std.Usize)
@@ -8794,7 +8794,7 @@ def fft_real.inverse_pass_1_2_f32_loop.body
   else ok (done x)
 
 /-- [conjure_dsp_lib::fft_real::inverse_pass_1_2_f32]: loop 0:
-    Source: 'src/fft_real.rs', lines 756:4-770:5 -/
+    Source: 'src/fft_real.rs', lines 757:4-771:5 -/
 @[rust_loop]
 def fft_real.inverse_pass_1_2_f32_loop
   (x : Slice Float32) (sf : Slice Float32) (n : Std.Usize) (b : Std.Usize)
@@ -8807,7 +8807,7 @@ def fft_real.inverse_pass_1_2_f32_loop
     (x, b, r0)
 
 /-- [conjure_dsp_lib::fft_real::inverse_pass_1_2_f32]:
-    Source: 'src/fft_real.rs', lines 753:0-771:1 -/
+    Source: 'src/fft_real.rs', lines 754:0-772:1 -/
 @[reducible]
 def fft_real.inverse_pass_1_2_f32
   (x : Slice Float32) (sf : Slice Float32) (n : Std.Usize) :
@@ -8816,7 +8816,7 @@ def fft_real.inverse_pass_1_2_f32
   fft_real.inverse_pass_1_2_f32_loop x sf n 0#usize 0#usize
 
 /-- [conjure_dsp_lib::fft_real::inverse_pass_3_f32]: loop body 0:
-    Source: 'src/fft_real.rs', lines 735:4-747:5 -/
+    Source: 'src/fft_real.rs', lines 736:4-748:5 -/
 @[rust_loop_body]
 def fft_real.inverse_pass_3_f32_loop.body
   (sf : Slice Float32) (n : Std.Usize) (df : Slice Float32) (b : Std.Usize) :
@@ -8864,7 +8864,7 @@ def fft_real.inverse_pass_3_f32_loop.body
   else ok (done df)
 
 /-- [conjure_dsp_lib::fft_real::inverse_pass_3_f32]: loop 0:
-    Source: 'src/fft_real.rs', lines 735:4-747:5 -/
+    Source: 'src/fft_real.rs', lines 736:4-748:5 -/
 @[rust_loop]
 def fft_real.inverse_pass_3_f32_loop
   (df : Slice Float32) (sf : Slice Float32) (n : Std.Usize) (b : Std.Usize) :
@@ -8875,7 +8875,7 @@ def fft_real.inverse_pass_3_f32_loop
     (df, b)
 
 /-- [conjure_dsp_lib::fft_real::inverse_pass_3_f32]:
-    Source: 'src/fft_real.rs', lines 733:0-748:1 -/
+    Source: 'src/fft_real.rs', lines 734:0-749:1 -/
 @[reducible]
 def fft_real.inverse_pass_3_f32
   (df : Slice Float32) (sf : Slice Float32) (n : Std.Usize) :
@@ -8884,7 +8884,7 @@ def fft_real.inverse_pass_3_f32
   fft_real.inverse_pass_3_f32_loop df sf n 0#usize
 
 /-- [conjure_dsp_lib::fft_real::inverse_block_f32]: loop body 0:
-    Source: 'src/fft_real.rs', lines 715:4-729:5 -/
+    Source: 'src/fft_real.rs', lines 716:4-730:5 -/
 @[rust_loop_body]
 def fft_real.inverse_block_f32_loop.body
   (sf : Slice Float32) (trig : Slice Float32) (nbr : Std.Usize) (b : Std.Usize)
@@ -8927,7 +8927,7 @@ def fft_real.inverse_block_f32_loop.body
   else ok (done df)
 
 /-- [conjure_dsp_lib::fft_real::inverse_block_f32]: loop 0:
-    Source: 'src/fft_real.rs', lines 715:4-729:5 -/
+    Source: 'src/fft_real.rs', lines 716:4-730:5 -/
 @[rust_loop]
 def fft_real.inverse_block_f32_loop
   (df : Slice Float32) (sf : Slice Float32) (trig : Slice Float32)
@@ -8940,7 +8940,7 @@ def fft_real.inverse_block_f32_loop
     (df, i)
 
 /-- [conjure_dsp_lib::fft_real::inverse_block_f32]:
-    Source: 'src/fft_real.rs', lines 708:0-730:1 -/
+    Source: 'src/fft_real.rs', lines 709:0-731:1 -/
 def fft_real.inverse_block_f32
   (df : Slice Float32) (sf : Slice Float32) (trig : Slice Float32)
   (nbr : Std.Usize) (b : Std.Usize) :
@@ -8963,7 +8963,7 @@ def fft_real.inverse_block_f32
   fft_real.inverse_block_f32_loop s sf trig nbr b h 1#usize
 
 /-- [conjure_dsp_lib::fft_real::inverse_pass_n_f32]: loop body 0:
-    Source: 'src/fft_real.rs', lines 701:4-704:5 -/
+    Source: 'src/fft_real.rs', lines 702:4-705:5 -/
 @[rust_loop_body]
 def fft_real.inverse_pass_n_f32_loop.body
   (sf : Slice Float32) (trig : Slice Float32) (nbr : Std.Usize) (n : Std.Usize)
@@ -8979,7 +8979,7 @@ def fft_real.inverse_pass_n_f32_loop.body
   else ok (done df)
 
 /-- [conjure_dsp_lib::fft_real::inverse_pass_n_f32]: loop 0:
-    Source: 'src/fft_real.rs', lines 701:4-704:5 -/
+    Source: 'src/fft_real.rs', lines 702:4-705:5 -/
 @[rust_loop]
 def fft_real.inverse_pass_n_f32_loop
   (df : Slice Float32) (sf : Slice Float32) (trig : Slice Float32)
@@ -8992,7 +8992,7 @@ def fft_real.inverse_pass_n_f32_loop
     (df, b)
 
 /-- [conjure_dsp_lib::fft_real::inverse_pass_n_f32]:
-    Source: 'src/fft_real.rs', lines 699:0-705:1 -/
+    Source: 'src/fft_real.rs', lines 700:0-706:1 -/
 @[reducible]
 def fft_real.inverse_pass_n_f32
   (df : Slice Float32) (sf : Slice Float32) (trig : Slice Float32)
@@ -9002,7 +9002,7 @@ def fft_real.inverse_pass_n_f32
   fft_real.inverse_pass_n_f32_loop df sf trig nbr n 0#usize
 
 /-- [conjure_dsp_lib::fft_real::inverse_f32]: loop body 0:
-    Source: 'src/fft_real.rs', lines 682:8-690:9
+    Source: 'src/fft_real.rs', lines 683:8-691:9
     Visibility: public -/
 @[rust_loop_body]
 def fft_real.inverse_f32_loop.body
@@ -9024,7 +9024,7 @@ def fft_real.inverse_f32_loop.body
   else ok (done (x, scratch))
 
 /-- [conjure_dsp_lib::fft_real::inverse_f32]: loop 0:
-    Source: 'src/fft_real.rs', lines 682:8-690:9
+    Source: 'src/fft_real.rs', lines 683:8-691:9
     Visibility: public -/
 @[rust_loop]
 def fft_real.inverse_f32_loop
@@ -9038,7 +9038,7 @@ def fft_real.inverse_f32_loop
     (x, scratch, nbr, to_scratch)
 
 /-- [conjure_dsp_lib::fft_real::inverse_f32]:
-    Source: 'src/fft_real.rs', lines 651:0-695:1
+    Source: 'src/fft_real.rs', lines 652:0-696:1
     Visibility: public -/
 def fft_real.inverse_f32
   (f : Slice Float32) (x : Slice Float32) (scratch : Slice Float32)
@@ -10791,7 +10791,7 @@ def delay.read_interp_with_input_f32
     else ok x
 
 /-- [conjure_dsp_lib::fft_real::init_level_f64]: loop body 0:
-    Source: 'src/fft_real.rs', lines 222:4-225:5 -/
+    Source: 'src/fft_real.rs', lines 223:4-226:5 -/
 @[rust_loop_body]
 def fft_real.init_level_f64_loop.body
   (len : Std.Usize) (m : Float) (trig : Slice Float) (i : Std.Usize) :
@@ -10809,7 +10809,7 @@ def fft_real.init_level_f64_loop.body
   else ok (done trig)
 
 /-- [conjure_dsp_lib::fft_real::init_level_f64]: loop 0:
-    Source: 'src/fft_real.rs', lines 222:4-225:5 -/
+    Source: 'src/fft_real.rs', lines 223:4-226:5 -/
 @[rust_loop]
 def fft_real.init_level_f64_loop
   (trig : Slice Float) (len : Std.Usize) (m : Float) (i : Std.Usize) :
@@ -10820,7 +10820,7 @@ def fft_real.init_level_f64_loop
     (trig, i)
 
 /-- [conjure_dsp_lib::fft_real::init_level_f64]:
-    Source: 'src/fft_real.rs', lines 220:0-226:1 -/
+    Source: 'src/fft_real.rs', lines 221:0-227:1 -/
 @[reducible]
 def fft_real.init_level_f64
   (trig : Slice Float) (len : Std.Usize) (m : Float) :
@@ -10829,7 +10829,7 @@ def fft_real.init_level_f64
   fft_real.init_level_f64_loop trig len m 0#usize
 
 /-- [conjure_dsp_lib::fft_real::init_trig_f64]: loop body 0:
-    Source: 'src/fft_real.rs', lines 212:4-215:5
+    Source: 'src/fft_real.rs', lines 213:4-216:5
     Visibility: public -/
 @[rust_loop_body]
 def fft_real.init_trig_f64_loop.body
@@ -10847,7 +10847,7 @@ def fft_real.init_trig_f64_loop.body
   else ok (done trig)
 
 /-- [conjure_dsp_lib::fft_real::init_trig_f64]: loop 0:
-    Source: 'src/fft_real.rs', lines 212:4-215:5
+    Source: 'src/fft_real.rs', lines 213:4-216:5
     Visibility: public -/
 @[rust_loop]
 def fft_real.init_trig_f64_loop
@@ -10859,7 +10859,7 @@ def fft_real.init_trig_f64_loop
     (trig, len)
 
 /-- [conjure_dsp_lib::fft_real::init_trig_f64]:
-    Source: 'src/fft_real.rs', lines 207:0-217:1
+    Source: 'src/fft_real.rs', lines 208:0-218:1
     Visibility: public -/
 def fft_real.init_trig_f64
   (trig : Slice Float) (n : Std.Usize) : Result (Bool × (Slice Float)) := do
@@ -10876,7 +10876,7 @@ def fft_real.init_trig_f64
       ok (true, trig1)
 
 /-- [conjure_dsp_lib::fft_real::init_level_f32]: loop body 0:
-    Source: 'src/fft_real.rs', lines 515:4-518:5 -/
+    Source: 'src/fft_real.rs', lines 516:4-519:5 -/
 @[rust_loop_body]
 def fft_real.init_level_f32_loop.body
   (len : Std.Usize) (m : Float) (trig : Slice Float32) (i : Std.Usize) :
@@ -10895,7 +10895,7 @@ def fft_real.init_level_f32_loop.body
   else ok (done trig)
 
 /-- [conjure_dsp_lib::fft_real::init_level_f32]: loop 0:
-    Source: 'src/fft_real.rs', lines 515:4-518:5 -/
+    Source: 'src/fft_real.rs', lines 516:4-519:5 -/
 @[rust_loop]
 def fft_real.init_level_f32_loop
   (trig : Slice Float32) (len : Std.Usize) (m : Float) (i : Std.Usize) :
@@ -10906,7 +10906,7 @@ def fft_real.init_level_f32_loop
     (trig, i)
 
 /-- [conjure_dsp_lib::fft_real::init_level_f32]:
-    Source: 'src/fft_real.rs', lines 513:0-519:1 -/
+    Source: 'src/fft_real.rs', lines 514:0-520:1 -/
 @[reducible]
 def fft_real.init_level_f32
   (trig : Slice Float32) (len : Std.Usize) (m : Float) :
@@ -10915,7 +10915,7 @@ def fft_real.init_level_f32
   fft_real.init_level_f32_loop trig len m 0#usize
 
 /-- [conjure_dsp_lib::fft_real::init_trig_f32]: loop body 0:
-    Source: 'src/fft_real.rs', lines 505:4-508:5
+    Source: 'src/fft_real.rs', lines 506:4-509:5
     Visibility: public -/
 @[rust_loop_body]
 def fft_real.init_trig_f32_loop.body
@@ -10933,7 +10933,7 @@ def fft_real.init_trig_f32_loop.body
   else ok (done trig)
 
 /-- [conjure_dsp_lib::fft_real::init_trig_f32]: loop 0:
-    Source: 'src/fft_real.rs', lines 505:4-508:5
+    Source: 'src/fft_real.rs', lines 506:4-509:5
     Visibility: public -/
 @[rust_loop]
 def fft_real.init_trig_f32_loop
@@ -10945,7 +10945,7 @@ def fft_real.init_trig_f32_loop
     (trig, len)
 
 /-- [conjure_dsp_lib::fft_real::init_trig_f32]:
-    Source: 'src/fft_real.rs', lines 500:0-510:1
+    Source: 'src/fft_real.rs', lines 501:0-511:1
     Visibility: public -/
 def fft_real.init_trig_f32
   (trig : Slice Float32) (n : Std.Usize) :
@@ -10962,6 +10962,398 @@ def fft_real.init_trig_f32
     else
       let trig1 ← fft_real.init_trig_f32_loop trig n 4#usize
       ok (true, trig1)
+
+/-- [conjure_dsp_lib::fir_design::hann_periodic_f64]: loop body 0:
+    Source: 'src/fir_design.rs', lines 117:4-120:5
+    Visibility: public -/
+@[rust_loop_body]
+def fir_design.hann_periodic_f64_loop.body
+  (n : Std.Usize) (window : Slice Float) (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float) × Std.Usize) (Slice Float))
+  := do
+  if i < n
+  then
+    let fl ← lift (UScalar.toFloat i)
+    let fl1 ← lift (UScalar.toFloat n)
+    let fl2 ←
+      libm.math.cos.cos (Float.div (Float.mul core.f64.consts.TAU fl) fl1)
+    let s ←
+      Slice.update window i (Float.sub (Float.ofBits 4602678819172646912)
+        (Float.mul (Float.ofBits 4602678819172646912) fl2))
+    let i1 ← i + 1#usize
+    ok (cont (s, i1))
+  else ok (done window)
+
+/-- [conjure_dsp_lib::fir_design::hann_periodic_f64]: loop 0:
+    Source: 'src/fir_design.rs', lines 117:4-120:5
+    Visibility: public -/
+@[rust_loop]
+def fir_design.hann_periodic_f64_loop
+  (window : Slice Float) (n : Std.Usize) (i : Std.Usize) :
+  Result (Slice Float)
+  := do
+  loop
+    (fun (window1, i1) => fir_design.hann_periodic_f64_loop.body n window1 i1)
+    (window, i)
+
+/-- [conjure_dsp_lib::fir_design::hann_periodic_f64]:
+    Source: 'src/fir_design.rs', lines 114:0-121:1
+    Visibility: public -/
+def fir_design.hann_periodic_f64
+  (window : Slice Float) : Result (Slice Float) := do
+  let n := Slice.len window
+  fir_design.hann_periodic_f64_loop window n 0#usize
+
+/-- [conjure_dsp_lib::fir_design::swap_halves_f64]: loop body 0:
+    Source: 'src/fir_design.rs', lines 184:4-190:5 -/
+@[rust_loop_body]
+def fir_design.swap_halves_f64_loop.body
+  (half : Std.Usize) (t : Slice Float) (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float) × Std.Usize) (Slice Float))
+  := do
+  if i < half
+  then
+    let low ← Slice.index_usize t i
+    let i1 ← i + half
+    let high ← Slice.index_usize t i1
+    let t1 ← Slice.update t i high
+    let s ← Slice.update t1 i1 low
+    let i2 ← i + 1#usize
+    ok (cont (s, i2))
+  else ok (done t)
+
+/-- [conjure_dsp_lib::fir_design::swap_halves_f64]: loop 0:
+    Source: 'src/fir_design.rs', lines 184:4-190:5 -/
+@[rust_loop]
+def fir_design.swap_halves_f64_loop
+  (t : Slice Float) (half : Std.Usize) (i : Std.Usize) :
+  Result (Slice Float)
+  := do
+  loop
+    (fun (t1, i1) => fir_design.swap_halves_f64_loop.body half t1 i1)
+    (t, i)
+
+/-- [conjure_dsp_lib::fir_design::swap_halves_f64]:
+    Source: 'src/fir_design.rs', lines 181:0-191:1 -/
+def fir_design.swap_halves_f64 (t : Slice Float) : Result (Slice Float) := do
+  let i := Slice.len t
+  let half ← i / 2#usize
+  fir_design.swap_halves_f64_loop t half 0#usize
+
+/-- [conjure_dsp_lib::fir_design::kernel_from_spectrum_f64]: loop body 0:
+    Source: 'src/fir_design.rs', lines 173:4-176:5 -/
+@[rust_loop_body]
+def fir_design.kernel_from_spectrum_f64_loop.body
+  (window : Slice Float) (n : Std.Usize) (inv_n : Float) (kernel : Slice Float)
+  (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float) × Std.Usize) (Slice Float))
+  := do
+  if i < n
+  then
+    let fl ← Slice.index_usize kernel i
+    let fl1 ← Slice.index_usize window i
+    let s ← Slice.update kernel i (Float.mul (Float.mul fl inv_n) fl1)
+    let i1 ← i + 1#usize
+    ok (cont (s, i1))
+  else ok (done kernel)
+
+/-- [conjure_dsp_lib::fir_design::kernel_from_spectrum_f64]: loop 0:
+    Source: 'src/fir_design.rs', lines 173:4-176:5 -/
+@[rust_loop]
+def fir_design.kernel_from_spectrum_f64_loop
+  (window : Slice Float) (kernel : Slice Float) (n : Std.Usize) (inv_n : Float)
+  (i : Std.Usize) :
+  Result (Slice Float)
+  := do
+  loop
+    (fun (kernel1, i1) => fir_design.kernel_from_spectrum_f64_loop.body window
+      n inv_n kernel1 i1)
+    (kernel, i)
+
+/-- [conjure_dsp_lib::fir_design::kernel_from_spectrum_f64]:
+    Source: 'src/fir_design.rs', lines 159:0-178:1 -/
+def fir_design.kernel_from_spectrum_f64
+  (spectrum : Slice Float) (window : Slice Float) (kernel : Slice Float)
+  (scratch : Slice Float) (trig : Slice Float) :
+  Result (Bool × (Slice Float) × (Slice Float))
+  := do
+  let (b, kernel1, scratch1) ←
+    fft_real.inverse_f64 spectrum kernel scratch trig
+  if b
+  then
+    let kernel2 ← fir_design.swap_halves_f64 kernel1
+    let n := Slice.len kernel2
+    let fl ← lift (UScalar.toFloat n)
+    let kernel3 ←
+      fir_design.kernel_from_spectrum_f64_loop window kernel2 n (Float.div
+        (Float.ofBits 4607182418800017408) fl) 0#usize
+    ok (true, kernel3, scratch1)
+  else ok (false, kernel1, scratch1)
+
+/-- [conjure_dsp_lib::fir_design::linear_phase_f64]: loop body 0:
+    Source: 'src/fir_design.rs', lines 149:4-152:5
+    Visibility: public -/
+@[rust_loop_body]
+def fir_design.linear_phase_f64_loop.body
+  (amplitude : Slice Float) (n : Std.Usize) (half : Std.Usize)
+  (spectrum : Slice Float) (k : Std.Usize) :
+  Result (ControlFlow ((Slice Float) × Std.Usize) (Slice Float))
+  := do
+  if k < n
+  then
+    let fl ←
+      if k <= half
+      then Slice.index_usize amplitude k
+      else ok (Float.ofBits 0)
+    let s ← Slice.update spectrum k fl
+    let k1 ← k + 1#usize
+    ok (cont (s, k1))
+  else ok (done spectrum)
+
+/-- [conjure_dsp_lib::fir_design::linear_phase_f64]: loop 0:
+    Source: 'src/fir_design.rs', lines 149:4-152:5
+    Visibility: public -/
+@[rust_loop]
+def fir_design.linear_phase_f64_loop
+  (amplitude : Slice Float) (spectrum : Slice Float) (n : Std.Usize)
+  (half : Std.Usize) (k : Std.Usize) :
+  Result (Slice Float)
+  := do
+  loop
+    (fun (spectrum1, k1) => fir_design.linear_phase_f64_loop.body amplitude n
+      half spectrum1 k1)
+    (spectrum, k)
+
+/-- [conjure_dsp_lib::fir_design::linear_phase_f64]:
+    Source: 'src/fir_design.rs', lines 135:0-154:1
+    Visibility: public -/
+def fir_design.linear_phase_f64
+  (amplitude : Slice Float) (window : Slice Float) (kernel : Slice Float)
+  (spectrum : Slice Float) (scratch : Slice Float) (trig : Slice Float) :
+  Result (Bool × (Slice Float) × (Slice Float) × (Slice Float))
+  := do
+  let n := Slice.len kernel
+  let half ← n / 2#usize
+  if n < 2#usize
+  then ok (false, kernel, spectrum, scratch)
+  else
+    let i := Slice.len amplitude
+    let i1 ← half + 1#usize
+    if i != i1
+    then ok (false, kernel, spectrum, scratch)
+    else
+      let i2 := Slice.len window
+      if i2 != n
+      then ok (false, kernel, spectrum, scratch)
+      else
+        let i3 := Slice.len spectrum
+        if i3 != n
+        then ok (false, kernel, spectrum, scratch)
+        else
+          let spectrum1 ←
+            fir_design.linear_phase_f64_loop amplitude spectrum n half 0#usize
+          let (b, kernel1, scratch1) ←
+            fir_design.kernel_from_spectrum_f64 spectrum1 window kernel scratch
+              trig
+          ok (b, kernel1, spectrum1, scratch1)
+
+/-- [conjure_dsp_lib::fir_design::hann_periodic_f32]: loop body 0:
+    Source: 'src/fir_design.rs', lines 199:4-202:5
+    Visibility: public -/
+@[rust_loop_body]
+def fir_design.hann_periodic_f32_loop.body
+  (n : Std.Usize) (window : Slice Float32) (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float32) × Std.Usize) (Slice Float32))
+  := do
+  if i < n
+  then
+    let fl ← lift (UScalar.toFloat i)
+    let fl1 ← lift (UScalar.toFloat n)
+    let fl2 ←
+      libm.math.cos.cos (Float.div (Float.mul core.f64.consts.TAU fl) fl1)
+    let fl3 ←
+      lift (Float.castToFloat32 (Float.sub (Float.ofBits 4602678819172646912)
+        (Float.mul (Float.ofBits 4602678819172646912) fl2)))
+    let s ← Slice.update window i fl3
+    let i1 ← i + 1#usize
+    ok (cont (s, i1))
+  else ok (done window)
+
+/-- [conjure_dsp_lib::fir_design::hann_periodic_f32]: loop 0:
+    Source: 'src/fir_design.rs', lines 199:4-202:5
+    Visibility: public -/
+@[rust_loop]
+def fir_design.hann_periodic_f32_loop
+  (window : Slice Float32) (n : Std.Usize) (i : Std.Usize) :
+  Result (Slice Float32)
+  := do
+  loop
+    (fun (window1, i1) => fir_design.hann_periodic_f32_loop.body n window1 i1)
+    (window, i)
+
+/-- [conjure_dsp_lib::fir_design::hann_periodic_f32]:
+    Source: 'src/fir_design.rs', lines 196:0-203:1
+    Visibility: public -/
+def fir_design.hann_periodic_f32
+  (window : Slice Float32) : Result (Slice Float32) := do
+  let n := Slice.len window
+  fir_design.hann_periodic_f32_loop window n 0#usize
+
+/-- [conjure_dsp_lib::fir_design::swap_halves_f32]: loop body 0:
+    Source: 'src/fir_design.rs', lines 266:4-272:5 -/
+@[rust_loop_body]
+def fir_design.swap_halves_f32_loop.body
+  (half : Std.Usize) (t : Slice Float32) (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float32) × Std.Usize) (Slice Float32))
+  := do
+  if i < half
+  then
+    let low ← Slice.index_usize t i
+    let i1 ← i + half
+    let high ← Slice.index_usize t i1
+    let t1 ← Slice.update t i high
+    let s ← Slice.update t1 i1 low
+    let i2 ← i + 1#usize
+    ok (cont (s, i2))
+  else ok (done t)
+
+/-- [conjure_dsp_lib::fir_design::swap_halves_f32]: loop 0:
+    Source: 'src/fir_design.rs', lines 266:4-272:5 -/
+@[rust_loop]
+def fir_design.swap_halves_f32_loop
+  (t : Slice Float32) (half : Std.Usize) (i : Std.Usize) :
+  Result (Slice Float32)
+  := do
+  loop
+    (fun (t1, i1) => fir_design.swap_halves_f32_loop.body half t1 i1)
+    (t, i)
+
+/-- [conjure_dsp_lib::fir_design::swap_halves_f32]:
+    Source: 'src/fir_design.rs', lines 263:0-273:1 -/
+def fir_design.swap_halves_f32
+  (t : Slice Float32) : Result (Slice Float32) := do
+  let i := Slice.len t
+  let half ← i / 2#usize
+  fir_design.swap_halves_f32_loop t half 0#usize
+
+/-- [conjure_dsp_lib::fir_design::kernel_from_spectrum_f32]: loop body 0:
+    Source: 'src/fir_design.rs', lines 255:4-258:5 -/
+@[rust_loop_body]
+def fir_design.kernel_from_spectrum_f32_loop.body
+  (window : Slice Float32) (n : Std.Usize) (inv_n : Float32)
+  (kernel : Slice Float32) (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float32) × Std.Usize) (Slice Float32))
+  := do
+  if i < n
+  then
+    let fl ← Slice.index_usize kernel i
+    let fl1 ← Slice.index_usize window i
+    let s ← Slice.update kernel i (Float32.mul (Float32.mul fl inv_n) fl1)
+    let i1 ← i + 1#usize
+    ok (cont (s, i1))
+  else ok (done kernel)
+
+/-- [conjure_dsp_lib::fir_design::kernel_from_spectrum_f32]: loop 0:
+    Source: 'src/fir_design.rs', lines 255:4-258:5 -/
+@[rust_loop]
+def fir_design.kernel_from_spectrum_f32_loop
+  (window : Slice Float32) (kernel : Slice Float32) (n : Std.Usize)
+  (inv_n : Float32) (i : Std.Usize) :
+  Result (Slice Float32)
+  := do
+  loop
+    (fun (kernel1, i1) => fir_design.kernel_from_spectrum_f32_loop.body window
+      n inv_n kernel1 i1)
+    (kernel, i)
+
+/-- [conjure_dsp_lib::fir_design::kernel_from_spectrum_f32]:
+    Source: 'src/fir_design.rs', lines 241:0-260:1 -/
+def fir_design.kernel_from_spectrum_f32
+  (spectrum : Slice Float32) (window : Slice Float32) (kernel : Slice Float32)
+  (scratch : Slice Float32) (trig : Slice Float32) :
+  Result (Bool × (Slice Float32) × (Slice Float32))
+  := do
+  let (b, kernel1, scratch1) ←
+    fft_real.inverse_f32 spectrum kernel scratch trig
+  if b
+  then
+    let kernel2 ← fir_design.swap_halves_f32 kernel1
+    let n := Slice.len kernel2
+    let fl ← lift (UScalar.toFloat n)
+    let inv_n ←
+      lift (Float.castToFloat32 (Float.div (Float.ofBits 4607182418800017408)
+        fl))
+    let kernel3 ←
+      fir_design.kernel_from_spectrum_f32_loop window kernel2 n inv_n 0#usize
+    ok (true, kernel3, scratch1)
+  else ok (false, kernel1, scratch1)
+
+/-- [conjure_dsp_lib::fir_design::linear_phase_f32]: loop body 0:
+    Source: 'src/fir_design.rs', lines 231:4-234:5
+    Visibility: public -/
+@[rust_loop_body]
+def fir_design.linear_phase_f32_loop.body
+  (amplitude : Slice Float32) (n : Std.Usize) (half : Std.Usize)
+  (spectrum : Slice Float32) (k : Std.Usize) :
+  Result (ControlFlow ((Slice Float32) × Std.Usize) (Slice Float32))
+  := do
+  if k < n
+  then
+    let fl ←
+      if k <= half
+      then Slice.index_usize amplitude k
+      else ok (Float32.ofBits 0)
+    let s ← Slice.update spectrum k fl
+    let k1 ← k + 1#usize
+    ok (cont (s, k1))
+  else ok (done spectrum)
+
+/-- [conjure_dsp_lib::fir_design::linear_phase_f32]: loop 0:
+    Source: 'src/fir_design.rs', lines 231:4-234:5
+    Visibility: public -/
+@[rust_loop]
+def fir_design.linear_phase_f32_loop
+  (amplitude : Slice Float32) (spectrum : Slice Float32) (n : Std.Usize)
+  (half : Std.Usize) (k : Std.Usize) :
+  Result (Slice Float32)
+  := do
+  loop
+    (fun (spectrum1, k1) => fir_design.linear_phase_f32_loop.body amplitude n
+      half spectrum1 k1)
+    (spectrum, k)
+
+/-- [conjure_dsp_lib::fir_design::linear_phase_f32]:
+    Source: 'src/fir_design.rs', lines 217:0-236:1
+    Visibility: public -/
+def fir_design.linear_phase_f32
+  (amplitude : Slice Float32) (window : Slice Float32) (kernel : Slice Float32)
+  (spectrum : Slice Float32) (scratch : Slice Float32) (trig : Slice Float32) :
+  Result (Bool × (Slice Float32) × (Slice Float32) × (Slice Float32))
+  := do
+  let n := Slice.len kernel
+  let half ← n / 2#usize
+  if n < 2#usize
+  then ok (false, kernel, spectrum, scratch)
+  else
+    let i := Slice.len amplitude
+    let i1 ← half + 1#usize
+    if i != i1
+    then ok (false, kernel, spectrum, scratch)
+    else
+      let i2 := Slice.len window
+      if i2 != n
+      then ok (false, kernel, spectrum, scratch)
+      else
+        let i3 := Slice.len spectrum
+        if i3 != n
+        then ok (false, kernel, spectrum, scratch)
+        else
+          let spectrum1 ←
+            fir_design.linear_phase_f32_loop amplitude spectrum n half 0#usize
+          let (b, kernel1, scratch1) ←
+            fir_design.kernel_from_spectrum_f32 spectrum1 window kernel scratch
+              trig
+          ok (b, kernel1, spectrum1, scratch1)
 
 /-- [conjure_dsp_lib::gain::apply_f64]:
     Source: 'src/gain.rs', lines 6:0-8:1

@@ -47,6 +47,7 @@ pub mod convolution;
 pub mod crossfade;
 pub mod delay;
 pub mod fft_real;
+pub mod fir_design;
 pub mod gain;
 pub mod linear_smoother;
 pub mod mid_side;

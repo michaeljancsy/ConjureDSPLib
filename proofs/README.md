@@ -275,6 +275,12 @@ index, no arithmetic overflow on indices, and it terminates.
 | (the crossfade's weights) | `convolution.fadeGain_f64_exact`, `convolution.fadeGain_f64_last` | `Convolution/BridgeF64.lean` | For `B = 2^b` with `b ≤ 29` and `i < B`: `g` and `1 - g` are finite, with values exactly `(i + 1)/B` and `1 - (i + 1)/B`. At `i = B - 1`, `g` is the float `1`, so by `crossfade.linMix_f64_one` the output is `y_new`, whatever `y_old` is. |
 | `convolution::*_f32` | the `_f32` versions of the rows above | `Convolution/SpecF32.lean`, `Convolution/BridgeF32.lean` | The same in binary32, with `2⁻¹²⁶` for `2⁻¹⁰²²` in `set_filter_f32_exact`, and `b ≤ 24` in `fadeGain_f32_exact`. |
 | (convolution in exact arithmetic) | `convolution.filterOut_real_eq_convolution` (and `convolution.dft_circular`, `convolution.binProduct_real_dft`, `convolution.circular_real_partition`) | `Convolution/Exact.lean` | **The output is the convolution.** The steps on real numbers, with `√2/2` and `2` exact, a table of exact cosines (`ExactTable`) and the factor `1/K` exact, for every `B = 2^b`, any `b`, every `P ≥ 1` and every filter `h` that is 0 from `P·B` on: from silence, sample `i < B` of the output of call `j` (counting from 0) is `Σ_{m≤n} h[m]·x[n-m]` with `n = j·B + i` (`convolution_real`), `x` the whole input. On the way: the DFT of a circular convolution is the product of the DFTs, and `binProduct` is that product in the layout of `fft_real`. |
+| `fir_design::hann_periodic_f64` | `fir_design.hann_periodic_f64_ok`, `fir_design.hann_periodic_f64_eq` | `FirDesign/SpecF64.lean` | Never fails, for any slice. With `n` its length, entry `i` becomes `hann_f64 n i = 0.5 - 0.5 * libm.cosModel_f64 ((TAU * castNat_f64 i) / castNat_f64 n)` (`TAU` is `core.f64.consts.TAU`), in binary64, in that order. |
+| `fir_design::linear_phase_f64` | `fir_design.linear_phase_f64_ok`, `fir_design.linear_phase_f64_eq`, `fir_design.linear_phase_f64_invalid` (and `fir_design.linear_phase_f64_loop_spec`, `fir_design.kernel_from_spectrum_f64_eq`, `fir_design.kernel_from_spectrum_f64_loop_spec`, `fir_design.kernel_from_spectrum_f64_invalid`, `fir_design.swap_halves_f64_spec`, `fir_design.swap_step`) | `FirDesign/SpecF64.lean`, `FirDesign/Basic.lean` | Never fails, for any arguments. Sizes are valid (`fir_design.Valid`) when the kernel has `n = 2^bits` taps with `1 ≤ bits ≤ 30`, `amplitude` has `n/2 + 1` elements, `window` and `spectrum` `n`, `scratch` at least `n` and `trig` at least `trigLen n`. Then it returns `true`, and tap `i` is `(t ((i + n/2) mod n) * m) * window[i]`, where `t` is `fft_real.inverse` of the target in the FFT's layout (`amplitude[k]` for `k ≤ n/2`, `+0` for `n/2 < k < n`) and the table, and `m = rescaleFactor_f64 n = 1.0 / castNat_f64 n` (`fir_design.linearPhase`), each operation in binary64 in that grouping. When the sizes are not valid it returns `false`, and the kernel and `scratch` are unchanged (`spectrum` keeps only its length). |
+| `fir_design::linear_phase_f64` | `fir_design.mul_inv_n_f64_exact` | `FirDesign/BridgeF64.lean` | **Dividing by `n` is exact.** For `n = 2^bits` with `bits ≤ 30`, a finite `t` of value `X` times `rescaleFactor_f64 n` is finite with value exactly `X / n`, provided `X / n` is 0 or at least `2⁻¹⁰²²` in size (the smallest normal number). |
+| `fir_design::hann_periodic_f32`, `linear_phase_f32` | the `_f32` versions of the three rows above (`fir_design.hann_periodic_f32_ok` … `fir_design.mul_inv_n_f32_exact`) | `FirDesign/SpecF32.lean`, `FirDesign/BridgeF32.lean` | The same in binary32. Entry `i` of the window is `hann_f64 n i` rounded to binary32 (`Float.castToFloat32`), and the factor is `rescaleFactor_f64 n` rounded to binary32. `mul_inv_n_f32_exact` has `2⁻¹²⁶` for `2⁻¹⁰²²`. |
+| (the design in exact arithmetic) | `fir_design.linearPhase_real_dft`, `fir_design.linearPhase_real_dft_all`, `fir_design.linearPhase_real_dft_hann`, `fir_design.linearPhase_real_symm`, `fir_design.linearPhase_real_response` (and `fir_design.kernelOf_real_dft`, `fir_design.dft_real_hann`, `fir_design.centered_sums`, `fir_design.reversed_sums`, `fir_design.inverse_zeroPhase_sums`, `fir_design.inverse_zeroPhase_even`) | `FirDesign/Exact.lean` | `fir_design.linearPhase` on real numbers (`linearPhase_real`), with `√2/2`, `2` and `1/n` exact and a table of exact cosines (`ExactTable trig bits`), for every `n = 2^bits` with `bits ≥ 1`, target `a` and window `w`. **Without a window** (`w = 1`), the DFT (`dft_real`) of the kernel at bin `k ≤ n/2` is `(-1)^k·a[k]`, and at any `k` it is `(-1)^k` times the target extended evenly with period `n` (`evenAt_real`). **With the Hann window** (`hann_real n`), at `k ≤ n/2` it is `(-1)^k·(a[k]/2 + a[k-1]/4 + a[k+1]/4)`, with `a[1]` for `a[-1]` and `a[n/2-1]` for `a[n/2+1]`. **Symmetry:** when `w[n-i] = w[i]` for `0 < i < n`, tap `n - i` equals tap `i` for `0 < i < n`. **Delay:** when also `w[0] = 0`, for every real `ω`, `Σ_{i<n} kernel[i]·e^(-jωi)` is `e^(-jωn/2)` times the real number `Σ_{i<n} kernel[i]·cos(ω(i - n/2))`. |
+| (the Hann window in exact arithmetic) | `fir_design.hann_real_zero`, `fir_design.hann_real_half`, `fir_design.hann_real_symm` | `FirDesign/Exact.lean` | `hann_real n i = 1/2 - 1/2·cos(2πi/n)` is 0 at `i = 0`, 1 at `i = n/2` for even `n > 0`, and has `hann_real n (n - i) = hann_real n i` for `i ≤ n`, `n > 0`. |
 | `noise::LcgState::new`, `next_u15` | `noise.LcgState.new_eq`, `noise.next_u15_eq`, `noise.next_u15_lt` (and `noise.lcgStep_lt`, `noise.lcgStep_iterate_lt`, `noise.lcgStep_mod`, `Noise/Basic.lean`) | `Noise/Spec.lean` | Never fail. `new(seed)` stores a state of value `seed mod 2^31`. For any state `s`, `next_u15` sets the state to `lcgStep s = (1103515245·s + 12345) mod 2^31` (as natural numbers) and returns `out s' = ⌊s'/2^16⌋` of the new state `s'`, which is below `2^15`. The state after a step is below `2^31` (`lcgStep_lt`), and from a state below `2^31` it stays below (`lcgStep_iterate_lt`). Only `s mod 2^31` affects the step: `lcgStep (s mod 2^31) = lcgStep s` (`lcgStep_mod`). |
 | `noise::next_f64` | `noise.next_f64_eq`, `noise.next_f64_exact` (and `noise.u32_toFloat_eq_castNat_f64`) | `Noise/SpecF64.lean`, `Noise/BridgeF64.lean` | Never fails; advances the state as `next_u15` does and returns `noise_f64 r = (castNat_f64 r - 16384) / 16384` in binary64 (`16384` is `c16384_f64`, bits `0x40D0000000000000`; `castNat_f64` is Rust's `r as f64`), with `r` the new state's output. That value is finite and exactly `noise_real r = (r - 16384)/16384`. |
 | (noise values) | `noise.real_noise_f64`, `noise.noise_f64_range` (and `noise.noise_real_range`, `noise.noise_real_mul`, `Noise/Basic.lean`) | `Noise/BridgeF64.lean` | For every `r < 2^15`, `noise_f64 r` is finite with value exactly `(r - 16384)/16384` (the conversion, the subtraction and the division are each exact), so `-1 ≤ value < 1` and `16384·value` is the whole number `r - 16384`. |
@@ -306,9 +312,9 @@ and `arctan` functions of `clip`, `complex::sqrt_*`, `complex::quad_roots_*`, `a
 `analog::fractional_slope_*`, `analog::butterworth_low_shelf_*`, `analog::lp_to_bp_*`,
 `analog::band_edges_*`, `analog::q_from_edges_*`, `analog::octaves_from_q_*`,
 `analog::q_from_octaves_*`, the functions of `analog::cookbook` and `prototype`,
-`fft_real::init_trig_*`, `special::agm_*`, `ellipk_kp_*` and `ellipk_*`, "never fails" holds given
-the libm model in `Code/FunsExternal.lean`, which assumes that libm's functions never panic (see
-"What is assumed, not proved").
+`fft_real::init_trig_*`, `fir_design::hann_periodic_*`, `special::agm_*`, `ellipk_kp_*` and
+`ellipk_*`, "never fails" holds given the libm model in `Code/FunsExternal.lean`, which assumes that
+libm's functions never panic (see "What is assumed, not proved").
 
 For the biquad whole-block theorems (`Biquad/Block.lean`, `Biquad/BlockF64.lean`), every
 quantity below is computed from the real values of the stored coefficients, with `u` and `η` of
@@ -1114,6 +1120,15 @@ Also measured, not proved:
   `[-1, 1)`, and `B ≤ 256`, the largest difference was below `2e-14·√N` in `f64` and `5e-7·√N` in
   `f32` (measured, not proved). Also not proved: that a host whose blocks do not have `B` samples
   adds up to `B` samples of latency by collecting them (worked out outside Lean, not proved).
+- For FIR design (`fir_design::*`), not proved: any bound on the rounding error of `linear_phase_*`,
+  or that the computed kernel and Hann window are symmetric about `n/2`. For every power of two `n`
+  from 2 to `2^20`, the window's entries `i` and `n - i` were equal in `f32` and within
+  `2·f64::EPSILON` in `f64`; for a pseudo-random smooth target between 0 and 1 of each size, without
+  a window and with the Hann window, the kernel's were within half the type's `EPSILON` (measured,
+  not proved). Worked out outside Lean, not proved: that sampling the target at `n` points makes the
+  impulse response wrap around (time aliasing), less so for a smooth target or a larger `n`,
+  whatever the window; and that a kernel whose tap 0 is not 0 need not have a delay of `n/2` samples
+  between the frequencies `2πk/n`.
 - For noise (`noise::*`), not proved: any statistical property of the output beyond the exact
   facts in the table above, such as the independence of successive values or a flat spectrum
   (none is measured here either); that `2^31` samples at 48 kHz last about 12.4 hours (worked
@@ -1254,15 +1269,15 @@ Also measured, not proved:
   numbers; `Block.lean` holds the whole-block argument on real numbers only, shared by both
   precisions, and `BlockF64.lean`/`BlockF32.lean` apply it to the Rust functions; `Exact.lean` (real
   numbers only, `OnePole/`, `Smoother/`, `Crossfade/`, `MidSide/`, `Clip/`, `Complex/`, `Analog/`,
-  `Biquad/`, `FftReal/`, `Convolution/`) proves what the filter (or the matrix, the FFT, or the
-  complex, analog-section or bilinear-transform formulas) does in exact arithmetic; `Textbook.lean`
-  (real numbers only) shows the code's form of a filter equals the textbook formula;
-  `Contraction.lean` (real numbers only) builds a `Contraction` for biquads with complex poles,
-  distinct real poles or a repeated real pole inside the unit circle, or with poles close together
-  when its `ρ < 1` (`Biquad/`), or for the SVF with complex poles or from a biquad one (`Svf/`);
-  `Basic.lean` holds facts that both precisions' files use: in `Delay/`, about lists, natural
-  numbers and Aeneas's `Result`; in `MidSide/`, about lists, values on a format's grid and the
-  real-number rounding-error argument; in `Clip/`, about Aeneas's loops, Lean's float model
+  `Biquad/`, `FftReal/`, `Convolution/`, `FirDesign/`) proves what the filter (or the matrix, the
+  FFT, the FIR design, or the complex, analog-section or bilinear-transform formulas) does in exact
+  arithmetic; `Textbook.lean` (real numbers only) shows the code's form of a filter equals the
+  textbook formula; `Contraction.lean` (real numbers only) builds a `Contraction` for biquads with
+  complex poles, distinct real poles or a repeated real pole inside the unit circle, or with poles
+  close together when its `ρ < 1` (`Biquad/`), or for the SVF with complex poles or from a biquad
+  one (`Svf/`); `Basic.lean` holds facts that both precisions' files use: in `Delay/`, about lists,
+  natural numbers and Aeneas's `Result`; in `MidSide/`, about lists, values on a format's grid and
+  the real-number rounding-error argument; in `Clip/`, about Aeneas's loops, Lean's float model
   (dividing, packing and comparing negated values), values on a format's grid and the cubic with
   each operation rounded, on real numbers; in `Complex/`, about Lean's float model (commuting,
   negating twice) and the real-number rounding-error arguments; in `Analog/`, the real-number
@@ -1270,17 +1285,18 @@ Also measured, not proved:
   `Prototype/`, the angles, the layout of the poles and zeros and the ripple factor in exact
   arithmetic; in `FftReal/`, the passes for any kind of number, bit reversal, and the list and index
   facts of the loops; in `Convolution/`, the steps for any kind of number, how a block moves the
-  delay line on, and ranges of slices; in `Noise/`, the generator on natural and real numbers (its
-  period, low bits, sums over a period, and the C example) and the list facts of the block loops; in
-  `Special/`, about Aeneas's `Result`, Lean's float model (multiplying two negated values, canonical
-  unpacked values and their order, and IEEE `<`), the series `I₀` on real numbers, the
-  arithmetic-geometric mean on real numbers and the rounding-error arguments of both; `Spec.lean`
-  (`FftReal/`, `Convolution/`, `Noise/`) says what translated code with no floats computes, shared
-  by both precisions; `BesselF64.lean`/`BesselF32.lean` (`Special/`) each hold, for one function,
-  what the translated code computes, the exact facts and the error bound, and so do
-  `AgmF64.lean`/`AgmF32.lean` for the arithmetic-geometric mean and the elliptic integral;
-  `Line.lean` (real numbers only, `Gain/`) holds the gain ramp's straight line and the error of one
-  ramp gain and of the step, shared by both precisions' `Bridge` files.
+  delay line on, and ranges of slices; in `FirDesign/`, the design's steps for any kind of number;
+  in `Noise/`, the generator on natural and real numbers (its period, low bits, sums over a period,
+  and the C example) and the list facts of the block loops; in `Special/`, about Aeneas's `Result`,
+  Lean's float model (multiplying two negated values, canonical unpacked values and their order, and
+  IEEE `<`), the series `I₀` on real numbers, the arithmetic-geometric mean on real numbers and the
+  rounding-error arguments of both; `Spec.lean` (`FftReal/`, `Convolution/`, `Noise/`) says what
+  translated code with no floats computes, shared by both precisions;
+  `BesselF64.lean`/`BesselF32.lean` (`Special/`) each hold, for one function, what the translated
+  code computes, the exact facts and the error bound, and so do `AgmF64.lean`/`AgmF32.lean` for the
+  arithmetic-geometric mean and the elliptic integral; `Line.lean` (real numbers only, `Gain/`)
+  holds the gain ramp's straight line and the error of one ramp gain and of the step, shared by both
+  precisions' `Bridge` files.
 - Names: Lean names about one precision end in `_f64` or `_f32`, like the Rust names
   (`filt_f64`, `real_f32`, `NoOverflow_f64`), and the filter functions keep the `filt_` prefix
   (`filt_real`). Otherwise Lean names follow Mathlib: definitions that are statements start with
@@ -1450,6 +1466,15 @@ Also measured, not proved:
   its facts from `Gain/`, `crossfade.linMix_f64` and its facts from `Crossfade/`,
   `delay.exists_ok_of_spec` and `delay.succ_mod_eq` from `Delay/Basic.lean`, `complex.one_f64` and
   `complex.zero_f64` from `Complex/BridgeF64.lean`, and the facts about values on the grid from `MidSide/`.
+- `FirDesign/` has `Basic.lean` (the design's steps, for any kind of number, and the sizes it
+  accepts), `SpecF64.lean`/`SpecF32.lean` (what the translated code computes),
+  `BridgeF64.lean`/`BridgeF32.lean` (the division by `n` is exact) and `Exact.lean` (real numbers
+  only: the kernel's DFT, symmetry and delay, and the Hann window). It reuses the FFT's
+  `fft_real.inverse_f64_eq`, `fft_real.rescaleFactor_f64`, `fft_real.rescale_f64_exact`,
+  `fft_real.inverse_congr` and exact-arithmetic theorems from `FftReal/`,
+  `gain.usize_toFloat_eq_castNat_f64` from `Gain/SpecF64.lean`, `delay.exists_ok_of_spec` from
+  `Delay/Basic.lean`, `complex.zero_f64` from `Complex/SpecF64.lean` and `mid_side.half_f64` from
+  `MidSide/SpecF64.lean`.
 - `Noise/` has `Basic.lean` (natural and real numbers only, shared by both precisions: the
   generator's step and output, the C example, the low bits, the full period, the mean and mean
   square over a period, and the list facts of the block loops), `Spec.lean` (what the translated

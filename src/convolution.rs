@@ -110,7 +110,7 @@
 //!   table's cosines exact), from silence, every output sample is the sum `y[n]` above, at the time
 //!   `n` of its own input sample (`convolution.filterOut_real_eq_convolution`).
 //! - **Preparing the filter divides by `K` exactly** when the undivided value is finite and the
-//!   result is 0 or at least `2^-1022` in size (`2^-126` in `f32`)
+//!   exact quotient is 0 or at least `2^-1022` in size (`2^-126` in `f32`)
 //!   (`convolution.set_filter_f64_exact`).
 //! - **The crossfade.** A crossfade block's output is the formula above on the outputs
 //!   [`process_f64`] gives with either filter from the same state, and it leaves the state either

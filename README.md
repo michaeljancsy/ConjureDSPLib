@@ -46,9 +46,14 @@ shared by both precisions.
   a chosen frequency lands exactly (`CoeffsF64::bilinear`, and `bilinear1` for first-order
   sections); and a band-pass from a center frequency and a quality factor `Q`, with gain 1 (0 dB) at
   the center for every `Q > 0` in exact arithmetic, by the closed form in R. Bristow-Johnson's
-  *Audio EQ Cookbook* (`CoeffsF64::band_pass`). Also in direct form I, whose state is the previous
-  two inputs and outputs (`step_df1`, `process_df1`), with cascades (`process_df1_cascade`) and one
-  set of coefficients per sample (`process_df1_varying`).
+  *Audio EQ Cookbook* (`CoeffsF64::band_pass`); and low-pass, high-pass, band-pass and peaking EQ
+  designs whose magnitude, in exact arithmetic and when the square roots' arguments are not
+  negative, equals the analog prototype's at chosen frequencies, after M. Vicanek
+  (`CoeffsF64::matched_low_pass`, `matched_high_pass`, `matched_band_pass`, `matched_peak`, and the
+  simpler `matched_low_pass_simple`, `matched_high_pass_simple`, `matched_band_pass_simple`). Also
+  in direct form I, whose state is the previous two inputs and outputs (`step_df1`, `process_df1`),
+  with cascades (`process_df1_cascade`) and one set of coefficients per sample
+  (`process_df1_varying`).
 - `svf`: trapezoidal state-variable filter, with design functions for eight shapes (low-pass,
   high-pass, band-pass, notch, all-pass, bell, low shelf, high shelf), whose formulas follow
   A. Simper (Cytomic); `CoeffsF64::design` picks the design function by a `Shape`.
@@ -96,7 +101,8 @@ shared by both precisions.
   slope (`q_from_shelf_slope`).
 - `prototype`: the poles, zeros and gain of normalized analog low-pass filters (band edge 1 rad/s)
   of any order: Butterworth (`butterworth`), Chebyshev type I with a chosen pass-band ripple
-  (`chebyshev1`) and type II with a chosen stop-band attenuation (`chebyshev2`). One pole is stored
+  (`chebyshev1`) and type II with a chosen stop-band attenuation (`chebyshev2`), and elliptic with
+  both (`elliptic`; `elliptic_selectivity` gives the ratio of its band edges). One pole is stored
   per conjugate pair, then the real pole of an odd order, ready for `analog::sections_from_poles`.
 - `fft_real`: fast Fourier transform of a block of `n` real samples, `n` a power of two up to
   `2^30`, into `n` real numbers (`forward`), and back (`inverse`, which returns `n` times the
@@ -114,6 +120,9 @@ shared by both precisions.
   linear-phase filter from a magnitude (`linear_phase`), or a filter from a magnitude and phase
   given as real and imaginary parts (`from_response`); and the periodic Hann window
   (`hann_periodic`).
+- `stft`: short-time Fourier analysis: a stream of samples cut into overlapping frames of `n`, one
+  every `n/2` samples (`push`), and the magnitude spectrum of each, windowed, through `fft_real`
+  (`analyze`), for `n` a power of two from 4 to `2^30`; `reset` starts again.
 - `noise`: noise in `[-1, 1)` from the linear congruential generator of the C standard's example
   `rand` (15 output bits from a 31-bit state), the same on every run: one value at a time
   (`next`), or a block filled (`fill`) or added to (`add`). Not for statistical work.
@@ -279,6 +288,7 @@ substitute for them.
 | `clip` | The computed cubic is exactly `±2.0 / 3.0` from `±1` outward; for every `v` that is not NaN its size is at most `2.0 / 3.0 + 2^-53` in `f64` (reached for some `v`) and at most `2.0 / 3.0` in `f32`; for every finite `v` it is within `(13/12)·2^-53` (`(13/12)·2^-24` in `f32`) of the exact curve. The computed cubic (except at the two zeros, which both give `+0`) and algebraic curve are odd, bit for bit (a NaN is only known to stay NaN). In exact arithmetic: all four curves are odd, continuous and never decrease, have slope 1 at 0, and are at most `2/3` (cubic) or below 1 (the others) in size; and for `\|A\| ≤ 1` the cubic turns `A·sin θ` into `(A - A³/4)·sin θ + (A³/12)·sin 3θ` |
 | `biquad` | From a zero state (or one matching a given history), equals the textbook recurrence in exact arithmetic; whole-block error bound (*); the bilinear transform computes exactly the stated operations (libm modeled, see below), and in exact arithmetic (for `a0 ≠ 0` and `K ≠ 0`, `a0` the normalizing term and `K` the prewarping constant) its formula is the analog section's `H(s)` at `s = (1/K)·(1 - z⁻¹)/(1 + z⁻¹)` (`z` the digital frequency variable, where `H`'s denominator is nonzero), keeps the gains at DC, at Nyquist (the analog limit at infinity) and at the chosen frequency (each where the analog denominator there is nonzero), and gives `\|a2\| < 1` and `\|a1\| < 1 + a2` for `K > 0` and a stable analog second-order section; nothing about the stored coefficients' responses |
 | `biquad` (`band_pass`) | Computes exactly the stated operations (libm modeled, see below), with `b1 = 0` and `b2 = -b0` for any arguments; in exact arithmetic, for `0 < ω0 < π` (`ω0` the center frequency in radians per sample) and `Q > 0`: response 1 at the center, gain at most 1 at every frequency, response 0 at DC and Nyquist, `\|a2\| < 1` and `\|a1\| < 1 + a2`, and the same coefficients as the bilinear transform of `(s/Q)/(s² + s/Q + 1)`; nothing about the stored coefficients' responses |
+| `biquad` (`matched_*`) | Each function computes exactly the stated operations (libm modeled, see below), the `f32` ones in `f64` with each coefficient then rounded; in exact arithmetic, for `0 < ω0 < π` (`ω0` the cutoff or center frequency in radians per sample), `Q > 0` and a linear gain `G > 0` at the center: `\|a2\| < 1` and `\|a1\| < 1 + a2`; at DC, gain 1 (low-pass; peaking EQ, given the condition below), a double zero (high-pass) or response 0 (band-pass); at `ω0`, gain `Q` (low-pass, high-pass), 1 (band-pass) or `G` (peaking EQ), the last two with zero slope, given, except for the high-pass, that the square roots' arguments are not negative; for the simpler fits, the DC conditions and the analog prototype's magnitude at Nyquist; nothing about the stored coefficients' responses, or about how close the exact response is to the analog one elsewhere |
 | `biquad`, direct form I (`*_df1_*`) | Computes exactly the stated operations; the new state is the last two inputs and outputs, whatever the coefficients; with one set of coefficients per sample, every output is the step's formula applied to the actual previous inputs and outputs; two blocks in turn give the outputs and final state of one (with per-sample coefficients, when the first block has one set per sample); a cascade is its sections in turn; for one section with fixed coefficients, whole-block error bound against the textbook recurrence (*) |
 | `svf` | Design functions compute exactly the stated operations (libm modeled, see below); whole-block error bound (*) |
 | `svf_smoothed` | With `P` the control period (1 if it is 0): two blocks in turn, with the same sample rate and control period, give the outputs and final state of one; the coefficients are recomputed only at the sample that finds the countdown at 0, then every `P` samples; each run between two redesigns is exactly `svf::process` with that run's coefficients; from the first redesign at which every smoother has landed, the coefficients are those designed at the targets, bit for bit (a NaN is only known to stay NaN), when every smoother at rest at the start has its value equal to its target bit for bit; `ramp_steps` is at most `max_steps`. In exact arithmetic, without input, the sum of the squares of the filter's two state values never grows, however the coefficients change, when at every sample `g ≥ 0`, `k ≥ 0` and `d` is exact. No error bound across redesigns |
@@ -292,11 +302,12 @@ substitute for them.
 | `analog` (transforms) | Each function computes exactly the stated operations (libm modeled, see below) and leaves `out` unchanged when it is too short. In exact arithmetic, with `H_in` the prototype section's `H` and `H_out` the output's, where the prototype's denominator at the substituted point is nonzero: the low-pass section has `H_out(s) = H_in(s/ω₀)` and the high-pass `H_out(s) = H_in(ω₀/s)` (`ω₀ ≠ 0`, and `s ≠ 0` for the high-pass); the band-pass section of a first-order section, and the product of the two of a second-order section (given exact roots of the quadratics the code solves and `d2 ≠ 0`), equal `H_in((s² + ω₀²)/(B·s))` (`B ≠ 0`, `s ≠ 0`), so at `s = jω` they equal `H_in(j·Q(ω/ω₀ - ω₀/ω))` (`ω`, `ω₀`, `Q` nonzero); from poles, the denominator of a pair with pole `p` is `(s - p)(s - conj p)` and its numerator with a zero `z` is `(s - jz)(s + jz)`; no error bound for the computed sections |
 | `analog` (band edges) | Each function computes exactly the stated operations (libm modeled, see below). For finite `ω₀ > 0` and `Q > 0` without overflow, the computed edges are in order, lower edge ≤ `ω₀` ≤ upper edge (if libm's `sqrt` returns a finite value of at least 1 for every finite argument of at least 1), and each is within a stated bound of the exact edge (if libm's `sqrt` is correctly rounded). In exact arithmetic, for `ω₀ > 0` and `Q > 0`: the edges have product `ω₀²` and difference `ω₀/Q`; the bandwidth in octaves is `(2/ln 2)·asinh(1/(2Q))`; each conversion undoes the other (from a bandwidth other than 0, or from positive edges, lower below upper); the band-pass section made from a prototype has the prototype's response at `-1` and `+1` rad/s at the two edges (where that is defined, and for a second-order section given exact roots and `d2 ≠ 0`); and at the edges the Cookbook's band-passes have half their center power, and its peaking EQ half its center gain in decibels |
 | `analog::cookbook` | Each function computes exactly the stated operations (libm modeled, see below); exact facts for the all-pass, the notch and the 0 dB peaking EQ (given an exact `pow`); in exact arithmetic (for `Q > 0` and `A > 0`), each section's value or level at `ω = 1`, the all-pass's level 1 at every `ω`, and the peaking EQ's and shelves' values at `ω = 0` and as `ω → ∞`; nothing about the stored coefficients' responses |
-| `prototype` | Computes exactly the stated operations (libm modeled, see below); writes nothing and returns 0 for order 0 or a slice that is too short. In exact arithmetic, for order `n ≥ 1`, the Butterworth formula's poles lie on the unit circle, those of the pairs in the left half-plane with positive imaginary part, and are the published `e^(j(2k+n-1)π/(2n))` (`k` from 1), and with the stored layout they give `\|H(jω)\|² = 1/(1 + ω^(2n))`; the Chebyshev formulas' poles lie in the left half-plane, and with the stored layout they give, with `T_n` the Chebyshev polynomial of the first kind, `\|H(jω)\|² = 1/(1 + ε²·T_n(ω)²)` for type I and `T_n(1/ω)²/(T_n(1/ω)² + e²)` at `ω ≠ 0` for type II, where `ε = sqrt(10^(ripple_db/10) - 1)` and `e`, the same from `stop_db`, are above 0; no error bound for the stored values |
+| `prototype` | Computes exactly the stated operations (libm modeled, see below); writes nothing and returns 0 for order 0 or a slice that is too short. In exact arithmetic, for order `n ≥ 1`, the Butterworth formula's poles lie on the unit circle, those of the pairs in the left half-plane with positive imaginary part, and are the published `e^(j(2k+n-1)π/(2n))` (`k` from 1), and with the stored layout they give `\|H(jω)\|² = 1/(1 + ω^(2n))`; the Chebyshev formulas' poles lie in the left half-plane, and with the stored layout they give, with `T_n` the Chebyshev polynomial of the first kind, `\|H(jω)\|² = 1/(1 + ε²·T_n(ω)²)` for type I and `T_n(1/ω)²/(T_n(1/ω)² + e²)` at `ω ≠ 0` for type II, where `ε = sqrt(10^(ripple_db/10) - 1)` and `e`, the same from `stop_db`, are above 0; of the elliptic filter, only the formula for a pole (where the offset's `cn` is not 0) is shown to follow from the addition theorem and imaginary transformation of the Jacobi functions; its response is a standard result, not proved in Lean; no error bound for the stored values |
 | `fft_real` | Each function computes exactly the stated operations (libm's `cos` modeled, see below), and writes nothing when a size is not valid. In exact arithmetic, for every `n = 2^bits` and a table of exact cosines: the forward transform is the discrete Fourier transform `X[k] = Σ_{p=0}^{n-1} x[p]·e^(-j2πkp/n)` (`x` the block, `j` the imaginary unit), with `Re X[k]` stored at `k` for `0 ≤ k ≤ n/2` and `-Im X[k]` at `n/2 + k` for `1 ≤ k < n/2`, and the inverse of that is `n·x`. For `n = 2^bits` elements with `bits ≤ 30`, `rescale` divides a finite element by `n` exactly when the exact quotient is 0 or at least `2^-1022` in size (`2^-126` in `f32`). Negating the input of a transform negates its output (a zero may have either sign, and a NaN is only known to stay NaN). No error bound for the rounded transforms |
 | `convolution` | Each function computes exactly the stated operations, and writes nothing when a size is not valid. In exact arithmetic, with exact FFTs: from silence, every output sample is `y[n] = Σ_{m=0}^{n} h[m]·x[n-m]` (`x` the input, `h` the filter, `n` the time of the sample's own input). After any number of blocks from `reset`, the stored spectra are exactly the computed transforms of the input buffers of the last blocks, and zeros before the first. Dividing the filter's spectra by the FFT size is exact when a value is finite and the exact quotient is 0 or at least `2^-1022` in size (`2^-126` in `f32`). For blocks of `B` samples (in `f32`, `B ≤ 2^24`), the crossfade's two weights are exact. Its last sample is the new filter's, whatever the old one's is (bit for bit, except that a NaN is only known to stay NaN). No error bound for the rounded output |
 | `convolution`, two stages (`*_two_stage_*`) | Each function computes exactly the stated operations, and writes nothing when a size is not valid. After any number of blocks from `reset_two_stage`, with one filter, every output sample is the sum of the two stages' outputs for its own time. In exact arithmetic, with exact FFTs, that sum is the `y[n]` of the row above. No error bound for the rounded output |
 | `fir_design` | Each function computes exactly the stated operations (libm's `cos` modeled, see below); when a size is not valid, `linear_phase` and `from_response` leave the kernel unchanged. In exact arithmetic, for every `n = 2^bits` with `bits ≥ 1` and a table of exact cosines, `linear_phase` with a target `a[k]`, `0 ≤ k ≤ n/2`: without a window (every weight 1), the DFT of the kernel's `n` taps at bin `k` is `(-1)^k·a[k]`; with the periodic Hann window it is `(-1)^k·(a[k]/2 + a[k-1]/4 + a[k+1]/4)`, with `a[1]` for `a[-1]` and `a[n/2-1]` for `a[n/2+1]`; for a window symmetric about `n/2` the taps are too, and if it is also 0 at index 0, the response at every `ω` (radians per sample) is `e^(-jωn/2)` times a real number, a delay of `n/2` samples. `from_response` with a target `re[k] + j·im[k]`, extended to every `k` as `H[k]` with `H[0] = re[0]`, `H[n/2] = re[n/2]`, `H[n-k]` the complex conjugate of `H[k]`, and period `n`: that DFT is `(-1)^k·H[k]` without a window, and `(-1)^k·(H[k]/2 + H[k-1]/4 + H[k+1]/4)` with the Hann window. For valid sizes, when `im[k]` is a zero for `1 ≤ k < n/2`, the computed taps of `from_response` are those of `linear_phase` with `a = re` and the same window (a zero may have either sign, and a NaN is only known to stay NaN). No error bound for the rounded designs |
+| `stft` | Each function computes exactly the stated operations (libm's `sqrt` modeled, see below); when the buffer is not full or a size is not valid, `analyze` changes nothing. After `reset`, for valid sizes and any calls of `push` and `analyze`, successful analysis `m` (from 0) reads the samples `m·n/2` to `m·n/2 + n - 1` of those `push` took, however they were split among calls. In exact arithmetic, for `n = 2^bits` with `bits ≥ 2`, a table of exact cosines and the periodic Hann window, a sine `A·cos(2πci/n + φ)`, `c` whole with `2 ≤ c ≤ n/2 - 2`, reads `\|A\|` at bin `c`, `\|A\|/2` at bins `c ± 1` and 0 at the others. No error bound for the rounded magnitudes |
 | `noise` | Each value is exactly `(r - 16384)/16384` for the generator's output `r`, the same `r` as the C standard's example; from a state below `2^31` (every state after `new` or one step), the state repeats after exactly `2^31` steps; exact mean and mean square over those steps; how often each low bit of the state repeats |
 | `special` | `bessel_i0(±0.0)` is exactly 1, and `bessel_i0(-x)` gives the same bits as `bessel_i0(x)` (a NaN is only known to stay NaN); a finite result is at least 1; for a finite `x` with `\|x\| ≤ 700` (`85` in `f32`) the result is finite and within a relative error of `3.1e-13` (`2.7e-5`) of `I₀(x)`, the sum of the series |
 | `special` (`agm`, `ellipk`) | Each function computes exactly the stated operations (libm modeled, see below). `agm(a, b)` and `agm(b, a)` give the same bits (a NaN is only known to stay NaN); `agm(a, a)` is `a` for a finite `a > 0`; `ellipk_kp(1)` is exactly `FRAC_PI_2`. If libm's `sqrt` is correctly rounded: `agm` is within a relative error of `7.8e-15` (`4.2e-6` in `f32`) of `M(a, b)`, for finite `a`, `b` above 0 and at most `2^511` (`2^63`) with `a·b ≥ 2^-1021` (`2^-125`); `ellipk_kp` is within `8.0e-15` (`4.3e-6`) of `π/(2·M(1, k'))` for a finite `k'` from `2^-1021` to `2^511` (`2^-125` to `2^63`); `ellipk` is within `8.4e-15` (`4.5e-6`) of `π/(2·M(1, √(1 - k²)))` for a finite `k` with `\|k\| < 1` |
@@ -308,14 +319,15 @@ substitute for them.
 | fused `complex` multiplication and `convolution` (`std` feature) | Never fail; compute exactly the stated fused operations; no error bound proved |
 
 (†) Every public DSP function. For the SVF design functions, `svf_smoothed`, the bilinear transform
-(`biquad::CoeffsF64::bilinear*` and the `f32` ones), `biquad::CoeffsF64::band_pass` and the `f32`
-one, `allpass1::coeff_*`, `crossfade::equal_power_*`, `bypass::process_*`, the `tanh`, algebraic and
-`arctan` functions of `clip`, `complex::sqrt_*`, `complex::quad_roots_*`, `analog::extrema_*`,
-`analog::fractional_slope_*`, `analog::butterworth_low_shelf_*`, `analog::lp_to_bp_*`,
-`analog::band_edges_*`, `analog::q_from_edges_*`, `analog::octaves_from_q_*`,
+(`biquad::CoeffsF64::bilinear*` and the `f32` ones), `biquad::CoeffsF64::band_pass`,
+`biquad::CoeffsF64::matched_*` and the `f32` ones, `allpass1::coeff_*`, `crossfade::equal_power_*`,
+`bypass::process_*`, the `tanh`, algebraic and `arctan` functions of `clip`, `complex::sqrt_*`,
+`complex::quad_roots_*`, `analog::extrema_*`, `analog::fractional_slope_*`,
+`analog::butterworth_low_shelf_*`, `analog::lp_to_bp_*`, `analog::band_edges_*`,
+`analog::q_from_edges_*`, `analog::octaves_from_q_*`,
 `analog::q_from_octaves_*`, `analog::cookbook`, `prototype`, `fft_real::init_trig_*`,
-`fir_design::hann_periodic_*`, `special::agm_*`, `special::ellipk*` and `special::jacobi_*`, "never
-fails" assumes libm's functions never panic.
+`fir_design::hann_periodic_*`, `stft::analyze_*`, `special::agm_*`, `special::ellipk*` and
+`special::jacobi_*`, "never fails" assumes libm's functions never panic.
 
 (*) Given a contraction for the stored coefficients: a way of measuring the filter's two state
 values under which each step, without input, multiplies the measure by at most a fixed factor
@@ -390,18 +402,26 @@ noted.
 - `biquad`: `biquad.process_f64_spec`, `biquad.process_f64_block_error`; in exact arithmetic,
   `biquad.filt_real_eq_df1_real_zero` (the textbook recurrence) and
   `biquad.complexPolesContraction`; direct form I, `biquad.step_df1_f64_eq`,
-  `biquad.step_df1_f64_state`, `biquad.process_df1_f64_spec`,
-  `biquad.process_df1_cascade_f64_spec`, `biquad.process_df1_varying_f64_spec`,
-  `biquad.process_df1_varying_f64_signal`, `biquad.process_df1_f64_append`,
-  `biquad.process_df1_cascade_f64_append_sections`, `biquad.process_df1_f64_block_error_of_inputs`;
-  bilinear transform, `biquad.CoeffsF64.bilinear_eq`,
-  `biquad.CoeffsF64.bilinear1_eq`; in exact arithmetic, `biquad.bilinear_real_transfer`,
-  `biquad.bilinear_real_dc`, `biquad.bilinear_real_nyquist`, `biquad.bilinear_real_match`,
-  `biquad.bilinear_real_stable` (and the `bilinear1_real` ones); band-pass,
-  `biquad.CoeffsF64.band_pass_eq`, `biquad.CoeffsF64.band_pass_num`; in exact arithmetic,
+  `biquad.step_df1_f64_state`, `biquad.process_df1_f64_spec`, `biquad.process_df1_cascade_f64_spec`,
+  `biquad.process_df1_varying_f64_spec`, `biquad.process_df1_varying_f64_signal`,
+  `biquad.process_df1_f64_append`, `biquad.process_df1_cascade_f64_append_sections`,
+  `biquad.process_df1_f64_block_error_of_inputs`; bilinear transform,
+  `biquad.CoeffsF64.bilinear_eq`, `biquad.CoeffsF64.bilinear1_eq`; in exact arithmetic,
+  `biquad.bilinear_real_transfer`, `biquad.bilinear_real_dc`, `biquad.bilinear_real_nyquist`,
+  `biquad.bilinear_real_match`, `biquad.bilinear_real_stable` (and the `bilinear1_real` ones);
+  band-pass, `biquad.CoeffsF64.band_pass_eq`, `biquad.CoeffsF64.band_pass_num`; in exact arithmetic,
   `biquad.bandPass_real_center`, `biquad.bandPass_real_norm_le_one`, `biquad.bandPass_real_dc`,
-  `biquad.bandPass_real_nyquist`, `biquad.bandPass_real_stable`,
-  `biquad.bandPass_real_eq_bilinear`.
+  `biquad.bandPass_real_nyquist`, `biquad.bandPass_real_stable`, `biquad.bandPass_real_eq_bilinear`;
+  matched designs, `biquad.CoeffsF64.matched_low_pass_eq` (and one for each other design); in exact
+  arithmetic, `biquad.matchedLowPassCode_real_eq` (and one for each other section-4 design: the
+  code's formulas are the paper's), `biquad.norm_zTransfer_real_sq`, `biquad.matched_real_stable`,
+  `biquad.matchedNum_real_inverts`, `biquad.matchedNum_real_minPhase_iff`,
+  `biquad.matchedLowPass_real_dc`, `biquad.matchedLowPass_real_cutoff`,
+  `biquad.matchedHighPass_real_dc`, `biquad.matchedHighPass_real_cutoff`,
+  `biquad.matchedBandPass_real_dc`, `biquad.matchedBandPass_real_center`,
+  `biquad.matchedPeak_real_match`, `biquad.matchedPeak_real_flat`,
+  `biquad.matchedLowPassSimple_real_match`, `biquad.matchedHighPassSimple_real_match`,
+  `biquad.matchedBandPassSimple_real_match`.
 - `svf`: `svf.process_f64_spec`, `svf.CoeffsF64.low_pass_eq` (and one for each other shape),
   `svf.CoeffsF64.design_eq`, `svf.process_f64_block_error`; in exact arithmetic,
   `svf.complexPolesContraction`, `svf.svfStep_real_sumSq`,
@@ -471,7 +491,9 @@ noted.
   `prototype.chebyshev1_f64_spec`, `prototype.chebyshev2_f64_spec`; in exact arithmetic,
   `prototype.chebyshev1Pole_real_re_neg`, `prototype.chebyshev1Gain_real_eq`,
   `prototype.chebyshev1_real_power`, `prototype.chebyshev2Pole_real_re_neg`,
-  `prototype.chebyshev2_real_power`.
+  `prototype.chebyshev2_real_power`; `prototype.elliptic_f64_spec`,
+  `prototype.elliptic_selectivity_f64_spec`, `prototype.thetaSteps_f64_le`,
+  `prototype.landenSteps_f64_le`; in exact arithmetic, `prototype.ellipticPole_real_eq_sn`.
 - `fft_real`: `fft_real.forward_f64_eq`, `fft_real.inverse_f64_eq`, `fft_real.init_trig_f64_eq`,
   `fft_real.rescale_f64_eq` (and the `_ok` ones, and `_invalid` for the first three),
   `fft_real.rescale_f64_exact`, `fft_real.forward_f64_neg`, `fft_real.inverse_f64_neg`; in exact
@@ -495,6 +517,11 @@ noted.
   `fir_design.linearPhase_real_response`, `fir_design.fromResponse_real_dft`,
   `fir_design.fromResponse_real_dft_all`, `fir_design.fromResponse_real_dft_hann`,
   `fir_design.hann_real_symm`.
+- `stft`: `stft.reset_f64_eq`, `stft.push_f64_eq`, `stft.analyze_f64_eq` (and the `_ok` ones),
+  `stft.analyze_f64_invalid`, `stft.run_f64_frames`, `stft.edge_f64_exact`,
+  `stft.inner_f64_exact`, `stft.mul_edge_f64_exact`, `stft.mul_inner_f64_exact`,
+  `stft.abs_f64_exact`; in exact arithmetic, `stft.frameMag_real_eq`, `stft.frameMag_real_sine`,
+  `stft.frameMag_real_const`, `stft.frameMag_real_alternating`.
 - `noise`: `noise.next_u15_eq`, `noise.next_f64_exact`, `noise.fill_f64_spec`,
   `noise.add_f64_spec`, `noise.add_f64_zero_level`; on natural and real numbers,
   `noise.cRand_eq_lcg_32`, `noise.lcgStep_period`, `noise.bit_minimalPeriod`, `noise.noise_mean`,
@@ -552,16 +579,16 @@ In brief; the full list is in
   like Lean's `Float.fma` / `Float32.fma`: done by the processor's instruction or by the
   platform's software routine.
 - **libm.** The one dependency, `libm` 0.2.16, is not translated. Its `tan`, `pow`, `sqrt`, `hypot`,
-  `ilogb`, `scalbn`, `cos`, `sin`, `ceil`, `expm1`, `asinh`, `sinh`, `cosh`, `tanh`, `atan` and
-  `asin` (and `tanf`, `powf`, `sqrtf`, `hypotf`, `ilogbf`, `scalbnf`, `cosf`, `sinf`, `ceilf`,
-  `expm1f`, `asinhf`, `sinhf`, `coshf`, `tanhf`, `atanf`, `asinf`) are modeled as unknown functions
-  that always return, and return the same float for the same arguments. The proofs hold whatever
-  values these functions return, so they don't depend on `libm`'s accuracy; that accuracy is not
-  proved here either. The exceptions, each stated as a hypothesis of the theorems that need it: the
-  error bounds of complex division take that `scalbn` scales exactly where the division calls it,
-  and the theorem that real coefficients give roots with imaginary part `±0` takes that `sqrt` is
-  correctly rounded, that `hypot(x, ±0)` is `|x|`, that `scalbn` keeps zeros, and that `scalbn`
-  scales exactly where the division calls it (`ScalesExactly`); the error bounds of the
+  `ilogb`, `scalbn`, `cos`, `sin`, `ceil`, `expm1`, `asinh`, `sinh`, `cosh`, `tanh`, `atan`, `asin`
+  and `exp` (and `tanf`, `powf`, `sqrtf`, `hypotf`, `ilogbf`, `scalbnf`, `cosf`, `sinf`, `ceilf`,
+  `expm1f`, `asinhf`, `sinhf`, `coshf`, `tanhf`, `atanf`, `asinf`, `expf`) are modeled as unknown
+  functions that always return, and return the same float for the same arguments. The proofs hold
+  whatever values these functions return, so they don't depend on `libm`'s accuracy; that accuracy
+  is not proved here either. The exceptions, each stated as a hypothesis of the theorems that need
+  it: the error bounds of complex division take that `scalbn` scales exactly where the division
+  calls it, and the theorem that real coefficients give roots with imaginary part `±0` takes that
+  `sqrt` is correctly rounded, that `hypot(x, ±0)` is `|x|`, that `scalbn` keeps zeros, and that
+  `scalbn` scales exactly where the division calls it (`ScalesExactly`); the error bounds of the
   arithmetic-geometric mean and of `K` take that `sqrt` is correctly rounded; for
   `special::jacobi_*`, the theorems about `-u` take that `sin` and `asin` are odd and give `+0` at
   `+0`, that `tanh` is odd, and that `cos` and `cosh` are even, and `dn = 1` at `k = 0`, `k' = 1`
@@ -598,6 +625,14 @@ In brief; the full list is in
   the formula in exact arithmetic, not for the stored coefficients, which depend on libm's `sin` and
   `cos` and on rounding. In `f32` at 48 kHz, the stored coefficients fail `|a1| < 1 + a2` at 0.5 Hz
   for `Q` = 0.5, 1/√2, 2 and 10, and at 1 Hz for `Q` = 1/√2 and 10 (measured, not proved).
+- **Magnitude-matched designs.** The properties of `biquad::CoeffsF64::matched_*` and the `f32` ones
+  are proved for the formulas in exact arithmetic, some of them only when the arguments of the
+  square roots are not negative; not for the stored coefficients, which depend on libm and on
+  rounding. How close the response is to the analog prototype's away from the matching frequencies
+  is not proved. The stored `f32` coefficients of all seven designs fail `|a1| < 1 + a2` at some
+  cutoffs below 4.9e-5 of the sample rate, for `Q` from 0.1 to 100 at 48 kHz, and
+  `matched_band_pass` with a high `Q` returns NaN coefficients at some cutoffs below 1e-5 of it
+  (measured, not proved).
 - **Interpolated delay read.** What `delay::read_interp_*` and `delay::read_interp_with_input_*`
   compute is proved exactly, and the size of the formula in exact arithmetic; no bound on the
   rounded result is proved.
@@ -673,7 +708,10 @@ In brief; the full list is in
   poles, zeros and gain `prototype::chebyshev1_*` and `chebyshev2_*` store, which also depend on
   libm's `expm1`, `sqrt`, `asinh`, `sinh` and `cosh`. For orders 1 to 12 in `f64`, `|H|²` at 1 rad/s
   from the stored values is within a relative `1e-12` (type I, ripples 0.01, 0.5 and 3 dB) or
-  `1e-10` (type II, 20, 60 and 120 dB) of the formula's (measured, not proved).
+  `1e-10` (type II, 20, 60 and 120 dB) of the formula's (measured, not proved). That
+  `prototype::elliptic_*` gives the elliptic response is a standard result, not proved in Lean. Its
+  response at the band edges is accurate only when the transition band is not too narrow (measured,
+  not proved); the module's documentation gives the measured errors and how to check a design.
 - **FFT.** No bound on the rounding error of `fft_real::forward_*` and `inverse_*` is proved. That
   a radix-2 FFT's, relative to the output in root mean square, is at most about `log2(n)` times a
   small multiple of the unit roundoff and the table's error is a standard result, not proved in
@@ -685,6 +723,9 @@ In brief; the full list is in
   `from_response_*` is proved, nor that the computed Hann window and the kernel of `linear_phase_*`
   are symmetric; how close they are in the tests is measured, not proved. That sampling the target
   makes the impulse response wrap around (time aliasing) is worked out outside Lean, not proved.
+- **Short-time analysis.** No bound on the rounding error of the magnitudes of `stft::analyze_*` is
+  proved. How close a sine at the center of a bin reads to its amplitude in the tests is measured,
+  not proved.
 - **Noise.** Nothing about the statistical quality of `noise`'s output, such as the
   independence of successive values or a flat spectrum, is proved or measured.
 - **Bessel function.** That the series is the Bessel function of the other definitions in the
@@ -716,8 +757,9 @@ In brief; the full list is in
   `0 < cutoff_hz < sample_rate_hz / 2`, `q > 0` and a finite `gain_db`, and outside those ranges
   their results may be infinite or NaN; `allpass1::coeff_*` is meant for
   `0 < corner_hz < sample_rate_hz / 2`, `biquad::CoeffsF64::bilinear*` for
-  `0 < freq_hz < sample_rate_hz / 2`, and `biquad::CoeffsF64::band_pass` for
-  `0 < center_hz < sample_rate_hz / 2` and a finite `q > 0`.
+  `0 < freq_hz < sample_rate_hz / 2`, `biquad::CoeffsF64::band_pass` for
+  `0 < center_hz < sample_rate_hz / 2` and a finite `q > 0`, and `biquad::CoeffsF64::matched_*` for
+  `0 < freq_hz < sample_rate_hz / 2`, a finite `q > 0` and a finite `gain_db`.
 - The proofs cover the translated code under the assumptions above. They say nothing about the
   machine code a compiler produces.
 

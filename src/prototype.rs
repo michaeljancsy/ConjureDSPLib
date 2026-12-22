@@ -1,6 +1,7 @@
 //! Poles, zeros and gains of normalized analog low-pass filters (prototypes): Butterworth
-//! ([`butterworth_f64`]), Chebyshev type I ([`chebyshev1_f64`]) and type II ([`chebyshev2_f64`]).
-//! They are the starting point for low-, high- and band-pass filters: make sections of them with
+//! ([`butterworth_f64`]), Chebyshev type I ([`chebyshev1_f64`]) and type II ([`chebyshev2_f64`]),
+//! and elliptic ([`elliptic_f64`]). They are the starting point for low-, high- and band-pass
+//! filters: make sections of them with
 //! [`analog::sections_from_poles_f64`](crate::analog::sections_from_poles_f64), move these to a
 //! frequency with the transforms of [`analog`](crate::analog), and make them digital with
 //! [`biquad::CoeffsF64::bilinear`](crate::biquad::CoeffsF64::bilinear), or
@@ -166,6 +167,120 @@
 //! values is within a relative `1e-12` of `1/(1 + ε²)` for ripples of 0.01, 0.5 and 3 dB, and
 //! within `1e-10` of `1/(1 + e²)` for attenuations of 20, 60 and 120 dB (measured, not proved).
 //!
+//! **Elliptic** (Cauer). The low-pass that ripples in both bands. With `ε_p` and `ε_s` the ripple
+//! factors of `ripple_db` and `stop_db`, `|H(jω)|² = 1/(1 + ε_p²·R_n(ω)²)`, with `R_n` the elliptic
+//! rational function, `R_n(cd(u·K, k)) = cd(n·u·K₁, k₁)` in the notation below: between
+//! `-ripple_db` and 0 dB for `|ω| <= 1`, and at or below `-stop_db` for `|ω| >= 1/k`. The
+//! selectivity `k` follows from the order and the two levels; [`elliptic_selectivity_f64`] returns
+//! it. For its order and these levels it has the narrowest transition band. At `ω = 0` the level is
+//! 0 dB for odd `n` and `-ripple_db` for even `n`. These are standard results, not proved in Lean.
+//!
+//! The method is W. Cauer's (*Synthesis of Linear Communication Networks*, McGraw-Hill, 1958). See
+//! S. J. Orfanidis, *Lecture Notes on Elliptic Filter Design*, Rutgers University, 2006
+//! (<http://web.archive.org/web/20220626012950/https://www.ece.rutgers.edu/~orfanidi/ece521/notes.pdf>),
+//! "Elliptic filter", Wikipedia (<https://en.wikipedia.org/wiki/Elliptic_filter>), for the response
+//! (introduction) and the poles (section "Poles and zeroes"), and "Elliptic rational functions",
+//! Wikipedia (<https://en.wikipedia.org/wiki/Elliptic_rational_functions>), for `R_n`
+//! (introduction) and its poles, the zeros of `H` (section "Poles and zeroes"). Below, DLMF is the
+//! *NIST Digital Library of Mathematical Functions* (<https://dlmf.nist.gov/>), and A&S is M.
+//! Abramowitz and I. A. Stegun (eds.), *Handbook of Mathematical Functions*, 1964. `K(k)` is the
+//! complete elliptic integral and `sn`, `cn`, `dn` the Jacobi functions of
+//! [`special`](crate::special); `k' = √(1 - k²)`, `cd = cn/dn`, `K = K(k)`, `k₁ = ε_p/ε_s`, `K₁ =
+//! K(k₁)` and `K₁' = K(k₁')`.
+//!
+//! [`elliptic_f64`] computes, each operation rounded in `f64`, in this order and grouping, with
+//! `nf` as above, `PI`, `LN_10` and `FRAC_PI_2` from `core::f64::consts`, `EPSILON = f64::EPSILON`,
+//! `ellipk_kp` and `jacobi` the `f64` functions of [`special`](crate::special), and
+//! `jacobi(u, k, kp)` returning `(sn, cn, dn)`:
+//!
+//! ```text
+//! 1. ep = libm::sqrt(libm::expm1(ripple_db * LN_10 / 10.0)),  es = the same of stop_db
+//!    k1 = ep / es,  k1p = libm::sqrt((1.0 - k1) * (1.0 + k1))
+//! 2. kk1 = ellipk_kp(k1p),  q = libm::exp(-(PI * (ellipk_kp(k1) / (nf * kk1))))
+//!    s2 = 1.0,  s3 = s4 = 0.0,  p2 = p3 = r2 = 1.0,  r3 = q,  q2 = q * q
+//!    for m from 1, while m <= 32 and p3 != 0.0:
+//!        r2 = r2 * q2,  p2 = p2 * r2,  p3 = p3 * r3,  r3 = r3 * q2
+//!        s2 = s2 + p2,  s3 = s3 + p3,  s4 = s4 - p3 for odd m, s4 + p3 for even m
+//!    th3 = 1.0 + 2.0 * s3,  th4 = 1.0 + 2.0 * s4,  r = s2 / th3,  t = th4 / th3
+//!    k = (4.0 * libm::sqrt(q)) * (r * r),  kp = t * t,  kk = FRAC_PI_2 * (th3 * th3)
+//! 3. phi = libm::atan(1.0 / ep),  f = 1.0,  m = k1p,  mp = k1
+//!    at most 16 times, while not mp * mp <= 0.5 * EPSILON:
+//!        phi = 0.5 * (phi + libm::asin(m * libm::sin(phi))),  f = f * (2.0 / (1.0 + m))
+//!        r = mp / (1.0 + m),  mp = r * r,  m = (2.0 * libm::sqrt(m)) / (1.0 + m)
+//!    y = (f * libm::asinh(libm::tan(phi))) * (kk / (nf * kk1))
+//! 4. (s1, c1, d1) = jacobi(y, kp, k)
+//!    gain = 1.0 for odd n,  1.0 / libm::sqrt(1.0 + ep * ep) for even n
+//! 5. for each i < n / 2, in order:
+//!        x = (kk * ((n - (2 * i + 1)) as f64)) / nf,  (s, c, d) = jacobi(x, k, kp)
+//!        b = (k * s) * s1,  den = c1 * c1 + b * b
+//!        re = -(((c * d) * (s1 * c1)) / den),  im = (s * d1) / den,  w = 1.0 / (k * s)
+//!        poles[i] = (re, im),  zeros[i] = w
+//!        gain = gain * ((re * re + im * im) / (w * w))
+//! 6. for odd n:
+//!        poles[n / 2] = (-(s1 / c1), 0.0),  gain = gain * -(-(s1 / c1))
+//! ```
+//!
+//! Where the steps come from (standard results, not proved in Lean): step 2 solves the degree
+//! equation `K(k')/K(k) = K₁'/(n·K₁)` for `k` by the nome `q = exp(-π·K(k')/K(k))` and the theta
+//! series (DLMF eqs. 22.2.1, 22.2.2 and 20.2.2 to 20.2.4). It takes `k'` from its own series, since
+//! `√(1 - k²)` loses accuracy near `k = 1`. Step 3 is the incomplete elliptic integral
+//! `F(arctan(1/ε_p), k₁')` by the ascending Landen transformation (DLMF eqs. 19.8.16, 19.8.17 and
+//! 19.6.8; A&S eqs. 17.5.11 to 17.5.16), scaled by `K/(n·K₁)`. The zeros are at `±j/(k·cd(u_i·K,
+//! k))` with `u_i = (2i + 1)/n`, and the poles at `j·cd(u_i·K - j·y, k)`. The code takes both from
+//! `cd(u) = sn(K - u)` (DLMF Table 22.4.3, and `cd` is even), with the addition theorem for `sn`
+//! (DLMF eq. 22.8.1) and Jacobi's imaginary transformation (DLMF Table 22.6.1), which avoids
+//! dividing by a `cn` near 0.
+//!
+//! The `f32` functions are the same in `f32`, with the `f32` functions of `libm` and of
+//! [`special`](crate::special) and `f32::EPSILON`.
+//!
+//! **Intended arguments:** `1 <= n <= 32`, `0 < ripple_db < stop_db`, `ripple_db` from about 0.001
+//! and `stop_db` up to about 200, and a nome `q` of at most 0.5 (0.2 in `f32`). To check a design,
+//! `q` is `exp(-PI * ellipk_kp_f64(k1) / (nf * ellipk_f64(k1)))`, with `k1` as in step 1. It grows
+//! with `n` and `ripple_db` and falls as `stop_db` grows (worked out outside Lean, not proved). Or
+//! check `k`: `elliptic_selectivity_f64(..) <= 0.999994` (`0.982` in `f32`) keeps `q` within this
+//! limit: the stop band must start at least about 6e-6 (1.8 % in `f32`) above the pass band
+//! (measured, not proved; for `n` from 1 to 32, 36 ripples from 0.001 to 3 dB, ten per decade, and
+//! attenuations from 4 to 200 dB in steps of 2).
+//!
+//! As `q` grows the transition band narrows, and the rounding of the stored values changes the
+//! response at its edges more. For `n` from 1 to 32, ripples of 0.001, 0.01, 0.1, 0.5, 1 and 3 dB
+//! and attenuations of 20, 40, 60, 80, 100, 120, 150 and 200 dB, `|H(j)|²` and `|H(j/k)|²`,
+//! evaluated in `f64` from the stored values, are within a relative `3e-12` of `1/(1 + ε_p²)` and
+//! `1/(1 + ε_s²)` when `q <= 0.2`, and within `2e-9` when `q <= 0.5`; from the stored `f32` values,
+//! within `4e-3` when `q <= 0.2` (measured, not proved). For `q` above about 0.7 (0.45 in `f32`)
+//! the response at the edges can be wrong altogether (measured, not proved). The limit comes from
+//! the storage format: the exact design rounded to `f64` or `f32` is about as far off (measured,
+//! not proved).
+//!
+//! `jacobi` is given `kp` and, in step 4, `k` as complementary moduli. `kp` is above 0 for `q` up
+//! to 0.93 (0.86 in `f32`), and can be 0 beyond. `k` is above 0 for `n` from 1 to 32, the ripples
+//! above and attenuations of 3.5, 20, 200 and 3082 dB (385 instead of 3082 in `f32`), with `q` up
+//! to 0.93 (0.86 in `f32`) (measured, not proved).
+//!
+//! Proved in Lean, as above:
+//!
+//! - **Never panics, and computes exactly the operations above**, for any arguments, and leaves the
+//!   other entries unchanged; when `n` is 0 or a slice is too short, every slice is unchanged and
+//!   the result is `0.0` (`prototype.elliptic_f64_spec`). libm's functions are modeled as unknown
+//!   functions that always return.
+//! - [`elliptic_selectivity_f64`] returns the same `k`, bit for bit, that [`elliptic_f64`] uses,
+//!   and `0.0` when `n` is 0 (`prototype.elliptic_selectivity_f64_spec`).
+//! - The loop of step 2 runs at most 32 times and that of step 3 at most 16
+//!   (`prototype.thetaSteps_f64_le`, `prototype.landenSteps_f64_le`).
+//! - **Exact arithmetic**, for step 5 on real numbers: when `c1` is not 0, the formula for the pole
+//!   is `j` times what the addition theorem and the imaginary transformation give for `sn(x + j·y)`
+//!   (`prototype.ellipticPole_real_eq_sn`), and at `s = 0`, `c = d = 1`, the values at `x = 0`, it
+//!   is `-s1/c1`, the real pole of step 6 (`prototype.ellipticPole_real_middle`). Its real part is
+//!   negative when `c`, `d`, `s1` and `c1` are above 0, and its imaginary part positive when `s`,
+//!   `c1` and `d1` are (`prototype.ellipticPole_real_re_neg`,
+//!   `prototype.ellipticPole_real_im_pos`).
+//!
+//! Not proved: that these poles, zeros and gain give the elliptic response, and how close the
+//! stored values are to the exact ones. For the orders and levels of the accuracy figures above,
+//! with `q <= 0.5` (0.2 in `f32`), the real parts are negative, the imaginary parts of the pairs
+//! positive, and pair 0 is nearest the axis (measured, not proved).
+//!
 //! ```
 //! use conjure_dsp_lib::{analog, complex::ComplexF64, prototype};
 //!
@@ -187,6 +302,11 @@ pub use butterworth::{butterworth_f32, butterworth_f64};
 
 mod chebyshev;
 pub use chebyshev::{chebyshev1_f32, chebyshev1_f64, chebyshev2_f32, chebyshev2_f64};
+
+mod elliptic;
+pub use elliptic::{
+    elliptic_f32, elliptic_f64, elliptic_selectivity_f32, elliptic_selectivity_f64,
+};
 
 /// The number of entries of `poles` a filter of order `n` needs: `n / 2 + n % 2`, which cannot
 /// overflow.

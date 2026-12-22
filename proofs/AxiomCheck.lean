@@ -23,6 +23,7 @@ It trusts the compiled `.olean` files. `scripts/prove.sh` also replays every mod
 Lean's kernel with `leanchecker`, which catches proofs that skipped the kernel.
 -/
 import Lean
+import Std.Data.HashSet
 open Lean
 
 def allowed : List Name := [``propext, ``Classical.choice, ``Quot.sound]
@@ -46,6 +47,31 @@ partial def modulesUnder (dir : System.FilePath) (pre : Name) : IO (Array Name) 
       out := out.push (pre.str (e.path.fileStem.getD e.fileName))
   return out
 
+/-- The constants that `ci` refers to directly. -/
+def directDeps (ci : ConstantInfo) : Array Name :=
+  let type := ci.type.getUsedConstants
+  match ci with
+  | .defnInfo v | .thmInfo v | .opaqueInfo v => type ++ v.value.getUsedConstants
+  | .inductInfo v => type ++ v.ctors.toArray
+  | _ => type
+
+/-- Every axiom that some constant in `roots` depends on, itself included. Visits each constant
+once, where `collectAxioms` on each root would walk shared dependencies again every time. -/
+def reachableAxioms (env : Environment) (roots : Array Name) : Array Name := Id.run do
+  let mut seen : Std.HashSet Name := .insertMany {} roots
+  let mut todo := roots
+  let mut axs := #[]
+  while h : todo.size > 0 do
+    let n := todo[todo.size - 1]
+    todo := todo.pop
+    let some ci := env.checked.get.find? n | continue
+    if ci matches .axiomInfo _ then axs := axs.push n
+    for d in directDeps ci do
+      unless seen.contains d do
+        seen := seen.insert d
+        todo := todo.push d
+  return axs
+
 def main : IO UInt32 := do
   initSearchPath (← findSysroot)
   let mods ← modulesUnder "ConjureDSPLib" `ConjureDSPLib
@@ -67,12 +93,12 @@ def main : IO UInt32 := do
     unless env.contains c do
       IO.eprintln s!"FAIL: {c} (listed in nanConsts) does not exist"
       failed := true
-  let mut count := 0
+  let mut ours := #[]
   let mut stmts := 0
   for (n, ci) in env.constants.toList do
     let some m := modOf n | continue
     unless all.contains m do continue
-    count := count + 1
+    ours := ours.push n
     if ci matches .axiomInfo _ then
       IO.eprintln s!"FAIL: {n} (in {m}) is an axiom"
       failed := true
@@ -83,13 +109,18 @@ def main : IO UInt32 := do
         if nanConsts.contains c then
           IO.eprintln s!"FAIL: the statement of {n} (in {m}) mentions {c}"
           failed := true
-    let (axs, _) ← (collectAxioms n : CoreM _).toIO
-      { fileName := "AxiomCheck", fileMap := default } { env }
-    for a in axs do
-      unless allowed.contains a do
-        IO.eprintln s!"FAIL: {n} (in {m}) depends on {a}"
-        failed := true
-  IO.println s!"Axiom check: {count} declarations in {all.size} modules."
+  let bad := (reachableAxioms env ours).filter (!allowed.contains ·)
+  unless bad.isEmpty do
+    IO.eprintln s!"FAIL: the proofs depend on {bad}"
+    failed := true
+    -- Name the declarations (slow: this walks each one's dependencies from scratch).
+    for n in ours do
+      let (axs, _) ← (collectAxioms n : CoreM _).toIO
+        { fileName := "AxiomCheck", fileMap := default } { env }
+      for a in axs do
+        unless allowed.contains a do
+          IO.eprintln s!"FAIL: {n} depends on {a}"
+  IO.println s!"Axiom check: {ours.size} declarations in {all.size} modules."
   IO.println s!"NaN check: {stmts} public theorem statements."
   if failed then return 1
   IO.println "OK: only propext, Classical.choice and Quot.sound are used."

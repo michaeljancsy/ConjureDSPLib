@@ -639,7 +639,7 @@ mod tests {
                     let mut limited = 0;
                     for round in 0..300 {
                         let mut r = [0.0; 200];
-                        noise::$fill(&mut rng, 3.0, &mut r);
+                        noise::$fill(3.0, &mut rng, &mut r);
                         let mut state = $state {
                             e: r[0],
                             position: round,

@@ -6,15 +6,14 @@ public import ConjureDSPLib.Code.Funs
 # The magnitude-matched biquads in f64: what the translated Rust does
 
 About the `CoeffsF64::matched_*` functions (`src/biquad/matched.rs`), as Aeneas translated them,
-with each operation in Lean's `Float` (IEEE binary64). libm's `exp`, `expm1`, `sin`, `sqrt` and
-`pow` are the unknown functions `libm.expModel_f64` and so on (`Code/FunsExternal.lean`). The
+with each operation in Lean's `Float` (IEEE binary64). libm's `exp`, `expm1`, `sin`, `cos`,
+`sqrt` and `pow` are the unknown functions `libm.expModel_f64` and so on (`Code/FunsExternal.lean`). The
 definitions below are the formulas, in the Rust code's order and grouping: Vicanek's, rearranged
 to limit cancellation. This file proves:
 
-1. `matched.poles_eq`, `matched.phis_eq`, `matched.cubic_rest_eq`, `matched.sin_rest_eq`,
-   `matched.sinh_rest_eq`, `matched.half_gap_eq`, `matched.excess_eq`,
+1. `matched.keep_stable_eq`, `matched.poles_eq`, `matched.phis_eq`, `matched.excess_eq`,
    `matched.one_minus_e_squared_eq`, `matched.real_part_eq`, `matched.band_squares_eq`,
-   `matched.low_pass_gap_eq`, `matched.nyquist_root_eq`: each private helper never fails and
+   `matched.low_pass_square_eq`, `matched.nyquist_root_eq`: each private helper never fails and
    returns exactly its formula, for the arguments the designs give it.
 2. `CoeffsF64.matched_low_pass_eq`, `CoeffsF64.matched_high_pass_eq`,
    `CoeffsF64.matched_band_pass_eq`, `CoeffsF64.matched_peak_eq`,
@@ -40,8 +39,19 @@ def matchedW0_f64 (freq_hz sample_rate_hz : Float) : Float :=
 /-- `e = exp(-zeta * w0)`. -/
 def matchedE_f64 (w0 zeta : Float) : Float := libm.expModel_f64 (-zeta * w0)
 
-/-- `a2 = exp(-2 * zeta * w0)`. -/
-def matchedA2_f64 (w0 zeta : Float) : Float := libm.expModel_f64 (-2 * zeta * w0)
+/-- The `a2` that `keep_stable` returns: in `[0, 1 - 2^(-53)]`, or NaN. -/
+def matchedKeepA2_f64 (a2 : Float) : Float :=
+  if a2 ≥ 1 then 1 - 0.5 * core.f64.F64.EPSILON else if a2 < 0 then 0 else a2
+
+/-- The `a1` that `keep_stable` returns, for `a2` as returned: in `[-l, l]`, or NaN, for the limit
+`l = 1 + a2 - 2^(-52)`. -/
+def matchedKeepA1_f64 (a1 a2 : Float) : Float :=
+  if a1 < -(1 + a2 - core.f64.F64.EPSILON) then -(1 + a2 - core.f64.F64.EPSILON)
+  else if a1 > 1 + a2 - core.f64.F64.EPSILON then 1 + a2 - core.f64.F64.EPSILON else a1
+
+/-- `a2`: `exp(-2 * zeta * w0)`, kept in the stable range. -/
+def matchedA2_f64 (w0 zeta : Float) : Float :=
+  matchedKeepA2_f64 (libm.expModel_f64 (-2 * zeta * w0))
 
 /-- `d = -expm1(-2 * zeta * w0)`, for `1 - a2`. -/
 def matchedD_f64 (w0 zeta : Float) : Float := -libm.expm1Model_f64 (-2 * zeta * w0)
@@ -58,13 +68,10 @@ def matchedS0_f64 (w0 zeta : Float) : Float :=
     let rho := zeta + libm.sqrtModel_f64 (zeta * zeta - 1)
     libm.expm1Model_f64 (-w0 / rho) * libm.expm1Model_f64 (-rho * w0)
 
-/-- `a1 = s0 - (1 + a2)`, plus `2^(-52)` if `s0 > 0` and then `1 + a1 + a2 ≤ 0`. -/
+/-- `a1`: `s0 - (1 + exp(-2 * zeta * w0))`, kept in the stable range. -/
 def matchedA1_f64 (w0 zeta : Float) : Float :=
-  let s0 := matchedS0_f64 w0 zeta
-  let a1 := s0 - (1 + matchedA2_f64 w0 zeta)
-  if s0 > 0 then
-    if 1 + a1 + matchedA2_f64 w0 zeta ≤ 0 then a1 + core.f64.F64.EPSILON else a1
-  else a1
+  matchedKeepA1_f64 (matchedS0_f64 w0 zeta - (1 + libm.expModel_f64 (-2 * zeta * w0)))
+    (matchedA2_f64 w0 zeta)
 
 /-- `s = sin(0.5 * w0)`. -/
 def matchedSin_f64 (w0 : Float) : Float := libm.sinModel_f64 (0.5 * w0)
@@ -72,47 +79,22 @@ def matchedSin_f64 (w0 : Float) : Float := libm.sinModel_f64 (0.5 * w0)
 /-- `phi1 = s * s`. -/
 def matchedPhi1_f64 (w0 : Float) : Float := matchedSin_f64 w0 * matchedSin_f64 w0
 
-/-- `phi0 = 1 - phi1`. -/
-def matchedPhi0_f64 (w0 : Float) : Float := 1 - matchedPhi1_f64 w0
-
-/-- The nested sum `R(v) = (1 + v * (1 + v * (...) / 42) / 20) / 6`. -/
-def matchedCubicRest_f64 (v : Float) : Float :=
-  (1 + v * (1 + v * (1 + v * (1 + v * (1 + v * (1 + v * (1 + v * (1 + v * (1 + v * (1 + v *
-    (1 + v * (1 + v * (1 + v / 812) / 702) / 600) / 506) / 420) / 342) / 272) / 210) / 156) /
-    110) / 72) / 42) / 20) / 6
-
-/-- `u * u * u * R(-(u * u))`, for `u - sin u`. -/
-def matchedSinRest_f64 (u : Float) : Float := u * u * u * matchedCubicRest_f64 (-(u * u))
-
-/-- `u * u * u * R(u * u)`, for `sinh u - u`. -/
-def matchedSinhRest_f64 (u : Float) : Float := u * u * u * matchedCubicRest_f64 (u * u)
-
-/-- The sum of non-negative terms for half of `cosh(zeta * w0) - 1 + cos(w0) - c`. -/
-def matchedHalfGap_f64 (w0 zeta : Float) : Float :=
-  if zeta ≤ 1 then
-    let k := 1 + libm.sqrtModel_f64 (1 - zeta * zeta)
-    let t := 0.5 * (zeta * w0)
-    let x := 0.5 * (k * w0)
-    let y := 0.5 * (zeta * zeta / k * w0)
-    matchedSinhRest_f64 t * (2 * t + matchedSinhRest_f64 t) + x * matchedSinRest_f64 y +
-      (y - matchedSinRest_f64 y) * matchedSinRest_f64 x
-  else
-    let rho := zeta + libm.sqrtModel_f64 (zeta * zeta - 1)
-    let t := 0.5 * w0
-    let x := 0.5 * (rho * w0)
-    let y := 0.5 * (w0 / rho)
-    matchedSinRest_f64 t * (2 * t - matchedSinRest_f64 t) + x * matchedSinhRest_f64 y +
-      (y + matchedSinhRest_f64 y) * matchedSinhRest_f64 x
-
-/-- `D`, for `s0 - 4 * e * phi1`: `4 * e` times the sum `matchedHalfGap_f64` if
-`zeta * w0 ≤ matched.SERIES_LIMIT` (3.2). -/
-def matchedExcess_f64 (w0 zeta : Float) : Float :=
-  if zeta * w0 ≤ matched.SERIES_LIMIT then 4 * matchedE_f64 w0 zeta * matchedHalfGap_f64 w0 zeta
-  else matchedS0_f64 w0 zeta - 4 * matchedE_f64 w0 zeta * matchedPhi1_f64 w0
+/-- `phi0 = c * c`, with `c = cos(0.5 * w0)`. -/
+def matchedPhi0_f64 (w0 : Float) : Float :=
+  libm.cosModel_f64 (0.5 * w0) * libm.cosModel_f64 (0.5 * w0)
 
 /-- `m = expm1(-zeta * w0) * expm1(-zeta * w0)`. -/
 def matchedM_f64 (w0 zeta : Float) : Float :=
   libm.expm1Model_f64 (-zeta * w0) * libm.expm1Model_f64 (-zeta * w0)
+
+/-- `D`: `m - 4 * e * (sin(0.5 * (k * w0)) * sin(0.5 * (zeta * zeta / k * w0)))` with
+`k = 1 + sqrt(1 - zeta * zeta)` if `zeta ≤ 1`, and `s0 - 4 * e * phi1` if not. -/
+def matchedExcess_f64 (w0 zeta : Float) : Float :=
+  if zeta ≤ 1 then
+    let k := 1 + libm.sqrtModel_f64 (1 - zeta * zeta)
+    matchedM_f64 w0 zeta - 4 * matchedE_f64 w0 zeta *
+      (libm.sinModel_f64 (0.5 * (k * w0)) * libm.sinModel_f64 (0.5 * (zeta * zeta / k * w0)))
+  else matchedS0_f64 w0 zeta - 4 * matchedE_f64 w0 zeta * matchedPhi1_f64 w0
 
 /-- `r = D - 2 * m * phi1`. -/
 def matchedR_f64 (w0 zeta : Float) : Float :=
@@ -123,9 +105,10 @@ def matchedPower_f64 (w0 zeta : Float) : Float :=
   matchedR_f64 w0 zeta * matchedR_f64 w0 zeta +
     4 * (matchedD_f64 w0 zeta * matchedD_f64 w0 zeta) * (matchedPhi0_f64 w0 * matchedPhi1_f64 w0)
 
-/-- `delta = D / (2 * phi1)`. -/
+/-- `delta = D / (2 * phi1)`, kept in `[0, m]`. -/
 def matchedDelta_f64 (w0 zeta : Float) : Float :=
-  matchedExcess_f64 w0 zeta / (2 * matchedPhi1_f64 w0)
+  let delta := matchedExcess_f64 w0 zeta / (2 * matchedPhi1_f64 w0)
+  if delta < 0 then 0 else if delta > matchedM_f64 w0 zeta then matchedM_f64 w0 zeta else delta
 
 /-- The band-pass's `B1 = 4 * g * (phi0 * (m + delta + 4 * e) + phi1 * g)`, with
 `g = m - delta`. -/
@@ -139,13 +122,14 @@ def matchedBeta1_f64 (w0 zeta : Float) : Float :=
 def matchedBeta2_f64 (w0 zeta : Float) : Float :=
   matchedDelta_f64 w0 zeta * (matchedDelta_f64 w0 zeta + 4 * matchedE_f64 w0 zeta)
 
-/-- The low-pass's `g`, for `t - s0`. -/
-def matchedLowPassGap_f64 (w0 zeta t : Float) : Float :=
-  if zeta * w0 ≤ matched.SERIES_LIMIT then
-    2 * matchedE_f64 w0 zeta * matchedSin_f64 w0 *
-      (matchedSinhRest_f64 (zeta * w0) / zeta + 2 * matchedSinRest_f64 (0.5 * w0)) -
-        matchedExcess_f64 w0 zeta
-  else t - matchedS0_f64 w0 zeta
+/-- The low-pass's `B1 = (phi0 * ((t - s0) * (t + s0)) + q * r * (q * r)) / phi1`, with
+`t = 2 * q * d * s`, kept at 0 or above. -/
+def matchedLowPassSquare_f64 (w0 zeta q : Float) : Float :=
+  let s0 := matchedS0_f64 w0 zeta
+  let r := matchedR_f64 w0 zeta
+  let t := 2 * q * matchedD_f64 w0 zeta * matchedSin_f64 w0
+  let B1 := (matchedPhi0_f64 w0 * ((t - s0) * (t + s0)) + q * r * (q * r)) / matchedPhi1_f64 w0
+  if B1 < 0 then 0 else B1
 
 /-- `D = sqrt((1 - f0 * f0) * (1 - f0 * f0) + f0 * f0 / (q * q))`. -/
 def matchedNyquistRoot_f64 (f0 q : Float) : Float :=
@@ -155,14 +139,9 @@ def matchedNyquistRoot_f64 (f0 q : Float) : Float :=
 def matchedLowPass_f64 (freq_hz sample_rate_hz q : Float) : CoeffsF64 :=
   let w0 := matchedW0_f64 freq_hz sample_rate_hz
   let zeta := 1 / (2 * q)
-  let s0 := matchedS0_f64 w0 zeta
   let a1 := matchedA1_f64 w0 zeta
   let a2 := matchedA2_f64 w0 zeta
-  let r := matchedR_f64 w0 zeta
-  let t := 2 * q * matchedD_f64 w0 zeta * matchedSin_f64 w0
-  let g := matchedLowPassGap_f64 w0 zeta t
-  let B1 := (matchedPhi0_f64 w0 * (g * (t + s0)) + q * r * (q * r)) / matchedPhi1_f64 w0
-  let b0 := 0.5 * ((1 + a1 + a2) + libm.sqrtModel_f64 B1)
+  let b0 := 0.5 * ((1 + a1 + a2) + libm.sqrtModel_f64 (matchedLowPassSquare_f64 w0 zeta q))
   { b0 := b0, b1 := (1 + a1 + a2) - b0, b2 := 0, a1 := a1, a2 := a2 }
 
 /-- The formula of `matched_high_pass`. -/
@@ -244,13 +223,27 @@ private theorem ite_ok {α : Type} (c : Prop) [Decidable c] (a b : α) :
     (if c then ok a else ok b : Result α) = ok (if c then a else b) := by
   split <;> rfl
 
-/-- Two nested tests whose results share all but the first component. -/
-private theorem ite_ok_pair {α β : Type} (c d : Prop) [Decidable c] [Decidable d] (a b : α)
-    (x : β) : (if c then if d then ok (a, x) else ok (b, x) else ok (b, x) : Result (α × β)) =
-      ok (if c then if d then a else b else b, x) := by
+/-- `ite_ok` for three results. -/
+private theorem ite_ok₃ {α : Type} (c d : Prop) [Decidable c] [Decidable d] (x y z : α) :
+    (if c then ok x else if d then ok y else ok z : Result α) =
+      ok (if c then x else if d then y else z) := by
   split
-  · split <;> rfl
   · rfl
+  · split <;> rfl
+
+/-- `ite_ok₃` for pairs with the same second component. -/
+private theorem ite_ok_pair {α β : Type} (c d : Prop) [Decidable c] [Decidable d] (x y z : α)
+    (w : β) : (if c then ok (x, w) else if d then ok (y, w) else ok (z, w) : Result (α × β)) =
+      ok (if c then x else if d then y else z, w) := by
+  split
+  · rfl
+  · split <;> rfl
+
+/-- `keep_stable` never fails and returns the kept `a1` and `a2`. -/
+theorem matched.keep_stable_eq (a1 a2 : Float) :
+    matched.keep_stable a1 a2 =
+      ok (matchedKeepA1_f64 a1 (matchedKeepA2_f64 a2), matchedKeepA2_f64 a2) :=
+  bind_eq (a := matchedKeepA2_f64 a2) (ite_ok₃ _ _ _ _ _) (ite_ok_pair _ _ _ _ _ _)
 
 /-- `poles` never fails and returns `a1`, `a2`, `s0`, `e` and `d`. -/
 theorem matched.poles_eq (w0 zeta : Float) :
@@ -260,45 +253,21 @@ theorem matched.poles_eq (w0 zeta : Float) :
   have h1 : Float.ofBits 4607182418800017408 = 1 := rfl
   by_cases h : zeta ≤ 1 <;>
     simp only [matched.poles, libm.math.exp.exp, libm.math.expm1.expm1, libm.math.sqrt.sqrt,
-      libm.math.sin.sin, bind_ok, matchedA1_f64, matchedS0_f64, h1, h, ite_true, ite_false] <;>
-    exact ite_ok_pair _ _ _ _ _
+      libm.math.sin.sin, matched.keep_stable_eq, bind_ok, matchedA1_f64, matchedA2_f64,
+      matchedS0_f64, h1, h, ite_true, ite_false] <;>
+    rfl
 
 /-- `phis` never fails and returns `phi0`, `phi1` and `s`. -/
 theorem matched.phis_eq (w0 : Float) :
     matched.phis w0 = ok (matchedPhi0_f64 w0, matchedPhi1_f64 w0, matchedSin_f64 w0) := by
-  simp only [matched.phis, libm.math.sin.sin, bind_ok]
+  simp only [matched.phis, libm.math.sin.sin, libm.math.cos.cos, bind_ok]
   rfl
 
-/-- `cubic_rest` never fails and returns `matchedCubicRest_f64 v`. -/
-theorem matched.cubic_rest_eq (v : Float) :
-    matched.cubic_rest v = ok (matchedCubicRest_f64 v) := rfl
-
-/-- `sin_rest` never fails and returns `matchedSinRest_f64 u`. -/
-theorem matched.sin_rest_eq (u : Float) :
-    matched.sin_rest u = ok (matchedSinRest_f64 u) := by
-  simp only [matched.sin_rest, matched.cubic_rest_eq, bind_ok]
-  rfl
-
-/-- `sinh_rest` never fails and returns `matchedSinhRest_f64 u`. -/
-theorem matched.sinh_rest_eq (u : Float) :
-    matched.sinh_rest u = ok (matchedSinhRest_f64 u) := by
-  simp only [matched.sinh_rest, matched.cubic_rest_eq, bind_ok]
-  rfl
-
-/-- `half_gap` never fails and returns `matchedHalfGap_f64 w0 zeta`. -/
-theorem matched.half_gap_eq (w0 zeta : Float) :
-    matched.half_gap w0 zeta = ok (matchedHalfGap_f64 w0 zeta) := by
-  have h1 : Float.ofBits 4607182418800017408 = 1 := rfl
-  by_cases h : zeta ≤ 1 <;>
-    simp only [matched.half_gap, matched.sin_rest_eq, matched.sinh_rest_eq, libm.math.sqrt.sqrt,
-      bind_ok, matchedHalfGap_f64, h1, h, ite_true, ite_false] <;>
-    rfl
-
-/-- `excess` never fails and returns, with its arguments `s0`, `e` and `phi1`, `D`. -/
+/-- `excess` never fails and returns, with its arguments `s0`, `e`, `m` and `phi1`, `D`. -/
 theorem matched.excess_eq (w0 zeta : Float) :
-    matched.excess w0 zeta (matchedS0_f64 w0 zeta) (matchedE_f64 w0 zeta) (matchedPhi1_f64 w0) =
-      ok (matchedExcess_f64 w0 zeta) := by
-  simp only [matched.excess, matched.half_gap_eq, bind_ok]
+    matched.excess w0 zeta (matchedS0_f64 w0 zeta) (matchedE_f64 w0 zeta) (matchedM_f64 w0 zeta)
+        (matchedPhi1_f64 w0) = ok (matchedExcess_f64 w0 zeta) := by
+  simp only [matched.excess, libm.math.sin.sin, libm.math.sqrt.sqrt, bind_ok]
   exact ite_ok _ _ _
 
 /-- `one_minus_e_squared` never fails and returns `matchedM_f64 w0 zeta`. -/
@@ -315,15 +284,15 @@ theorem matched.real_part_eq (dd m phi1 : Float) :
 theorem matched.band_squares_eq (w0 zeta : Float) :
     matched.band_squares (matchedExcess_f64 w0 zeta) (matchedE_f64 w0 zeta) (matchedM_f64 w0 zeta)
         (matchedPhi0_f64 w0) (matchedPhi1_f64 w0) =
-      ok (matchedBeta1_f64 w0 zeta, matchedBeta2_f64 w0 zeta) := rfl
+      ok (matchedBeta1_f64 w0 zeta, matchedBeta2_f64 w0 zeta) :=
+  bind_eq (a := matchedDelta_f64 w0 zeta) (ite_ok₃ _ _ _ _ _) rfl
 
-/-- `low_pass_gap` never fails and returns `matchedLowPassGap_f64 w0 zeta t`. -/
-theorem matched.low_pass_gap_eq (w0 zeta t : Float) :
-    matched.low_pass_gap w0 zeta t (matchedS0_f64 w0 zeta) (matchedE_f64 w0 zeta)
-        (matchedSin_f64 w0) (matchedExcess_f64 w0 zeta) =
-      ok (matchedLowPassGap_f64 w0 zeta t) := by
-  simp only [matched.low_pass_gap, matched.sin_rest_eq, matched.sinh_rest_eq, bind_ok]
-  exact ite_ok _ _ _
+/-- `low_pass_square` never fails and returns the low-pass's `B1`. -/
+theorem matched.low_pass_square_eq (w0 zeta q : Float) :
+    matched.low_pass_square q (2 * q * matchedD_f64 w0 zeta * matchedSin_f64 w0)
+        (matchedS0_f64 w0 zeta) (matchedR_f64 w0 zeta) (matchedPhi0_f64 w0) (matchedPhi1_f64 w0) =
+      ok (matchedLowPassSquare_f64 w0 zeta q) :=
+  ite_ok _ _ _
 
 /-- `nyquist_root` never fails and returns `matchedNyquistRoot_f64 f0 q`. -/
 theorem matched.nyquist_root_eq (f0 q : Float) :
@@ -337,7 +306,7 @@ theorem CoeffsF64.matched_low_pass_eq (freq_hz sample_rate_hz q : Float) :
   simp only [matched.CoeffsF64.matched_low_pass, matched.poles_eq, matched.phis_eq,
     matched.one_minus_e_squared_eq, matched.real_part_eq, libm.math.sqrt.sqrt, bind_ok]
   refine bind_eq (matched.excess_eq _ _) ?_
-  refine bind_eq (matched.low_pass_gap_eq _ _ _) ?_
+  refine bind_eq (matched.low_pass_square_eq _ _ _) ?_
   rfl
 
 /-- Matched high-pass: never fails, and returns exactly `matchedHighPass_f64`, each

@@ -48,10 +48,11 @@ proves:
    `matchedHighPassSimple_real_match`, `matchedBandPassSimple_real_match`. Helper:
    `matchedNyquistRoot_real_pos`.
 7. The code's rearranged expressions equal the formulas above: `matchedS0_real_eq` and
-   `matchedA1Code_real_eq` (the poles), `matchedLowPassCode_real_eq`,
+   `matchedA1Code_real_eq` (the poles; `matchedA1Code_real_close` without its margin), `matchedLowPassCode_real_eq`,
    `matchedHighPassCode_real_eq`, `matchedBandPassCode_real_eq`, `matchedPeakCode_real_eq`.
-   Helpers: `matchedD_real_eq`, `matchedExcessCode_real_eq`, `matchedM_real_eq_code`,
-   `matchedRCode_real_eq`, `matchedP_real_eq`, `matchedLowPassGapCode_real_eq`.
+   Helpers: `matchedD_real_eq`, `matchedA2Code_real_eq`, `phi0_real_eq_code`,
+   `matchedExcessCode_real_eq`, `matchedM_real_eq_code`, `matchedRCode_real_eq`,
+   `matchedP_real_eq`, `matchedDeltaCode_real_eq`, `matchedLowPassB1Code_real_eq`.
 -/
 
 @[expose] public section
@@ -1048,8 +1049,9 @@ theorem matchedBandPassSimple_real_match (w0 q : ℝ) (h0 : 0 < w0) (hq : 0 < q)
 
 The Rust code computes the formulas above rearranged, so that rounding hurts less at low cutoffs.
 The definitions below follow the code's expressions on real numbers, with `expm1(x)` as
-`e^x - 1`, `0.5·x` as `x/2`, and the code's series `sin_rest(u)` and `sinh_rest(u)` as `u - sin u`
-and `sinh u - u` (`Biquad/MatchedRoots.lean` bounds the difference). -/
+`e^x - 1` and `0.5·x` as `x/2`. They include the code's limits on `a1`, `a2`, `δ` and the low-pass's
+`B1`; on real numbers those change nothing, except `a1` when `1 + a1 + a2` or `1 - a1 + a2` is
+below `2^(-52)`. -/
 
 /-- The code's `s0`, for `1 + a1 + a2`. -/
 noncomputable def matchedS0_real (w0 ζ : ℝ) : ℝ :=
@@ -1091,36 +1093,82 @@ noncomputable def matchedD_real (w0 ζ : ℝ) : ℝ := -(Real.exp (-2 * ζ * w0)
 theorem matchedD_real_eq (w0 ζ : ℝ) : matchedD_real w0 ζ = 1 - matchedA2_real w0 ζ := by
   rw [matchedD_real, matchedA2_real]; ring
 
-/-- The code's `a1 = s0 - (1 + a2)` is eq. (12)'s. -/
-theorem matchedA1_real_eq_code (w0 ζ : ℝ) :
-    1 + matchedA1_real w0 ζ + matchedA2_real w0 ζ - (1 + matchedA2_real w0 ζ) =
-      matchedA1_real w0 ζ := by ring
+/-- The code's `a2`, kept in `[0, 1 - 2^(-53)]`. -/
+noncomputable def matchedA2Code_real (w0 ζ : ℝ) : ℝ :=
+  if 1 ≤ matchedA2_real w0 ζ then 1 - 2 ^ (-53 : ℤ)
+  else if matchedA2_real w0 ζ < 0 then 0 else matchedA2_real w0 ζ
 
-/-- The code's `a1`: `s0 - (1 + a2)`, moved up by `2^(-52)` if `s0 > 0` and
-`1 + a1 + a2 ≤ 0`. -/
-noncomputable def matchedA1Code_real (s0 a2 : ℝ) : ℝ :=
-  if 0 < s0 ∧ 1 + (s0 - (1 + a2)) + a2 ≤ 0 then s0 - (1 + a2) + 2 ^ (-52 : ℤ) else s0 - (1 + a2)
+/-- The limits on `a2` change nothing, for `w0 > 0` and `ζ > 0`. -/
+theorem matchedA2Code_real_eq (w0 ζ : ℝ) (h0 : 0 < w0) (hζ : 0 < ζ) :
+    matchedA2Code_real w0 ζ = matchedA2_real w0 ζ := by
+  have h := (abs_lt.mp (matched_real_stable w0 ζ h0 hζ).1).2
+  have h' : 0 < matchedA2_real w0 ζ := Real.exp_pos _
+  rw [matchedA2Code_real, ite_eq_right h.not_ge, ite_eq_right h'.not_gt]
 
-/-- On real numbers the two conditions never hold together, and the code's `a1` is eq. (12)'s. -/
-theorem matchedA1Code_real_eq (w0 ζ : ℝ) :
-    matchedA1Code_real (matchedS0_real w0 ζ) (matchedA2_real w0 ζ) = matchedA1_real w0 ζ := by
-  rw [matchedA1Code_real, ite_eq_right (by rintro ⟨h1, h2⟩; linarith), matchedS0_real_eq]
+/-- The code's `a1`: `s0 - (1 + a2)`, kept in `[-l, l]` for `l = 1 + a2 - 2^(-52)`. -/
+noncomputable def matchedA1Code_real (w0 ζ : ℝ) : ℝ :=
+  let l := 1 + matchedA2Code_real w0 ζ - 2 ^ (-52 : ℤ)
+  let a1 := matchedS0_real w0 ζ - (1 + matchedA2_real w0 ζ)
+  if a1 < -l then -l else if l < a1 then l else a1
+
+/-- `1 + a1 + a2` and `1 - a1 + a2` are at least `2^(-52)`, so the limits on `a1` change nothing. -/
+def matchedMargin_real (w0 ζ : ℝ) : Prop :=
+  2 ^ (-52 : ℤ) ≤ 1 + matchedA1_real w0 ζ + matchedA2_real w0 ζ ∧
+    2 ^ (-52 : ℤ) ≤ 1 - matchedA1_real w0 ζ + matchedA2_real w0 ζ
+
+/-- The code's `a1` is eq. (12)'s, for `w0 > 0`, `ζ > 0` and `matchedMargin_real w0 ζ`. -/
+theorem matchedA1Code_real_eq (w0 ζ : ℝ) (h0 : 0 < w0) (hζ : 0 < ζ)
+    (hm : matchedMargin_real w0 ζ) : matchedA1Code_real w0 ζ = matchedA1_real w0 ζ := by
+  obtain ⟨h1, h2⟩ := hm
+  simp only [matchedA1Code_real, matchedA2Code_real_eq w0 ζ h0 hζ, matchedS0_real_eq]
+  rw [ite_eq_right (by linarith), ite_eq_right (by linarith)]
   ring
 
-/-- The code's `D`: `4·e` times the sum `half_gap` if `ζ·w0 ≤ 3.2`, and `s0 - 4·e·φ1` if not. The
-sum is read with `u - sin u` for `sin_rest(u)` and `sinh u - u` for `sinh_rest(u)`. -/
+/-- Without that margin, the code's `a1` is within `2^(-52)` of eq. (12)'s, for `w0 > 0` and
+`ζ > 0`. -/
+theorem matchedA1Code_real_close (w0 ζ : ℝ) (h0 : 0 < w0) (hζ : 0 < ζ) :
+    |matchedA1Code_real w0 ζ - matchedA1_real w0 ζ| ≤ 2 ^ (-52 : ℤ) := by
+  obtain ⟨h1, h2⟩ := abs_lt.mp (matched_real_stable w0 ζ h0 hζ).2
+  have he : (0 : ℝ) < 2 ^ (-52 : ℤ) := by positivity
+  simp only [matchedA1Code_real, matchedA2Code_real_eq w0 ζ h0 hζ, matchedS0_real_eq]
+  rw [abs_le]
+  split_ifs <;> constructor <;> linarith
+
+/-- The code's `φ0 = cos²(w/2)`. -/
+theorem phi0_real_eq_code (w : ℝ) : Real.cos (w / 2) * Real.cos (w / 2) = phi0_real w := by
+  rw [phi0_real, phi1_real, Real.sin_sq]; ring
+
+/-- The code's `D`, with `m = expm1(-ζ·w0)²`: `m - 4·e·sin(k·w0/2)·sin((ζ²/k)·w0/2)` with
+`k = 1 + √(1 - ζ²)` if `ζ ≤ 1`, and `s0 - 4·e·φ1` if not. -/
 noncomputable def matchedExcessCode_real (w0 ζ : ℝ) : ℝ :=
-  if ζ * w0 ≤ 3.2 then
-    4 * Real.exp (-ζ * w0) * matchedHalfGap_real matchedSinRest_real matchedSinhRest_real w0 ζ
+  if ζ ≤ 1 then
+    (Real.exp (-ζ * w0) - 1) * (Real.exp (-ζ * w0) - 1) - 4 * Real.exp (-ζ * w0) *
+      (Real.sin ((1 + Real.sqrt (1 - ζ * ζ)) * w0 / 2) *
+        Real.sin (ζ * ζ / (1 + Real.sqrt (1 - ζ * ζ)) * w0 / 2))
   else matchedS0_real w0 ζ - 4 * Real.exp (-ζ * w0) * phi1_real w0
 
 /-- The code's `D` is `1 + a1 + a2 - 4·e·φ1`, for every real `w0` and `ζ ≥ 0`. -/
 theorem matchedExcessCode_real_eq (w0 ζ : ℝ) (hζ : 0 ≤ ζ) :
     matchedExcessCode_real w0 ζ = matchedExcess_real w0 ζ := by
-  rw [matchedExcessCode_real]
-  split
-  · rw [matchedExcess_real_eq, ← matchedHalfGap_real_eq w0 ζ hζ]; ring
-  · rw [matchedS0_real_eq, matchedExcess_real]
+  by_cases h : ζ ≤ 1
+  · have hr := Real.sqrt_nonneg (1 - ζ * ζ)
+    have hr2 : Real.sqrt (1 - ζ * ζ) ^ 2 = 1 - ζ * ζ := Real.sq_sqrt (by nlinarith)
+    rw [matchedExcessCode_real, ite_eq_left h, matchedExcess_real, matchedA1_real, ite_eq_left h,
+      matchedA2_real, show -2 * ζ * w0 = -ζ * w0 + -ζ * w0 by ring, Real.exp_add]
+    generalize Real.sqrt (1 - ζ * ζ) = r at hr hr2
+    have hk : 1 + r ≠ 0 := by linarith
+    have e : ζ * ζ / (1 + r) = 1 - r := by rw [div_eq_iff hk]; linear_combination hr2
+    have hs : Real.sin ((1 + r) * w0 / 2) * Real.sin ((1 - r) * w0 / 2) =
+        (Real.cos (r * w0) - Real.cos w0) / 2 := by
+      have h1 := Real.cos_sub ((1 + r) * w0 / 2) ((1 - r) * w0 / 2)
+      have h2 := Real.cos_add ((1 + r) * w0 / 2) ((1 - r) * w0 / 2)
+      rw [show (1 + r) * w0 / 2 - (1 - r) * w0 / 2 = r * w0 by ring] at h1
+      rw [show (1 + r) * w0 / 2 + (1 - r) * w0 / 2 = w0 by ring] at h2
+      rw [h1, h2]
+      ring
+    rw [e, hs, cos_eq_phi1_real w0]
+    ring
+  · rw [matchedExcessCode_real, ite_eq_right h, matchedS0_real_eq, matchedExcess_real]
 
 /-- The code's `m = expm1(-ζ·w0)²`. -/
 theorem matchedM_real_eq_code (w0 ζ : ℝ) :
@@ -1149,51 +1197,33 @@ theorem matchedP_real_eq (a1 a2 w : ℝ) :
   simp only [denPower_real, phiForm_real, phi2_real, phi0_real]
   ring
 
-/-- The code's `t - s0` of the low-pass, with `s = sin(w0/2)` and `t = 2·q·d·s`. -/
-noncomputable def matchedLowPassGapCode_real (w0 ζ t : ℝ) : ℝ :=
-  if ζ * w0 ≤ 3.2 then
-    2 * Real.exp (-ζ * w0) * Real.sin (w0 / 2) *
-      (matchedSinhRest_real (ζ * w0) / ζ + 2 * matchedSinRest_real (w0 / 2)) -
-        matchedExcessCode_real w0 ζ
-  else t - matchedS0_real w0 ζ
+/-- The code's `δ = D/(2·φ1)`, kept in `[0, m]`. -/
+noncomputable def matchedDeltaCode_real (w0 ζ : ℝ) : ℝ :=
+  let m := (Real.exp (-ζ * w0) - 1) * (Real.exp (-ζ * w0) - 1)
+  let δ := matchedExcessCode_real w0 ζ / (2 * phi1_real w0)
+  if δ < 0 then 0 else if m < δ then m else δ
 
-/-- It is `t - s0`, for every real `w0` and `q > 0`. -/
-theorem matchedLowPassGapCode_real_eq (w0 q : ℝ) (hq : 0 < q) :
-    matchedLowPassGapCode_real w0 (1 / (2 * q))
-        (2 * q * matchedD_real w0 (1 / (2 * q)) * Real.sin (w0 / 2)) =
-      2 * q * matchedD_real w0 (1 / (2 * q)) * Real.sin (w0 / 2) -
-        matchedS0_real w0 (1 / (2 * q)) := by
-  have hζ : 0 < 1 / (2 * q) := by positivity
-  rw [matchedLowPassGapCode_real]
-  split
-  · have hq' : 2 * q = 1 / (1 / (2 * q)) := by field_simp
-    rw [matchedExcessCode_real_eq _ _ hζ.le, matchedS0_real_eq, matchedD_real_eq,
-      (matched_real_poles_scaled w0 (1 / (2 * q))).2.1, matchedSinhRest_real, matchedSinRest_real,
-      matchedExcess_real, phi1_real]
-    rw [show 2 * q * (2 * Real.exp (-(1 / (2 * q)) * w0) * Real.sinh (1 / (2 * q) * w0)) =
-      1 / (1 / (2 * q)) * (2 * Real.exp (-(1 / (2 * q)) * w0) * Real.sinh (1 / (2 * q) * w0)) by
-        rw [← hq']]
-    generalize 1 / (2 * q) = ζ at hζ
-    field_simp
-    ring
-  · rfl
+/-- The limits on `δ` change nothing, for `0 < w0 < π` and `ζ > 0`. -/
+theorem matchedDeltaCode_real_eq (w0 ζ : ℝ) (h0 : 0 < w0) (hπ : w0 < Real.pi) (hζ : 0 < ζ) :
+    matchedDeltaCode_real w0 ζ = matchedDelta_real w0 ζ := by
+  obtain ⟨h1, h2⟩ := matchedDelta_real_mem w0 ζ h0 hπ hζ
+  simp only [matchedDeltaCode_real, matchedM_real_eq_code, matchedExcessCode_real_eq w0 ζ hζ.le]
+  rw [← matchedDelta_real, ite_eq_right h1.not_gt, ite_eq_right h2.not_gt]
 
-/-- The matched low-pass as the code computes it. -/
-noncomputable def matchedLowPassCode_real (w0 q : ℝ) : CoeffsReal :=
+/-- The low-pass's `B1` as the code computes it, with `s = sin(w0/2)` and `t = 2·q·d·s`, kept at 0
+or above. -/
+noncomputable def matchedLowPassB1Code_real (w0 q : ℝ) : ℝ :=
   let ζ := 1 / (2 * q)
   let s0 := matchedS0_real w0 ζ
-  let a2 := matchedA2_real w0 ζ
-  let a1 := matchedA1Code_real s0 a2
   let r := matchedRCode_real w0 ζ
   let t := 2 * q * matchedD_real w0 ζ * Real.sin (w0 / 2)
-  let g := matchedLowPassGapCode_real w0 ζ t
-  let B1 := (phi0_real w0 * (g * (t + s0)) + q * r * (q * r)) / phi1_real w0
-  let b0 := ((1 + a1 + a2) + Real.sqrt B1) / 2
-  { b0 := b0, b1 := (1 + a1 + a2) - b0, b2 := 0, a1 := a1, a2 := a2 }
+  let B1 := (Real.cos (w0 / 2) * Real.cos (w0 / 2) * ((t - s0) * (t + s0)) + q * r * (q * r)) /
+    phi1_real w0
+  if B1 < 0 then 0 else B1
 
-/-- The code's low-pass is eqs. (31) to (34), for every real `w0` and `q > 0`. -/
-theorem matchedLowPassCode_real_eq (w0 q : ℝ) (hq : 0 < q) :
-    matchedLowPassCode_real w0 q = matchedLowPass_real w0 q := by
+/-- It is eq. (32)'s, and the limit changes nothing, for `0 < w0 < π` and `q > 0`. -/
+theorem matchedLowPassB1Code_real_eq (w0 q : ℝ) (h0 : 0 < w0) (hπ : w0 < Real.pi) (hq : 0 < q) :
+    matchedLowPassB1Code_real w0 q = matchedLowPassB1_real w0 q := by
   have hB : ∀ a1 a2 : ℝ, phi0_real w0 *
       ((2 * q * (1 - a2) * Real.sin (w0 / 2) - (1 + a1 + a2)) *
         (2 * q * (1 - a2) * Real.sin (w0 / 2) + (1 + a1 + a2))) +
@@ -1203,71 +1233,97 @@ theorem matchedLowPassCode_real_eq (w0 q : ℝ) (hq : 0 < q) :
     intro a1 a2
     simp only [denPower_real, phiForm_real, phi2_real, phi0_real, phi1_real]
     ring
-  simp only [matchedLowPassCode_real, matchedLowPass_real, matchedLowPassB1_real,
-    matchedLowPassGapCode_real_eq w0 q hq, matchedA1Code_real_eq]
-  simp only [matchedS0_real_eq, matchedD_real_eq,
+  simp only [matchedLowPassB1Code_real, matchedS0_real_eq, matchedD_real_eq, phi0_real_eq_code,
     matchedRCode_real_eq w0 (1 / (2 * q)) (by positivity), hB]
+  rw [← matchedLowPassB1_real, ite_eq_right (matchedLowPassB1_real_nonneg w0 q h0 hπ hq).not_gt]
+
+/-- The matched low-pass as the code computes it. -/
+noncomputable def matchedLowPassCode_real (w0 q : ℝ) : CoeffsReal :=
+  let a1 := matchedA1Code_real w0 (1 / (2 * q))
+  let a2 := matchedA2Code_real w0 (1 / (2 * q))
+  let b0 := ((1 + a1 + a2) + Real.sqrt (matchedLowPassB1Code_real w0 q)) / 2
+  { b0 := b0, b1 := (1 + a1 + a2) - b0, b2 := 0, a1 := a1, a2 := a2 }
+
+/-- The code's low-pass is eqs. (31) to (34), for `0 < w0 < π`, `q > 0` and the margin of
+`matchedMargin_real`. -/
+theorem matchedLowPassCode_real_eq (w0 q : ℝ) (h0 : 0 < w0) (hπ : w0 < Real.pi) (hq : 0 < q)
+    (hm : matchedMargin_real w0 (1 / (2 * q))) :
+    matchedLowPassCode_real w0 q = matchedLowPass_real w0 q := by
+  have hζ : 0 < 1 / (2 * q) := by positivity
+  simp only [matchedLowPassCode_real, matchedLowPass_real,
+    matchedLowPassB1Code_real_eq w0 q h0 hπ hq, matchedA1Code_real_eq w0 _ h0 hζ hm,
+    matchedA2Code_real_eq w0 _ h0 hζ]
 
 /-- The matched high-pass as the code computes it. -/
 noncomputable def matchedHighPassCode_real (w0 q : ℝ) : CoeffsReal :=
   let ζ := 1 / (2 * q)
-  let a2 := matchedA2_real w0 ζ
   let r := matchedRCode_real w0 ζ
   let d := matchedD_real w0 ζ
-  let P := r * r + 4 * (d * d) * (phi0_real w0 * phi1_real w0)
+  let P := r * r + 4 * (d * d) * (Real.cos (w0 / 2) * Real.cos (w0 / 2) * phi1_real w0)
   let b0 := q * Real.sqrt P / (4 * phi1_real w0)
-  { b0 := b0, b1 := -2 * b0, b2 := b0, a1 := matchedA1Code_real (matchedS0_real w0 ζ) a2, a2 := a2 }
+  { b0 := b0, b1 := -2 * b0, b2 := b0, a1 := matchedA1Code_real w0 ζ,
+    a2 := matchedA2Code_real w0 ζ }
 
-/-- The code's high-pass is eq. (36), for every real `w0` and `q > 0`. -/
-theorem matchedHighPassCode_real_eq (w0 q : ℝ) (hq : 0 < q) :
+/-- The code's high-pass is eq. (36), for `w0 > 0`, `q > 0` and the margin of
+`matchedMargin_real`. -/
+theorem matchedHighPassCode_real_eq (w0 q : ℝ) (h0 : 0 < w0) (hq : 0 < q)
+    (hm : matchedMargin_real w0 (1 / (2 * q))) :
     matchedHighPassCode_real w0 q = matchedHighPass_real w0 q := by
-  simp only [matchedHighPassCode_real, matchedHighPass_real, matchedA1Code_real_eq,
-    matchedD_real_eq, matchedRCode_real_eq w0 (1 / (2 * q)) (by positivity), matchedP_real_eq]
+  have hζ : 0 < 1 / (2 * q) := by positivity
+  simp only [matchedHighPassCode_real, matchedHighPass_real, matchedA1Code_real_eq w0 _ h0 hζ hm,
+    matchedA2Code_real_eq w0 _ h0 hζ, phi0_real_eq_code, matchedD_real_eq,
+    matchedRCode_real_eq w0 _ hζ.le, matchedP_real_eq]
 
 /-- The matched band-pass as the code computes it. -/
 noncomputable def matchedBandPassCode_real (w0 q : ℝ) : CoeffsReal :=
   let ζ := 1 / (2 * q)
-  let a2 := matchedA2_real w0 ζ
   let e := Real.exp (-ζ * w0)
   let m := (Real.exp (-ζ * w0) - 1) * (Real.exp (-ζ * w0) - 1)
-  let δ := matchedExcessCode_real w0 ζ / (2 * phi1_real w0)
-  let b1 := -(Real.sqrt (matchedBeta1_real δ e m w0) / 2)
-  let b0 := (Real.sqrt (matchedBeta2_real δ e + b1 * b1) - b1) / 2
-  { b0 := b0, b1 := b1, b2 := -b0 - b1, a1 := matchedA1Code_real (matchedS0_real w0 ζ) a2,
-    a2 := a2 }
+  let δ := matchedDeltaCode_real w0 ζ
+  let g := m - δ
+  let B1 := 4 * g * (Real.cos (w0 / 2) * Real.cos (w0 / 2) * (m + δ + 4 * e) + phi1_real w0 * g)
+  let b1 := -(Real.sqrt B1 / 2)
+  let b0 := (Real.sqrt (δ * (δ + 4 * e) + b1 * b1) - b1) / 2
+  { b0 := b0, b1 := b1, b2 := -b0 - b1, a1 := matchedA1Code_real w0 ζ,
+    a2 := matchedA2Code_real w0 ζ }
 
-/-- The code's band-pass is eqs. (39) to (41), for `0 < w0 < π` and `q > 0`. -/
-theorem matchedBandPassCode_real_eq (w0 q : ℝ) (h0 : 0 < w0) (hπ : w0 < Real.pi) (hq : 0 < q) :
+/-- The code's band-pass is eqs. (39) to (41), for `0 < w0 < π`, `q > 0` and the margin of
+`matchedMargin_real`. -/
+theorem matchedBandPassCode_real_eq (w0 q : ℝ) (h0 : 0 < w0) (hπ : w0 < Real.pi) (hq : 0 < q)
+    (hm : matchedMargin_real w0 (1 / (2 * q))) :
     matchedBandPassCode_real w0 q = matchedBandPass_real w0 q := by
+  have hζ : 0 < 1 / (2 * q) := by positivity
   obtain ⟨e2, e1⟩ := matchedBeta_real_eq_poles w0 (1 / (2 * q)) (phi1_real_pos w0 h0 hπ).ne'
-  rw [matchedDelta_real] at e1 e2
   simp only [matchedBandPassCode_real, matchedBandPass_real, matchedBandPassB1_real,
-    matchedBandPassB2_real, matchedA1Code_real_eq, matchedM_real_eq_code,
-    matchedExcessCode_real_eq w0 (1 / (2 * q)) (by positivity), e1, e2]
+    matchedBandPassB2_real, matchedA1Code_real_eq w0 _ h0 hζ hm, matchedA2Code_real_eq w0 _ h0 hζ,
+    matchedM_real_eq_code, matchedDeltaCode_real_eq w0 _ h0 hπ hζ, phi0_real_eq_code]
+  rw [← matchedBeta1_real, ← matchedBeta2_real, e1, e2]
   simp only [← pow_two]
 
 /-- The matched peaking EQ as the code computes it. -/
 noncomputable def matchedPeakCode_real (w0 q G : ℝ) : CoeffsReal :=
   let ζ := matchedPeakZeta_real q G
   let s0 := matchedS0_real w0 ζ
-  let a2 := matchedA2_real w0 ζ
   let e := Real.exp (-ζ * w0)
   let m := (Real.exp (-ζ * w0) - 1) * (Real.exp (-ζ * w0) - 1)
-  let δ := matchedExcessCode_real w0 ζ / (2 * phi1_real w0)
+  let δ := matchedDeltaCode_real w0 ζ
+  let g := m - δ
   let h := s0 / (2 * phi1_real w0)
-  let k := 2 * phi0_real w0 * h
-  let c1 := G * G * matchedBeta1_real δ e m w0
-  let c2 := G * G * matchedBeta2_real δ e
+  let k := 2 * (Real.cos (w0 / 2) * Real.cos (w0 / 2)) * h
+  let c1 := G * G *
+    (4 * g * (Real.cos (w0 / 2) * Real.cos (w0 / 2) * (m + δ + 4 * e) + phi1_real w0 * g))
+  let c2 := G * G * (δ * (δ + 4 * e))
   let r1 := Real.sqrt (c1 + k * k)
   let w := (s0 + r1) / 2
   let v := c1 / (r1 + k) / 2
   let b0 := (w + Real.sqrt (v * (w + h) + c2)) / 2
   { b0 := b0, b1 := (s0 - r1) / 2, b2 := -(c2 - h * h) / (4 * b0),
-    a1 := matchedA1Code_real s0 a2, a2 := a2 }
+    a1 := matchedA1Code_real w0 ζ, a2 := matchedA2Code_real w0 ζ }
 
-/-- The code's peaking EQ is eqs. (44), (45) and (29), for `0 < w0 < π`, `q > 0` and `G > 0`. -/
+/-- The code's peaking EQ is eqs. (44), (45) and (29), for `0 < w0 < π`, `q > 0`, `G > 0` and
+the margin of `matchedMargin_real`. -/
 theorem matchedPeakCode_real_eq (w0 q G : ℝ) (h0 : 0 < w0) (hπ : w0 < Real.pi) (hq : 0 < q)
-    (hG : 0 < G) :
+    (hG : 0 < G) (hm : matchedMargin_real w0 (matchedPeakZeta_real q G)) :
     matchedPeakCode_real w0 q G = matchedPeak_real w0 q G := by
   have hζ := matchedPeakZeta_real_pos q G hq hG
   have hφ := phi1_real_pos w0 h0 hπ
@@ -1280,11 +1336,15 @@ theorem matchedPeakCode_real_eq (w0 q G : ℝ) (h0 : 0 < w0) (hπ : w0 < Real.pi
   obtain ⟨e1, e2⟩ := matchedPeakB_real_eq w0 q G hφ.ne'
   have hs' : 0 < 1 + matchedA1_real w0 (matchedPeakZeta_real q G) +
       matchedA2_real w0 (matchedPeakZeta_real q G) := by linarith
-  simp only [matchedPeakCode_real, matchedPeak_real, matchedA1Code_real_eq, matchedM_real_eq_code,
-    matchedExcessCode_real_eq w0 _ hζ.le]
+  simp only [matchedPeakCode_real, matchedPeak_real, matchedA1Code_real_eq w0 _ h0 hζ hm,
+    matchedA2Code_real_eq w0 _ h0 hζ, matchedM_real_eq_code,
+    matchedDeltaCode_real_eq w0 _ h0 hπ hζ, phi0_real_eq_code]
+  have b1 : ∀ δ e m : ℝ, 4 * (m - δ) * (phi0_real w0 * (m + δ + 4 * e) + phi1_real w0 * (m - δ)) =
+      matchedBeta1_real δ e m w0 := fun _ _ _ => rfl
+  have b2 : ∀ δ e : ℝ, δ * (δ + 4 * e) = matchedBeta2_real δ e := fun _ _ => rfl
+  simp only [b1, b2]
   simp only [matchedS0_real_eq, matchedB2_real, matchedB0_real, matchedB1_real, matchedW_real,
     Real.sqrt_sq hs'.le]
-  simp only [matchedDelta_real] at e1 e2
   rw [← e1, ← e2]
   have hr := Real.sqrt_nonneg (matchedPeakB1_real w0 q G)
   have hr2 := Real.sq_sqrt hB1

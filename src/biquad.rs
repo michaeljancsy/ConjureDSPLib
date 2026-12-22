@@ -261,32 +261,40 @@
 //!   `r1 = (1 - a1 + a2)·(f0/Q)/D`, `b1 = -r1/2`, `b0 = (r0 - b1)/2`, `b2 = -b0 - b1`.
 //!
 //! These formulas cancel at low cutoffs and at high `Q`, so the code computes them rearranged. With
-//! `e = e^(-ζω0)`, `m = (1 - e)²`, `c = -a1/(2e)` and `δ = (e/φ1)·(cosh(ζω0) - 1 + cos ω0 - c)`,
-//! the band-pass has
+//! `e = e^(-ζω0)`, `m = (1 - e)²`, `D = 1 + a1 + a2 - 4·e·φ1` and `δ = D/(2·φ1)`, which is in
+//! `[0, m]` (`biquad.matchedDelta_real_mem`), the band-pass has
 //!
 //! ```text
 //! B1 = 4·(m - δ)·(φ0·(m + δ + 4e) + φ1·(m - δ))        B2 = δ·(δ + 4e)
 //! ```
 //!
 //! and the peaking EQ, from this `B1` and `B2` at its own `ζ` and with `h = (1 + a1 + a2)/(2·φ1)`,
-//! has `G²·B1 + (2·φ0·h)²` and `G²·B2 - h²`. For `ζω0 <= 3.2`, the sum in `δ` is computed as a sum
-//! of terms that are not negative, from series for `u - sin u` and `sinh u - u`. In exact
-//! arithmetic, with those two functions in place of their series, the code's formulas have the same
-//! values as the ones above, for `0 < ω0 < π`, `Q > 0` and `G > 0`
-//! (`biquad.matchedLowPassCode_real_eq`, `biquad.matchedHighPassCode_real_eq`,
-//! `biquad.matchedBandPassCode_real_eq`, `biquad.matchedPeakCode_real_eq`, and
-//! `biquad.matchedA1Code_real_eq` for `a1`). In exact arithmetic, each series is within 1e-18 of
-//! its function, relative to it, for `0 <= u <= 3.2` (`biquad.matchedSinRest_real_close`,
-//! `biquad.matchedSinhRest_real_close`), and the sum in `δ` within 3e-18 of the exact one
-//! (`biquad.matchedHalfGap_real_close`).
+//! has `G²·B1 + (2·φ0·h)²` and `G²·B2 - h²`. For `ζ <= 1`, `D` is computed as
+//! `m - 4·e·sin(k·ω0/2)·sin((ζ²/k)·ω0/2)` with `k = 1 + √(1 - ζ²)`. The code also keeps `δ` in
+//! `[0, m]`, the low-pass's `B1` at 0 or above, `a2` in `[0, 1 - 2^-53]`, and then `a1` in
+//! `[-l, l]` with `l = 1 + a2 - 2^-52`.
+//!
+//! In exact arithmetic, for `0 < ω0 < π`, `Q > 0` and `G > 0`, these limits change nothing, except
+//! that `a1` moves by at most `2^-52` (`biquad.matchedA1Code_real_close`), and not at all where
+//! `1 + a1 + a2` and `1 - a1 + a2` are at least `2^-52`; there the code's formulas have the same
+//! values as the ones above (`biquad.matchedLowPassCode_real_eq`,
+//! `biquad.matchedHighPassCode_real_eq`, `biquad.matchedBandPassCode_real_eq`,
+//! `biquad.matchedPeakCode_real_eq`, and `biquad.matchedA1Code_real_eq` for `a1`).
 //!
 //! Each function computes the operations its documentation lists, in that order, in `f64`, with
 //! libm's functions, and never panics, for any arguments (`biquad.CoeffsF64.matched_low_pass_eq`
 //! and one for each other design, under the assumptions in `proofs/README.md`, where libm's
 //! functions are unknown functions that always return). Vicanek writes that the low-pass and
 //! high-pass of section 4 need double precision, so the [`CoeffsF32`] versions convert their
-//! arguments to `f64`, compute there, and round each finished coefficient to `f32`
+//! arguments to `f64`, compute there, round each finished coefficient to `f32`, and keep the
+//! rounded `a1` and `a2` in the stable range in the same way, with `2^-24` and `2^-23`
 //! (`biquad.CoeffsF32.matched_low_pass_eq` and the others).
+//!
+//! **The stored coefficients are stable.** For all arguments, if the stored `a1` and `a2` of a
+//! design are not NaN, they are finite, `|a2| < 1` and `|a1| < 1 + a2`, whatever libm's functions
+//! return (`biquad.CoeffsF64.matched_low_pass_stable`, `biquad.CoeffsF32.matched_low_pass_stable`,
+//! and one for each other design). That this puts the poles inside the unit circle is a standard
+//! result, not proved in Lean.
 //!
 //! Proved in Lean of the formulas above in exact arithmetic
 //! (`proofs/ConjureDSPLib/Biquad/MatchedExact.lean`), for `0 < ω0 < π`, `Q > 0` and `G > 0`:
@@ -308,8 +316,9 @@
 //!   `|H|²` has zero slope (`biquad.matchedBandPass_real_center`).
 //! - **Peaking EQ.** Response 1 at DC, and gain `G` at `ω0`, where `|H|²` has zero slope
 //!   (`biquad.matchedPeak_real_match`). At 0 dB (`G = 1`) the numerator equals the denominator
-//!   (`biquad.matchedPeak_real_flat`). For any `B0, B1 >= 0` with `W² + B2 >= 0` and `b0 ≠ 0`, eq. (29) gives a numerator with exactly those `B0`, `B1` and
-//!   `B2` (`biquad.matchedNum_real_inverts`), and it is minimum phase (eq. (28): `b0 > |b2|` and
+//!   (`biquad.matchedPeak_real_flat`). For any `B0, B1 >= 0` with `W² + B2 >= 0` and `b0 ≠ 0`, eq.
+//!   (29) gives a numerator with exactly those `B0`, `B1` and `B2`
+//!   (`biquad.matchedNum_real_inverts`), and it is minimum phase (eq. (28): `b0 > |b2|` and
 //!   `b0 + b2 > |b1|`) exactly when `B0`, `B1` and `W² + B2` are positive
 //!   (`biquad.matchedNum_real_minPhase_iff`).
 //! - **Simpler fits.** The low-pass has response 1 at DC, the high-pass a double zero there, and
@@ -318,9 +327,8 @@
 //!   `biquad.matchedHighPassSimple_real_match`, `biquad.matchedBandPassSimple_real_match`).
 //!
 //! Not proved: how close the response is to the analog one at other frequencies; the frequency
-//! response of the stored coefficients; that they are finite; that rounding keeps the poles inside
-//! the unit circle; and anything that depends on libm's accuracy. The tests check the following
-//! (measured, not proved):
+//! response of the stored coefficients; that they are finite; and anything that depends on libm's
+//! accuracy. The tests check the following (measured, not proved):
 //!
 //! - For cutoffs of 0.0512, 0.128, 0.32 and 0.8 of Nyquist, up to Nyquist, the low-pass, high-pass
 //!   and band-pass with `Q = 3` are within 3.2, 2.5 and 2.3 dB of the analog magnitude, and the
@@ -328,24 +336,21 @@
 //!   band-pass with `Q = 3` within 1.5, 5.0 and 1.9 dB. The bilinear transform's low-pass and
 //!   band-pass are more than 18 dB below the analog magnitude at 0.95 of Nyquist.
 //! - On a grid of `ω0` from 1e-9 to just under `π`, `Q` from 0.03 to 10,000 and gains from -60 to
-//!   60 dB, all stored `f64` coefficients are finite, with `|a2| < 1` and `|a1| < 1 + a2`. The
-//!   `f64` gain at `ω0` of the section-4 designs is within 2e-3 of the exact one, relative to it,
-//!   at cutoffs of at least 1e-6 of the sample rate, and for the peaking EQ of at least 1e-5. Below
-//!   that, the `f64` numbers nearest `a1` and `a2` can be too far apart to place the poles,
-//!   whichever way they are computed.
-//! - On a grid of cutoffs from 1e-6 to 0.4999 of a 48 kHz sample rate, `Q` from 0.1 to 100 and
-//!   gains from -60 to 60 dB, all stored `f32` coefficients are finite, but those of all seven
-//!   designs fail `|a1| < 1 + a2` at some cutoffs below 4.9e-5 of the sample rate (2.4 Hz at 48
-//!   kHz), and at none above: rounding the finished coefficients to `f32` moves the poles.
-//! - The `f32` gain is inaccurate well above that limit too. At 10 Hz with `Q = 10` and a 48 kHz
-//!   rate, the gain at `ω0` is 0.28 dB too low for the low-pass and 4.6 dB too low for a 20 dB
-//!   peaking EQ. For low cutoffs, use the [`CoeffsF64`] functions.
+//!   60 dB, all stored `f64` coefficients are finite. The `f64` gain at `ω0` of the section-4
+//!   designs is within 2e-3 of the exact one, relative to it, at cutoffs of at least 1e-6 of the
+//!   sample rate, and for the peaking EQ of at least 1e-5. Below that, the `f64` numbers nearest
+//!   `a1` and `a2` can be too far apart to place the poles, whichever way they are computed.
+//! - On a grid of cutoffs from 1e-6 to 0.4999 of a 48 kHz sample rate, with the same `Q` and gains,
+//!   all stored `f32` coefficients are finite.
+//! - The `f32` gain is inaccurate at low cutoffs. At 10 Hz with `Q = 10` and a 48 kHz rate, the
+//!   gain at `ω0` is 0.28 dB too low for the low-pass and 4.6 dB too low for a 20 dB peaking EQ.
+//!   For low cutoffs, use the [`CoeffsF64`] functions.
 //!
 //! Intended arguments: `0 < freq_hz < sample_rate_hz / 2`, a finite `q > 0`, and a finite
 //! `gain_db`. Nothing is checked. Outside these ranges the coefficients may be infinite or NaN: a
 //! NaN frequency, rate or `q` makes every coefficient NaN but the low-passes' `b2 = 0`, and at
-//! 0 Hz both poles are at `z = 1` and the section-4 numerators have a NaN `b0` (follows from IEEE
-//! 754 rounding, not proved; checked by the tests).
+//! 0 Hz the exact poles are both at `z = 1` and the section-4 numerators have a NaN `b0` (follows
+//! from IEEE 754 rounding, not proved; checked by the tests).
 //!
 //! Flushing subnormal numbers to zero is the caller's job (if the caller turns on the processor's
 //! flush-to-zero mode, the error bounds are not proved for that mode; see `proofs/README.md`).

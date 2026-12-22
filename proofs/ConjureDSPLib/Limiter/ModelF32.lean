@@ -17,8 +17,8 @@ The binary32 operations of `src/limiter.rs`, in its order, as functions that can
 * `windowMax_f32 l`: the maximum of the list, taken from its first element on with `>`.
 * `levelStep_f32 a ar xmax e`: `k * xmax + (1 - k) * e`, with `k = ar` if `xmax < e`, else `k = a`,
   or the larger of `xmax` and `e` where that is not finite.
-* `limitOut_f32 T e x`: with `l` the larger of `e` and the size of `x`, `x * (T / l)` limited to
-  `-T … T` if `l > T`, else `x`.
+* `limitOut_f32 T e x`: with `l` the larger of `e` and the size of `x`, `x * (T / l)`, or `x` where
+  that is not finite, limited to `-T … T` if `l > T`, else `x`.
 * `MemoryF32`: the level, the position and the two buffers; `stepMem_f32` and `runMem_f32` move it
   on by one sample and by a list of samples, and return the outputs.
 
@@ -70,13 +70,16 @@ def levelStep_f32 (a ar xmax e : Float32) : Float32 :=
 else the size. -/
 def reach_f32 (e x : Float32) : Float32 := if e > size_f32 x then e else size_f32 x
 
-/-- The output for the level `e` and the delayed sample `x`: `x * (T / l)` limited to `-T … T`
+/-- `x * (T / l)`, or `x` where that is not finite. -/
+def scaled_f32 (T l x : Float32) : Float32 := finiteOr_f32 (x * (T / l)) x
+
+/-- The output for the level `e` and the delayed sample `x`: `scaled_f32 T l x` limited to `-T … T`
 where `l = reach_f32 e x` is above the threshold `T`, else `x`. -/
 def limitOut_f32 (T e x : Float32) : Float32 :=
   if reach_f32 e x > T then
-    if x * (T / reach_f32 e x) > T then T
-    else if x * (T / reach_f32 e x) < -T then -T
-    else x * (T / reach_f32 e x)
+    if scaled_f32 T (reach_f32 e x) x > T then T
+    else if scaled_f32 T (reach_f32 e x) x < -T then -T
+    else scaled_f32 T (reach_f32 e x) x
   else x
 
 /-- What the limiter remembers between samples: the level, the position of the next sample, and the
@@ -264,8 +267,8 @@ theorem runMem_f32_getElem_zero (T a ar β : Float32) (m : MemoryF32) (xs : List
       simpa [runMem_f32] using h2
 
 /-- With the threshold `+∞` the output is the delayed sample itself, whatever the level. -/
-theorem limitOut_f32_inf {T : Float32} (hT : T.toModel.unpack = .infinity .positive) (e x : Float32) :
-    limitOut_f32 T e x = x := by
+theorem limitOut_f32_inf {T : Float32} (hT : T.toModel.unpack = .infinity .positive)
+    (e x : Float32) : limitOut_f32 T e x = x := by
   unfold limitOut_f32
   apply ite_eq_right
   change ¬ decide (T.toModel.unpack.lt (reach_f32 e x).toModel.unpack = true) = true

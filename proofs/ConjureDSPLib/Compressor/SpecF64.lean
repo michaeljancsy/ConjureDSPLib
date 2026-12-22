@@ -201,7 +201,8 @@ theorem detector_step_f64_eq (alpha_a alpha_r : Float) (state : StateF64) (x_l :
 
 /-- `detector_branching_step_f64` never fails; the new state is `branchingStep_f64`, and it returns
 its `y_l`. -/
-theorem detector_branching_step_f64_eq (alpha_a alpha_r : Float) (state : StateF64) (x_l : Float) :
+theorem detector_branching_step_f64_eq (alpha_a alpha_r : Float) (state : StateF64)
+    (x_l : Float) :
     detector_branching_step_f64 alpha_a alpha_r state x_l =
       ok ((branchingStep_f64 alpha_a alpha_r state x_l).y_l,
         branchingStep_f64 alpha_a alpha_r state x_l) := by

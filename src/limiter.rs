@@ -24,6 +24,10 @@
 //! exact arithmetic, for `0 < a <= 1` and `0 <= a_release <= a`, that changes nothing
 //! (`limiter.out_real_eq_paper`): it is there for rounding and for settings that change.
 //!
+//! Three cases are outside the equations. In the detector, the size of an infinite or NaN sample
+//! counts as 0. Where the quotient in `c(n)` is infinite or NaN, `c(n) = |x(n)|`. Where the sum in
+//! `e(n)` is infinite or NaN, `e(n)` is the larger of `xmax(n)` and `e(n-1)`.
+//!
 //! The max filter holds a peak long enough for the level to reach it by the time the peak comes out
 //! of the delay, and the clipping control raises the target just enough for the smoothed level to
 //! get all the way there.
@@ -65,11 +69,12 @@
 //! # The guarantee
 //!
 //! **No computed output is above the threshold `T` in size**, exactly, for a finite `T >= 0` and
-//! finite samples in the audio buffer and the input (`limiter.process_f64_no_clipping`). The other
+//! samples that are not NaN, in the audio buffer and the input (`limiter.process_f64_no_clipping`).
+//! An infinite sample comes out as `T` or `-T` (`limiter.limitOut_f64_inf_sample`). The other
 //! settings, the level, the position, `c_buf` and the buffers' lengths can be anything, so every
-//! setting may change at any sample. Next to infinite samples and NaN, the same holds for each
-//! output that comes from a finite sample (`limiter.process_f64_no_clipping_each`, for buffers
-//! that are not empty).
+//! setting may change at any sample. Next to NaN samples, the same holds for each output that comes
+//! from a sample that is not NaN (`limiter.process_f64_no_clipping_each`, for buffers that are not
+//! empty).
 //!
 //! **The level is there in time.** With settings that belong together and stay the same, the smooth
 //! level sets the gain, and the sample's own size matters only for rounding: when the sample `x`
@@ -88,10 +93,9 @@
 //! by sample, without the smoothing.
 //!
 //! **A NaN or infinite sample** counts as silence to the detector: it leaves the level, the
-//! position and `c_buf` that a sample of 0 leaves (`limiter.stepMem_f64_not_finite`). With a finite
-//! threshold it comes out as NaN `N` samples later (follows from IEEE 754 rounding, not proved;
-//! checked by the tests). **The state stays finite**: from a finite level
-//! and finite values in `c_buf`, any samples and any settings leave them finite
+//! position and `c_buf` that a sample of 0 leaves (`limiter.stepMem_f64_not_finite`). A NaN sample
+//! comes out as NaN `N` samples later (`limiter.limitOut_f64_nan`). **The state stays finite**:
+//! from a finite level and finite values in `c_buf`, any samples and any settings leave them finite
 //! (`limiter.process_f64_state_finite`).
 //!
 //! # Also proved
@@ -219,13 +223,15 @@ fn level_f64(p: &ParamsF64, xmax: f64, e: f64) -> f64 {
 }
 
 /// The output for the sample `x` and the level `e`: with `l` the larger of `e` and the size of `x`,
-/// `x * (threshold / l)` if `l` is above the threshold, and `x` elsewhere.
+/// `x * (threshold / l)` if `l` is above the threshold, and `x` elsewhere. An infinite `x` gives
+/// the threshold with the sign of `x`.
 #[inline]
 fn limit_f64(threshold: f64, e: f64, x: f64) -> f64 {
     let ax = if x < 0.0 { -x } else { x };
     let l = if e > ax { e } else { ax };
     if l > threshold {
-        let y = x * (threshold / l);
+        // For an infinite `x` the product is NaN: `x` itself is then limited.
+        let y = finite_or_f64(x * (threshold / l), x);
         // The two roundings can take `y` just past the threshold.
         if y > threshold {
             threshold
@@ -246,9 +252,13 @@ fn limit_f64(threshold: f64, e: f64, x: f64) -> f64 {
 /// writes `x` at `audio_buf[w]` and `c` at `c_buf[w]`, moves `position` on to `(w + 1) mod L`,
 /// updates the level from the largest of `c_buf[0]`, …, `c_buf[L - 1]`, and takes the delayed
 /// sample `v = audio_buf[(w + 1) mod L]`. With `L = 0` it writes nothing and takes `v = x`. With
-/// `l` the larger of the level and `|v|`, it returns `v * (threshold / l)`, limited to
-/// `-threshold … threshold`, if `l > threshold`, and `v` otherwise (`limiter.step_f64_spec`). The
-/// maximum looks at all `L` elements for every sample.
+/// `l` the larger of the level and `|v|`, it returns `v * (threshold / l)` (`v` where that is
+/// infinite or NaN), limited to `-threshold … threshold`, if `l > threshold`, and `v` otherwise
+/// (`limiter.step_f64_spec`). The maximum looks at all `L` elements for every sample.
+///
+/// In `c`, the size of an infinite or NaN `x` counts as 0, and an infinite or NaN quotient is
+/// replaced by that size; an infinite or NaN level is replaced by the larger of the maximum and the
+/// level before it.
 pub fn step_f64(
     p: &ParamsF64,
     state: &mut StateF64,
@@ -394,13 +404,15 @@ fn level_f32(p: &ParamsF32, xmax: f32, e: f32) -> f32 {
 }
 
 /// The output for the sample `x` and the level `e`: with `l` the larger of `e` and the size of `x`,
-/// `x * (threshold / l)` if `l` is above the threshold, and `x` elsewhere.
+/// `x * (threshold / l)` if `l` is above the threshold, and `x` elsewhere. An infinite `x` gives
+/// the threshold with the sign of `x`.
 #[inline]
 fn limit_f32(threshold: f32, e: f32, x: f32) -> f32 {
     let ax = if x < 0.0 { -x } else { x };
     let l = if e > ax { e } else { ax };
     if l > threshold {
-        let y = x * (threshold / l);
+        // For an infinite `x` the product is NaN: `x` itself is then limited.
+        let y = finite_or_f32(x * (threshold / l), x);
         // The two roundings can take `y` just past the threshold.
         if y > threshold {
             threshold
@@ -421,9 +433,13 @@ fn limit_f32(threshold: f32, e: f32, x: f32) -> f32 {
 /// writes `x` at `audio_buf[w]` and `c` at `c_buf[w]`, moves `position` on to `(w + 1) mod L`,
 /// updates the level from the largest of `c_buf[0]`, …, `c_buf[L - 1]`, and takes the delayed
 /// sample `v = audio_buf[(w + 1) mod L]`. With `L = 0` it writes nothing and takes `v = x`. With
-/// `l` the larger of the level and `|v|`, it returns `v * (threshold / l)`, limited to
-/// `-threshold … threshold`, if `l > threshold`, and `v` otherwise (`limiter.step_f32_spec`). The
-/// maximum looks at all `L` elements for every sample.
+/// `l` the larger of the level and `|v|`, it returns `v * (threshold / l)` (`v` where that is
+/// infinite or NaN), limited to `-threshold … threshold`, if `l > threshold`, and `v` otherwise
+/// (`limiter.step_f32_spec`). The maximum looks at all `L` elements for every sample.
+///
+/// In `c`, the size of an infinite or NaN `x` counts as 0, and an infinite or NaN quotient is
+/// replaced by that size; an infinite or NaN level is replaced by the larger of the maximum and the
+/// level before it.
 pub fn step_f32(
     p: &ParamsF32,
     state: &mut StateF32,
@@ -931,6 +947,14 @@ mod tests {
                     ] {
                         assert_eq!($limit(0.5, e, x), y);
                     }
+                    // Infinite samples come out at the threshold, for any level.
+                    for e in [-0.0, 0.3, 8.0, $t::MAX, $t::INFINITY, $t::NAN] {
+                        for threshold in [0.0, 1.0e-30, 0.7123, $t::MAX, $t::INFINITY] {
+                            assert_eq!($limit(threshold, e, $t::INFINITY), threshold);
+                            assert_eq!($limit(threshold, e, $t::NEG_INFINITY), -threshold);
+                            assert!($limit(threshold, e, $t::NAN).is_nan());
+                        }
+                    }
                 }
 
                 #[test]
@@ -953,7 +977,11 @@ mod tests {
                                 assert!(end.e.is_finite() && end.e > 0.7123);
                                 for i in 0..40 {
                                     if i >= n && [first, first + 1, first + 9].contains(&(i - n)) {
-                                        assert!(got[i].is_nan());
+                                        if bad.is_nan() {
+                                            assert!(got[i].is_nan());
+                                        } else {
+                                            assert_eq!(got[i], (0.7123 as $t).copysign(bad));
+                                        }
                                     } else {
                                         assert!(got[i].abs() <= 0.7123);
                                         assert_eq!(got[i], want[i]);

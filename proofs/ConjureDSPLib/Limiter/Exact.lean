@@ -174,9 +174,9 @@ theorem out_real_abs_le (hT : 0 ≤ T) (n : ℕ) : |out_real T a ar β N x n| �
   rw [abs_mul, abs_of_nonneg hg]
   exact out_le hT (le_max_right _ _)
 
-/-- **The outputs are the paper's.** For `0 < a ≤ 1`, `0 ≤ aᵣ ≤ a` and `β = (1 - a)^(N+1)`, the level
-has reached every sample when it comes out, so the output is `x(n-N)·g(n)` with the gain for the
-level `e(n)` alone. -/
+/-- **The outputs are the paper's.** For `0 < a ≤ 1`, `0 ≤ aᵣ ≤ a` and `β = (1 - a)^(N+1)`, the
+level has reached every sample when it comes out, so the output is `x(n-N)·g(n)` with the gain for
+the level `e(n)` alone. -/
 theorem out_real_eq_paper (ha0 : 0 < a) (ha1 : a ≤ 1) (har0 : 0 ≤ ar) (har : ar ≤ a)
     (hβ : β = (1 - a) ^ (N + 1)) (n : ℕ) :
     out_real T a ar β N x n =

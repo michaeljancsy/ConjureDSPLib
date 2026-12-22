@@ -97,7 +97,7 @@ theorem level_f32_eq (p : ParamsF32) (xmax e : Float32) :
 /-- `limit_f32` never fails and returns `limitOut_f32`. -/
 theorem limit_f32_eq (T e x : Float32) : limit_f32 T e x = ok (limitOut_f32 T e x) := by
   unfold limit_f32
-  simp only [delay.ite_ok, bind_ok]
+  simp only [delay.ite_ok, bind_ok, compressor.finite_or_f32_eq]
   rfl
 
 /-- `window_max_f32` with `1 ≤ len ≤ buf.length` never fails and returns the maximum of the first

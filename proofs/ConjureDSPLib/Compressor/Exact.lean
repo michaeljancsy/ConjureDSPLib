@@ -14,7 +14,9 @@ Equation numbers are those of Giannoulis, Massberg and Reiss (2012). The curve i
 slope `r = 1/R` above the knee, so that `r = 0` is the limiter (`R = +∞`). This file proves:
 
 1. The static curve `gainComputer_real` (eq. 4), with threshold `T`, slope `r`, knee width `W`:
-   `gainComputer_real_one_div` (with `r = 1/R` it is the formula the code computes);
+   `gainComputer_real_one_div` (with `r = 1/R` it is the formula `gain_computer_*` computes);
+   `sub_gainComputer_real` and `sub_gainComputer_real_one_div` (`x` less the curve is the formula
+   `gain_reduction_*` computes);
    `gainComputer_real_hard` (with `W = 0` it is eq. 3); for `W > 0`, `gainComputer_real_hasDerivAt`
    (it is differentiable everywhere, with derivative `curveSlope_real`),
    `gainComputer_real_continuous`, `curveSlope_real_continuous`, `curveSlope_real_below` and
@@ -54,7 +56,7 @@ noncomputable def curveSlope_real (T r W x : ℝ) : ℝ :=
   else if W < 2 * (x - T) then r
   else 1 + (r - 1) * (x - T + W / 2) / W
 
-/-- With `r = 1/R`, the curve is the formula the code computes, in exact arithmetic. -/
+/-- With `r = 1/R`, the curve is the formula `gain_computer_*` computes, in exact arithmetic. -/
 theorem gainComputer_real_one_div (T R W x : ℝ) :
     gainComputer_real T (1 / R) W x =
       if 2 * (x - T) < -W then x
@@ -62,6 +64,27 @@ theorem gainComputer_real_one_div (T R W x : ℝ) :
       else if 0 < W then x + (1 / R - 1) * (x - T + W / 2) ^ 2 / (2 * W)
       else x := by
   simp only [gainComputer_real, mul_one_div]
+
+/-- **The gain reduction** `x - y` for the curve `y`, in exact arithmetic, with a slope `r` above
+the knee: a formula that does not subtract `y` from `x`. -/
+theorem sub_gainComputer_real (T r W x : ℝ) :
+    x - gainComputer_real T r W x =
+      if 2 * (x - T) < -W then 0
+      else if W < 2 * (x - T) then (1 - r) * (x - T)
+      else if 0 < W then (1 - r) * ((x - T + W / 2) * (x - T + W / 2)) / (2 * W)
+      else 0 := by
+  unfold gainComputer_real
+  split_ifs <;> ring
+
+/-- **The gain reduction of the code is the paper's**, in exact arithmetic: with `r = 1/R`, `x`
+less the curve is the formula `gain_reduction_*` computes, for all real `T`, `R`, `W` and `x`. -/
+theorem sub_gainComputer_real_one_div (T R W x : ℝ) :
+    x - gainComputer_real T (1 / R) W x =
+      if 2 * (x - T) < -W then 0
+      else if W < 2 * (x - T) then (1 - 1 / R) * (x - T)
+      else if 0 < W then (1 - 1 / R) * ((x - T + W / 2) * (x - T + W / 2)) / (2 * W)
+      else 0 :=
+  sub_gainComputer_real T (1 / R) W x
 
 /-- **The hard knee.** With `W = 0` the curve is eq. (3): `x` up to the threshold and
 `T + (x - T) * r` above it. -/

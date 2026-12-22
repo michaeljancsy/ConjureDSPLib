@@ -201,7 +201,8 @@ theorem detector_step_f32_eq (alpha_a alpha_r : Float32) (state : StateF32) (x_l
 
 /-- `detector_branching_step_f32` never fails; the new state is `branchingStep_f32`, and it returns
 its `y_l`. -/
-theorem detector_branching_step_f32_eq (alpha_a alpha_r : Float32) (state : StateF32) (x_l : Float32) :
+theorem detector_branching_step_f32_eq (alpha_a alpha_r : Float32) (state : StateF32)
+    (x_l : Float32) :
     detector_branching_step_f32 alpha_a alpha_r state x_l =
       ok ((branchingStep_f32 alpha_a alpha_r state x_l).y_l,
         branchingStep_f32 alpha_a alpha_r state x_l) := by

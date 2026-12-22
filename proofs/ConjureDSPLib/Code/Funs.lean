@@ -7859,14 +7859,14 @@ def complex.QuadRootsF32.Insts.CoreCmpPartialEqQuadRootsF32 :
 }
 
 /-- [conjure_dsp_lib::compressor::{impl core::clone::Clone for conjure_dsp_lib::compressor::ParamsF64}::clone]:
-    Source: 'src/compressor.rs', lines 118:9-118:14
+    Source: 'src/compressor.rs', lines 120:9-120:14
     Visibility: public -/
 def compressor.ParamsF64.Insts.CoreCloneClone.clone
   (self : compressor.ParamsF64) : Result compressor.ParamsF64 := do
   ok self
 
 /-- Trait implementation: [conjure_dsp_lib::compressor::{impl core::clone::Clone for conjure_dsp_lib::compressor::ParamsF64}]
-    Source: 'src/compressor.rs', lines 118:9-118:14 -/
+    Source: 'src/compressor.rs', lines 120:9-120:14 -/
 @[reducible]
 def compressor.ParamsF64.Insts.CoreCloneClone : core.clone.Clone
   compressor.ParamsF64 := {
@@ -7874,7 +7874,7 @@ def compressor.ParamsF64.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [conjure_dsp_lib::compressor::{impl core::marker::Copy for conjure_dsp_lib::compressor::ParamsF64}]
-    Source: 'src/compressor.rs', lines 118:16-118:20 -/
+    Source: 'src/compressor.rs', lines 120:16-120:20 -/
 @[reducible]
 def compressor.ParamsF64.Insts.CoreMarkerCopy : core.marker.Copy
   compressor.ParamsF64 := {
@@ -7882,14 +7882,14 @@ def compressor.ParamsF64.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- Trait implementation: [conjure_dsp_lib::compressor::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::compressor::ParamsF64}]
-    Source: 'src/compressor.rs', lines 118:29-118:38 -/
+    Source: 'src/compressor.rs', lines 120:29-120:38 -/
 @[reducible]
 def compressor.ParamsF64.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq compressor.ParamsF64 := {
 }
 
 /-- [conjure_dsp_lib::compressor::{impl core::cmp::PartialEq<conjure_dsp_lib::compressor::ParamsF64> for conjure_dsp_lib::compressor::ParamsF64}::eq]:
-    Source: 'src/compressor.rs', lines 118:29-118:38
+    Source: 'src/compressor.rs', lines 120:29-120:38
     Visibility: public -/
 def compressor.ParamsF64.Insts.CoreCmpPartialEqParamsF64.eq
   (self : compressor.ParamsF64) (other : compressor.ParamsF64) :
@@ -7912,7 +7912,7 @@ def compressor.ParamsF64.Insts.CoreCmpPartialEqParamsF64.eq
   else ok false
 
 /-- Trait implementation: [conjure_dsp_lib::compressor::{impl core::cmp::PartialEq<conjure_dsp_lib::compressor::ParamsF64> for conjure_dsp_lib::compressor::ParamsF64}]
-    Source: 'src/compressor.rs', lines 118:29-118:38 -/
+    Source: 'src/compressor.rs', lines 120:29-120:38 -/
 @[reducible]
 def compressor.ParamsF64.Insts.CoreCmpPartialEqParamsF64 : core.cmp.PartialEq
   compressor.ParamsF64 compressor.ParamsF64 := {
@@ -7920,7 +7920,7 @@ def compressor.ParamsF64.Insts.CoreCmpPartialEqParamsF64 : core.cmp.PartialEq
 }
 
 /-- [conjure_dsp_lib::compressor::coeff_f64]:
-    Source: 'src/compressor.rs', lines 180:0-187:1
+    Source: 'src/compressor.rs', lines 182:0-189:1
     Visibility: public -/
 def compressor.coeff_f64
   (time_s : Float) (sample_rate_hz : Float) : Result Float := do
@@ -7931,7 +7931,7 @@ def compressor.coeff_f64
   else ok (Float.ofBits 0)
 
 /-- [conjure_dsp_lib::compressor::{conjure_dsp_lib::compressor::ParamsF64}::new]:
-    Source: 'src/compressor.rs', lines 139:4-156:5
+    Source: 'src/compressor.rs', lines 141:4-158:5
     Visibility: public -/
 def compressor.ParamsF64.new
   (threshold_db : Float) (ratio : Float) (knee_db : Float) (makeup_db : Float)
@@ -7943,14 +7943,14 @@ def compressor.ParamsF64.new
   ok { threshold_db, ratio, knee_db, makeup_db, alpha_a := fl, alpha_r := fl1 }
 
 /-- [conjure_dsp_lib::compressor::{impl core::clone::Clone for conjure_dsp_lib::compressor::StateF64}::clone]:
-    Source: 'src/compressor.rs', lines 161:9-161:14
+    Source: 'src/compressor.rs', lines 163:9-163:14
     Visibility: public -/
 def compressor.StateF64.Insts.CoreCloneClone.clone
   (self : compressor.StateF64) : Result compressor.StateF64 := do
   ok self
 
 /-- Trait implementation: [conjure_dsp_lib::compressor::{impl core::clone::Clone for conjure_dsp_lib::compressor::StateF64}]
-    Source: 'src/compressor.rs', lines 161:9-161:14 -/
+    Source: 'src/compressor.rs', lines 163:9-163:14 -/
 @[reducible]
 def compressor.StateF64.Insts.CoreCloneClone : core.clone.Clone
   compressor.StateF64 := {
@@ -7958,7 +7958,7 @@ def compressor.StateF64.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [conjure_dsp_lib::compressor::{impl core::marker::Copy for conjure_dsp_lib::compressor::StateF64}]
-    Source: 'src/compressor.rs', lines 161:16-161:20 -/
+    Source: 'src/compressor.rs', lines 163:16-163:20 -/
 @[reducible]
 def compressor.StateF64.Insts.CoreMarkerCopy : core.marker.Copy
   compressor.StateF64 := {
@@ -7966,14 +7966,14 @@ def compressor.StateF64.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- Trait implementation: [conjure_dsp_lib::compressor::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::compressor::StateF64}]
-    Source: 'src/compressor.rs', lines 161:38-161:47 -/
+    Source: 'src/compressor.rs', lines 163:38-163:47 -/
 @[reducible]
 def compressor.StateF64.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq compressor.StateF64 := {
 }
 
 /-- [conjure_dsp_lib::compressor::{impl core::cmp::PartialEq<conjure_dsp_lib::compressor::StateF64> for conjure_dsp_lib::compressor::StateF64}::eq]:
-    Source: 'src/compressor.rs', lines 161:38-161:47
+    Source: 'src/compressor.rs', lines 163:38-163:47
     Visibility: public -/
 def compressor.StateF64.Insts.CoreCmpPartialEqStateF64.eq
   (self : compressor.StateF64) (other : compressor.StateF64) :
@@ -7984,7 +7984,7 @@ def compressor.StateF64.Insts.CoreCmpPartialEqStateF64.eq
   else ok false
 
 /-- Trait implementation: [conjure_dsp_lib::compressor::{impl core::cmp::PartialEq<conjure_dsp_lib::compressor::StateF64> for conjure_dsp_lib::compressor::StateF64}]
-    Source: 'src/compressor.rs', lines 161:38-161:47 -/
+    Source: 'src/compressor.rs', lines 163:38-163:47 -/
 @[reducible]
 def compressor.StateF64.Insts.CoreCmpPartialEqStateF64 : core.cmp.PartialEq
   compressor.StateF64 compressor.StateF64 := {
@@ -7992,7 +7992,7 @@ def compressor.StateF64.Insts.CoreCmpPartialEqStateF64 : core.cmp.PartialEq
 }
 
 /-- [conjure_dsp_lib::compressor::level_db_f64]:
-    Source: 'src/compressor.rs', lines 195:0-198:1
+    Source: 'src/compressor.rs', lines 197:0-200:1
     Visibility: public -/
 def compressor.level_db_f64 (x : Float) : Result Float := do
   let a ← if x < (Float.ofBits 0)
@@ -8002,7 +8002,7 @@ def compressor.level_db_f64 (x : Float) : Result Float := do
   ok (Float.mul (Float.ofBits 4626322717216342016) fl)
 
 /-- [conjure_dsp_lib::compressor::gain_computer_f64]:
-    Source: 'src/compressor.rs', lines 214:0-226:1
+    Source: 'src/compressor.rs', lines 216:0-228:1
     Visibility: public -/
 def compressor.gain_computer_f64
   (threshold_db : Float) (ratio : Float) (knee_db : Float) (x_g : Float) :
@@ -8031,7 +8031,7 @@ def compressor.gain_computer_f64
       else ok x_g
 
 /-- [conjure_dsp_lib::compressor::gain_reduction_f64]:
-    Source: 'src/compressor.rs', lines 243:0-255:1
+    Source: 'src/compressor.rs', lines 246:0-258:1
     Visibility: public -/
 def compressor.gain_reduction_f64
   (threshold_db : Float) (ratio : Float) (knee_db : Float) (x_g : Float) :
@@ -8060,7 +8060,7 @@ def compressor.gain_reduction_f64
       else ok (Float.ofBits 0)
 
 /-- [conjure_dsp_lib::compressor::finite_or_f64]:
-    Source: 'src/compressor.rs', lines 260:0-266:1 -/
+    Source: 'src/compressor.rs', lines 263:0-269:1 -/
 def compressor.finite_or_f64 (v : Float) (other : Float) : Result Float := do
   if v >= (Float.neg core.f64.F64.MAX)
   then if v <= core.f64.F64.MAX
@@ -8069,14 +8069,14 @@ def compressor.finite_or_f64 (v : Float) (other : Float) : Result Float := do
   else ok other
 
 /-- [conjure_dsp_lib::compressor::one_pole_f64]:
-    Source: 'src/compressor.rs', lines 270:0-272:1 -/
+    Source: 'src/compressor.rs', lines 273:0-275:1 -/
 def compressor.one_pole_f64
   (alpha : Float) (y : Float) (x : Float) : Result Float := do
   compressor.finite_or_f64 (Float.add (Float.mul alpha y) (Float.mul (Float.sub
     (Float.ofBits 4607182418800017408) alpha) x)) x
 
 /-- [conjure_dsp_lib::compressor::detector_step_f64]:
-    Source: 'src/compressor.rs', lines 284:0-292:1
+    Source: 'src/compressor.rs', lines 287:0-295:1
     Visibility: public -/
 def compressor.detector_step_f64
   (alpha_a : Float) (alpha_r : Float) (state : compressor.StateF64)
@@ -8092,7 +8092,7 @@ def compressor.detector_step_f64
   ok (y_l, { y1, y_l })
 
 /-- [conjure_dsp_lib::compressor::detector_branching_step_f64]:
-    Source: 'src/compressor.rs', lines 304:0-315:1
+    Source: 'src/compressor.rs', lines 307:0-318:1
     Visibility: public -/
 def compressor.detector_branching_step_f64
   (alpha_a : Float) (alpha_r : Float) (state : compressor.StateF64)
@@ -8107,7 +8107,7 @@ def compressor.detector_branching_step_f64
   ok (y_l, { state with y_l })
 
 /-- [conjure_dsp_lib::compressor::step_f64]:
-    Source: 'src/compressor.rs', lines 325:0-330:1
+    Source: 'src/compressor.rs', lines 328:0-333:1
     Visibility: public -/
 def compressor.step_f64
   (p : compressor.ParamsF64) (state : compressor.StateF64) (side : Float) :
@@ -8124,7 +8124,7 @@ def compressor.step_f64
   ok (fl, state1)
 
 /-- [conjure_dsp_lib::compressor::process_f64]: loop body 0:
-    Source: 'src/compressor.rs', lines 338:4-342:5
+    Source: 'src/compressor.rs', lines 341:4-345:5
     Visibility: public -/
 @[rust_loop_body]
 def compressor.process_f64_loop.body
@@ -8144,7 +8144,7 @@ def compressor.process_f64_loop.body
   else ok (done (state, audio))
 
 /-- [conjure_dsp_lib::compressor::process_f64]: loop 0:
-    Source: 'src/compressor.rs', lines 338:4-342:5
+    Source: 'src/compressor.rs', lines 341:4-345:5
     Visibility: public -/
 @[rust_loop]
 def compressor.process_f64_loop
@@ -8158,7 +8158,7 @@ def compressor.process_f64_loop
     (state, audio, i)
 
 /-- [conjure_dsp_lib::compressor::process_f64]:
-    Source: 'src/compressor.rs', lines 335:0-343:1
+    Source: 'src/compressor.rs', lines 338:0-346:1
     Visibility: public -/
 @[reducible]
 def compressor.process_f64
@@ -8169,7 +8169,7 @@ def compressor.process_f64
   compressor.process_f64_loop p state audio 0#usize
 
 /-- [conjure_dsp_lib::compressor::process_sidechain_f64]: loop body 0:
-    Source: 'src/compressor.rs', lines 358:4-362:5
+    Source: 'src/compressor.rs', lines 361:4-365:5
     Visibility: public -/
 @[rust_loop_body]
 def compressor.process_sidechain_f64_loop.body
@@ -8189,7 +8189,7 @@ def compressor.process_sidechain_f64_loop.body
   else ok (done (state, audio))
 
 /-- [conjure_dsp_lib::compressor::process_sidechain_f64]: loop 0:
-    Source: 'src/compressor.rs', lines 358:4-362:5
+    Source: 'src/compressor.rs', lines 361:4-365:5
     Visibility: public -/
 @[rust_loop]
 def compressor.process_sidechain_f64_loop
@@ -8203,7 +8203,7 @@ def compressor.process_sidechain_f64_loop
     (state, audio, i)
 
 /-- [conjure_dsp_lib::compressor::process_sidechain_f64]:
-    Source: 'src/compressor.rs', lines 350:0-363:1
+    Source: 'src/compressor.rs', lines 353:0-366:1
     Visibility: public -/
 def compressor.process_sidechain_f64
   (p : compressor.ParamsF64) (state : compressor.StateF64) (side : Slice Float)
@@ -8218,14 +8218,14 @@ def compressor.process_sidechain_f64
   compressor.process_sidechain_f64_loop p state side audio n 0#usize
 
 /-- [conjure_dsp_lib::compressor::{impl core::clone::Clone for conjure_dsp_lib::compressor::ParamsF32}::clone]:
-    Source: 'src/compressor.rs', lines 366:9-366:14
+    Source: 'src/compressor.rs', lines 369:9-369:14
     Visibility: public -/
 def compressor.ParamsF32.Insts.CoreCloneClone.clone
   (self : compressor.ParamsF32) : Result compressor.ParamsF32 := do
   ok self
 
 /-- Trait implementation: [conjure_dsp_lib::compressor::{impl core::clone::Clone for conjure_dsp_lib::compressor::ParamsF32}]
-    Source: 'src/compressor.rs', lines 366:9-366:14 -/
+    Source: 'src/compressor.rs', lines 369:9-369:14 -/
 @[reducible]
 def compressor.ParamsF32.Insts.CoreCloneClone : core.clone.Clone
   compressor.ParamsF32 := {
@@ -8233,7 +8233,7 @@ def compressor.ParamsF32.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [conjure_dsp_lib::compressor::{impl core::marker::Copy for conjure_dsp_lib::compressor::ParamsF32}]
-    Source: 'src/compressor.rs', lines 366:16-366:20 -/
+    Source: 'src/compressor.rs', lines 369:16-369:20 -/
 @[reducible]
 def compressor.ParamsF32.Insts.CoreMarkerCopy : core.marker.Copy
   compressor.ParamsF32 := {
@@ -8241,14 +8241,14 @@ def compressor.ParamsF32.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- Trait implementation: [conjure_dsp_lib::compressor::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::compressor::ParamsF32}]
-    Source: 'src/compressor.rs', lines 366:29-366:38 -/
+    Source: 'src/compressor.rs', lines 369:29-369:38 -/
 @[reducible]
 def compressor.ParamsF32.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq compressor.ParamsF32 := {
 }
 
 /-- [conjure_dsp_lib::compressor::{impl core::cmp::PartialEq<conjure_dsp_lib::compressor::ParamsF32> for conjure_dsp_lib::compressor::ParamsF32}::eq]:
-    Source: 'src/compressor.rs', lines 366:29-366:38
+    Source: 'src/compressor.rs', lines 369:29-369:38
     Visibility: public -/
 def compressor.ParamsF32.Insts.CoreCmpPartialEqParamsF32.eq
   (self : compressor.ParamsF32) (other : compressor.ParamsF32) :
@@ -8271,7 +8271,7 @@ def compressor.ParamsF32.Insts.CoreCmpPartialEqParamsF32.eq
   else ok false
 
 /-- Trait implementation: [conjure_dsp_lib::compressor::{impl core::cmp::PartialEq<conjure_dsp_lib::compressor::ParamsF32> for conjure_dsp_lib::compressor::ParamsF32}]
-    Source: 'src/compressor.rs', lines 366:29-366:38 -/
+    Source: 'src/compressor.rs', lines 369:29-369:38 -/
 @[reducible]
 def compressor.ParamsF32.Insts.CoreCmpPartialEqParamsF32 : core.cmp.PartialEq
   compressor.ParamsF32 compressor.ParamsF32 := {
@@ -8279,7 +8279,7 @@ def compressor.ParamsF32.Insts.CoreCmpPartialEqParamsF32 : core.cmp.PartialEq
 }
 
 /-- [conjure_dsp_lib::compressor::coeff_f32]:
-    Source: 'src/compressor.rs', lines 421:0-428:1
+    Source: 'src/compressor.rs', lines 424:0-431:1
     Visibility: public -/
 def compressor.coeff_f32
   (time_s : Float32) (sample_rate_hz : Float32) : Result Float32 := do
@@ -8290,7 +8290,7 @@ def compressor.coeff_f32
   else ok (Float32.ofBits 0)
 
 /-- [conjure_dsp_lib::compressor::{conjure_dsp_lib::compressor::ParamsF32}::new]:
-    Source: 'src/compressor.rs', lines 387:4-404:5
+    Source: 'src/compressor.rs', lines 390:4-407:5
     Visibility: public -/
 def compressor.ParamsF32.new
   (threshold_db : Float32) (ratio : Float32) (knee_db : Float32)
@@ -8303,14 +8303,14 @@ def compressor.ParamsF32.new
   ok { threshold_db, ratio, knee_db, makeup_db, alpha_a := fl, alpha_r := fl1 }
 
 /-- [conjure_dsp_lib::compressor::{impl core::clone::Clone for conjure_dsp_lib::compressor::StateF32}::clone]:
-    Source: 'src/compressor.rs', lines 409:9-409:14
+    Source: 'src/compressor.rs', lines 412:9-412:14
     Visibility: public -/
 def compressor.StateF32.Insts.CoreCloneClone.clone
   (self : compressor.StateF32) : Result compressor.StateF32 := do
   ok self
 
 /-- Trait implementation: [conjure_dsp_lib::compressor::{impl core::clone::Clone for conjure_dsp_lib::compressor::StateF32}]
-    Source: 'src/compressor.rs', lines 409:9-409:14 -/
+    Source: 'src/compressor.rs', lines 412:9-412:14 -/
 @[reducible]
 def compressor.StateF32.Insts.CoreCloneClone : core.clone.Clone
   compressor.StateF32 := {
@@ -8318,7 +8318,7 @@ def compressor.StateF32.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [conjure_dsp_lib::compressor::{impl core::marker::Copy for conjure_dsp_lib::compressor::StateF32}]
-    Source: 'src/compressor.rs', lines 409:16-409:20 -/
+    Source: 'src/compressor.rs', lines 412:16-412:20 -/
 @[reducible]
 def compressor.StateF32.Insts.CoreMarkerCopy : core.marker.Copy
   compressor.StateF32 := {
@@ -8326,14 +8326,14 @@ def compressor.StateF32.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- Trait implementation: [conjure_dsp_lib::compressor::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::compressor::StateF32}]
-    Source: 'src/compressor.rs', lines 409:38-409:47 -/
+    Source: 'src/compressor.rs', lines 412:38-412:47 -/
 @[reducible]
 def compressor.StateF32.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq compressor.StateF32 := {
 }
 
 /-- [conjure_dsp_lib::compressor::{impl core::cmp::PartialEq<conjure_dsp_lib::compressor::StateF32> for conjure_dsp_lib::compressor::StateF32}::eq]:
-    Source: 'src/compressor.rs', lines 409:38-409:47
+    Source: 'src/compressor.rs', lines 412:38-412:47
     Visibility: public -/
 def compressor.StateF32.Insts.CoreCmpPartialEqStateF32.eq
   (self : compressor.StateF32) (other : compressor.StateF32) :
@@ -8344,7 +8344,7 @@ def compressor.StateF32.Insts.CoreCmpPartialEqStateF32.eq
   else ok false
 
 /-- Trait implementation: [conjure_dsp_lib::compressor::{impl core::cmp::PartialEq<conjure_dsp_lib::compressor::StateF32> for conjure_dsp_lib::compressor::StateF32}]
-    Source: 'src/compressor.rs', lines 409:38-409:47 -/
+    Source: 'src/compressor.rs', lines 412:38-412:47 -/
 @[reducible]
 def compressor.StateF32.Insts.CoreCmpPartialEqStateF32 : core.cmp.PartialEq
   compressor.StateF32 compressor.StateF32 := {
@@ -8352,7 +8352,7 @@ def compressor.StateF32.Insts.CoreCmpPartialEqStateF32 : core.cmp.PartialEq
 }
 
 /-- [conjure_dsp_lib::compressor::level_db_f32]:
-    Source: 'src/compressor.rs', lines 433:0-436:1
+    Source: 'src/compressor.rs', lines 436:0-439:1
     Visibility: public -/
 def compressor.level_db_f32 (x : Float32) : Result Float32 := do
   let a ← if x < (Float32.ofBits 0)
@@ -8362,7 +8362,7 @@ def compressor.level_db_f32 (x : Float32) : Result Float32 := do
   ok (Float32.mul (Float32.ofBits 1101004800) fl)
 
 /-- [conjure_dsp_lib::compressor::gain_computer_f32]:
-    Source: 'src/compressor.rs', lines 441:0-453:1
+    Source: 'src/compressor.rs', lines 444:0-456:1
     Visibility: public -/
 def compressor.gain_computer_f32
   (threshold_db : Float32) (ratio : Float32) (knee_db : Float32)
@@ -8390,7 +8390,7 @@ def compressor.gain_computer_f32
       else ok x_g
 
 /-- [conjure_dsp_lib::compressor::gain_reduction_f32]:
-    Source: 'src/compressor.rs', lines 458:0-470:1
+    Source: 'src/compressor.rs', lines 461:0-473:1
     Visibility: public -/
 def compressor.gain_reduction_f32
   (threshold_db : Float32) (ratio : Float32) (knee_db : Float32)
@@ -8418,7 +8418,7 @@ def compressor.gain_reduction_f32
       else ok (Float32.ofBits 0)
 
 /-- [conjure_dsp_lib::compressor::finite_or_f32]:
-    Source: 'src/compressor.rs', lines 475:0-481:1 -/
+    Source: 'src/compressor.rs', lines 478:0-484:1 -/
 def compressor.finite_or_f32
   (v : Float32) (other : Float32) : Result Float32 := do
   if v >= (Float32.neg core.f32.F32.MAX)
@@ -8428,14 +8428,14 @@ def compressor.finite_or_f32
   else ok other
 
 /-- [conjure_dsp_lib::compressor::one_pole_f32]:
-    Source: 'src/compressor.rs', lines 485:0-487:1 -/
+    Source: 'src/compressor.rs', lines 488:0-490:1 -/
 def compressor.one_pole_f32
   (alpha : Float32) (y : Float32) (x : Float32) : Result Float32 := do
   compressor.finite_or_f32 (Float32.add (Float32.mul alpha y) (Float32.mul
     (Float32.sub (Float32.ofBits 1065353216) alpha) x)) x
 
 /-- [conjure_dsp_lib::compressor::detector_step_f32]:
-    Source: 'src/compressor.rs', lines 492:0-500:1
+    Source: 'src/compressor.rs', lines 495:0-503:1
     Visibility: public -/
 def compressor.detector_step_f32
   (alpha_a : Float32) (alpha_r : Float32) (state : compressor.StateF32)
@@ -8451,7 +8451,7 @@ def compressor.detector_step_f32
   ok (y_l, { y1, y_l })
 
 /-- [conjure_dsp_lib::compressor::detector_branching_step_f32]:
-    Source: 'src/compressor.rs', lines 505:0-516:1
+    Source: 'src/compressor.rs', lines 508:0-519:1
     Visibility: public -/
 def compressor.detector_branching_step_f32
   (alpha_a : Float32) (alpha_r : Float32) (state : compressor.StateF32)
@@ -8466,7 +8466,7 @@ def compressor.detector_branching_step_f32
   ok (y_l, { state with y_l })
 
 /-- [conjure_dsp_lib::compressor::step_f32]:
-    Source: 'src/compressor.rs', lines 521:0-526:1
+    Source: 'src/compressor.rs', lines 524:0-529:1
     Visibility: public -/
 def compressor.step_f32
   (p : compressor.ParamsF32) (state : compressor.StateF32) (side : Float32) :
@@ -8483,7 +8483,7 @@ def compressor.step_f32
   ok (fl, state1)
 
 /-- [conjure_dsp_lib::compressor::process_f32]: loop body 0:
-    Source: 'src/compressor.rs', lines 533:4-537:5
+    Source: 'src/compressor.rs', lines 536:4-540:5
     Visibility: public -/
 @[rust_loop_body]
 def compressor.process_f32_loop.body
@@ -8503,7 +8503,7 @@ def compressor.process_f32_loop.body
   else ok (done (state, audio))
 
 /-- [conjure_dsp_lib::compressor::process_f32]: loop 0:
-    Source: 'src/compressor.rs', lines 533:4-537:5
+    Source: 'src/compressor.rs', lines 536:4-540:5
     Visibility: public -/
 @[rust_loop]
 def compressor.process_f32_loop
@@ -8517,7 +8517,7 @@ def compressor.process_f32_loop
     (state, audio, i)
 
 /-- [conjure_dsp_lib::compressor::process_f32]:
-    Source: 'src/compressor.rs', lines 530:0-538:1
+    Source: 'src/compressor.rs', lines 533:0-541:1
     Visibility: public -/
 @[reducible]
 def compressor.process_f32
@@ -8528,7 +8528,7 @@ def compressor.process_f32
   compressor.process_f32_loop p state audio 0#usize
 
 /-- [conjure_dsp_lib::compressor::process_sidechain_f32]: loop body 0:
-    Source: 'src/compressor.rs', lines 550:4-554:5
+    Source: 'src/compressor.rs', lines 553:4-557:5
     Visibility: public -/
 @[rust_loop_body]
 def compressor.process_sidechain_f32_loop.body
@@ -8548,7 +8548,7 @@ def compressor.process_sidechain_f32_loop.body
   else ok (done (state, audio))
 
 /-- [conjure_dsp_lib::compressor::process_sidechain_f32]: loop 0:
-    Source: 'src/compressor.rs', lines 550:4-554:5
+    Source: 'src/compressor.rs', lines 553:4-557:5
     Visibility: public -/
 @[rust_loop]
 def compressor.process_sidechain_f32_loop
@@ -8563,7 +8563,7 @@ def compressor.process_sidechain_f32_loop
     (state, audio, i)
 
 /-- [conjure_dsp_lib::compressor::process_sidechain_f32]:
-    Source: 'src/compressor.rs', lines 542:0-555:1
+    Source: 'src/compressor.rs', lines 545:0-558:1
     Visibility: public -/
 def compressor.process_sidechain_f32
   (p : compressor.ParamsF32) (state : compressor.StateF32)
@@ -16741,14 +16741,14 @@ def kaiser.low_pass_f32
       (Float32.ofBits 1056964608)) i0_beta 0#usize
 
 /-- [conjure_dsp_lib::limiter::{impl core::clone::Clone for conjure_dsp_lib::limiter::ParamsF64}::clone]:
-    Source: 'src/limiter.rs', lines 125:9-125:14
+    Source: 'src/limiter.rs', lines 129:9-129:14
     Visibility: public -/
 def limiter.ParamsF64.Insts.CoreCloneClone.clone
   (self : limiter.ParamsF64) : Result limiter.ParamsF64 := do
   ok self
 
 /-- Trait implementation: [conjure_dsp_lib::limiter::{impl core::clone::Clone for conjure_dsp_lib::limiter::ParamsF64}]
-    Source: 'src/limiter.rs', lines 125:9-125:14 -/
+    Source: 'src/limiter.rs', lines 129:9-129:14 -/
 @[reducible]
 def limiter.ParamsF64.Insts.CoreCloneClone : core.clone.Clone limiter.ParamsF64
   := {
@@ -16756,7 +16756,7 @@ def limiter.ParamsF64.Insts.CoreCloneClone : core.clone.Clone limiter.ParamsF64
 }
 
 /-- Trait implementation: [conjure_dsp_lib::limiter::{impl core::marker::Copy for conjure_dsp_lib::limiter::ParamsF64}]
-    Source: 'src/limiter.rs', lines 125:16-125:20 -/
+    Source: 'src/limiter.rs', lines 129:16-129:20 -/
 @[reducible]
 def limiter.ParamsF64.Insts.CoreMarkerCopy : core.marker.Copy limiter.ParamsF64
   := {
@@ -16764,14 +16764,14 @@ def limiter.ParamsF64.Insts.CoreMarkerCopy : core.marker.Copy limiter.ParamsF64
 }
 
 /-- Trait implementation: [conjure_dsp_lib::limiter::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::limiter::ParamsF64}]
-    Source: 'src/limiter.rs', lines 125:29-125:38 -/
+    Source: 'src/limiter.rs', lines 129:29-129:38 -/
 @[reducible]
 def limiter.ParamsF64.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq limiter.ParamsF64 := {
 }
 
 /-- [conjure_dsp_lib::limiter::{impl core::cmp::PartialEq<conjure_dsp_lib::limiter::ParamsF64> for conjure_dsp_lib::limiter::ParamsF64}::eq]:
-    Source: 'src/limiter.rs', lines 125:29-125:38
+    Source: 'src/limiter.rs', lines 129:29-129:38
     Visibility: public -/
 def limiter.ParamsF64.Insts.CoreCmpPartialEqParamsF64.eq
   (self : limiter.ParamsF64) (other : limiter.ParamsF64) : Result Bool := do
@@ -16786,7 +16786,7 @@ def limiter.ParamsF64.Insts.CoreCmpPartialEqParamsF64.eq
   else ok false
 
 /-- Trait implementation: [conjure_dsp_lib::limiter::{impl core::cmp::PartialEq<conjure_dsp_lib::limiter::ParamsF64> for conjure_dsp_lib::limiter::ParamsF64}]
-    Source: 'src/limiter.rs', lines 125:29-125:38 -/
+    Source: 'src/limiter.rs', lines 129:29-129:38 -/
 @[reducible]
 def limiter.ParamsF64.Insts.CoreCmpPartialEqParamsF64 : core.cmp.PartialEq
   limiter.ParamsF64 limiter.ParamsF64 := {
@@ -16794,14 +16794,14 @@ def limiter.ParamsF64.Insts.CoreCmpPartialEqParamsF64 : core.cmp.PartialEq
 }
 
 /-- [conjure_dsp_lib::limiter::{impl core::clone::Clone for conjure_dsp_lib::limiter::StateF64}::clone]:
-    Source: 'src/limiter.rs', lines 140:9-140:14
+    Source: 'src/limiter.rs', lines 144:9-144:14
     Visibility: public -/
 def limiter.StateF64.Insts.CoreCloneClone.clone
   (self : limiter.StateF64) : Result limiter.StateF64 := do
   ok self
 
 /-- Trait implementation: [conjure_dsp_lib::limiter::{impl core::clone::Clone for conjure_dsp_lib::limiter::StateF64}]
-    Source: 'src/limiter.rs', lines 140:9-140:14 -/
+    Source: 'src/limiter.rs', lines 144:9-144:14 -/
 @[reducible]
 def limiter.StateF64.Insts.CoreCloneClone : core.clone.Clone limiter.StateF64
   := {
@@ -16809,7 +16809,7 @@ def limiter.StateF64.Insts.CoreCloneClone : core.clone.Clone limiter.StateF64
 }
 
 /-- Trait implementation: [conjure_dsp_lib::limiter::{impl core::marker::Copy for conjure_dsp_lib::limiter::StateF64}]
-    Source: 'src/limiter.rs', lines 140:16-140:20 -/
+    Source: 'src/limiter.rs', lines 144:16-144:20 -/
 @[reducible]
 def limiter.StateF64.Insts.CoreMarkerCopy : core.marker.Copy limiter.StateF64
   := {
@@ -16817,14 +16817,14 @@ def limiter.StateF64.Insts.CoreMarkerCopy : core.marker.Copy limiter.StateF64
 }
 
 /-- Trait implementation: [conjure_dsp_lib::limiter::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::limiter::StateF64}]
-    Source: 'src/limiter.rs', lines 140:38-140:47 -/
+    Source: 'src/limiter.rs', lines 144:38-144:47 -/
 @[reducible]
 def limiter.StateF64.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq limiter.StateF64 := {
 }
 
 /-- [conjure_dsp_lib::limiter::{impl core::cmp::PartialEq<conjure_dsp_lib::limiter::StateF64> for conjure_dsp_lib::limiter::StateF64}::eq]:
-    Source: 'src/limiter.rs', lines 140:38-140:47
+    Source: 'src/limiter.rs', lines 144:38-144:47
     Visibility: public -/
 def limiter.StateF64.Insts.CoreCmpPartialEqStateF64.eq
   (self : limiter.StateF64) (other : limiter.StateF64) : Result Bool := do
@@ -16833,7 +16833,7 @@ def limiter.StateF64.Insts.CoreCmpPartialEqStateF64.eq
   else ok false
 
 /-- Trait implementation: [conjure_dsp_lib::limiter::{impl core::cmp::PartialEq<conjure_dsp_lib::limiter::StateF64> for conjure_dsp_lib::limiter::StateF64}]
-    Source: 'src/limiter.rs', lines 140:38-140:47 -/
+    Source: 'src/limiter.rs', lines 144:38-144:47 -/
 @[reducible]
 def limiter.StateF64.Insts.CoreCmpPartialEqStateF64 : core.cmp.PartialEq
   limiter.StateF64 limiter.StateF64 := {
@@ -16841,7 +16841,7 @@ def limiter.StateF64.Insts.CoreCmpPartialEqStateF64 : core.cmp.PartialEq
 }
 
 /-- [conjure_dsp_lib::limiter::coeff_f64]:
-    Source: 'src/limiter.rs', lines 157:0-162:1
+    Source: 'src/limiter.rs', lines 161:0-166:1
     Visibility: public -/
 def limiter.coeff_f64
   (lookahead : Std.Usize) (overshoot : Float) : Result Float := do
@@ -16854,7 +16854,7 @@ def limiter.coeff_f64
   ok (Float.sub (Float.ofBits 4607182418800017408) fl1)
 
 /-- [conjure_dsp_lib::limiter::beta_f64]: loop body 0:
-    Source: 'src/limiter.rs', lines 176:4-179:5
+    Source: 'src/limiter.rs', lines 180:4-183:5
     Visibility: public -/
 @[rust_loop_body]
 def limiter.beta_f64_loop.body
@@ -16867,7 +16867,7 @@ def limiter.beta_f64_loop.body
   else ok (done beta)
 
 /-- [conjure_dsp_lib::limiter::beta_f64]: loop 0:
-    Source: 'src/limiter.rs', lines 176:4-179:5
+    Source: 'src/limiter.rs', lines 180:4-183:5
     Visibility: public -/
 @[rust_loop]
 def limiter.beta_f64_loop
@@ -16879,7 +16879,7 @@ def limiter.beta_f64_loop
     (beta, i)
 
 /-- [conjure_dsp_lib::limiter::beta_f64]:
-    Source: 'src/limiter.rs', lines 172:0-181:1
+    Source: 'src/limiter.rs', lines 176:0-185:1
     Visibility: public -/
 @[reducible]
 def limiter.beta_f64 (a : Float) (lookahead : Std.Usize) : Result Float := do
@@ -16887,7 +16887,7 @@ def limiter.beta_f64 (a : Float) (lookahead : Std.Usize) : Result Float := do
     a) (Float.sub (Float.ofBits 4607182418800017408) a) 0#usize
 
 /-- [conjure_dsp_lib::limiter::clip_control_f64]:
-    Source: 'src/limiter.rs', lines 186:0-193:1 -/
+    Source: 'src/limiter.rs', lines 190:0-197:1 -/
 def limiter.clip_control_f64
   (ax : Float) (e : Float) (beta : Float) : Result Float := do
   let c ←
@@ -16898,7 +16898,7 @@ def limiter.clip_control_f64
   else ok ax
 
 /-- [conjure_dsp_lib::limiter::window_max_f64]: loop body 0:
-    Source: 'src/limiter.rs', lines 200:4-205:5 -/
+    Source: 'src/limiter.rs', lines 204:4-209:5 -/
 @[rust_loop_body]
 def limiter.window_max_f64_loop.body
   (buf : Slice Float) (len : Std.Usize) (m : Float) (i : Std.Usize) :
@@ -16915,7 +16915,7 @@ def limiter.window_max_f64_loop.body
   else ok (done m)
 
 /-- [conjure_dsp_lib::limiter::window_max_f64]: loop 0:
-    Source: 'src/limiter.rs', lines 200:4-205:5 -/
+    Source: 'src/limiter.rs', lines 204:4-209:5 -/
 @[rust_loop]
 def limiter.window_max_f64_loop
   (buf : Slice Float) (len : Std.Usize) (m : Float) (i : Std.Usize) :
@@ -16926,14 +16926,14 @@ def limiter.window_max_f64_loop
     (m, i)
 
 /-- [conjure_dsp_lib::limiter::window_max_f64]:
-    Source: 'src/limiter.rs', lines 197:0-207:1 -/
+    Source: 'src/limiter.rs', lines 201:0-211:1 -/
 def limiter.window_max_f64
   (buf : Slice Float) (len : Std.Usize) : Result Float := do
   let m ← Slice.index_usize buf 0#usize
   limiter.window_max_f64_loop buf len m 1#usize
 
 /-- [conjure_dsp_lib::limiter::level_f64]:
-    Source: 'src/limiter.rs', lines 212:0-219:1 -/
+    Source: 'src/limiter.rs', lines 216:0-223:1 -/
 def limiter.level_f64
   (p : limiter.ParamsF64) (xmax : Float) (e : Float) : Result Float := do
   let (k, larger) ← if xmax < e
@@ -16943,7 +16943,7 @@ def limiter.level_f64
     (Float.ofBits 4607182418800017408) k) e)) larger
 
 /-- [conjure_dsp_lib::limiter::limit_f64]:
-    Source: 'src/limiter.rs', lines 224:0-240:1 -/
+    Source: 'src/limiter.rs', lines 229:0-246:1 -/
 def limiter.limit_f64
   (threshold : Float) (e : Float) (x : Float) : Result Float := do
   let ax ← if x < (Float.ofBits 0)
@@ -16954,16 +16954,16 @@ def limiter.limit_f64
             else ok ax
   if l > threshold
   then
-    if (Float.mul x (Float.div threshold l)) > threshold
+    let y ← compressor.finite_or_f64 (Float.mul x (Float.div threshold l)) x
+    if y > threshold
     then ok threshold
-    else
-      if (Float.mul x (Float.div threshold l)) < (Float.neg threshold)
-      then ok (Float.neg threshold)
-      else ok (Float.mul x (Float.div threshold l))
+    else if y < (Float.neg threshold)
+         then ok (Float.neg threshold)
+         else ok y
   else ok x
 
 /-- [conjure_dsp_lib::limiter::step_f64]:
-    Source: 'src/limiter.rs', lines 252:0-279:1
+    Source: 'src/limiter.rs', lines 262:0-289:1
     Visibility: public -/
 def limiter.step_f64
   (p : limiter.ParamsF64) (state : limiter.StateF64) (audio_buf : Slice Float)
@@ -17000,7 +17000,7 @@ def limiter.step_f64
     ok (fl3, { e := fl1, position := next }, audio_buf1, c_buf1)
 
 /-- [conjure_dsp_lib::limiter::process_f64]: loop body 0:
-    Source: 'src/limiter.rs', lines 293:4-296:5
+    Source: 'src/limiter.rs', lines 303:4-306:5
     Visibility: public -/
 @[rust_loop_body]
 def limiter.process_f64_loop.body
@@ -17022,7 +17022,7 @@ def limiter.process_f64_loop.body
   else ok (done (state, audio_buf, c_buf, audio))
 
 /-- [conjure_dsp_lib::limiter::process_f64]: loop 0:
-    Source: 'src/limiter.rs', lines 293:4-296:5
+    Source: 'src/limiter.rs', lines 303:4-306:5
     Visibility: public -/
 @[rust_loop]
 def limiter.process_f64_loop
@@ -17036,7 +17036,7 @@ def limiter.process_f64_loop
     (state, audio_buf, c_buf, audio, i)
 
 /-- [conjure_dsp_lib::limiter::process_f64]:
-    Source: 'src/limiter.rs', lines 284:0-297:1
+    Source: 'src/limiter.rs', lines 294:0-307:1
     Visibility: public -/
 @[reducible]
 def limiter.process_f64
@@ -17047,14 +17047,14 @@ def limiter.process_f64
   limiter.process_f64_loop p state audio_buf c_buf audio 0#usize
 
 /-- [conjure_dsp_lib::limiter::{impl core::clone::Clone for conjure_dsp_lib::limiter::ParamsF32}::clone]:
-    Source: 'src/limiter.rs', lines 300:9-300:14
+    Source: 'src/limiter.rs', lines 310:9-310:14
     Visibility: public -/
 def limiter.ParamsF32.Insts.CoreCloneClone.clone
   (self : limiter.ParamsF32) : Result limiter.ParamsF32 := do
   ok self
 
 /-- Trait implementation: [conjure_dsp_lib::limiter::{impl core::clone::Clone for conjure_dsp_lib::limiter::ParamsF32}]
-    Source: 'src/limiter.rs', lines 300:9-300:14 -/
+    Source: 'src/limiter.rs', lines 310:9-310:14 -/
 @[reducible]
 def limiter.ParamsF32.Insts.CoreCloneClone : core.clone.Clone limiter.ParamsF32
   := {
@@ -17062,7 +17062,7 @@ def limiter.ParamsF32.Insts.CoreCloneClone : core.clone.Clone limiter.ParamsF32
 }
 
 /-- Trait implementation: [conjure_dsp_lib::limiter::{impl core::marker::Copy for conjure_dsp_lib::limiter::ParamsF32}]
-    Source: 'src/limiter.rs', lines 300:16-300:20 -/
+    Source: 'src/limiter.rs', lines 310:16-310:20 -/
 @[reducible]
 def limiter.ParamsF32.Insts.CoreMarkerCopy : core.marker.Copy limiter.ParamsF32
   := {
@@ -17070,14 +17070,14 @@ def limiter.ParamsF32.Insts.CoreMarkerCopy : core.marker.Copy limiter.ParamsF32
 }
 
 /-- Trait implementation: [conjure_dsp_lib::limiter::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::limiter::ParamsF32}]
-    Source: 'src/limiter.rs', lines 300:29-300:38 -/
+    Source: 'src/limiter.rs', lines 310:29-310:38 -/
 @[reducible]
 def limiter.ParamsF32.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq limiter.ParamsF32 := {
 }
 
 /-- [conjure_dsp_lib::limiter::{impl core::cmp::PartialEq<conjure_dsp_lib::limiter::ParamsF32> for conjure_dsp_lib::limiter::ParamsF32}::eq]:
-    Source: 'src/limiter.rs', lines 300:29-300:38
+    Source: 'src/limiter.rs', lines 310:29-310:38
     Visibility: public -/
 def limiter.ParamsF32.Insts.CoreCmpPartialEqParamsF32.eq
   (self : limiter.ParamsF32) (other : limiter.ParamsF32) : Result Bool := do
@@ -17092,7 +17092,7 @@ def limiter.ParamsF32.Insts.CoreCmpPartialEqParamsF32.eq
   else ok false
 
 /-- Trait implementation: [conjure_dsp_lib::limiter::{impl core::cmp::PartialEq<conjure_dsp_lib::limiter::ParamsF32> for conjure_dsp_lib::limiter::ParamsF32}]
-    Source: 'src/limiter.rs', lines 300:29-300:38 -/
+    Source: 'src/limiter.rs', lines 310:29-310:38 -/
 @[reducible]
 def limiter.ParamsF32.Insts.CoreCmpPartialEqParamsF32 : core.cmp.PartialEq
   limiter.ParamsF32 limiter.ParamsF32 := {
@@ -17100,14 +17100,14 @@ def limiter.ParamsF32.Insts.CoreCmpPartialEqParamsF32 : core.cmp.PartialEq
 }
 
 /-- [conjure_dsp_lib::limiter::{impl core::clone::Clone for conjure_dsp_lib::limiter::StateF32}::clone]:
-    Source: 'src/limiter.rs', lines 315:9-315:14
+    Source: 'src/limiter.rs', lines 325:9-325:14
     Visibility: public -/
 def limiter.StateF32.Insts.CoreCloneClone.clone
   (self : limiter.StateF32) : Result limiter.StateF32 := do
   ok self
 
 /-- Trait implementation: [conjure_dsp_lib::limiter::{impl core::clone::Clone for conjure_dsp_lib::limiter::StateF32}]
-    Source: 'src/limiter.rs', lines 315:9-315:14 -/
+    Source: 'src/limiter.rs', lines 325:9-325:14 -/
 @[reducible]
 def limiter.StateF32.Insts.CoreCloneClone : core.clone.Clone limiter.StateF32
   := {
@@ -17115,7 +17115,7 @@ def limiter.StateF32.Insts.CoreCloneClone : core.clone.Clone limiter.StateF32
 }
 
 /-- Trait implementation: [conjure_dsp_lib::limiter::{impl core::marker::Copy for conjure_dsp_lib::limiter::StateF32}]
-    Source: 'src/limiter.rs', lines 315:16-315:20 -/
+    Source: 'src/limiter.rs', lines 325:16-325:20 -/
 @[reducible]
 def limiter.StateF32.Insts.CoreMarkerCopy : core.marker.Copy limiter.StateF32
   := {
@@ -17123,14 +17123,14 @@ def limiter.StateF32.Insts.CoreMarkerCopy : core.marker.Copy limiter.StateF32
 }
 
 /-- Trait implementation: [conjure_dsp_lib::limiter::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::limiter::StateF32}]
-    Source: 'src/limiter.rs', lines 315:38-315:47 -/
+    Source: 'src/limiter.rs', lines 325:38-325:47 -/
 @[reducible]
 def limiter.StateF32.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq limiter.StateF32 := {
 }
 
 /-- [conjure_dsp_lib::limiter::{impl core::cmp::PartialEq<conjure_dsp_lib::limiter::StateF32> for conjure_dsp_lib::limiter::StateF32}::eq]:
-    Source: 'src/limiter.rs', lines 315:38-315:47
+    Source: 'src/limiter.rs', lines 325:38-325:47
     Visibility: public -/
 def limiter.StateF32.Insts.CoreCmpPartialEqStateF32.eq
   (self : limiter.StateF32) (other : limiter.StateF32) : Result Bool := do
@@ -17139,7 +17139,7 @@ def limiter.StateF32.Insts.CoreCmpPartialEqStateF32.eq
   else ok false
 
 /-- Trait implementation: [conjure_dsp_lib::limiter::{impl core::cmp::PartialEq<conjure_dsp_lib::limiter::StateF32> for conjure_dsp_lib::limiter::StateF32}]
-    Source: 'src/limiter.rs', lines 315:38-315:47 -/
+    Source: 'src/limiter.rs', lines 325:38-325:47 -/
 @[reducible]
 def limiter.StateF32.Insts.CoreCmpPartialEqStateF32 : core.cmp.PartialEq
   limiter.StateF32 limiter.StateF32 := {
@@ -17147,7 +17147,7 @@ def limiter.StateF32.Insts.CoreCmpPartialEqStateF32 : core.cmp.PartialEq
 }
 
 /-- [conjure_dsp_lib::limiter::coeff_f32]:
-    Source: 'src/limiter.rs', lines 332:0-337:1
+    Source: 'src/limiter.rs', lines 342:0-347:1
     Visibility: public -/
 def limiter.coeff_f32
   (lookahead : Std.Usize) (overshoot : Float32) : Result Float32 := do
@@ -17159,7 +17159,7 @@ def limiter.coeff_f32
   ok (Float32.sub (Float32.ofBits 1065353216) fl1)
 
 /-- [conjure_dsp_lib::limiter::beta_f32]: loop body 0:
-    Source: 'src/limiter.rs', lines 351:4-354:5
+    Source: 'src/limiter.rs', lines 361:4-364:5
     Visibility: public -/
 @[rust_loop_body]
 def limiter.beta_f32_loop.body
@@ -17172,7 +17172,7 @@ def limiter.beta_f32_loop.body
   else ok (done beta)
 
 /-- [conjure_dsp_lib::limiter::beta_f32]: loop 0:
-    Source: 'src/limiter.rs', lines 351:4-354:5
+    Source: 'src/limiter.rs', lines 361:4-364:5
     Visibility: public -/
 @[rust_loop]
 def limiter.beta_f32_loop
@@ -17184,7 +17184,7 @@ def limiter.beta_f32_loop
     (beta, i)
 
 /-- [conjure_dsp_lib::limiter::beta_f32]:
-    Source: 'src/limiter.rs', lines 347:0-356:1
+    Source: 'src/limiter.rs', lines 357:0-366:1
     Visibility: public -/
 @[reducible]
 def limiter.beta_f32
@@ -17193,7 +17193,7 @@ def limiter.beta_f32
     (Float32.sub (Float32.ofBits 1065353216) a) 0#usize
 
 /-- [conjure_dsp_lib::limiter::clip_control_f32]:
-    Source: 'src/limiter.rs', lines 361:0-368:1 -/
+    Source: 'src/limiter.rs', lines 371:0-378:1 -/
 def limiter.clip_control_f32
   (ax : Float32) (e : Float32) (beta : Float32) : Result Float32 := do
   let c ←
@@ -17204,7 +17204,7 @@ def limiter.clip_control_f32
   else ok ax
 
 /-- [conjure_dsp_lib::limiter::window_max_f32]: loop body 0:
-    Source: 'src/limiter.rs', lines 375:4-380:5 -/
+    Source: 'src/limiter.rs', lines 385:4-390:5 -/
 @[rust_loop_body]
 def limiter.window_max_f32_loop.body
   (buf : Slice Float32) (len : Std.Usize) (m : Float32) (i : Std.Usize) :
@@ -17221,7 +17221,7 @@ def limiter.window_max_f32_loop.body
   else ok (done m)
 
 /-- [conjure_dsp_lib::limiter::window_max_f32]: loop 0:
-    Source: 'src/limiter.rs', lines 375:4-380:5 -/
+    Source: 'src/limiter.rs', lines 385:4-390:5 -/
 @[rust_loop]
 def limiter.window_max_f32_loop
   (buf : Slice Float32) (len : Std.Usize) (m : Float32) (i : Std.Usize) :
@@ -17232,14 +17232,14 @@ def limiter.window_max_f32_loop
     (m, i)
 
 /-- [conjure_dsp_lib::limiter::window_max_f32]:
-    Source: 'src/limiter.rs', lines 372:0-382:1 -/
+    Source: 'src/limiter.rs', lines 382:0-392:1 -/
 def limiter.window_max_f32
   (buf : Slice Float32) (len : Std.Usize) : Result Float32 := do
   let m ← Slice.index_usize buf 0#usize
   limiter.window_max_f32_loop buf len m 1#usize
 
 /-- [conjure_dsp_lib::limiter::level_f32]:
-    Source: 'src/limiter.rs', lines 387:0-394:1 -/
+    Source: 'src/limiter.rs', lines 397:0-404:1 -/
 def limiter.level_f32
   (p : limiter.ParamsF32) (xmax : Float32) (e : Float32) : Result Float32 := do
   let (k, larger) ← if xmax < e
@@ -17249,7 +17249,7 @@ def limiter.level_f32
     (Float32.sub (Float32.ofBits 1065353216) k) e)) larger
 
 /-- [conjure_dsp_lib::limiter::limit_f32]:
-    Source: 'src/limiter.rs', lines 399:0-415:1 -/
+    Source: 'src/limiter.rs', lines 410:0-427:1 -/
 def limiter.limit_f32
   (threshold : Float32) (e : Float32) (x : Float32) : Result Float32 := do
   let ax ← if x < (Float32.ofBits 0)
@@ -17260,16 +17260,18 @@ def limiter.limit_f32
             else ok ax
   if l > threshold
   then
-    if (Float32.mul x (Float32.div threshold l)) > threshold
+    let y ←
+      compressor.finite_or_f32 (Float32.mul x (Float32.div threshold l)) x
+    if y > threshold
     then ok threshold
     else
-      if (Float32.mul x (Float32.div threshold l)) < (Float32.neg threshold)
+      if y < (Float32.neg threshold)
       then ok (Float32.neg threshold)
-      else ok (Float32.mul x (Float32.div threshold l))
+      else ok y
   else ok x
 
 /-- [conjure_dsp_lib::limiter::step_f32]:
-    Source: 'src/limiter.rs', lines 427:0-454:1
+    Source: 'src/limiter.rs', lines 443:0-470:1
     Visibility: public -/
 def limiter.step_f32
   (p : limiter.ParamsF32) (state : limiter.StateF32)
@@ -17306,7 +17308,7 @@ def limiter.step_f32
     ok (fl3, { e := fl1, position := next }, audio_buf1, c_buf1)
 
 /-- [conjure_dsp_lib::limiter::process_f32]: loop body 0:
-    Source: 'src/limiter.rs', lines 468:4-471:5
+    Source: 'src/limiter.rs', lines 484:4-487:5
     Visibility: public -/
 @[rust_loop_body]
 def limiter.process_f32_loop.body
@@ -17329,7 +17331,7 @@ def limiter.process_f32_loop.body
   else ok (done (state, audio_buf, c_buf, audio))
 
 /-- [conjure_dsp_lib::limiter::process_f32]: loop 0:
-    Source: 'src/limiter.rs', lines 468:4-471:5
+    Source: 'src/limiter.rs', lines 484:4-487:5
     Visibility: public -/
 @[rust_loop]
 def limiter.process_f32_loop
@@ -17345,7 +17347,7 @@ def limiter.process_f32_loop
     (state, audio_buf, c_buf, audio, i)
 
 /-- [conjure_dsp_lib::limiter::process_f32]:
-    Source: 'src/limiter.rs', lines 459:0-472:1
+    Source: 'src/limiter.rs', lines 475:0-488:1
     Visibility: public -/
 @[reducible]
 def limiter.process_f32

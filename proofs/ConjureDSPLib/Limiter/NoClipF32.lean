@@ -8,9 +8,10 @@ public import ConjureDSPLib.Limiter.SpecF32
 
 Write `T` for the threshold, `N` for the look-ahead and `u = 2^-24`. This file proves:
 
-1. `process_f32_no_clipping`: **every computed output is at most `T` in size, exactly**, for finite
-   samples, a finite `T ≥ 0`, and any other settings and any state. `process_f32_no_clipping_each`
-   is the same for each output on its own: only the sample it comes from needs to be finite.
+1. `process_f32_no_clipping`: **every computed output is at most `T` in size, exactly**, for
+   samples that are not NaN, a finite `T ≥ 0`, and any other settings and any state.
+   `process_f32_no_clipping_each` is the same for each output on its own: only the sample it comes
+   from must not be NaN.
 2. `process_f32_state_finite`: **the state stays finite**, for any settings and any samples,
    infinite ones and NaN included.
 3. `process_f32_level_ge`: with `β` from `beta_f32` and the ranges stated there, the level has
@@ -133,13 +134,13 @@ private theorem out_mem_f32 (T a ar β : Float32) (L : ℕ) (m : MemoryF32)
 
 /-- **No clipping: every computed output is at most the threshold in size, exactly.** For a finite
 threshold `T ≥ 0`, any other settings, any level, any position, any buffer of detector inputs, any
-buffer lengths, and an audio buffer and input of finite samples, `process_f32` never fails, and
-every output sample is finite and at most `T` in size. The other settings, the level and the
-detector inputs may be infinite or NaN. -/
+buffer lengths, and an audio buffer and input without NaN, `process_f32` never fails, and every
+output sample is finite and at most `T` in size. The samples may be infinite; the other settings,
+the level and the detector inputs may be infinite or NaN. -/
 theorem process_f32_no_clipping (p : ParamsF32) (s : StateF32)
     (audio_buf c_buf audio : Slice Float32) (hT : p.threshold.isFinite = true)
-    (hT0 : 0 ≤ real_f32 p.threshold) (hA : ∀ v ∈ audio_buf.val, v.isFinite = true)
-    (hx : ∀ x ∈ audio.val, x.isFinite = true) :
+    (hT0 : 0 ≤ real_f32 p.threshold) (hA : ∀ v ∈ audio_buf.val, v.isNaN = false)
+    (hx : ∀ x ∈ audio.val, x.isNaN = false) :
     process_f32 p s audio_buf c_buf audio ⦃ _ _ _ audio' =>
       ∀ y ∈ audio'.val, y.isFinite = true ∧ |real_f32 y| ≤ real_f32 p.threshold ⦄ := by
   apply WP.spec_mono (process_f32_spec p s audio_buf c_buf audio)
@@ -149,36 +150,36 @@ theorem process_f32_no_clipping (p : ParamsF32) (s : StateF32)
   rw [show a'.val = _ from congrArg Prod.fst h] at hy
   obtain ⟨e, x, rfl, h1⟩ := out_mem_f32 _ _ _ _ _
     (mem_f32 s audio_buf c_buf) (Nat.min_le_left _ _) _ hy
-  have hxf : x.isFinite = true := by
+  have hxn : x.isNaN = false := by
     rcases h1 with rfl | h1 | h1
-    · exact zero_isFinite_f32
+    · decide
     · exact hA x h1
     · exact hx x h1
-  obtain ⟨h2, h3, -⟩ := limitOut_f32_abs_le e hT hT0 hxf
-  exact ⟨h2, h3⟩
+  exact limitOut_f32_abs_le_of_not_nan e hT hT0 hxn
 
-/-- **No clipping next to infinite samples and NaN.** Let
+/-- **No clipping next to NaN.** Let
 `L = min audio_buf.length c_buf.length ≥ 1` and `H = (audio_buf.take L).rotate position ++ audio`.
 For a finite threshold `T ≥ 0`, any other settings and any memory and input: output sample `j` is
-finite and at most `T` in size, and at most `|H[j + 1]|`, whenever `H[j + 1]`, the sample it comes
-from, is finite. -/
+finite and at most `T` in size whenever `H[j + 1]`, the sample it comes from, is not NaN, and also
+at most `|H[j + 1]|` in size when that is finite. -/
 theorem process_f32_no_clipping_each (p : ParamsF32) (s : StateF32)
     (audio_buf c_buf audio : Slice Float32) (hL : 0 < min audio_buf.length c_buf.length)
     (hT : p.threshold.isFinite = true) (hT0 : 0 ≤ real_f32 p.threshold) :
     process_f32 p s audio_buf c_buf audio ⦃ _ _ _ audio' =>
       ∀ j < audio.length, ∀ x,
         x = ((audio_buf.val.take (min audio_buf.length c_buf.length)).rotate s.position.val ++
-          audio.val).getD (j + 1) zero_f32 → x.isFinite = true →
+          audio.val).getD (j + 1) zero_f32 → x.isNaN = false →
         ∃ y, audio'.val[j]? = some y ∧ y.isFinite = true ∧
-          |real_f32 y| ≤ real_f32 p.threshold ∧ |real_f32 y| ≤ |real_f32 x| ⦄ := by
+          |real_f32 y| ≤ real_f32 p.threshold ∧
+          (x.isFinite = true → |real_f32 y| ≤ |real_f32 x|) ⦄ := by
   apply WP.spec_mono (process_f32_history p s audio_buf c_buf audio hL)
   rintro ⟨s', A', C', a'⟩ ⟨-, h, -, -⟩
   simp only [WP.uncurry'_pair]
   intro j hj x hxd hx
   have h1 := h j hj
   rw [← hxd] at h1
-  obtain ⟨h2, h3, h4, -⟩ := limitOut_f32_abs_le _ hT hT0 hx
-  exact ⟨_, h1, h2, h3, h4⟩
+  obtain ⟨h2, h3⟩ := limitOut_f32_abs_le_of_not_nan _ hT hT0 hx
+  exact ⟨_, h1, h2, h3, fun hf => (limitOut_f32_abs_le _ hT hT0 hf).2.2.1⟩
 
 /-! ## The state stays finite -/
 

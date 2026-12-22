@@ -17,8 +17,8 @@ The binary64 operations of `src/limiter.rs`, in its order, as functions that can
 * `windowMax_f64 l`: the maximum of the list, taken from its first element on with `>`.
 * `levelStep_f64 a ar xmax e`: `k * xmax + (1 - k) * e`, with `k = ar` if `xmax < e`, else `k = a`,
   or the larger of `xmax` and `e` where that is not finite.
-* `limitOut_f64 T e x`: with `l` the larger of `e` and the size of `x`, `x * (T / l)` limited to
-  `-T … T` if `l > T`, else `x`.
+* `limitOut_f64 T e x`: with `l` the larger of `e` and the size of `x`, `x * (T / l)`, or `x` where
+  that is not finite, limited to `-T … T` if `l > T`, else `x`.
 * `MemoryF64`: the level, the position and the two buffers; `stepMem_f64` and `runMem_f64` move it
   on by one sample and by a list of samples, and return the outputs.
 
@@ -70,13 +70,16 @@ def levelStep_f64 (a ar xmax e : Float) : Float :=
 else the size. -/
 def reach_f64 (e x : Float) : Float := if e > size_f64 x then e else size_f64 x
 
-/-- The output for the level `e` and the delayed sample `x`: `x * (T / l)` limited to `-T … T`
+/-- `x * (T / l)`, or `x` where that is not finite. -/
+def scaled_f64 (T l x : Float) : Float := finiteOr_f64 (x * (T / l)) x
+
+/-- The output for the level `e` and the delayed sample `x`: `scaled_f64 T l x` limited to `-T … T`
 where `l = reach_f64 e x` is above the threshold `T`, else `x`. -/
 def limitOut_f64 (T e x : Float) : Float :=
   if reach_f64 e x > T then
-    if x * (T / reach_f64 e x) > T then T
-    else if x * (T / reach_f64 e x) < -T then -T
-    else x * (T / reach_f64 e x)
+    if scaled_f64 T (reach_f64 e x) x > T then T
+    else if scaled_f64 T (reach_f64 e x) x < -T then -T
+    else scaled_f64 T (reach_f64 e x) x
   else x
 
 /-- What the limiter remembers between samples: the level, the position of the next sample, and the
@@ -264,8 +267,8 @@ theorem runMem_f64_getElem_zero (T a ar β : Float) (m : MemoryF64) (xs : List F
       simpa [runMem_f64] using h2
 
 /-- With the threshold `+∞` the output is the delayed sample itself, whatever the level. -/
-theorem limitOut_f64_inf {T : Float} (hT : T.toModel.unpack = .infinity .positive) (e x : Float) :
-    limitOut_f64 T e x = x := by
+theorem limitOut_f64_inf {T : Float} (hT : T.toModel.unpack = .infinity .positive)
+    (e x : Float) : limitOut_f64 T e x = x := by
   unfold limitOut_f64
   apply ite_eq_right
   change ¬ decide (T.toModel.unpack.lt (reach_f64 e x).toModel.unpack = true) = true

@@ -97,7 +97,7 @@ theorem level_f64_eq (p : ParamsF64) (xmax e : Float) :
 /-- `limit_f64` never fails and returns `limitOut_f64`. -/
 theorem limit_f64_eq (T e x : Float) : limit_f64 T e x = ok (limitOut_f64 T e x) := by
   unfold limit_f64
-  simp only [delay.ite_ok, bind_ok]
+  simp only [delay.ite_ok, bind_ok, compressor.finite_or_f64_eq]
   rfl
 
 /-- `window_max_f64` with `1 ≤ len ≤ buf.length` never fails and returns the maximum of the first

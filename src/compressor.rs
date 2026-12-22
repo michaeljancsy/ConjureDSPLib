@@ -98,7 +98,9 @@
 //!   1 up to the knee and `1/R` from its end (`compressor.gainComputer_real_continuous`,
 //!   `compressor.gainComputer_real_hasDerivAt`, `compressor.curveSlope_real_continuous`,
 //!   `compressor.curveSlope_real_below`, `compressor.curveSlope_real_above`). For `W = 0` it is
-//!   eq. (3) (`compressor.gainComputer_real_hard`).
+//!   eq. (3) (`compressor.gainComputer_real_hard`). The formulas of [`gain_reduction_f64`] are
+//!   `x_g - y_g` for this curve, for all real `T`, `R`, `W` and `x_g`
+//!   (`compressor.sub_gainComputer_real_one_div`).
 //! - **The detectors in exact arithmetic.** Eq. (5) from 0 with a constant input 1 gives
 //!   `1 - alpha^n` after `n` steps (`compressor.stepResponse_real`), which is `1 - 1/e` when
 //!   `n = τ·fs >= 1` (`compressor.stepResponse_real_time_constant`). For coefficients in `[0, 1]`
@@ -237,8 +239,9 @@ pub fn gain_computer_f64(threshold_db: f64, ratio: f64, knee_db: f64, x_g: f64) 
 ///   `knee_db > 0.0`;
 /// - `0.0` otherwise.
 ///
-/// It does not subtract `y_g` from `x_g`, so silence (`x_g = -∞`) gives 0, not NaN, and a ratio of
-/// 1 gives exactly 0 (see the module documentation).
+/// In exact arithmetic these are `x_g - y_g` for the curve of eq. (4)
+/// (`compressor.sub_gainComputer_real_one_div`). It does not subtract `y_g` from `x_g`, so silence
+/// (`x_g = -∞`) gives 0, not NaN, and a ratio of 1 gives exactly 0 (see the module documentation).
 #[inline]
 pub fn gain_reduction_f64(threshold_db: f64, ratio: f64, knee_db: f64, x_g: f64) -> f64 {
     let d = x_g - threshold_db;
@@ -895,30 +898,33 @@ mod tests {
 
                 #[test]
                 fn the_gain_reduction_is_accurate_and_not_negative() {
-                    // Next to eq. (4) in f64 on the stored arguments. The difference `x - T` is
-                    // rounded once, so the error is a few roundings of the result.
+                    // Next to `x - y` with `y` from eq. (4), in f64 on the stored arguments.
                     let mut rng = Rng(2);
                     let mut reduced = 0;
                     for ratio in [1.0, 1.01, 1.7, 4.0, 19.0, INF] {
                         for knee in [0.0, 0.3, 7.0] {
                             for _ in 0..10_000 {
                                 let (t, x) = (-60.0 * rng.unit() as $t, -60.0 * rng.unit() as $t);
-                                let slope = 1.0 - 1.0 / ratio as f64;
-                                let (d, w) = (x as f64 - t as f64, knee as f64);
+                                let (r, w) = (ratio as f64, knee as f64);
+                                let (t64, x64) = (t as f64, x as f64);
+                                let d = x64 - t64;
                                 let s = d + w / 2.0;
-                                let want = if 2.0 * d <= -w {
-                                    0.0
-                                } else if 2.0 * d >= w {
-                                    slope * d
+                                let curve = if 2.0 * d < -w {
+                                    x64
+                                } else if 2.0 * d.abs() <= w && w > 0.0 {
+                                    x64 + (1.0 / r - 1.0) * s * s / (2.0 * w)
                                 } else {
-                                    slope * s * s / (2.0 * w)
+                                    t64 + d / r
                                 };
+                                let want = x64 - curve;
                                 let got = $reduction(t, ratio, knee, x) as f64;
                                 assert!(got >= 0.0);
                                 // `1/R` is rounded before it is taken from 1, and `s` near 0 is a
-                                // difference of rounded numbers.
+                                // difference of rounded numbers. The reference subtracts levels up
+                                // to 60 dB in f64.
                                 let eps = $t::EPSILON as f64;
-                                close(got, want, eps * (4.0 * want + d.abs() + 8.0 * s.abs()));
+                                let near = eps * (4.0 * want.abs() + d.abs() + 8.0 * s.abs());
+                                close(got, want, near + 240.0 * f64::EPSILON);
                                 reduced += (got > 0.0) as usize;
                             }
                         }

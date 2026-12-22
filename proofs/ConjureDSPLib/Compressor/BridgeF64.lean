@@ -408,8 +408,8 @@ theorem le_peak_f64 (αR y1 x : Float) (hx : x.isFinite = true) :
 
 /-- **The decoupled detector keeps its state at least 0** (eq. 17). For a finite attack
 coefficient with a value in `[0, 1]`, any release coefficient, a finite `y_l` with a value at least
-0, any `y1`, and an input that is at least 0, infinite or NaN, the new state is finite, both its parts
-are at least 0, and `y1` is at least a finite input. -/
+0, any `y1`, and an input that is at least 0, infinite or NaN, the new state is finite, both its
+parts are at least 0, and `y1` is at least a finite input. -/
 theorem detectorStep_f64_nonneg (αA αR : Float) (s : StateF64) (x : Float)
     (hA : αA.isFinite = true) (hl : s.y_l.isFinite = true) (hA0 : 0 ≤ real_f64 αA)
     (hA1 : real_f64 αA ≤ 1) (hl0 : 0 ≤ real_f64 s.y_l)

@@ -931,8 +931,8 @@ Also measured, not proved:
   root-mean-square error of a forward transform, inverse and rescaling was below `1e-15` of the
   block's root mean square in `f64` and `3e-7` in `f32` (measured, not proved). Also not proved:
   that negating the input negates every output, up to the sign of a zero, and that scaling the
-  input by a power of two scales every output by it exactly when no input, output or intermediate
-  value overflows or is subnormal, before or after (each follows from IEEE 754 rounding, not
+  input by a power of two scales every output by it exactly when no input is subnormal and no
+  operation overflows or underflows, before or after (each follows from IEEE 754 rounding, not
   proved; checked by the tests).
 - For noise (`noise::*`), not proved: any statistical property of the output beyond the exact
   facts in the table above, such as the independence of successive values or a flat spectrum

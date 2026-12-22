@@ -124,9 +124,9 @@
 //!   and rescaling was below `1e-15` of the block's root mean square in `f64` and `3e-7` in `f32`
 //!   (measured, not proved).
 //! - **Symmetry of rounding.** Negating the input negates every output, up to the sign of a zero.
-//!   Scaling the input by a power of two scales every output by it exactly, when no input, output
-//!   or intermediate value overflows or is subnormal, before or after (each follows from IEEE 754
-//!   rounding, not proved; checked by the tests).
+//!   Scaling the input by a power of two scales every output by it exactly, when no input is
+//!   subnormal and no operation overflows or underflows, before or after (each follows from IEEE
+//!   754 rounding, not proved; checked by the tests).
 //!
 //! The values in `trig` are not checked: wrong ones give wrong results (a property of the code, not
 //! proved).

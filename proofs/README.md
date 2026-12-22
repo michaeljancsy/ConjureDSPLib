@@ -108,6 +108,14 @@ index, no arithmetic overflow on indices, and it terminates.
 | `biquad::CoeffsF64::band_pass` | `biquad.CoeffsF64.band_pass_eq`, `biquad.CoeffsF64.band_pass_num` | `Biquad/CookbookF64.lean` | Never fails, and returns exactly, with `w0 = 2 * core.f64.consts.PI * center_hz / sample_rate_hz` (left to right), `alpha = libm.sinModel_f64 w0 / (2 * q)` and `a0 = 1 + alpha`: `b0 = alpha / a0`, `b1 = 0`, `b2 = -b0`, `a1 = (-2 * libm.cosModel_f64 w0) / a0`, `a2 = (1 - alpha) / a0`; each operation in binary64, in that order and grouping. So `b1 = 0` (`+0`) and `b2 = -b0` as Lean floats, for all arguments. `libm.sinModel_f64` and `libm.cosModel_f64` are unknown functions standing for libm's `sin` and `cos`. |
 | `biquad::CoeffsF32::band_pass` | `biquad.CoeffsF32.band_pass_eq`, `biquad.CoeffsF32.band_pass_num` | `Biquad/CookbookF32.lean` | The same in binary32, with `libm.sinModel_f32` and `libm.cosModel_f32` (libm's `sinf` and `cosf`) and `core.f32.consts.PI`. |
 | (the band-pass, exact arithmetic) | `biquad.bandPass_real_eq_bilinear`, `biquad.bandPass_real_center`, `biquad.bandPass_real_axis`, `biquad.bandPass_real_norm_le_one`, `biquad.bandPass_real_dc`, `biquad.bandPass_real_nyquist`, `biquad.bandPass_real_stable` (and the helper `biquad.cookbookAlpha_real_pos`: `α > 0`) | `Biquad/CookbookExact.lean` | The formula on real numbers, `bandPass_real ω0 q`, with `α = sin(ω0)/(2q)` (`cookbookAlpha_real`), for `0 < ω0 < π` and `q > 0`; `G(z)` is its `zTransfer_real`. The coefficients equal those of `bilinear_real` of `(s/q)/(s² + s/q + 1)` (`analog.cookbook.bandPassPeak_real q`) with `K = tan(ω0/2)`. `G(e^{jω0}) = 1`. For every real `ω`, `G(e^{jω}) = j·α·sin ω/((cos ω - cos ω0) + j·α·sin ω)` and `\|G(e^{jω})\| ≤ 1`. `G(1) = 0` and `G(-1) = 0`, with nonzero denominators there. `\|a2\| < 1` and `\|a1\| < 1 + a2`. |
+| `biquad::CoeffsF64::matched_low_pass`, `matched_high_pass`, `matched_band_pass`, `matched_peak` | `biquad.CoeffsF64.matched_low_pass_eq`, `matched_high_pass_eq`, `matched_band_pass_eq`, `matched_peak_eq` (and, for the private helpers, `biquad.matched.poles_eq`, `phis_eq`, `squares_eq`, `power_eq`, `power_slope_eq`, `numerator_eq`) | `Biquad/MatchedF64.lean` | Never fail, and return exactly `matchedLowPass_f64`, `matchedHighPass_f64`, `matchedBandPass_f64` and `matchedPeak_f64`, each operation in binary64 in the Rust code's order. With `w0 = 2 * core.f64.consts.PI * freq_hz / sample_rate_hz` (`matchedW0_f64`), `zeta = 1 / (2 * q)`, `a1 = -2 * exp(-zeta * w0) * c` with `c = cos(sqrt(1 - zeta * zeta) * w0)` if `zeta ≤ 1` and `cosh(sqrt(zeta * zeta - 1) * w0)` if not (`matchedA1_f64`), `a2 = exp(-2 * zeta * w0)`, `phi1 = s * s` for `s = sin(0.5 * w0)`, `phi0 = 1 - phi1`, `phi2 = 4 * phi0 * phi1`, `A0 = (1 + a1 + a2) * (1 + a1 + a2)`, `A1 = (1 - a1 + a2) * (1 - a1 + a2)`, `A2 = -4 * a2`, `P = A0 * phi0 + A1 * phi1 + A2 * phi2` and `S = -A0 + A1 + 4 * (phi0 - phi1) * A2`: the low-pass has `B1 = (P * (q * q) - A0 * phi0) / phi1`, `b0 = 0.5 * ((1 + a1 + a2) + sqrt(B1))`, `b1 = (1 + a1 + a2) - b0`, `b2 = 0`; the high-pass `b0 = q * sqrt(P) / (4 * phi1)`, `b1 = -2 * b0`, `b2 = b0`; the band-pass `B2 = (P - S * phi1) / (4 * (phi1 * phi1))`, `B1 = S + 4 * (phi1 - phi0) * B2`, `b1 = -0.5 * sqrt(B1)`, `b0 = 0.5 * (sqrt(B2 + b1 * b1) - b1)`, `b2 = -b0 - b1`; the peaking EQ, with `G = pow(10, gain_db / 20)`, `zeta = 1 / (2 * sqrt(G) * q)`, `R1 = P * (G * G)` and `R2 = S * (G * G)`, has `B2 = (R1 - R2 * phi1 - A0) / (4 * (phi1 * phi1))`, `B1 = R2 + A0 + 4 * (phi1 - phi0) * B2`, `W = 0.5 * (sqrt(A0) + sqrt(B1))`, `b0 = 0.5 * (W + sqrt(W * W + B2))`, `b1 = 0.5 * (sqrt(A0) - sqrt(B1))`, `b2 = -B2 / (4 * b0)`. `exp`, `cos`, `cosh`, `sin`, `sqrt` and `pow` stand for the unknown functions `libm.expModel_f64` and so on. |
+| `biquad::CoeffsF64::matched_low_pass_simple`, `matched_high_pass_simple`, `matched_band_pass_simple` | `biquad.CoeffsF64.matched_low_pass_simple_eq`, `matched_high_pass_simple_eq`, `matched_band_pass_simple_eq` (and `biquad.matched.nyquist_root_eq`) | `Biquad/MatchedF64.lean` | Never fail, and return exactly `matchedLowPassSimple_f64`, `matchedHighPassSimple_f64` and `matchedBandPassSimple_f64`: with `w0`, `a1` and `a2` as in the row above, `f0 = w0 / PI` and `D = sqrt((1 - f0 * f0) * (1 - f0 * f0) + f0 * f0 / (q * q))`, the low-pass has `r0 = 1 + a1 + a2`, `r1 = (1 - a1 + a2) * (f0 * f0) / D`, `b0 = 0.5 * (r0 + r1)`, `b1 = r0 - b0`, `b2 = 0`; the high-pass `b0 = 0.25 * ((1 - a1 + a2) / D)`, `b1 = -2 * b0`, `b2 = b0`; the band-pass `r0 = (1 + a1 + a2) / (PI * f0 * q)`, `r1 = (1 - a1 + a2) * (f0 / q) / D`, `b1 = -0.5 * r1`, `b0 = 0.5 * (r0 - b1)`, `b2 = -b0 - b1`; each operation in binary64, in that order and grouping. |
+| `biquad::CoeffsF32::matched_low_pass` … `matched_band_pass_simple` | `biquad.CoeffsF32.matched_low_pass_eq` … `biquad.CoeffsF32.matched_band_pass_simple_eq` (and `biquad.matched.round_f32_eq`) | `Biquad/MatchedF32.lean` | The same seven facts: never fail, and return exactly the binary64 formula of the two rows above at the arguments converted to binary64, with each of the five coefficients then converted to binary32 (`matchedRound_f32`). The conversions are Aeneas's `Float32.castToFloat` and `Float.castToFloat32`, its models of Rust's `as f64` and `as f32`. |
+| (biquad magnitude, exact arithmetic) | `biquad.norm_zTransfer_real_sq`, `biquad.phiForm_real_den_pos` (and the helpers `biquad.normSq_poly_eq_phiForm`, `biquad.phi1_real_pos`, `biquad.norm_zTransfer_real_sq_of`, `biquad.hasDerivAt_phi1_real`, `biquad.hasDerivAt_phiForm_real`, `biquad.hasDerivAt_norm_zTransfer_real_sq`, `biquad.zTransfer_real_one`, `biquad.zTransfer_real_neg_one`, `biquad.norm_eq_of_sq`) | `Biquad/MatchedExact.lean` | For any real coefficients and every real `ω`, with `φ1 = sin²(ω/2)`, `φ0 = 1 - φ1` and `φ2 = 4·φ0·φ1`: `\|H(e^{jω})\|² = ((b0 + b1 + b2)²·φ0 + (b0 - b1 + b2)²·φ1 - 4·b0·b2·φ2)/((1 + a1 + a2)²·φ0 + (1 - a1 + a2)²·φ1 - 4·a2·φ2)`, with `H` the `zTransfer_real` (where the denominator is 0, Lean's division makes both sides 0). For `\|a2\| < 1` and `\|a1\| < 1 + a2` that denominator is positive. |
+| (the matched designs' poles, exact arithmetic) | `biquad.matched_real_stable`, `biquad.matched_real_poles_complex`, `biquad.matched_real_poles_real` (and `biquad.matched_real_stable_q`, the first with `ζ = 1/(2q)`) | `Biquad/MatchedExact.lean` | For the exact `a1` and `a2` (`matchedA1_real ω0 ζ`, `matchedA2_real ω0 ζ`): `\|a2\| < 1` and `\|a1\| < 1 + a2` for `ω0 > 0` and `ζ > 0`. For `ζ ≤ 1`, `1 + a1·v + a2·v² = (1 - p·v)(1 - p'·v)` for every complex `v`, with `p, p' = e^{(-ζ ± j√(1 - ζ²))·ω0}`; for `ζ > 1`, `a1 = -(p + p')` and `a2 = p·p'` with `p, p' = e^{(-ζ ± √(ζ² - 1))·ω0}`, both positive, and below 1 when `ω0 > 0`. |
+| (the numerator of eq. (29), exact arithmetic) | `biquad.matchedNum_real_inverts`, `biquad.matchedNum_real_minPhase_iff` (and `biquad.matchedB2_real_eq`) | `Biquad/MatchedExact.lean` | With `W = (√B0 + √B1)/2`, `b0 = (W + √(W² + B2))/2`, `b1 = (√B0 - √B1)/2` and `b2 = -B2/(4·b0)`: for `B0, B1 ≥ 0` and `W² + B2 ≥ 0`, `b0 + b1 + b2 = √B0`, `(b0 + b1 + b2)² = B0`, `(b0 - b1 + b2)² = B1` and `-4·b0·b2 = B2` (when `b0 = 0`, with Lean's `0/0 = 0`). For `W² + B2 ≥ 0`: `b0 > \|b2\|` and `b0 + b2 > \|b1\|` hold exactly when `B0`, `B1` and `W² + B2` are positive. |
+| (the matched designs, exact arithmetic) | `biquad.matchedLowPass_real_dc`, `biquad.matchedLowPass_real_cutoff`, `biquad.matchedHighPass_real_dc`, `biquad.matchedHighPass_real_cutoff`, `biquad.matchedBandPass_real_dc`, `biquad.matchedBandPass_real_center`, `biquad.matchedPeak_real_match`, `biquad.matchedPeak_real_flat` | `Biquad/MatchedExact.lean` | The formulas on real numbers (`matchedLowPass_real ω0 q` and so on), for `ω0 > 0` and `q > 0`. Low-pass: `H(1) = 1`; `\|H(e^{jω0})\| = q` when also `ω0 < π` and `B1 ≥ 0`. High-pass: the numerator is `b0·(1 - z⁻¹)²` and the denominator at `z = 1` is not 0; for `ω0 < π`, `P > 0` and `\|H(e^{jω0})\| = q`. Band-pass: `H(1) = 0`, with a nonzero denominator; for `ω0 < π`, `B1 ≥ 0` and `B2 + B1/4 ≥ 0` (`b1² = B1/4`), `\|H(e^{jω0})\| = 1` and `\|H(e^{jω})\|²` has derivative 0 at `ω0`. Peaking EQ, for `ω0 < π`, `G > 0`, `B1 ≥ 0` and `W² + B2 ≥ 0`: `H(1) = 1`, `\|H(e^{jω0})\| = G`, and `\|H(e^{jω})\|²` has derivative 0 at `ω0`; for `G = 1` and `ω0 < π`, with no further condition, `b0 = 1`, `b1 = a1` and `b2 = a2`. The analog prototypes have these magnitudes at `s = j` (`analog.cookbook.lowPass_real_norm_at_j` and the ones beside it). |
+| (the simpler fits, exact arithmetic) | `biquad.matchedLowPassSimple_real_match`, `biquad.matchedHighPassSimple_real_match`, `biquad.matchedBandPassSimple_real_match` (and `biquad.matchedNyquistRoot_real_pos`: `D > 0`) | `Biquad/MatchedExact.lean` | For `ω0 > 0` and `q > 0`. Low-pass: `H(1) = 1`. High-pass: the numerator is `b0·(1 - z⁻¹)²` and the denominator at `z = 1` is not 0. Band-pass: `H(1) = 0`, with a nonzero denominator, and `H(e^{jω})` and the analog prototype at `s = jω/ω0` both have derivative `j/(ω0·q)` in `ω` at 0. Each: `\|H(-1)\|` is the magnitude at `s = jπ/ω0` (Nyquist) of its prototype, `1/(s² + s/q + 1)`, `s²/(s² + s/q + 1)` or `(s/q)/(s² + s/q + 1)` (`analog.cookbook.lowPass_real`, `highPass_real`, `bandPassPeak_real`). |
 | `svf::CoeffsF64::new` | `svf.CoeffsF64.new_eq` | `Svf/SpecF64.lean` | Never fails; keeps `g`, `k`, `m_hp`, `m_bp` and `m_lp`, and computes `d` as exactly `1 / (1 + g * (g + k))` in binary64, in that order (`1` is the binary64 number 1). |
 | `svf::step_f64` | `svf.step_f64_eq` | `Svf/SpecF64.lean` | Exactly the step `svfStep_f64` in binary64, in the Rust code's order; never fails. With `hp = ((x - (k + g) * s1) - s2) * d`, `bp = g * hp + s1` and `lp = g * bp + s2`, the output is `(m_hp * hp + m_bp * bp) + m_lp * lp` and the new state is `s1 = g * hp + bp`, `s2 = g * bp + lp`. |
 | `svf::process_f64` | `svf.process_f64_spec` | `Svf/SpecF64.lean` | Never fails, and its outputs and final state are exactly those of applying `svfStep_f64` to each sample in turn (Lean's `filt_f64`). |
@@ -215,8 +223,8 @@ index, no arithmetic overflow on indices, and it terminates.
 | `special::bessel_i0_f32` | the `_f32` versions of the rows above (`special.bessel_i0_f32_eq`, `special.i0_f32_eq_sum`, `special.bessel_i0_f32_zero`, `special.bessel_i0_f32_negZero`, `special.bessel_i0_f32_neg`, `special.one_le_real_i0_f32`, `special.i0_f32_error`, `special.i0_f32_error_le`) | `Special/BesselF32.lean` | The same in binary32, with `0.5 * f32::EPSILON = 2⁻²⁴`, for `\|X\| ≤ 85`: `m ≤ 79`, `u = 2⁻²⁴ + 2⁻⁴⁰` (`special.i0U_f32`), the bound `i0Bound u 2⁻²⁴ m`, and `i0Bound u 2⁻²⁴ m ≤ 2.7·10⁻⁵` for every `m ≤ 79`. |
 | (`I₀` on real numbers) | `special.one_le_besselI0_real`, `special.besselI0_real_le_exp`, `special.sum_le_besselI0_real`, `special.besselI0_real_sub_sum_le` | `Special/Basic.lean` | `1 ≤ I₀(x) ≤ e^\|x\|`; every partial sum of the series is at most `I₀(x)`; when `x²/4 < m²`, the terms after term `m` add up to at most `m/2` times term `m`. |
 
-For the SVF design functions (`low_pass` to `high_shelf`), `biquad::CoeffsF64::band_pass` and the
-`f32` one, `complex::sqrt_*`,
+For the SVF design functions (`low_pass` to `high_shelf`), `biquad::CoeffsF64::band_pass`,
+`biquad::CoeffsF64::matched_*` and the `f32` ones, `complex::sqrt_*`,
 `complex::quad_roots_*`, `analog::extrema_*`, `analog::fractional_slope_*`, `analog::lp_to_bp_*`
 and the functions of `analog::cookbook`, "never fails" holds given the libm model in
 `Code/FunsExternal.lean`, which assumes that libm's functions never panic
@@ -782,20 +790,21 @@ Also measured, not proved:
   and the `NAN` constant. This crate uses none of them.
 - The crate's one dependency, `libm` 0.2.16 (a pure-Rust port of the musl and FreeBSD math
   libraries, pinned exactly, default features off), is not translated. Its `tan`, `pow`, `sqrt`,
-  `hypot`, `ilogb` and `scalbn` (and the binary32 `tanf`, `powf`, `sqrtf`, `hypotf`, `ilogbf` and
-  `scalbnf`) are modeled in the hand-written `Code/FunsExternal.lean` as unknown functions that
-  always return a float and return the same float for the same arguments: `libm.tanModel_f64` and
-  the others are Lean `opaque` constants, which no proof can look inside (they are not axioms). So
-  the proofs assume that these functions never panic, always return, and return the same float for
-  the same arguments. The proofs hold whatever float they return, so they don't depend on their
-  accuracy, which is not proved here either. The complex division's error bounds instead take as a
-  hypothesis, about each call they rely on, that `scalbn` scales exactly
-  (`complex.ScalesExactly_f64`); `ilogb` is used only through the shift it gives, about which
-  nothing is assumed. The theorem that real coefficients give quadratic roots with imaginary part
-  `±0` (`complex.cquadRoots_f64_real_im_zero`) takes as hypotheses that `sqrt` is correctly rounded
-  on finite arguments of at least 0, that `hypot(x, ±0)` is `|x|`, that `scalbn` keeps zeros, and
-  the division's scaling (`complex.SqrtRounded_f64`, `complex.HypotOfZero_f64`,
-  `complex.ScalbnKeepsZero_f64`, `complex.DividesExactly_f64`); that libm meets them is not proved.
+  `hypot`, `ilogb`, `scalbn`, `cos`, `sin`, `cosh` and `exp` (and the binary32 `tanf`, `powf`,
+  `sqrtf`, `hypotf`, `ilogbf`, `scalbnf`, `cosf` and `sinf`) are modeled in the hand-written
+  `Code/FunsExternal.lean` as unknown functions that always return a float and return the same float
+  for the same arguments: `libm.tanModel_f64` and the others are Lean `opaque` constants, which no
+  proof can look inside (they are not axioms). So the proofs assume that these functions never
+  panic, always return, and return the same float for the same arguments. The proofs hold whatever
+  float they return, so they don't depend on their accuracy, which is not proved here either. The
+  complex division's error bounds instead take as a hypothesis, about each call they rely on, that
+  `scalbn` scales exactly (`complex.ScalesExactly_f64`); `ilogb` is used only through the shift it
+  gives, about which nothing is assumed. The theorem that real coefficients give quadratic roots
+  with imaginary part `±0` (`complex.cquadRoots_f64_real_im_zero`) takes as hypotheses that `sqrt`
+  is correctly rounded on finite arguments of at least 0, that `hypot(x, ±0)` is `|x|`, that
+  `scalbn` keeps zeros, and the division's scaling (`complex.SqrtRounded_f64`,
+  `complex.HypotOfZero_f64`, `complex.ScalbnKeepsZero_f64`, `complex.DividesExactly_f64`); that libm
+  meets them is not proved.
   Nothing about the frequency responses of the coefficients the SVF design functions compute is
   proved.
 - The processor does `f32`/`f64` arithmetic in its default mode: round to nearest, with subnormal
@@ -995,6 +1004,14 @@ Also measured, not proved:
   proved of the exact formula. That rounding can break the stability conditions in `f32` at very
   low frequencies is measured, not proved (the tests in `src/biquad/cookbook.rs`). Where the gain
   is `1/√2` (the module documentation of `src/biquad.rs`) is worked out outside Lean, not proved.
+- For the magnitude-matched designs (`biquad::CoeffsF64::matched_*` and the `f32` ones), not
+  proved: how close the response is to the analog prototype's away from the matching frequencies;
+  which arguments make a square root's argument negative (the coefficients are then NaN); the
+  frequency response of the stored coefficients; that rounding keeps the poles inside the unit
+  circle; and anything that depends on libm's accuracy. The real-number properties are proved of
+  the exact formulas. The tests in `src/biquad/matched.rs` check the closeness at some settings,
+  that the coefficients are finite and `|a2| < 1` and `|a1| < 1 + a2` on a grid of arguments, and
+  that these can fail at very low cutoffs (measured, not proved).
 - The biquad's whole-block bound also assumes `cInf·K·κ·β < 1 - ρ` (false in f32 for a 48 kHz
   Butterworth low-pass at 82 Hz, `lowPass82Hz_smallness_fails_f32`).
   `process_f64_block_error` / `process_f32_block_error` also assume that no step overflows
@@ -1019,7 +1036,8 @@ Also measured, not proved:
   `Analog/SlopeF64.lean`/`SlopeF32.lean` and `Analog/SlopeExact.lean`; `src/analog/transform.rs`:
   `Analog/TransformF64.lean`/`TransformF32.lean` and `Analog/TransformExact.lean`;
   `src/biquad/cookbook.rs`: `Biquad/CookbookF64.lean`/`CookbookF32.lean` and
-  `Biquad/CookbookExact.lean`). A submodule
+  `Biquad/CookbookExact.lean`; `src/biquad/matched.rs`:
+  `Biquad/MatchedF64.lean`/`MatchedF32.lean` and `Biquad/MatchedExact.lean`). A submodule
   whose names are unique in its parent is private and re-exported by the parent (`slope`, used as
   `analog::fractional_slope_f64`); otherwise it is public (`analog::cookbook`). Inside a folder:
   `SpecF64.lean`/`SpecF32.lean` say what the translated code computes;
@@ -1131,7 +1149,11 @@ Also measured, not proved:
   and `analog.transfer_real` from `Analog/Exact.lean`. `Biquad/CookbookF64.lean`/`CookbookF32.lean`
   say what the Cookbook design function computes, and `CookbookExact.lean` (real numbers only) the
   exact formula's properties; it reuses `Biquad/Exact.lean` and `analog.cookbook.bandPassPeak_real`
-  from `Analog/CookbookExact.lean`.
+  from `Analog/CookbookExact.lean`. `Biquad/MatchedF64.lean`/`MatchedF32.lean` say what the
+  magnitude-matched design functions compute (`MatchedF32.lean` through the formulas of
+  `MatchedF64.lean`), and `MatchedExact.lean` (real numbers only) the exact formulas' properties;
+  it reuses `Biquad/Exact.lean`, and `analog.cookbook.normSq_transfer_real_axis` and the sections
+  `lowPass_real`, `highPass_real` and `bandPassPeak_real` from `Analog/CookbookExact.lean`.
 - `Noise/` has `Basic.lean` (natural and real numbers only, shared by both precisions: the
   generator's step and output, the C example, the low bits, the full period, the mean and mean
   square over a period, and the list facts of the block loops), `Spec.lean` (what the translated

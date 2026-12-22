@@ -160,6 +160,119 @@
 //! positive `q` so small that `α` overflows does the same as `q = 0` (worked out outside Lean,
 //! not proved).
 //!
+//! # Magnitude-matched designs
+//!
+//! The bilinear transform squeezes the response near Nyquist, half the sample rate (a standard
+//! result, not proved in Lean). The `matched_*` functions instead follow M. Vicanek, "Matched
+//! Second Order Digital Filters", technical note, 14 February 2016
+//! (<https://www.vicanek.de/articles/BiquadFits.pdf>; equation and section numbers are his): the
+//! poles come from the analog ones by impulse invariance, and the numerator is chosen so that the
+//! magnitude equals the analog prototype's at a few frequencies. Earlier matched designs, not
+//! implemented here: S. J. Orfanidis, "Digital Parametric Equalizer Design With Prescribed
+//! Nyquist-Frequency Gain", *Journal of the Audio Engineering Society*, vol. 45, no. 6, pp.
+//! 444-455, June 1997; M. Massberg, "Digital Low-Pass Filter Design with Analog-Matched Magnitude
+//! Response", AES 131st Convention, New York, October 2011, paper 8551.
+//!
+//! With `ω0 = 2π·freq_hz/sample_rate_hz` and the damping ratio `ζ = 1/(2Q)` (Vicanek's `q`), the
+//! poles are (eq. (12))
+//!
+//! ```text
+//! a1 = -2·e^(-ζω0)·cos(√(1 - ζ²)·ω0)     if ζ <= 1        a2 = e^(-2ζω0)
+//! a1 = -2·e^(-ζω0)·cosh(√(ζ² - 1)·ω0)    if ζ > 1
+//! ```
+//!
+//! and, with `φ1 = sin²(ω/2)`, `φ0 = 1 - φ1` and `φ2 = 4·φ0·φ1`, the squared magnitude at
+//! `z = e^{jω}` is (eqs. (25) to (27))
+//!
+//! ```text
+//! |H|² = (B0·φ0 + B1·φ1 + B2·φ2)/(A0·φ0 + A1·φ1 + A2·φ2)
+//! A0 = (1 + a1 + a2)²      A1 = (1 - a1 + a2)²      A2 = -4·a2
+//! B0 = (b0 + b1 + b2)²     B1 = (b0 - b1 + b2)²     B2 = -4·b0·b2
+//! ```
+//!
+//! Below, the `φ`s are at `ω0`, `P = A0·φ0 + A1·φ1 + A2·φ2` and
+//! `S = -A0 + A1 + 4·(φ0 - φ1)·A2`. The designs of section 4 match at DC and at `ω0`:
+//!
+//! - [`CoeffsF64::matched_low_pass`] (eqs. (31) to (34)): `B1 = (P·Q² - A0·φ0)/φ1`,
+//!   `b0 = (1 + a1 + a2 + √B1)/2`, `b1 = 1 + a1 + a2 - b0`, `b2 = 0`.
+//! - [`CoeffsF64::matched_high_pass`] (eq. (36)): `b0 = Q·√P/(4·φ1)`, `b1 = -2·b0`, `b2 = b0`.
+//! - [`CoeffsF64::matched_band_pass`] (eqs. (39) to (41)): `B2 = (P - S·φ1)/(4·φ1²)`,
+//!   `B1 = S + 4·(φ1 - φ0)·B2`, `b1 = -√B1/2`, `b0 = (√(B2 + b1²) - b1)/2`, `b2 = -b0 - b1`.
+//! - [`CoeffsF64::matched_peak`] (eqs. (44), (45), (29)), with the gain
+//!   `G = 10^(gain_db/20)` and `ζ = 1/(2·√G·Q)` (the resonance of eq. (42)'s denominator, worked
+//!   out outside Lean, not proved): `B0 = A0`, `B2 = (P·G² - S·G²·φ1 - A0)/(4·φ1²)`,
+//!   `B1 = S·G² + A0 + 4·(φ1 - φ0)·B2`, and with `W = (√B0 + √B1)/2`:
+//!   `b0 = (W + √(W² + B2))/2`, `b1 = (√B0 - √B1)/2`, `b2 = -B2/(4·b0)`.
+//!
+//! The simpler fits of section 5 match at DC and at Nyquist, with `f0 = ω0/π` (the frequency as a
+//! fraction of Nyquist) and `D = √((1 - f0²)² + f0²/Q²)`:
+//!
+//! - [`CoeffsF64::matched_low_pass_simple`] (eqs. (46), (47)): `r1 = (1 - a1 + a2)·f0²/D`,
+//!   `b0 = (1 + a1 + a2 + r1)/2`, `b1 = 1 + a1 + a2 - b0`, `b2 = 0`.
+//! - [`CoeffsF64::matched_high_pass_simple`] (eqs. (48), (49)): `b0 = (1 - a1 + a2)/(4·D)`,
+//!   `b1 = -2·b0`, `b2 = b0`.
+//! - [`CoeffsF64::matched_band_pass_simple`] (eqs. (50), (51)): `r0 = (1 + a1 + a2)/(π·f0·Q)`,
+//!   `r1 = (1 - a1 + a2)·(f0/Q)/D`, `b1 = -r1/2`, `b0 = (r0 - b1)/2`, `b2 = -b0 - b1`.
+//!
+//! Each computes the operations its documentation lists, in that order, in `f64`, with libm's
+//! functions, and never panics, for any arguments (`biquad.CoeffsF64.matched_low_pass_eq` and one
+//! for each other design, under the assumptions in `proofs/README.md`, where libm's functions are
+//! unknown functions that always return). Vicanek writes that the low-pass and high-pass of
+//! section 4 need double precision, so the [`CoeffsF32`] versions convert their arguments to
+//! `f64`, compute there, and round each finished coefficient to `f32`
+//! (`biquad.CoeffsF32.matched_low_pass_eq` and the others).
+//!
+//! Proved in Lean of the formulas above in exact arithmetic
+//! (`proofs/ConjureDSPLib/Biquad/MatchedExact.lean`), for `0 < ω0 < π`, `Q > 0` and `G > 0`:
+//!
+//! - **Magnitude.** The formula for `|H|²` above, for any real coefficients and every real `ω`
+//!   where its denominator is not 0 (`biquad.norm_zTransfer_real_sq`).
+//! - **Stable.** `|a2| < 1` and `|a1| < 1 + a2`, for every `ζ > 0`
+//!   (`biquad.matched_real_stable`).
+//! - **Low-pass.** Gain 1 at DC (`biquad.matchedLowPass_real_dc`), and gain `Q` at `ω0` when
+//!   `B1 >= 0` (`biquad.matchedLowPass_real_cutoff`).
+//! - **High-pass.** A double zero at DC (`biquad.matchedHighPass_real_dc`), and gain `Q` at `ω0`
+//!   (`biquad.matchedHighPass_real_cutoff`).
+//! - **Band-pass.** Response 0 at DC (`biquad.matchedBandPass_real_dc`); when `B1 >= 0` and
+//!   `B2 + b1² >= 0`, gain 1 at `ω0`, where `|H|²` has zero slope
+//!   (`biquad.matchedBandPass_real_center`).
+//! - **Peaking EQ.** When `B1 >= 0` and `W² + B2 >= 0`: response 1 at DC, and gain `G` at `ω0`,
+//!   where `|H|²` has zero slope (`biquad.matchedPeak_real_match`). At 0 dB (`G = 1`) the numerator
+//!   equals the denominator (`biquad.matchedPeak_real_flat`). For any `B0, B1 >= 0` with
+//!   `W² + B2 >= 0` and `b0 ≠ 0`, eq. (29) gives a numerator with exactly those `B0`, `B1` and
+//!   `B2` (`biquad.matchedNum_real_inverts`), and it is minimum phase (eq. (28): `b0 > |b2|` and
+//!   `b0 + b2 > |b1|`) exactly when `B0`, `B1` and `W² + B2` are positive
+//!   (`biquad.matchedNum_real_minPhase_iff`).
+//! - **Simpler fits.** The low-pass has response 1 at DC, the high-pass a double zero there, and
+//!   the band-pass response 0 there with the analog band-pass's slope; and each has its analog
+//!   prototype's magnitude at Nyquist (`biquad.matchedLowPassSimple_real_match`,
+//!   `biquad.matchedHighPassSimple_real_match`, `biquad.matchedBandPassSimple_real_match`).
+//!
+//! Not proved: how close the response is to the analog one at other frequencies; which arguments
+//! make a square root's argument negative (libm's `sqrt` then returns NaN, and so do the
+//! coefficients that use it); the frequency response of the stored coefficients; that rounding
+//! keeps the poles inside the unit circle; and anything that depends on libm's accuracy. The tests
+//! check the following (measured, not proved):
+//!
+//! - For cutoffs of 0.0512, 0.128, 0.32 and 0.8 of Nyquist, up to Nyquist, the low-pass, high-pass
+//!   and band-pass with `Q = 3` are within 3.2, 2.5 and 2.3 dB of the analog magnitude, and the
+//!   peaking EQ with `Q = 1` and -20 dB within 4.0 dB; the simpler low-pass, high-pass and
+//!   band-pass with `Q = 3` within 1.5, 5.0 and 1.9 dB. The bilinear transform's low-pass and
+//!   band-pass are more than 18 dB below the analog magnitude at 0.95 of Nyquist.
+//! - On a grid of cutoffs from 0.001 to 0.999 of Nyquist and `Q` from 0.1 to 50 (and gains from
+//!   -60 to 60 dB), all coefficients are finite, and `|a2| < 1` and `|a1| < 1 + a2` hold for the
+//!   stored `f64` and `f32` coefficients.
+//! - At 1 Hz and 48 kHz, for `Q` = 0.5, 1/√2, 2 and 10, `matched_low_pass` gives a NaN `b0`, and
+//!   the stored `f32` coefficients of the section-4 low-pass, high-pass and band-pass fail
+//!   `|a1| < 1 + a2`.
+//!
+//! Intended arguments: `0 < freq_hz < sample_rate_hz / 2`, a finite `q > 0`, and a finite
+//! `gain_db`. Nothing is checked. Outside these ranges the coefficients may be infinite or NaN: a
+//! NaN frequency, rate or `q` makes every coefficient NaN but the low-passes' `b2 = 0`, and at
+//! 0 Hz both poles are at `z = 1` and the section-4 numerators have a NaN `b0` (follows from IEEE
+//! 754 rounding, not proved; checked by the tests). So may a positive `q` so small that `ζ·ω0` is
+//! above about 710, where `cosh` overflows (worked out outside Lean, not proved).
+//!
 //! Flushing subnormal numbers to zero is the caller's job (if the caller turns on the processor's
 //! flush-to-zero mode, the error bounds are not proved for that mode; see `proofs/README.md`).
 //!
@@ -170,6 +283,7 @@ use core::f32::consts::PI as PI_F32;
 use core::f64::consts::PI as PI_F64;
 
 mod cookbook;
+mod matched;
 
 /// Biquad coefficients in `f64`, normalized so that `a0 = 1`.
 #[derive(Clone, Copy, Debug, PartialEq)]

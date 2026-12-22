@@ -50,6 +50,10 @@ opaque cosModel_f32 : Float32 → Float32
 opaque sinModel_f64 : Float → Float
 /-- libm's `sinf` (binary32): an unknown function. -/
 opaque sinModel_f32 : Float32 → Float32
+/-- libm's `cosh` (binary64): an unknown function. -/
+opaque coshModel_f64 : Float → Float
+/-- libm's `exp` (binary64): an unknown function. -/
+opaque expModel_f64 : Float → Float
 
 end libm
 
@@ -60,6 +64,14 @@ def libm.math.cos.cos (x : Float) : Result Float := ok (libm.cosModel_f64 x)
 /-- [libm::math::cosf::cosf]: never fails; returns `libm.cosModel_f32 x`. -/
 @[rust_fun "libm::math::cosf::cosf"]
 def libm.math.cosf.cosf (x : Float32) : Result Float32 := ok (libm.cosModel_f32 x)
+
+/-- [libm::math::cosh::cosh]: never fails; returns `libm.coshModel_f64 x`. -/
+@[rust_fun "libm::math::cosh::cosh"]
+def libm.math.cosh.cosh (x : Float) : Result Float := ok (libm.coshModel_f64 x)
+
+/-- [libm::math::exp::exp]: never fails; returns `libm.expModel_f64 x`. -/
+@[rust_fun "libm::math::exp::exp"]
+def libm.math.exp.exp (x : Float) : Result Float := ok (libm.expModel_f64 x)
 
 /-- [libm::math::hypot::hypot]: never fails; returns `libm.hypotModel_f64 x y`. -/
 @[rust_fun "libm::math::hypot::hypot"]

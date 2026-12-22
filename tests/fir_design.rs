@@ -154,15 +154,12 @@ macro_rules! fir_tests {
                     let a = smooth(n, 77 + bits as u64);
                     let plain = design(&a, &vec![1.0; n]);
                     let hanned = design(&a, &w);
-                    println!(
-                        "{n}: window {:e}, kernel {:e}, windowed kernel {:e}",
-                        asymmetry(&w),
-                        asymmetry(&plain),
-                        asymmetry(&hanned)
-                    );
-                    assert!(asymmetry(&w) <= 4.0 * f64::EPSILON);
-                    assert!(asymmetry(&plain) <= tol(n));
-                    assert!(asymmetry(&hanned) <= tol(n));
+                    assert!(asymmetry(&w) <= 2.0 * f64::EPSILON);
+                    if $t::MANTISSA_DIGITS == 24 {
+                        assert_eq!(asymmetry(&w), 0.0);
+                    }
+                    assert!(asymmetry(&plain) <= 0.5 * $t::EPSILON as f64);
+                    assert!(asymmetry(&hanned) <= 0.5 * $t::EPSILON as f64);
                 }
             }
 

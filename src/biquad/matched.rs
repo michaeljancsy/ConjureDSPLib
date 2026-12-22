@@ -547,14 +547,14 @@ mod tests {
     }
 
     /// Largest distance in decibels between the digital magnitude and the analog prototype's, at
-    /// 1000 frequencies evenly spaced up to Nyquist.
+    /// 1000 frequencies evenly spaced up to Nyquist (infinite where the digital one is 0).
     fn worst_db(c: [f64; 5], prototype: &SectionF64, f0: f64) -> f64 {
         let mut worst = 0.0f64;
         for i in 1..=1000 {
             let f = i as f64 / 1000.0;
             let ratio = magnitude(c, PI * f) / analog(prototype, f / f0);
             let db = 20.0 * libm::log10(ratio);
-            assert!(db.is_finite());
+            assert!(!db.is_nan(), "{f0} {f}");
             worst = worst.max(db.abs());
         }
         worst

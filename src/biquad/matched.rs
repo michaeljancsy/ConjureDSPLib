@@ -140,6 +140,10 @@ impl CoeffsF64 {
     /// ```
     ///
     /// (`biquad.CoeffsF64.matched_band_pass_eq`).
+    ///
+    /// `B1` still loses digits to cancellation at low cutoffs with a high `q`. At 48 kHz with `q`
+    /// from 0.1 to 100, the coefficients are finite at cutoffs of at least 1e-5 of the sample rate;
+    /// at some lower ones `b0`, `b1` and `b2` are NaN (measured, not proved).
     pub fn matched_band_pass(freq_hz: f64, sample_rate_hz: f64, q: f64) -> Self {
         let w0 = 2.0 * PI * freq_hz / sample_rate_hz;
         let (a1, a2, s0, e, d) = poles(w0, 1.0 / (2.0 * q));
@@ -267,6 +271,9 @@ impl CoeffsF64 {
 impl CoeffsF32 {
     /// [`CoeffsF64::matched_low_pass`] of the arguments converted to `f64`, each coefficient then
     /// rounded to `f32` (`biquad.CoeffsF32.matched_low_pass_eq`).
+    ///
+    /// At some cutoffs below 4.9e-5 of the sample rate (2.4 Hz at 48 kHz) the rounded coefficients
+    /// are unstable (measured, not proved); see the module documentation.
     pub fn matched_low_pass(freq_hz: f32, sample_rate_hz: f32, q: f32) -> Self {
         round_f32(CoeffsF64::matched_low_pass(
             freq_hz as f64,
@@ -277,6 +284,9 @@ impl CoeffsF32 {
 
     /// [`CoeffsF64::matched_high_pass`] of the arguments converted to `f64`, each coefficient
     /// then rounded to `f32` (`biquad.CoeffsF32.matched_high_pass_eq`).
+    ///
+    /// At some cutoffs below 4.9e-5 of the sample rate (2.4 Hz at 48 kHz) the rounded coefficients
+    /// are unstable (measured, not proved); see the module documentation.
     pub fn matched_high_pass(freq_hz: f32, sample_rate_hz: f32, q: f32) -> Self {
         round_f32(CoeffsF64::matched_high_pass(
             freq_hz as f64,
@@ -287,6 +297,12 @@ impl CoeffsF32 {
 
     /// [`CoeffsF64::matched_band_pass`] of the arguments converted to `f64`, each coefficient
     /// then rounded to `f32` (`biquad.CoeffsF32.matched_band_pass_eq`).
+    ///
+    /// At some cutoffs below 4.9e-5 of the sample rate (2.4 Hz at 48 kHz) the rounded coefficients
+    /// are unstable (measured, not proved); see the module documentation.
+    ///
+    /// At some cutoffs below 1e-5 of the sample rate with a high `q`, `b0`, `b1` and `b2` are NaN
+    /// (measured, not proved); see [`CoeffsF64::matched_band_pass`].
     pub fn matched_band_pass(freq_hz: f32, sample_rate_hz: f32, q: f32) -> Self {
         round_f32(CoeffsF64::matched_band_pass(
             freq_hz as f64,
@@ -297,6 +313,9 @@ impl CoeffsF32 {
 
     /// [`CoeffsF64::matched_peak`] of the arguments converted to `f64`, each coefficient then
     /// rounded to `f32` (`biquad.CoeffsF32.matched_peak_eq`).
+    ///
+    /// At some cutoffs below 4.9e-5 of the sample rate (2.4 Hz at 48 kHz) the rounded coefficients
+    /// are unstable (measured, not proved); see the module documentation.
     pub fn matched_peak(freq_hz: f32, sample_rate_hz: f32, q: f32, gain_db: f32) -> Self {
         round_f32(CoeffsF64::matched_peak(
             freq_hz as f64,
@@ -308,6 +327,9 @@ impl CoeffsF32 {
 
     /// [`CoeffsF64::matched_low_pass_simple`] of the arguments converted to `f64`, each
     /// coefficient then rounded to `f32` (`biquad.CoeffsF32.matched_low_pass_simple_eq`).
+    ///
+    /// At some cutoffs below 4.9e-5 of the sample rate (2.4 Hz at 48 kHz) the rounded coefficients
+    /// are unstable (measured, not proved); see the module documentation.
     pub fn matched_low_pass_simple(freq_hz: f32, sample_rate_hz: f32, q: f32) -> Self {
         round_f32(CoeffsF64::matched_low_pass_simple(
             freq_hz as f64,
@@ -318,6 +340,9 @@ impl CoeffsF32 {
 
     /// [`CoeffsF64::matched_high_pass_simple`] of the arguments converted to `f64`, each
     /// coefficient then rounded to `f32` (`biquad.CoeffsF32.matched_high_pass_simple_eq`).
+    ///
+    /// At some cutoffs below 4.9e-5 of the sample rate (2.4 Hz at 48 kHz) the rounded coefficients
+    /// are unstable (measured, not proved); see the module documentation.
     pub fn matched_high_pass_simple(freq_hz: f32, sample_rate_hz: f32, q: f32) -> Self {
         round_f32(CoeffsF64::matched_high_pass_simple(
             freq_hz as f64,
@@ -328,6 +353,9 @@ impl CoeffsF32 {
 
     /// [`CoeffsF64::matched_band_pass_simple`] of the arguments converted to `f64`, each
     /// coefficient then rounded to `f32` (`biquad.CoeffsF32.matched_band_pass_simple_eq`).
+    ///
+    /// At some cutoffs below 4.9e-5 of the sample rate (2.4 Hz at 48 kHz) the rounded coefficients
+    /// are unstable (measured, not proved); see the module documentation.
     pub fn matched_band_pass_simple(freq_hz: f32, sample_rate_hz: f32, q: f32) -> Self {
         round_f32(CoeffsF64::matched_band_pass_simple(
             freq_hz as f64,
@@ -589,12 +617,13 @@ mod tests {
         }
     }
 
-    /// Cutoffs from 1e-6 to 0.4999 of a 48 kHz rate and `Q` from 0.1 to 100: every coefficient is
-    /// finite, the `f64` poles are inside the unit circle, and so are the `f32` ones at every
-    /// cutoff above 4.8e-5 of the rate. Below that, rounding the coefficients to `f32` puts some on
-    /// or outside it, for every design. In `f64`, the gain at the cutoff or center is within 1e-5
-    /// of the exact one, relative to it (1e-3 for the peaking EQ, from -60 to 60 dB), and the gain
-    /// at DC is 1 within 1e-15 for the low-pass and 1e-4 for the peaking EQ.
+    /// Cutoffs from 1e-6 to 0.4999 of a 48 kHz rate, dense below 1e-4, and `Q` from 0.1 to 100:
+    /// every coefficient is finite (the section-4 band-pass's from 1e-5 up), the `f64` poles are
+    /// inside the unit circle, and so are the `f32` ones at every cutoff above 4.9e-5 of the rate.
+    /// Below that, rounding the coefficients to `f32` puts some on or outside it, for every design.
+    /// In `f64`, the gain at the cutoff or center is within 1e-5 of the exact one, relative to it
+    /// (1e-3 for the peaking EQ, from -60 to 60 dB), and the gain at DC is 1 within 1e-15 for the
+    /// low-pass and 1e-4 for the peaking EQ.
     #[test]
     fn finite_and_stable_on_a_grid() {
         const FS: f64 = 48000.0;
@@ -602,13 +631,17 @@ mod tests {
         let finite = |c: [f64; 5]| c.iter().all(|x| x.is_finite());
         // The highest cutoff at which each `f32` design fails, as a fraction of the rate.
         let mut fails = [0.0f64; 7];
-        for i in 0..=400 {
-            let x = 1e-6 * libm::pow(499_900.0, i as f64 / 400.0);
+        let coarse = (0..=400).map(|i| 1e-6 * libm::pow(499_900.0, i as f64 / 400.0));
+        let dense = (0..=2000).map(|i| 1e-6 * libm::pow(100.0, i as f64 / 2000.0));
+        for x in coarse.chain(dense) {
             for j in 0..=40 {
                 let q = 0.1 * libm::pow(1000.0, j as f64 / 40.0);
                 let f = x * FS;
                 let mut check = |k: usize, c: [f64; 5], c32: [f64; 5]| {
-                    assert!(finite(c) && finite(c32) && stable(c), "{k} {x} {q}");
+                    assert!(stable(c), "{k} {x} {q}");
+                    if k != 2 || x >= 1e-5 {
+                        assert!(finite(c) && finite(c32), "{k} {x} {q}");
+                    }
                     if !stable(c32) {
                         fails[k] = fails[k].max(x);
                     }
@@ -616,7 +649,7 @@ mod tests {
                 for k in 0..7 {
                     let c = arr64(ALL[k](f, FS, q));
                     check(k, c, arr32(ALL_F32[k](f as f32, FS as f32, q as f32)));
-                    if k < 3 {
+                    if k < 2 || (k == 2 && x >= 1e-5) {
                         let gain = if k == 2 { 1.0 } else { q };
                         let g = magnitude(c, 2.0 * PI * x) / gain;
                         assert!((g - 1.0).abs() <= 1e-5, "{k} {x} {q} {g}");
@@ -636,8 +669,53 @@ mod tests {
             }
         }
         for x in fails {
-            assert!(x > 4e-5 && x < 4.8e-5, "{x}");
+            assert!(x > 4e-5 && x < 4.9e-5, "{x}");
         }
+    }
+
+    /// The section-4 band-pass at 48 kHz has NaN coefficients at some cutoffs below 1e-5 of the
+    /// rate with `Q = 100`, and at some above 1.4e-5 with `Q = 1000`.
+    #[test]
+    fn band_pass_is_nan_at_some_low_cutoffs() {
+        let f = 1.2275665590306465e-6 * 48000.0;
+        let c = CoeffsF64::matched_band_pass(f, 48000.0, 100.0);
+        assert!(c.b0.is_nan() && c.b1.is_nan() && c.b2.is_nan());
+        let c = CoeffsF32::matched_band_pass(0.06384775, 48000.0, 100.0);
+        assert!(c.b0.is_nan() && c.b1.is_nan() && c.b2.is_nan());
+        let f = 0.6752673849697409;
+        assert!(f / 48000.0 > 1.4e-5);
+        let c = CoeffsF64::matched_band_pass(f, 48000.0, 1000.0);
+        assert!(c.b0.is_nan() && c.b1.is_nan() && c.b2.is_nan());
+    }
+
+    /// Low cutoffs at 48 kHz where the paper's expressions for the low-pass's `B1` and the peaking
+    /// EQ's `B2` lose most digits to cancellation. The expected values are those expressions
+    /// evaluated with 60 digits.
+    #[test]
+    fn accurate_at_low_cutoffs() {
+        let b0 = CoeffsF64::matched_low_pass(0.5, 48000.0, 10.0).b0;
+        assert!((b0 / 3.3784227878488176e-9 - 1.0).abs() <= 1e-6, "{b0}");
+        let b2 = CoeffsF64::matched_peak(0.05, 48000.0, 1.0, 20.0).b2;
+        assert!((b2 - 0.999_988_616_664_732_6).abs() <= 1e-12, "{b2}");
+    }
+
+    /// The cost of rounding to `f32` at 48 kHz: the peaking EQ at -60 dB with `Q = 0.1` is unstable
+    /// at a cutoff above 4.87e-5 of the rate; and at 10 Hz with `Q = 10`, the gain at the cutoff is
+    /// 0.28 dB too low for the low-pass and 4.6 dB too low for a 20 dB peaking EQ.
+    #[test]
+    fn f32_at_low_cutoffs() {
+        let f = 2.3391504f32;
+        assert!(f64::from(f) / 48000.0 > 4.87e-5);
+        assert!(!stable(arr32(CoeffsF32::matched_peak(
+            f, 48000.0, 0.1, -60.0
+        ))));
+        let w = 2.0 * PI * 10.0 / 48000.0;
+        let c = arr32(CoeffsF32::matched_low_pass(10.0, 48000.0, 10.0));
+        let db = 20.0 * libm::log10(magnitude(c, w) / 10.0);
+        assert!((db + 0.28).abs() <= 0.005, "{db}");
+        let c = arr32(CoeffsF32::matched_peak(10.0, 48000.0, 10.0, 20.0));
+        let db = 20.0 * libm::log10(magnitude(c, w) / 10.0);
+        assert!((db + 4.6).abs() <= 0.05, "{db}");
     }
 
     /// `f32` coefficients are the `f64` ones of the same arguments, rounded.

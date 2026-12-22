@@ -1279,10 +1279,11 @@ Also measured, not proved:
   arguments make a square root's argument negative (the coefficients are then NaN); the frequency
   response of the stored coefficients; that rounding keeps the poles inside the unit circle; and
   anything that depends on libm's accuracy. The real-number properties are proved of the exact
-  formulas. The tests in `src/biquad/matched.rs` check the closeness at some settings, that the
-  coefficients are finite and the `f64` ones have `|a2| < 1` and `|a1| < 1 + a2` on a grid of
-  arguments, and that the `f32` ones fail the latter at some cutoffs below 4.8e-5 of the sample rate
-  (measured, not proved).
+  formulas. The tests in `src/biquad/matched.rs` check the closeness at some settings, that on a
+  grid of arguments the coefficients are finite (those of `matched_band_pass` only at cutoffs of at
+  least 1e-5 of the sample rate) and the `f64` ones have `|a2| < 1` and `|a1| < 1 + a2`, and that
+  the `f32` ones fail the latter at some cutoffs below 4.9e-5 of the sample rate (measured, not
+  proved).
 - The biquad's whole-block bound also assumes `cInf·K·κ·β < 1 - ρ` (false in f32 for a 48 kHz
   Butterworth low-pass at 82 Hz, `lowPass82Hz_smallness_fails_f32`).
   `process_f64_block_error` / `process_f32_block_error` also assume that no step overflows

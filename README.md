@@ -595,7 +595,9 @@ In brief; the full list is in
   square roots are not negative; not for the stored coefficients, which depend on libm and on
   rounding. How close the response is to the analog prototype's away from the matching frequencies
   is not proved. The stored `f32` coefficients of all seven designs fail `|a1| < 1 + a2` at some
-  cutoffs below 4.8e-5 of the sample rate, for `Q` from 0.1 to 100 at 48 kHz (measured, not proved).
+  cutoffs below 4.9e-5 of the sample rate, for `Q` from 0.1 to 100 at 48 kHz, and
+  `matched_band_pass` with a high `Q` returns NaN coefficients at some cutoffs below 1e-5 of it
+  (measured, not proved).
 - **Interpolated delay read.** What `delay::read_interp_*` and `delay::read_interp_with_input_*`
   compute is proved exactly, and the size of the formula in exact arithmetic; no bound on the
   rounded result is proved.

@@ -314,12 +314,20 @@
 //!   band-pass with `Q = 3` within 1.5, 5.0 and 1.9 dB. The bilinear transform's low-pass and
 //!   band-pass are more than 18 dB below the analog magnitude at 0.95 of Nyquist.
 //! - On a grid of cutoffs from 1e-6 to 0.4999 of a 48 kHz sample rate and `Q` from 0.1 to 100 (and
-//!   gains from -60 to 60 dB), all coefficients are finite, and `|a2| < 1` and `|a1| < 1 + a2` hold
-//!   for the stored `f64` coefficients. The `f64` gain at `ω0` is within 1e-5 of the exact one,
-//!   relative to it (1e-3 for the peaking EQ).
+//!   gains from -60 to 60 dB), `|a2| < 1` and `|a1| < 1 + a2` hold for the stored `f64`
+//!   coefficients. All coefficients are finite, and the `f64` gain at `ω0` of the section-4 designs
+//!   is within 1e-5 of the exact one, relative to it (1e-3 for the peaking EQ); for
+//!   [`CoeffsF64::matched_band_pass`], both only at cutoffs of at least 1e-5 of the sample rate.
+//! - Below that, `B1` of [`CoeffsF64::matched_band_pass`] still loses digits to cancellation when
+//!   `Q` is high, and at some cutoffs `b0`, `b1` and `b2` are NaN, in `f64` and `f32`: with
+//!   `Q = 100`, for example, at 1.2275665590306465e-6 of a 48 kHz rate in `f64`. With `Q = 1000`
+//!   this also happens above 1.4e-5 of the rate.
 //! - On the same grid, the stored `f32` coefficients of all seven designs fail `|a1| < 1 + a2` at
-//!   some cutoffs below 4.8e-5 of the sample rate (2.3 Hz at 48 kHz), and at none above: rounding
+//!   some cutoffs below 4.9e-5 of the sample rate (2.4 Hz at 48 kHz), and at none above: rounding
 //!   the finished coefficients to `f32` moves the poles.
+//! - The `f32` gain is inaccurate well above that limit too. At 10 Hz with `Q = 10` and a 48 kHz
+//!   rate, the gain at `ω0` is 0.28 dB too low for the low-pass and 4.6 dB too low for a 20 dB
+//!   peaking EQ. For low cutoffs, use the [`CoeffsF64`] functions.
 //!
 //! Intended arguments: `0 < freq_hz < sample_rate_hz / 2`, a finite `q > 0`, and a finite
 //! `gain_db`. Nothing is checked. Outside these ranges the coefficients may be infinite or NaN: a

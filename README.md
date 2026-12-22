@@ -32,7 +32,9 @@ precisions.
 - `biquad`: second-order filter in transposed direct form II, with coefficients you supply or
   compute from an analog section (`analog::SectionF64`) by the bilinear transform, prewarped so
   that a chosen frequency lands exactly (`CoeffsF64::bilinear`, and `bilinear1` for first-order
-  sections).
+  sections); and a band-pass from a center frequency and a quality factor `Q`, with gain 1 (0 dB)
+  at the center whatever the `Q`, by the closed form in R. Bristow-Johnson's *Audio EQ Cookbook*
+  (`CoeffsF64::band_pass`).
 - `svf`: trapezoidal state-variable filter, with design functions for eight shapes (low-pass,
   high-pass, band-pass, notch, all-pass, bell, low shelf, high shelf), whose formulas follow
   A. Simper (Cytomic).
@@ -201,6 +203,7 @@ substitute for them.
 | `allpass1` | Error bound for every output of a block of any length, against exact arithmetic; in exact arithmetic, the outputs stay bounded when `\|c\| < 1`; the design function computes exactly the stated operations (libm modeled, see below) |
 | `mid_side` | Decoding an encoded pair gives it back exactly (bit for bit, except that a zero may come back with the other sign) when the sum and difference are not rounded and are each 0 or at least `2^-1021` in size (`2^-125` in `f32`); encoding a decoded pair, when the sum and difference are not rounded and twice each input is at most the largest finite value. Both hold for whole multiples of `2^-52` (`2^-23` in `f32`) at most 1 in size. Not exact in general (an example is proved). For finite inputs not too large, each channel of either round trip is within a stated bound of the input. In exact arithmetic the two matrices are inverse to each other |
 | `biquad` | From a zero state (or one matching a given history), equals the textbook recurrence in exact arithmetic; whole-block error bound (*); the bilinear transform computes exactly the stated operations (libm modeled, see below), and in exact arithmetic (for `a0 ≠ 0` and `K ≠ 0`, `a0` the normalizing term and `K` the prewarping constant) its formula is the analog section's `H(s)` at `s = (1/K)·(1 - z⁻¹)/(1 + z⁻¹)` (`z` the digital frequency variable, where `H`'s denominator is nonzero), keeps the gains at DC, at Nyquist (the analog limit at infinity) and at the chosen frequency (each where the analog denominator there is nonzero), and gives `\|a2\| < 1` and `\|a1\| < 1 + a2` for `K > 0` and a stable analog second-order section; nothing about the stored coefficients' responses |
+| `biquad` (`band_pass`) | Computes exactly the stated operations (libm modeled, see below), with `b1 = 0` and `b2 = -b0` for any arguments; in exact arithmetic, for `0 < ω0 < π` (`ω0` the center frequency in radians per sample) and `Q > 0`: response 1 at the center, gain at most 1 at every frequency, response 0 at DC and Nyquist, `\|a2\| < 1` and `\|a1\| < 1 + a2`, and the same coefficients as the bilinear transform of `(s/Q)/(s² + s/Q + 1)`; nothing about the stored coefficients' responses |
 | `svf` | Design functions compute exactly the stated operations (libm modeled, see below); whole-block error bound (*) |
 | `delay` | Exact outputs for any buffer, position and delay; splitting a block changes nothing; reading then writing one sample matches a one-sample block when the delay used is at least 1 (a delay of at least 1 and a buffer of at least 2 samples); the interpolated read computes exactly the stated formula, and at a whole-number delay from 2 to `L - 2` returns the value of the sample `read` returns (a buffer of at most 2^53 samples in `f64`, 2^24 in `f32`, the delay and every sample finite); the read from delay 0 returns the input at a delay of 0 or below, `-∞` or NaN (a buffer of at least 5 samples), and from delay 2 up returns exactly what the interpolated read returns (a finite delay of at least 2, or `+∞`) |
 | `complex` | Addition and multiplication commute and conjugating twice gives the number back, bit for bit (a NaN part is only known to stay NaN); for a finite number, multiplying by one gives its value back; for finite parts and a finite result, each part of a product, and of a quotient (given a nonzero divisor, a finite computed denominator, a scaled denominator that is not tiny, and that libm's `scalbn` scales exactly), is within a stated bound of exact arithmetic; in exact arithmetic, the square root formula squares back to its argument and the quadratic's roots solve the equation (`a ≠ 0`); for real coefficients with the computed `b² - 4ac` at least 0 and no more than half the largest finite value, both computed roots have imaginary part `±0` (given no overflow, divisors that are not tiny, and hypotheses about libm) |
@@ -215,8 +218,8 @@ substitute for them.
 | fused `complex` multiplication (`std` feature) | Never fails; computes exactly the stated fused operations; no error bound proved |
 
 (†) Every public DSP function. For the SVF design functions, the bilinear transform
-(`biquad::CoeffsF64::bilinear*` and the `f32` ones), `allpass1::coeff_*`, `complex::sqrt_*`,
-`complex::quad_roots_*`, `analog::extrema_*`, `analog::fractional_slope_*`, `analog::lp_to_bp_*`
+(`biquad::CoeffsF64::bilinear*` and the `f32` ones), `biquad::CoeffsF64::band_pass` and the `f32`
+one, `allpass1::coeff_*`, `complex::sqrt_*`, `complex::quad_roots_*`, `analog::extrema_*`, `analog::fractional_slope_*`, `analog::lp_to_bp_*`
 and `analog::cookbook`, "never fails" assumes libm's functions never panic.
 
 (*) Given a contraction for the stored coefficients: a way of measuring the filter's two state
@@ -277,7 +280,11 @@ In the namespace `conjure_dsp_lib`; each `_f64` theorem here has an `_f32` count
   `biquad.complexPolesContraction`; bilinear transform, `biquad.CoeffsF64.bilinear_eq`,
   `biquad.CoeffsF64.bilinear1_eq`; in exact arithmetic, `biquad.bilinear_real_transfer`,
   `biquad.bilinear_real_dc`, `biquad.bilinear_real_nyquist`, `biquad.bilinear_real_match`,
-  `biquad.bilinear_real_stable` (and the `bilinear1_real` ones).
+  `biquad.bilinear_real_stable` (and the `bilinear1_real` ones); band-pass,
+  `biquad.CoeffsF64.band_pass_eq`, `biquad.CoeffsF64.band_pass_num`; in exact arithmetic,
+  `biquad.bandPass_real_center`, `biquad.bandPass_real_norm_le_one`, `biquad.bandPass_real_dc`,
+  `biquad.bandPass_real_nyquist`, `biquad.bandPass_real_stable`,
+  `biquad.bandPass_real_eq_bilinear`.
 - `svf`: `svf.process_f64_spec`, `svf.CoeffsF64.low_pass_eq` (and one for each other shape),
   `svf.process_f64_block_error`; in exact arithmetic, `svf.complexPolesContraction`.
 - `delay`: `delay.process_f64_ok`, `delay.process_f64_spec`, `delay.process_f64_append`;
@@ -362,15 +369,15 @@ In brief; the full list is in
   like Lean's `Float.fma` / `Float32.fma`: done by the processor's instruction or by the
   platform's software routine.
 - **libm.** The one dependency, `libm` 0.2.16, is not translated. Its `tan`, `pow`, `sqrt`, `hypot`,
-  `ilogb` and `scalbn` (and `tanf`, `powf`, `sqrtf`, `hypotf`, `ilogbf`, `scalbnf`) are modeled as
-  unknown functions that always return, and return the same float for the same arguments. The proofs
-  hold whatever values these functions return, so they don't depend on `libm`'s accuracy; that
-  accuracy is not proved here either. The exceptions, each stated as a hypothesis of the theorems
-  that need it: the error bounds of complex division take that `scalbn` scales exactly where the
-  division calls it, and the theorem that real coefficients give roots with imaginary part `±0`
-  takes that `sqrt` is correctly rounded, that `hypot(x, ±0)` is `|x|`, that `scalbn` keeps zeros,
-  and that `scalbn` scales exactly where the division calls it (`ScalesExactly`). That libm gives
-  the same results on every platform is not proved.
+  `ilogb`, `scalbn`, `cos` and `sin` (and `tanf`, `powf`, `sqrtf`, `hypotf`, `ilogbf`, `scalbnf`,
+  `cosf`, `sinf`) are modeled as unknown functions that always return, and return the same float for
+  the same arguments. The proofs hold whatever values these functions return, so they don't depend
+  on `libm`'s accuracy; that accuracy is not proved here either. The exceptions, each stated as a
+  hypothesis of the theorems that need it: the error bounds of complex division take that `scalbn`
+  scales exactly where the division calls it, and the theorem that real coefficients give roots with
+  imaginary part `±0` takes that `sqrt` is correctly rounded, that `hypot(x, ±0)` is `|x|`, that
+  `scalbn` keeps zeros, and that `scalbn` scales exactly where the division calls it
+  (`ScalesExactly`). That libm gives the same results on every platform is not proved.
 - **Filter design.** The frequency responses of the SVF design functions' coefficients are not
   proved, nor the all-pass filter's (that its level is the same at every frequency, and that
   `allpass1::coeff_*` gives a 90° phase shift at the corner frequency), nor that those

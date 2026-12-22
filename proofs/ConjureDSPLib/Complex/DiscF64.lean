@@ -422,7 +422,8 @@ theorem two_prod_f64_exact (x y : Float) (hx : x.isFinite = true) (hy : y.isFini
     have hlast : P4 - (R - P1 - P2 - P3) = real_f64 x * real_f64 y - R := by rw [hxy]; ring
     obtain ⟨g4, w4⟩ := sub_ok_f64 f4 g3 (by
       rw [v4, w3, abs_le, hT]
-      constructor <;> linarith only [hP, hW, s1.1, s1.2, sp.1, sp.2, s2.1, s2.2, s3.1, s3.2, s4'.1, s4'.2])
+      constructor <;> linarith only [hP, hW, s1.1, s1.2, sp.1, sp.2, s2.1, s2.2, s3.1,
+        s3.2, s4'.1, s4'.2])
     rw [v4, w3, hlast, rn_of_onGrid o8] at w4
     exact ⟨pf, g4, pv, by rw [pv, w4]; ring⟩
 

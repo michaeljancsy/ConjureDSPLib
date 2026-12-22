@@ -28,8 +28,8 @@ operation in Lean's `Float` (IEEE binary64). libm's `sqrt` and `hypot` are the u
    `add_zero_zero_f64`, `sub_zero_zero_f64`, `zero_div_f64` (zeros stay zeros), `two_eta_le_abs_f64`
    (a nonzero finite number is at least `2η` in size) and `abs_eq_self_f64` (Rust's `abs` of a
    positive number is the number).
-4. Facts about the constants: `two_isFinite_f64`, `negHalf_isFinite_f64` (2 and
-   `-0.5` are finite), `real_two_f64` (2 has the value 2) and `maxFinite_f64_pos` (the largest
+4. Facts about the constants: `two_isFinite_f64`, `four_isFinite_f64`, `negHalf_isFinite_f64` (2, 4
+   and `-0.5` are finite), `real_two_f64` (2 has the value 2) and `maxFinite_f64_pos` (the largest
    finite value is positive).
 -/
 
@@ -45,6 +45,9 @@ namespace conjure_dsp_lib.complex
 
 /-- The binary64 number 2 (bits `0x4000000000000000`). -/
 def two_f64 : Float := Float.ofBits 4611686018427387904
+
+/-- The binary64 number 4 (bits `0x4010000000000000`). -/
+def four_f64 : Float := Float.ofBits 4616189618054758400
 
 /-- The binary64 number `-0.5` (bits `0xBFE0000000000000`). -/
 def negHalf_f64 : Float := Float.ofBits 13826050856027422720
@@ -269,6 +272,9 @@ def DividesExactly_f64 (w : ComplexF64) : Prop :=
 
 /-- The constant 2 is finite. -/
 theorem two_isFinite_f64 : two_f64.isFinite = true := by decide
+
+/-- The constant 4 is finite. -/
+theorem four_isFinite_f64 : four_f64.isFinite = true := by decide
 
 /-- The constant `-0.5` is finite. -/
 theorem negHalf_isFinite_f64 : negHalf_f64.isFinite = true := by decide

@@ -73,13 +73,15 @@ theorem ofModel_roundToFormat_real (fmt : FloatFormat) (hfmt : fmt.isIEEE = true
   | infinity _ => simp [Float.Model.UnpackedFloat.isFinite] at hu
   | zero s =>
     rw [Model.unpackedToReal_zero, Model.roundAt_zero]
-    exact ⟨hzero s, Model.toReal_ofModel_zero fmt (FloatFormat.supportsSignedZero_eq_true_of_isIEEE fmt hfmt) s⟩
+    exact ⟨hzero s, Model.toReal_ofModel_zero fmt
+      (FloatFormat.supportsSignedZero_eq_true_of_isIEEE fmt hfmt) s⟩
   | finite s m e hm =>
     have hv : (⟨Model.modelSignBit s, m, e⟩ : Numerics.Dyadic).toReal =
         Model.unpackedToReal (.finite s m e hm) := by
       rw [Model.unpackedToReal_finite]
       cases s <;>
-        simp [Numerics.Dyadic.toReal, Numerics.Dyadic.signedSignificand, Model.modelSignBit, Flocq.bpow_binaryRadix]
+        simp [Numerics.Dyadic.toReal, Numerics.Dyadic.signedSignificand, Model.modelSignBit,
+          Flocq.bpow_binaryRadix]
     rw [ofModel_roundToFormat fmt hfmt]
     rw [← hv] at h ⊢
     have hf := Model.isFinite_roundDyadic_of_isIEEE_of_abs_toReal_le_posMaxFinite fmt hfmt _ h
@@ -94,7 +96,8 @@ theorem castToFloat32_real (x : Float) (hx : x.isFinite = true)
   have hu : x.toModel.unpack.isFinite = true := by
     simpa only [Float.isFinite, Float.Model.isFinite] using hx
   rw [complex.real_f64_eq_unpacked] at h ⊢
-  obtain ⟨f, v⟩ := ofModel_roundToFormat_real FloatFormat.binary32 (by decide) (by intro s; cases s <;> decide) _ hu h
+  obtain ⟨f, v⟩ := ofModel_roundToFormat_real FloatFormat.binary32 (by decide)
+    (by intro s; cases s <;> decide) _ hu h
   rw [← toModel_castToFloat32] at f v
   exact ⟨(isFinite_ofFloat32_iff _).mp f, v⟩
 
@@ -118,7 +121,8 @@ theorem castToFloat_real (x : Float32) (hx : x.isFinite = true) :
     rw [hv]
     exact complex.rn_of_onGrid (complex.onGrid_int m e (by omega) (by omega))
   rw [complex.real_f32_eq_unpacked] at hb hg ⊢
-  obtain ⟨f, v⟩ := ofModel_roundToFormat_real FloatFormat.binary64 (by decide) (by intro s; cases s <;> decide) _ hu hb
+  obtain ⟨f, v⟩ := ofModel_roundToFormat_real FloatFormat.binary64 (by decide)
+    (by intro s; cases s <;> decide) _ hu hb
   rw [← toModel_castToFloat] at f v
   exact ⟨(isFinite_ofFloat_iff _).mp f, v.trans hg⟩
 

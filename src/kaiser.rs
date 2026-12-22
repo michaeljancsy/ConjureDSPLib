@@ -17,7 +17,8 @@
 //! ```
 //!
 //! `I₀` is the modified Bessel function [`bessel_i0_f64`]. [`order_f64`] returns the **order**
-//! `M`; the slice to fill has length `M + 1`.
+//! `M`; the slice to fill has length `M + 1`. For a filter that follows any target magnitude, see
+//! [`fir_design`](crate::fir_design).
 //!
 //! ```
 //! use conjure_dsp_lib::kaiser;
@@ -30,7 +31,7 @@
 //!
 //! let mut taps = [0.0; 64];
 //! let kernel = &mut taps[..order + 1];
-//! kaiser::low_pass_f64(kernel, cutoff, kaiser::beta_f64(atten_db));
+//! kaiser::low_pass_f64(cutoff, kaiser::beta_f64(atten_db), kernel);
 //! let dc: f64 = kernel.iter().sum(); // the gain at frequency 0
 //! assert!((dc - 1.0).abs() < 1e-3);
 //! ```
@@ -42,12 +43,17 @@
 //! ripple, `10^(-A/20)`, is meant for both bands. For `A` = 40, 60, 80 and 100, `wc` = 0.5, 1,
 //! `π/2`, 2 and 2.6, and `dw` = 0.1 and 0.2, the ripple in both bands was at worst 1.1 dB above
 //! that target; for `dw = 0.8`, where the filters have 19 to 52 taps, at worst 5.5 dB above
-//! (measured, not proved). Where it matters, measure the filter's response, and raise `M` or `A` if
-//! needed.
+//! (measured, not proved). Where it matters, measure the filter's response; if it falls short,
+//! design again with a larger `A`, computing both `β` and `M` from it.
 //!
-//! On real numbers, `β ≥ 0` for every `A` (`kaiser.shape_real_nonneg`). It is continuous at
-//! `A = 21` (`kaiser.shape_real_continuousAt_21`) but not at `A = 50`, where the formula for
-//! `A > 50` starts between 0.017 and 0.019 above the other (`kaiser.shape_real_step_50`).
+//! In `f32`, rounding limits the attenuation: above about 100 dB, use [`low_pass_f64`]. For `A` =
+//! 130, `dw = 0.1` and `wc = 1` (535 taps), the ripple was 8.6 dB above the target with the taps
+//! computed in `f32` and 2.6 dB in `f64` (measured, not proved).
+//!
+//! On real numbers, `β ≥ 0` for every `A` (`kaiser.shape_real_nonneg`). It is continuous at `A =
+//! 21` (`kaiser.shape_real_continuousAt_21`) but not at `A = 50`
+//! (`kaiser.shape_real_not_continuousAt_50`), where the formula for `A > 50` starts between 0.017
+//! and 0.019 above the other (`kaiser.shape_real_step_50`).
 //!
 //! # What is proved of the code
 //!
@@ -62,8 +68,9 @@
 //!   `q` (`kaiser.order_f64_ceil`).
 //! - **Symmetry.** For a length `L` up to `2^53`, entries `i` and `L - 1 - i` of the window, and of
 //!   the filter, are the same float (`kaiser.window_f64_symm`, `kaiser.low_pass_f64_symm`; NaN bit
-//!   patterns are not modeled). A symmetric FIR filter delays every frequency by `M/2` samples (a
-//!   standard result, not proved in Lean).
+//!   patterns are not modeled). In exact arithmetic, the response of symmetric taps at `ω` radians
+//!   per sample is `e^(-jωM/2)` times a real number (`j` the imaginary unit), a delay of `M/2`
+//!   samples (`kaiser.symm_response_real`).
 //! - **The argument of `sqrt`** is between 0 and 1 (`kaiser.sqrtArg_f64_mem`), exactly 0 at both
 //!   ends (`kaiser.sqrtArg_f64_first`, `kaiser.sqrtArg_f64_last`) and exactly 1 at the center of an
 //!   odd length (`kaiser.sqrtArg_f64_center`), for lengths from 2 to `2^53`.
@@ -121,7 +128,8 @@ pub fn beta_f64(atten_db: f64) -> f64 {
 /// 0 for a NaN or a negative `q`; at most `usize::MAX`), and returns `m + 1` if
 /// `m < usize::MAX && (m as f64) < q`, else `m` (`kaiser.order_f64_eq`). For every finite `q` that
 /// is `q` rounded up to a whole number, at least 0 and at most `usize::MAX`
-/// (`kaiser.order_f64_ceil`).
+/// (`kaiser.order_f64_ceil`). A `transition` of `0.0` gives `usize::MAX` when `atten_db > 8.0`, and
+/// adding 1 to that overflows.
 pub fn order_f64(atten_db: f64, transition: f64) -> usize {
     let q = (atten_db - 8.0) / (2.285 * transition);
     let m = q as usize;
@@ -138,7 +146,7 @@ pub fn order_f64(atten_db: f64, transition: f64) -> usize {
 /// `bessel_i0_f64(beta * libm::sqrt(t)) / bessel_i0_f64(beta)`, where `t = 1.0 - r * r` and
 /// `r = ((i as f64) - alpha) / alpha`; for a length of 1 the entry is `1.0`
 /// (`kaiser.window_f64_eq`). An empty `window` is left alone.
-pub fn window_f64(window: &mut [f64], beta: f64) {
+pub fn window_f64(beta: f64, window: &mut [f64]) {
     let n = window.len();
     if n == 0 {
         return;
@@ -160,7 +168,9 @@ pub fn window_f64(window: &mut [f64], beta: f64) {
 /// of [`window_f64`]'s window, and, with `d = ((i as f64) - alpha).abs()`, `s` is `cutoff / PI` if
 /// `d == 0.0` and `libm::sin(cutoff * d) / (PI * d)` otherwise (`kaiser.low_pass_f64_eq`). An
 /// empty `kernel` is left alone.
-pub fn low_pass_f64(kernel: &mut [f64], cutoff: f64, beta: f64) {
+///
+/// The taps are not scaled to sum to 1: the gain at frequency 0 is only close to 1.
+pub fn low_pass_f64(cutoff: f64, beta: f64, kernel: &mut [f64]) {
     let n = kernel.len();
     if n == 0 {
         return;
@@ -221,7 +231,8 @@ pub fn beta_f32(atten_db: f32) -> f32 {
 /// 0 for a NaN or a negative `q`; at most `usize::MAX`), and returns `m + 1` if
 /// `m < usize::MAX && (m as f32) < q`, else `m` (`kaiser.order_f32_eq`). For every finite `q` that
 /// is `q` rounded up to a whole number, at least 0 and at most `usize::MAX`
-/// (`kaiser.order_f32_ceil`).
+/// (`kaiser.order_f32_ceil`). A `transition` of `0.0` gives `usize::MAX` when `atten_db > 8.0`, and
+/// adding 1 to that overflows.
 pub fn order_f32(atten_db: f32, transition: f32) -> usize {
     let q = (atten_db - 8.0) / (2.285 * transition);
     let m = q as usize;
@@ -238,7 +249,7 @@ pub fn order_f32(atten_db: f32, transition: f32) -> usize {
 /// `bessel_i0_f32(beta * libm::sqrtf(t)) / bessel_i0_f32(beta)`, where `t = 1.0 - r * r` and
 /// `r = ((i as f32) - alpha) / alpha`; for a length of 1 the entry is `1.0`
 /// (`kaiser.window_f32_eq`). An empty `window` is left alone.
-pub fn window_f32(window: &mut [f32], beta: f32) {
+pub fn window_f32(beta: f32, window: &mut [f32]) {
     let n = window.len();
     if n == 0 {
         return;
@@ -260,7 +271,9 @@ pub fn window_f32(window: &mut [f32], beta: f32) {
 /// of [`window_f32`]'s window, and, with `d = ((i as f32) - alpha).abs()`, `s` is `cutoff / PI` if
 /// `d == 0.0` and `libm::sinf(cutoff * d) / (PI * d)` otherwise (`kaiser.low_pass_f32_eq`). An
 /// empty `kernel` is left alone.
-pub fn low_pass_f32(kernel: &mut [f32], cutoff: f32, beta: f32) {
+///
+/// The taps are not scaled to sum to 1: the gain at frequency 0 is only close to 1.
+pub fn low_pass_f32(cutoff: f32, beta: f32, kernel: &mut [f32]) {
     let n = kernel.len();
     if n == 0 {
         return;
@@ -305,25 +318,25 @@ mod tests {
 
     fn window64(n: usize, beta: f64) -> [f64; MAX] {
         let mut w = [0.0; MAX];
-        window_f64(&mut w[..n], beta);
+        window_f64(beta, &mut w[..n]);
         w
     }
 
     fn window32(n: usize, beta: f32) -> [f32; MAX] {
         let mut w = [0.0; MAX];
-        window_f32(&mut w[..n], beta);
+        window_f32(beta, &mut w[..n]);
         w
     }
 
     fn low_pass64(n: usize, cutoff: f64, beta: f64) -> [f64; MAX] {
         let mut h = [0.0; MAX];
-        low_pass_f64(&mut h[..n], cutoff, beta);
+        low_pass_f64(cutoff, beta, &mut h[..n]);
         h
     }
 
     fn low_pass32(n: usize, cutoff: f32, beta: f32) -> [f32; MAX] {
         let mut h = [0.0; MAX];
-        low_pass_f32(&mut h[..n], cutoff, beta);
+        low_pass_f32(cutoff, beta, &mut h[..n]);
         h
     }
 
@@ -462,10 +475,10 @@ mod tests {
 
     #[test]
     fn short_lengths() {
-        window_f64(&mut [], 5.0);
-        window_f32(&mut [], 5.0);
-        low_pass_f64(&mut [], 1.0, 5.0);
-        low_pass_f32(&mut [], 1.0, 5.0);
+        window_f64(5.0, &mut []);
+        window_f32(5.0, &mut []);
+        low_pass_f64(1.0, 5.0, &mut []);
+        low_pass_f32(1.0, 5.0, &mut []);
         assert_eq!(window64(1, 5.0)[..2], [1.0, 0.0]);
         assert_eq!(window32(1, 5.0)[..2], [1.0, 0.0]);
         assert_eq!(low_pass64(1, 1.0, 5.0)[0], 1.0 / PI_F64);
@@ -567,6 +580,21 @@ mod tests {
     fn response_of_short_filters() {
         let short = worst_shortfall(0.8);
         assert!(short <= 5.5, "{short} dB");
+    }
+
+    /// Rounding limits the attenuation of taps computed in `f32`.
+    #[test]
+    fn f32_rounding_limits_the_attenuation() {
+        let (atten_db, dw, wc) = (130.0, 0.1, 1.0);
+        let n = order_f64(atten_db, dw) + 1;
+        assert_eq!(n, 535);
+        assert_eq!(order_f32(atten_db as f32, dw as f32) + 1, n);
+        let h = low_pass64(n, wc, beta_f64(atten_db));
+        let g = low_pass32(n, wc as f32, beta_f32(atten_db as f32)).map(|x| x as f64);
+        let short64 = shortfall(&h[..n], wc, dw, atten_db);
+        let short32 = shortfall(&g[..n], wc, dw, atten_db);
+        assert!((short64 - 2.6).abs() <= 0.05, "f64: {short64} dB");
+        assert!((short32 - 8.6).abs() <= 0.05, "f32: {short32} dB");
     }
 
     #[test]

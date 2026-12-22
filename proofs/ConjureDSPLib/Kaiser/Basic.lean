@@ -7,8 +7,8 @@ public import ConjureDSPLib.MidSide.Basic
 # The Kaiser window design: facts shared by both precisions
 
 1. Lean's float model: `exists_nat_of_large` (a canonical value of at least `2^p`, `p` the
-   precision, is a whole number), `genericFormat_half_int` (half of a whole number of at most `2^p`
-   in size is on the grid) and `roundAt_neg_nearest`.
+   precision, is a whole number) and `genericFormat_half_int` (half of a whole number of at most
+   `2^p` in size is on the grid).
 2. Real numbers: `ceil_of_floor` (the rounding up that `order_*` does with integer casts).
 3. `usize`: `usize_max_eq`, `usize_max_lt` (its largest value).
 4. Lists: `reverse_map_range` (a list whose entries `i` and `n - 1 - i` agree is its own reverse).
@@ -30,11 +30,6 @@ theorem usize_max_lt : Aeneas.Std.Usize.max < 2 ^ 64 := by
 open conjure_dsp_lib.special
 open Float.Model (UnpackedFloat)
 open FloatLib FloatLib.Floats FloatLib.Floats.Formats FloatLib.Floats.Formats.BinaryInterchange
-
-/-- Rounding to nearest keeps `-x` opposite to `x`. -/
-theorem roundAt_neg_nearest (fmt : FloatFormat) (x : ℝ) :
-    Model.roundAt fmt (-x) = -Model.roundAt fmt x :=
-  Model.roundAt_neg fmt x
 
 /-- A canonical value of at least `2^(p+1)`, for a format with `p` fraction bits, is a whole
 number. -/

@@ -1,9 +1,11 @@
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+public import Mathlib.Algebra.BigOperators.Intervals
 
 /-!
-# Kaiser's formula for the shape parameter β, on real numbers
+# The Kaiser window design in exact arithmetic
 
 `shape_real` is the formula of the module documentation in `src/kaiser.rs` in exact arithmetic,
 with `x^0.4` Mathlib's real power. This file proves:
@@ -14,6 +16,9 @@ with `x^0.4` Mathlib's real power. This file proves:
 3. `shape_real_step_50`: at `A = 50` the formula for `A > 50` is above the one for `A ≤ 50` by
    more than 0.017 and less than 0.019, so `β` is not continuous there
    (`shape_real_not_continuousAt_50`).
+
+It also proves that a filter with symmetric taps of order `M` delays every frequency by `M/2`
+samples (`symm_response_real`).
 -/
 
 @[expose] public section
@@ -108,6 +113,47 @@ theorem shape_real_not_continuousAt_50 : ¬ ContinuousAt shape_real 50 := by
   have := tendsto_nhds_unique h1 h2
   have := shape_real_step_50.1
   linarith
+
+/-! ## Symmetric taps -/
+
+open Finset in
+/-- **Symmetric taps delay every frequency by `M/2` samples**, in exact arithmetic: for real taps
+`h` with `h (M - i) = h i` for `i ≤ M`, the filter's response at `ω`, `Σ_{i ≤ M} h i·e^(-jωi)`, is
+`e^(-jωM/2)` times a real number. -/
+theorem symm_response_real (M : ℕ) (h : ℕ → ℝ) (hs : ∀ i ≤ M, h (M - i) = h i) (ω : ℝ) :
+    ∑ i ∈ range (M + 1), (h i : ℂ) * Complex.exp (-(ω * i * Complex.I)) =
+      Complex.exp (-(ω * (M / 2) * Complex.I)) *
+        ((∑ i ∈ range (M + 1), h i * Real.cos (ω * (i - M / 2)) : ℝ) : ℂ) := by
+  have hz : ∑ i ∈ range (M + 1), h i * Real.sin (ω * (i - M / 2)) = 0 := by
+    have h1 := sum_range_reflect (fun i => h i * Real.sin (ω * (i - M / 2))) (M + 1)
+    have h2 : ∑ i ∈ range (M + 1), h (M + 1 - 1 - i) *
+        Real.sin (ω * ((M + 1 - 1 - i : ℕ) - M / 2)) =
+        -∑ i ∈ range (M + 1), h i * Real.sin (ω * (i - M / 2)) := by
+      rw [← sum_neg_distrib]
+      refine sum_congr rfl fun i hi => ?_
+      have hi : i ≤ M := by have := mem_range.mp hi; omega
+      rw [Nat.add_sub_cancel, hs i hi, Nat.cast_sub hi, ← mul_neg, ← Real.sin_neg]
+      congr 2
+      ring
+    linarith
+  have hterm : ∀ i : ℕ, (h i : ℂ) * Complex.exp (-(ω * i * Complex.I)) =
+      Complex.exp (-(ω * (M / 2) * Complex.I)) *
+        (((h i * Real.cos (ω * (i - M / 2)) : ℝ) : ℂ) -
+          ((h i * Real.sin (ω * (i - M / 2)) : ℝ) : ℂ) * Complex.I) := by
+    intro i
+    have e : Complex.exp (-(ω * i * Complex.I)) = Complex.exp (-(ω * (M / 2) * Complex.I)) *
+        Complex.exp (((-(ω * (i - M / 2)) : ℝ) : ℂ) * Complex.I) := by
+      rw [← Complex.exp_add]
+      congr 1
+      push_cast
+      ring
+    rw [e, Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin, Real.cos_neg,
+      Real.sin_neg]
+    push_cast
+    ring
+  simp only [hterm]
+  rw [← mul_sum, sum_sub_distrib, ← sum_mul, ← Complex.ofReal_sum, ← Complex.ofReal_sum, hz]
+  simp
 
 end conjure_dsp_lib.kaiser
 

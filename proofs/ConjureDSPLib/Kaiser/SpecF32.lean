@@ -176,9 +176,9 @@ theorem ideal_at_f32_eq (m i : ℕ) (wc : Float32) :
   split <;> rfl
 
 /-- The window's loop, from 0: never fails and sets every entry. -/
-theorem window_f32_loop_spec (window : Slice Float32) (β : Float32) (m : ℕ)
+theorem window_f32_loop_spec (β : Float32) (window : Slice Float32) (m : ℕ)
     (hm : window.length = m + 1) :
-    window_f32_loop window β window.len (center_f32 m) (special.i0_f32 β) 0#usize ⦃ r =>
+    window_f32_loop β window window.len (center_f32 m) (special.i0_f32 β) 0#usize ⦃ r =>
       r.val = (List.range (m + 1)).map (windowEntry_f32 m β) ⦄ := by
   have hU : window.length ≤ Usize.max := by scalar_tac
   have h64 : m ≤ 2 ^ 64 := by
@@ -212,8 +212,8 @@ theorem window_f32_loop_spec (window : Slice Float32) (β : Float32) (m : ℕ)
 
 /-- **`window_f32` never fails**, for any arguments, keeps the length `L` of the slice, and sets
 entry `i` to `windowEntry_f32 (L - 1) β i`. (An empty slice stays empty.) -/
-theorem window_f32_eq (window : Slice Float32) (β : Float32) :
-    window_f32 window β ⦃ r =>
+theorem window_f32_eq (β : Float32) (window : Slice Float32) :
+    window_f32 β window ⦃ r =>
       r.val = (List.range window.length).map (windowEntry_f32 (window.length - 1) β) ⦄ := by
   unfold window_f32
   dsimp only
@@ -228,15 +228,15 @@ theorem window_f32_eq (window : Slice Float32) (β : Float32) :
     simp only [lift, bind_ok, usize_toFloat32_eq_castNat_f32]
     rw [special.bessel_i0_f32_eq, bind_ok]
     have hiv : i.val = window.length - 1 := by scalar_tac
-    have := window_f32_loop_spec window β i.val (by omega)
+    have := window_f32_loop_spec β window i.val (by omega)
     rw [hiv, show window.length - 1 + 1 = window.length by omega] at this
     rw [hiv]
     exact this
 
 /-- The filter's loop, from 0: never fails and sets every tap. -/
-theorem low_pass_f32_loop_spec (kernel : Slice Float32) (wc β : Float32) (m : ℕ)
+theorem low_pass_f32_loop_spec (wc β : Float32) (kernel : Slice Float32) (m : ℕ)
     (hm : kernel.length = m + 1) :
-    low_pass_f32_loop kernel wc β kernel.len (center_f32 m) (special.i0_f32 β) 0#usize ⦃ r =>
+    low_pass_f32_loop wc β kernel kernel.len (center_f32 m) (special.i0_f32 β) 0#usize ⦃ r =>
       r.val = (List.range (m + 1)).map (tap_f32 m wc β) ⦄ := by
   have hU : kernel.length ≤ Usize.max := by scalar_tac
   have h64 : m ≤ 2 ^ 64 := by
@@ -272,8 +272,8 @@ theorem low_pass_f32_loop_spec (kernel : Slice Float32) (wc β : Float32) (m : �
 
 /-- **`low_pass_f32` never fails**, for any arguments, keeps the length `L` of the slice, and sets
 entry `i` to `tap_f32 (L - 1) wc β i`. (An empty slice stays empty.) -/
-theorem low_pass_f32_eq (kernel : Slice Float32) (wc β : Float32) :
-    low_pass_f32 kernel wc β ⦃ r =>
+theorem low_pass_f32_eq (wc β : Float32) (kernel : Slice Float32) :
+    low_pass_f32 wc β kernel ⦃ r =>
       r.val = (List.range kernel.length).map (tap_f32 (kernel.length - 1) wc β) ⦄ := by
   unfold low_pass_f32
   dsimp only
@@ -288,7 +288,7 @@ theorem low_pass_f32_eq (kernel : Slice Float32) (wc β : Float32) :
     simp only [lift, bind_ok, usize_toFloat32_eq_castNat_f32]
     rw [special.bessel_i0_f32_eq, bind_ok]
     have hiv : i.val = kernel.length - 1 := by scalar_tac
-    have := low_pass_f32_loop_spec kernel wc β i.val (by omega)
+    have := low_pass_f32_loop_spec wc β kernel i.val (by omega)
     rw [hiv, show kernel.length - 1 + 1 = kernel.length by omega] at this
     rw [hiv]
     exact this

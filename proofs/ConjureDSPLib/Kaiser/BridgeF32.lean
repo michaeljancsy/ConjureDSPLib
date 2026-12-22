@@ -131,6 +131,7 @@ theorem order_f32_inf (A dw : Float32)
 
 /-! ## Distance from the center -/
 
+/-- 1 is at most the largest finite binary32 number. -/
 theorem one_le_maxFinite_f32 : (1 : ℝ) ≤ maxFinite_f32 := by
   have := mid_side.two_le_maxFinite_f32
   linarith
@@ -228,7 +229,8 @@ theorem real_ratio_f32 (m i : ℕ) (h1 : 1 ≤ m) (hm : m ≤ 2 ^ 24) (hi : i �
   rw [hr, abs_le]
   constructor
   · have := Model.roundAt_mono FloatFormat.binary32 hge
-    rwa [roundAt_neg_nearest, Model.roundAt_one] at this
+    rwa [show Model.roundAt FloatFormat.binary32 (-1) = -Model.roundAt FloatFormat.binary32 1 from
+      Model.roundAt_neg _ _, Model.roundAt_one] at this
   · have := Model.roundAt_mono FloatFormat.binary32 hle
     rwa [Model.roundAt_one] at this
 
@@ -256,7 +258,8 @@ theorem real_ratio_f32_ne_zero (m i : ℕ) (h1 : 1 ≤ m) (hm : m ≤ 2 ^ 24) (h
         rw [← neg_div]; exact div_le_div_of_nonneg_right (by linarith) hm0.le
       linarith
     have := Model.roundAt_mono FloatFormat.binary32 hz
-    rw [roundAt_neg_nearest, hround] at this
+    rw [show Model.roundAt FloatFormat.binary32 (-2 ^ (-24 : ℤ)) =
+      -Model.roundAt FloatFormat.binary32 (2 ^ (-24 : ℤ)) from Model.roundAt_neg _ _, hround] at this
     linarith
   · have h' : (m : ℝ) + 1 ≤ 2 * i := by exact_mod_cast h
     have hz : (2 : ℝ) ^ (-24 : ℤ) ≤ (2 * (i : ℝ) - m) / m :=
@@ -275,9 +278,9 @@ theorem sqrtArg_f32_reflect (m i : ℕ) (h1 : 1 ≤ m) (hm : m ≤ 2 ^ 24) (hi :
   have h0 := real_ratio_f32_ne_zero m i h1 hm hi hne
   have e : real_f32 (offset_f32 m (m - i) / center_f32 m) =
       -real_f32 (offset_f32 m i / center_f32 m) := by
-    rw [hr', hr, ← roundAt_neg_nearest, Nat.cast_sub hi]
-    congr 1
-    ring
+    rw [hr', hr, Nat.cast_sub hi,
+      show (2 * ((m : ℝ) - i) - m) / m = -((2 * (i : ℝ) - m) / m) by ring]
+    exact Model.roundAt_neg _ _
   have hneg : offset_f32 m (m - i) / center_f32 m = -(offset_f32 m i / center_f32 m) := by
     apply mid_side.eq_of_real_f32_eq
     · rw [real_neg_f32 _ hf, e]
@@ -391,9 +394,9 @@ theorem tap_f32_reflect (m i : ℕ) (wc β : Float32) (hm : m ≤ 2 ^ 24) (hi : 
 
 /-- **The window is exactly symmetric.** For a slice of length `L ≤ 2^24` and any `β`, the result
 of `window_f32` is its own reverse: entries `i` and `L - 1 - i` are the same float. -/
-theorem window_f32_symm (window : Slice Float32) (β : Float32) (hL : window.length ≤ 2 ^ 24) :
-    window_f32 window β ⦃ r => r.val.reverse = r.val ⦄ := by
-  apply WP.spec_mono (window_f32_eq window β)
+theorem window_f32_symm (β : Float32) (window : Slice Float32) (hL : window.length ≤ 2 ^ 24) :
+    window_f32 β window ⦃ r => r.val.reverse = r.val ⦄ := by
+  apply WP.spec_mono (window_f32_eq β window)
   intro r hr
   rw [hr]
   exact reverse_map_range _ _ fun i hi =>
@@ -401,9 +404,9 @@ theorem window_f32_symm (window : Slice Float32) (β : Float32) (hL : window.len
 
 /-- **The filter is exactly symmetric.** For a slice of length `L ≤ 2^24` and any `wc` and `β`,
 the result of `low_pass_f32` is its own reverse: taps `i` and `L - 1 - i` are the same float. -/
-theorem low_pass_f32_symm (kernel : Slice Float32) (wc β : Float32) (hL : kernel.length ≤ 2 ^ 24) :
-    low_pass_f32 kernel wc β ⦃ r => r.val.reverse = r.val ⦄ := by
-  apply WP.spec_mono (low_pass_f32_eq kernel wc β)
+theorem low_pass_f32_symm (wc β : Float32) (kernel : Slice Float32) (hL : kernel.length ≤ 2 ^ 24) :
+    low_pass_f32 wc β kernel ⦃ r => r.val.reverse = r.val ⦄ := by
+  apply WP.spec_mono (low_pass_f32_eq wc β kernel)
   intro r hr
   rw [hr]
   exact reverse_map_range _ _ fun i hi => tap_f32_reflect _ i wc β (by omega) (by omega)
@@ -426,11 +429,11 @@ theorem idealEntry_f32_center (c : ℕ) (wc : Float32) (hc : 2 * c ≤ 2 ^ 24) :
 
 /-- **The center tap.** For a slice of odd length `2c + 1 ≤ 2^24`, tap `c` of the result of
 `low_pass_f32` is exactly `(wc / PI) * w`, with `w` entry `c` of the window. -/
-theorem low_pass_f32_center (kernel : Slice Float32) (wc β : Float32) (c : ℕ)
+theorem low_pass_f32_center (wc β : Float32) (kernel : Slice Float32) (c : ℕ)
     (hL : kernel.length = 2 * c + 1) (hc : 2 * c + 1 ≤ 2 ^ 24) :
-    low_pass_f32 kernel wc β ⦃ r =>
+    low_pass_f32 wc β kernel ⦃ r =>
       r.val[c]? = some (wc / core.f32.consts.PI * windowEntry_f32 (2 * c) β c) ⦄ := by
-  apply WP.spec_mono (low_pass_f32_eq kernel wc β)
+  apply WP.spec_mono (low_pass_f32_eq wc β kernel)
   intro r hr
   rw [hr, hL, Nat.add_sub_cancel, List.getElem?_map, List.getElem?_range (by omega),
     Option.map_some, tap_f32, idealEntry_f32_center c wc (by omega)]

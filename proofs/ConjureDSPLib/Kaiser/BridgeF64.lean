@@ -131,6 +131,7 @@ theorem order_f64_inf (A dw : Float)
 
 /-! ## Distance from the center -/
 
+/-- 1 is at most the largest finite binary64 number. -/
 theorem one_le_maxFinite_f64 : (1 : ℝ) ≤ maxFinite_f64 := by
   have := mid_side.two_le_maxFinite_f64
   linarith
@@ -228,7 +229,8 @@ theorem real_ratio_f64 (m i : ℕ) (h1 : 1 ≤ m) (hm : m ≤ 2 ^ 53) (hi : i �
   rw [hr, abs_le]
   constructor
   · have := Model.roundAt_mono FloatFormat.binary64 hge
-    rwa [roundAt_neg_nearest, Model.roundAt_one] at this
+    rwa [show Model.roundAt FloatFormat.binary64 (-1) = -Model.roundAt FloatFormat.binary64 1 from
+      Model.roundAt_neg _ _, Model.roundAt_one] at this
   · have := Model.roundAt_mono FloatFormat.binary64 hle
     rwa [Model.roundAt_one] at this
 
@@ -256,7 +258,8 @@ theorem real_ratio_f64_ne_zero (m i : ℕ) (h1 : 1 ≤ m) (hm : m ≤ 2 ^ 53) (h
         rw [← neg_div]; exact div_le_div_of_nonneg_right (by linarith) hm0.le
       linarith
     have := Model.roundAt_mono FloatFormat.binary64 hz
-    rw [roundAt_neg_nearest, hround] at this
+    rw [show Model.roundAt FloatFormat.binary64 (-2 ^ (-53 : ℤ)) =
+      -Model.roundAt FloatFormat.binary64 (2 ^ (-53 : ℤ)) from Model.roundAt_neg _ _, hround] at this
     linarith
   · have h' : (m : ℝ) + 1 ≤ 2 * i := by exact_mod_cast h
     have hz : (2 : ℝ) ^ (-53 : ℤ) ≤ (2 * (i : ℝ) - m) / m :=
@@ -275,9 +278,9 @@ theorem sqrtArg_f64_reflect (m i : ℕ) (h1 : 1 ≤ m) (hm : m ≤ 2 ^ 53) (hi :
   have h0 := real_ratio_f64_ne_zero m i h1 hm hi hne
   have e : real_f64 (offset_f64 m (m - i) / center_f64 m) =
       -real_f64 (offset_f64 m i / center_f64 m) := by
-    rw [hr', hr, ← roundAt_neg_nearest, Nat.cast_sub hi]
-    congr 1
-    ring
+    rw [hr', hr, Nat.cast_sub hi,
+      show (2 * ((m : ℝ) - i) - m) / m = -((2 * (i : ℝ) - m) / m) by ring]
+    exact Model.roundAt_neg _ _
   have hneg : offset_f64 m (m - i) / center_f64 m = -(offset_f64 m i / center_f64 m) := by
     apply mid_side.eq_of_real_f64_eq
     · rw [real_neg_f64 _ hf, e]
@@ -391,9 +394,9 @@ theorem tap_f64_reflect (m i : ℕ) (wc β : Float) (hm : m ≤ 2 ^ 53) (hi : i 
 
 /-- **The window is exactly symmetric.** For a slice of length `L ≤ 2^53` and any `β`, the result
 of `window_f64` is its own reverse: entries `i` and `L - 1 - i` are the same float. -/
-theorem window_f64_symm (window : Slice Float) (β : Float) (hL : window.length ≤ 2 ^ 53) :
-    window_f64 window β ⦃ r => r.val.reverse = r.val ⦄ := by
-  apply WP.spec_mono (window_f64_eq window β)
+theorem window_f64_symm (β : Float) (window : Slice Float) (hL : window.length ≤ 2 ^ 53) :
+    window_f64 β window ⦃ r => r.val.reverse = r.val ⦄ := by
+  apply WP.spec_mono (window_f64_eq β window)
   intro r hr
   rw [hr]
   exact reverse_map_range _ _ fun i hi =>
@@ -401,9 +404,9 @@ theorem window_f64_symm (window : Slice Float) (β : Float) (hL : window.length 
 
 /-- **The filter is exactly symmetric.** For a slice of length `L ≤ 2^53` and any `wc` and `β`,
 the result of `low_pass_f64` is its own reverse: taps `i` and `L - 1 - i` are the same float. -/
-theorem low_pass_f64_symm (kernel : Slice Float) (wc β : Float) (hL : kernel.length ≤ 2 ^ 53) :
-    low_pass_f64 kernel wc β ⦃ r => r.val.reverse = r.val ⦄ := by
-  apply WP.spec_mono (low_pass_f64_eq kernel wc β)
+theorem low_pass_f64_symm (wc β : Float) (kernel : Slice Float) (hL : kernel.length ≤ 2 ^ 53) :
+    low_pass_f64 wc β kernel ⦃ r => r.val.reverse = r.val ⦄ := by
+  apply WP.spec_mono (low_pass_f64_eq wc β kernel)
   intro r hr
   rw [hr]
   exact reverse_map_range _ _ fun i hi => tap_f64_reflect _ i wc β (by omega) (by omega)
@@ -426,11 +429,11 @@ theorem idealEntry_f64_center (c : ℕ) (wc : Float) (hc : 2 * c ≤ 2 ^ 53) :
 
 /-- **The center tap.** For a slice of odd length `2c + 1 ≤ 2^53`, tap `c` of the result of
 `low_pass_f64` is exactly `(wc / PI) * w`, with `w` entry `c` of the window. -/
-theorem low_pass_f64_center (kernel : Slice Float) (wc β : Float) (c : ℕ)
+theorem low_pass_f64_center (wc β : Float) (kernel : Slice Float) (c : ℕ)
     (hL : kernel.length = 2 * c + 1) (hc : 2 * c + 1 ≤ 2 ^ 53) :
-    low_pass_f64 kernel wc β ⦃ r =>
+    low_pass_f64 wc β kernel ⦃ r =>
       r.val[c]? = some (wc / core.f64.consts.PI * windowEntry_f64 (2 * c) β c) ⦄ := by
-  apply WP.spec_mono (low_pass_f64_eq kernel wc β)
+  apply WP.spec_mono (low_pass_f64_eq wc β kernel)
   intro r hr
   rw [hr, hL, Nat.add_sub_cancel, List.getElem?_map, List.getElem?_range (by omega),
     Option.map_some, tap_f64, idealEntry_f64_center c wc (by omega)]

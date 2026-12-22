@@ -41,6 +41,7 @@
 pub mod allpass1;
 pub mod analog;
 pub mod biquad;
+pub mod bypass;
 pub mod clip;
 pub mod complex;
 pub mod convolution;

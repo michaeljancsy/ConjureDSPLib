@@ -64,7 +64,8 @@ index, no arithmetic overflow on indices, and it terminates.
 | `linear_smoother::set_target_f64` | `linear_smoother.set_target_f64_headingTo`, `linear_smoother.HeadingTo_f64.valueAfter` | `LinearSmoother/SpecF64.lean` | Call a state heading for `t` (`linear_smoother.HeadingTo_f64`) when its target is `t` and, if its `remaining` is 0, its value is `t`. `set_target_f64 s t steps` never fails and leaves a state heading for `t`, with `remaining = steps`. The value of a state heading for `t` after `k` steps is `t` whenever `remaining ≤ k`. |
 | `linear_smoother::set_target_f64`, `process_f64` | `linear_smoother.valueAfter_set_target_f64` | `LinearSmoother/SpecF64.lean` | After `set_target_f64 s target steps`, for `1 ≤ k < steps`, the value after `k` steps is `rampValue_f64 value target steps k`, which is `target - gain.rampStep_f64 value target steps * castNat_f64 (steps - k)` in binary64, in that order. |
 | `linear_smoother::step_f64` | `linear_smoother.rampValue_f64_error` (and `gain.ramp_error_real`, `Gain/Line.lean`) | `LinearSmoother/BridgeF64.lean` | **Accuracy.** When `start` and `target` are finite and at most `2^1020` in size, `1 ≤ n ≤ 2^53` and `k < n`: `rampValue_f64 start target n k` is finite, and its real value is within `u·\|T\| + 5u·\|T - S\| + (2n + 4)·η` of the straight line `S + (T - S)·k/n`, where `S`, `T` are the values of `start`, `target`, `u = 2⁻⁵³` and `η = 2⁻¹⁰⁷⁵`. |
-| `linear_smoother::set_target_f32`, `step_f32`, `process_f32` | the `_f32` versions of the theorems above (`linear_smoother.set_target_f32_spec`, `step_f32_spec`, `process_f32_spec`, `process_f32_ok`, `set_target_process_f32_lands`, `process_f32_lands`, `process_f32_at_rest`, `valueAfter_set_target_f32`, `rampValue_f32_error`) | `LinearSmoother/SpecF32.lean`, `LinearSmoother/BridgeF32.lean` | The same in binary32, with `2^124` in place of `2^1020`, `2^24` in place of `2^53`, `u = 2⁻²⁴` and `η = 2⁻¹⁵⁰`. |
+| `linear_smoother::step_f64` | `linear_smoother.rampValue_f64_unit`, `linear_smoother.unitFade_f64_of_rest` (and `linear_smoother.ramp_unit_real`, `linear_smoother.ramp_abs_mul_le_one`, real numbers, in `LinearSmoother/Basic.lean`) | `LinearSmoother/BridgeF64.lean` | **A ramp to 0 or 1 stays between 0 and 1.** From a finite `start` of value from 0 to 1 to a finite `target` of value exactly 0 or 1, with `n ≤ 2^53` and `1 ≤ k < n`, `rampValue_f64 start target n k` is finite and from 0 to 1. Call a state a `UnitFade_f64` when its value, now and after any number of steps, is finite and from 0 to 1; a state at rest (`remaining = 0`) at a finite value from 0 to 1 is one. |
+| `linear_smoother::set_target_f32`, `step_f32`, `process_f32` | the `_f32` versions of the theorems above (`linear_smoother.set_target_f32_spec`, `step_f32_spec`, `process_f32_spec`, `process_f32_ok`, `set_target_process_f32_lands`, `process_f32_lands`, `process_f32_at_rest`, `valueAfter_set_target_f32`, `rampValue_f32_error`, `rampValue_f32_unit`, `unitFade_f32_of_rest`) | `LinearSmoother/SpecF32.lean`, `LinearSmoother/BridgeF32.lean` | The same in binary32, with `2^124` in place of `2^1020`, `2^24` in place of `2^53`, `u = 2⁻²⁴` and `η = 2⁻¹⁵⁰`. |
 | `crossfade::linear_step_f64`, `equal_power_step_f64` | `crossfade.linear_step_f64_eq`, `crossfade.equal_power_step_f64_eq` | `Crossfade/SpecF64.lean` | Exactly `linMix_f64 f from to` and `eqpMix_f64 f from to`; never fail. Both return `from` when `f == 0` and `to` when `f == 1` (IEEE comparisons, so `-0` counts as 0; `selectEnds_f64`). Otherwise `linMix_f64` is `(1 - f) * from + f * to`, and `eqpMix_f64` is `eqpFrom_f64 f * from + eqpTo_f64 f * to` with `eqpFrom_f64 f = libm.cosModel_f64 (f * FRAC_PI_2)` and `eqpTo_f64 f = libm.sinModel_f64 (f * FRAC_PI_2)` (`FRAC_PI_2` is `core.f64.consts.FRAC_PI_2`), each operation in binary64 in that order. |
 | `crossfade::linear_step_f64`, `equal_power_step_f64` | `crossfade.linMix_f64_zero`, `crossfade.linMix_f64_negZero`, `crossfade.linMix_f64_one`, `crossfade.eqpMix_f64_zero`, `crossfade.eqpMix_f64_negZero`, `crossfade.eqpMix_f64_one` | `Crossfade/SpecF64.lean` | **Exact ends.** At `f = 0` and at `f = -0` the mix is `from`, and at `f = 1` it is `to`, as Lean `Float`s (bit for bit, except that all NaNs count as equal), for every value of the other input, infinity and NaN included. |
 | `crossfade::linear_f64`, `equal_power_f64` | `crossfade.linear_f64_spec`, `crossfade.equal_power_f64_spec` | `Crossfade/SpecF64.lean` | Never fail, for every state and any two slices, empty or of different lengths, and give `MixedBlock_f64 linMix_f64` and `MixedBlock_f64 eqpMix_f64`. With `n = min(from.length, to.length)`: output sample `j < n` is the mix of `from[j]` and `to[j]` at the position `linear_smoother.valueAfter_f64 fade (j + 1)`, the value of the smoother's step number `j + 1`; samples of `to` from `n` on are unchanged; and the state left is the smoother's after `n` steps (the same step and target, `remaining` reduced by `n`, not below 0, and the last position as its value, or the value unchanged when `n = 0`). |
@@ -74,6 +75,15 @@ index, no arithmetic overflow on indices, and it terminates.
 | `crossfade::linear_step_f64` | `crossfade.linMix_f64_error` (and `crossfade.linMix_error_real`, real numbers, in `Crossfade/Basic.lean`) | `Crossfade/BridgeF64.lean` | **Error.** When `f`, `from` and `to` are finite, with values `F`, `A`, `B`, `0 ≤ F ≤ 1` and `\|A\|`, `\|B\|` at most `2^1020`: `linMix_f64 f from to` is finite and within `4u·((1 - F)·\|A\| + F·\|B\|) + 4η` of `(1 - F)·A + F·B` (`u = 2⁻⁵³`, `η = 2⁻¹⁰⁷⁵`). |
 | `crossfade::linear_step_f32` … `equal_power_f32` | the `_f32` versions of the theorems above | `Crossfade/SpecF32.lean`, `Crossfade/BridgeF32.lean` | The same in binary32, with `libm.cosModel_f32`, `libm.sinModel_f32` and `core.f32.consts.FRAC_PI_2`, `2^124` in place of `2^1020`, `u = 2⁻²⁴` and `η = 2⁻¹⁵⁰`. |
 | (crossfade curves, exact arithmetic) | `crossfade.linear_real_mixPower`, `crossfade.equalPower_real_mixPower`, `crossfade.linear_real_mixPower_mid`, `crossfade.equalPower_real_mixPower_mid` | `Crossfade/Exact.lean` | On real numbers, with `mixPower_real w v r = w² + 2·w·v·r + v²`: for every `f` it is 1 for the weights `1 - f`, `f` with `r = 1`, and for `cos(f·π/2)`, `sin(f·π/2)` with `r = 0`; at `f = 1/2` it is 1/2 for the linear weights with `r = 0`, and 2 for the equal-power weights with `r = 1`. |
+| `bypass::set_bypassed_f64` | `bypass.set_bypassed_f64_spec`, `bypass.set_bypassed_f64_headingTo` | `Bypass/SpecF64.lean` | Never fails: it is `linear_smoother::set_target_f64` on the fade with `fade_samples` steps and the target `fadeTarget_f64 bypassed` (1 when `bypassed` is true, 0 when it is false), and keeps the curve and the dry position. It leaves the fade heading for that target (`linear_smoother.HeadingTo_f64`) with `remaining = fade_samples`. |
+| `bypass::process_f64` | `bypass.process_f64_spec`, `bypass.process_f64_ok` | `Bypass/SpecF64.lean` | Never fails, for every state, buffer, latency and two slices, empty or of different lengths, and gives `ProcessedBlock_f64`. With `n = min(dry.length, wet.length)`: `delay.process_f64`, run on the first `n` samples of `dry` with the state's `dry_position` and `latency`, gives the new buffer, the new position and the first `n` samples of the new `dry`; then output sample `j < n` is `curveMix_f64 curve f wet[j] dry[j]` (`dry` the delayed one), which is `crossfade.linMix_f64` or `crossfade.eqpMix_f64`, at the position `f = linear_smoother.valueAfter_f64 fade (j + 1)`, and the fade left is the smoother's after `n` steps (`crossfade.MixedBlock_f64`). Samples from `n` on are unchanged in both slices, and so is the curve. |
+| `bypass::process_f64` | `bypass.process_f64_delay` (and `delay.delayed_nil`, `delay.delayed_of_le`, `delay.delayed_of_lt`, `delay.delayed_take`, in `Delay/Basic.lean`) | `Bypass/SpecF64.lean` | **The dry signal is delayed**, whatever the fade. With `L` the buffer's length and `d = min latency (L - 1)`: for `j < n`, the new `dry[j]` is `delay.delayed`, element `L + j - d` of the buffer read oldest first from `dry_position` followed by the input. That is `dry[j - d]` for `j ≥ d`, a sample from the buffer for `j < d`, and `dry[j]` itself for an empty buffer. The new buffer, read oldest first, is the last `L` samples of the old one followed by the first `n` input samples, and the position moves on by `n` modulo `L` (not at all when `L = 0`). |
+| `bypass::process_f64` | `bypass.process_f64_ends`, `bypass.process_f64_at_rest` | `Bypass/SpecF64.lean` | **The ends are exact.** For `j < n`, where the position is 1 output sample `j` is `delay.delayed`, whatever `wet` holds, and where it is 0 or `-0` it is `wet[j]`, whatever `dry` and the buffer hold, as Lean `Float`s (bit for bit, except that all NaNs count as equal), infinity and NaN included. With no fade in progress (`remaining = 0`) the fade is left as it was, so a position of 1 gives the delayed input for every `j < n`, and one of 0 or `-0` leaves `wet` as it was. |
+| `bypass::set_bypassed_f64`, `process_f64` | `bypass.process_f64_lands`, `bypass.set_bypassed_process_f64_lands` | `Bypass/SpecF64.lean` | **A toggle completes.** After `set_bypassed_f64(state, bypassed, fade_samples)`, every output sample `j < n` of a block with `fade_samples ≤ j + 1` is `delay.delayed` when `bypassed` is true, and `wet[j]` when it is false. From any state whose fade is heading for 1 (or 0), the same holds for every `j < n` with `remaining ≤ j + 1`; either way the fade left is heading for the same value, with `remaining` reduced by `n`, so the same holds for the next block. |
+| `bypass::process_f64` | `bypass.process_f64_append` | `Bypass/SpecF64.lean` | **Blocks join.** When the first block's two slices have the same length: a block, then a second with the state and buffer the first left and the same `latency`, give the same `dry` and `wet` samples, joined, and the same final state and buffer as one call on the two blocks joined. |
+| `bypass::set_bypassed_f64`, `process_f64` | `bypass.set_bypassed_f64_unitFade`, `bypass.process_f64_unitFade` (and `bypass.fadeTarget_f64_unit`) | `Bypass/BridgeF64.lean` | **The position stays between 0 and 1.** From a finite position from 0 to 1, `set_bypassed_f64` with `fade_samples ≤ 2^53` leaves the fade a `linear_smoother.UnitFade_f64` (its position, now and after any number of steps, is finite and from 0 to 1); and from such a fade, `process_f64` leaves one. A resting fade at a finite position from 0 to 1 is one (`linear_smoother.unitFade_f64_of_rest`). |
+| `bypass::process_f64` | `bypass.process_f64_no_shift` | `Bypass/BridgeF64.lean` | **No time shift.** Suppose `latency < L`, the curve is linear, the fade is a `linear_smoother.UnitFade_f64`, and for every `j < n`, `wet[j]` is element `L + j - latency` of the buffer read oldest first followed by the input (the processing is a pure delay of `latency` samples). Then the new `dry[j]` is `wet[j]`, and where that sample is finite, of value `A` with `\|A\| ≤ 2^1020`, output sample `j` is finite and within `4u·\|A\| + 4η` of `A` (`u = 2⁻⁵³`, `η = 2⁻¹⁰⁷⁵`). |
+| `bypass::set_bypassed_f32`, `process_f32` | the `_f32` versions of the theorems above | `Bypass/SpecF32.lean`, `Bypass/BridgeF32.lean` | The same in binary32, with `2^124` in place of `2^1020`, `2^24` in place of `2^53`, `u = 2⁻²⁴` and `η = 2⁻¹⁵⁰`. |
 | `allpass1::coeff_f64` | `allpass1.coeff_f64_eq` | `Allpass1/SpecF64.lean` | Never fails, and returns exactly `(t - 1) / (t + 1)` with `t = libm.tanModel_f64 (PI * corner_hz / sample_rate_hz)` (`PI` is `core.f64.consts.PI`; multiplication first), each operation in binary64 in that order (`1` is the binary64 number 1). That this gives a 90° phase shift at `corner_hz` is not proved. |
 | `allpass1::step_f64` | `allpass1.step_f64_eq` | `Allpass1/SpecF64.lean` | Exactly `apStep_f64`: the output `y = c * (x - y1) + x1` in binary64, in that order, and the new state `(x1, y1) = (x, y)`; never fails. |
 | `allpass1::process_f64` | `allpass1.process_f64_spec` | `Allpass1/SpecF64.lean` | Never fails, and its outputs and final state are exactly those of applying `apStep_f64` to each sample in turn (Lean's `allpass1.filt_f64`). |
@@ -167,13 +177,14 @@ index, no arithmetic overflow on indices, and it terminates.
 | `svf_smoothed::step_f32`, `process_f32`, `ramp_steps_f32` | the `_f32` versions of the theorems above | `SvfSmoothed/SpecF32.lean` | The same in binary32, with `libm.ceilModel_f32` standing for libm's `ceilf`. |
 | `delay::process_f64` | `delay.process_f64_ok` | `Delay/SpecF64.lean` | Never fails, for every buffer, position, delay and audio. |
 | `delay::process_f64` | `delay.process_f64_empty_buffer` | `Delay/SpecF64.lean` | With an empty buffer: never fails, and returns the buffer, position and audio unchanged. |
+| `delay::process_f64` | `delay.process_f64_length` | `Delay/SpecF64.lean` | For any buffer (empty or not), position and delay, the output has as many samples as the input. |
 | `delay::process_f64` | `delay.process_f64_spec` | `Delay/SpecF64.lean` | For a buffer of length `L > 0`, any position `p`, any delay `delay_samples` and `n` input samples, with `d = min(delay_samples, L - 1)` and the history `H = buffer.rotate p ++ audio` (Mathlib's `List.rotate`: the buffer read oldest first from index `p mod L`, then the input): never fails; the output has `n` samples, and for each `j < n` output sample `j` is element `L + j - d` of `H`; the new buffer has length `L`; the new position is `(p + n) mod L`; and the new buffer read oldest first from the new position (`buffer'.rotate p'`) is `H` without its first `n` elements, that is, its last `L` elements. |
 | `delay::process_f64` | `delay.process_f64_spec_of_lt` | `Delay/SpecF64.lean` | The same, when `delay_samples < L`, with `d = delay_samples`. |
 | `delay::process_f64` | `delay.process_f64_getElem` | `Delay/SpecF64.lean` | For a buffer of length `L > 0`, with `p`, `n`, `d` and `H` as in `process_f64_spec`: never fails; the output has `n` samples, and for each `j < n` output sample `j` equals `H[L + j - d]` (Lean's `getElem`, with both indices proved in range in the statement). |
 | `delay::process_f64` | `delay.process_f64_zero_prefix` | `Delay/SpecF64.lean` | For a buffer of length `L > 0` whose elements are all the float `0`, any position, any `delay_samples` and `n` input samples, with `d = min(delay_samples, L - 1)`: never fails, and output sample `j` is `0` for every `j < min(d, n)`. |
 | `delay::process_f64` | `delay.process_f64_append` | `Delay/SpecF64.lean` | For any buffer (empty or not), position and `delay_samples` (the same in every call), and input `audio` equal to `audio₁` followed by `audio₂`: a call on `audio₁`, a call on `audio₂` with the buffer and position the first call returned, and one call on `audio` from the starting buffer and position all never fail; the two calls end with the same buffer and position as the one call, and their output samples, joined, are its output samples. |
 | `delay::process_f64` | `delay.process_f64_state_indep` | `Delay/SpecF64.lean` | For any buffer (empty or not), position and audio, and any two delays `d₁` and `d₂`: a call with `d₁` and a call with `d₂`, from the same buffer, position and audio, both never fail and return the same new buffer and the same new position; only their output samples may differ. |
-| `delay::process_f32` | `delay.process_f32_ok`, `delay.process_f32_empty_buffer`, `delay.process_f32_spec`, `delay.process_f32_spec_of_lt`, `delay.process_f32_getElem`, `delay.process_f32_zero_prefix`, `delay.process_f32_append`, `delay.process_f32_state_indep` | `Delay/SpecF32.lean` | The same eight facts for `f32` samples. |
+| `delay::process_f32` | `delay.process_f32_ok`, `delay.process_f32_empty_buffer`, `delay.process_f32_length`, `delay.process_f32_spec`, `delay.process_f32_spec_of_lt`, `delay.process_f32_getElem`, `delay.process_f32_zero_prefix`, `delay.process_f32_append`, `delay.process_f32_state_indep` | `Delay/SpecF32.lean` | The same nine facts for `f32` samples. |
 | `delay::read_f64` | `delay.read_f64_ok`, `delay.read_f64_empty_buffer` | `Delay/SpecF64.lean` | Never fails, for every buffer, position and delay; with an empty buffer it returns `0`. |
 | `delay::read_f64` | `delay.read_f64_spec` | `Delay/SpecF64.lean` | For a buffer of length `L > 0`, any position `p` and any `delay_samples`, with `d = min(delay_samples, L - 1)`: never fails, and returns element `(p + L - d) mod L` of the buffer (`buffer[(p + L - d) mod L]? = some y`). It returns only the sample: the buffer and position are not changed. |
 | `delay::read_f64` | `delay.read_f64_rotate` | `Delay/SpecF64.lean` | The same, when `d ≥ 1`: the result is element `L - d` of `buffer.rotate p`, the buffer read oldest first from index `p mod L`. When `p` is where the next write goes, that is the sample written `d` writes ago (worked out outside Lean, not proved: it also needs `write_f64_rotate` and at least `d` earlier writes). |
@@ -308,16 +319,21 @@ index, no arithmetic overflow on indices, and it terminates.
 | `special::ellipk_f64` | `special.ellipk_f64_error`, `special.ellipk_f64_error_le` (and `special.compModulus_f64_approx`) | `Special/AgmF64.lean` | **Accuracy.** If libm's `sqrt` is correctly rounded, for a finite `k` of value `K` with `\|K\| < 1`: the result is finite and within `((1 + u)²/(1 − u)^(2n+9) − 1)·E` of `E = π/(2·M(1, √(1 − K²)))`, `n ≤ 32` the number of steps; that factor is at most `8.4·10⁻¹⁵` for every `n ≤ 32`. |
 | `special::agm_f32`, `ellipk_kp_f32`, `ellipk_f32` | the `_f32` versions of the rows above (`special.agm_f32_eq`, `special.agmVal_f32_eq_seq`, `special.ellipk_kp_f32_eq`, `special.ellipk_f32_eq`, `special.agm_f32_comm`, `special.agm_f32_self`, `special.ellipk_kp_f32_one`, `special.ellipk_kp_f32_zero`, `special.ellipk_kp_f32_negZero`, `special.ellipk_f32_zero`, `special.ellipk_f32_one`, `special.ellipk_f32_neg_one`, `special.agm_f32_error`, `special.agm_f32_error_le`, `special.ellipk_kp_f32_error`, `special.ellipk_kp_f32_error_le`, `special.ellipk_f32_error`, `special.ellipk_f32_error_le`) | `Special/AgmF32.lean` | The same in binary32, with `u = 2⁻²⁴`, `complex.SqrtRounded_f32`, `2^63` in place of `2^511` and `2⁻¹²⁵` in place of `2⁻¹⁰²¹`; the three factors are at most `4.2·10⁻⁶`, `4.3·10⁻⁶` and `4.5·10⁻⁶`. |
 | (`M` on real numbers) | `special.agmSeq_real_bounds`, `special.agmSeq_real_sub_le`, `special.tendsto_agmSeq_real` (and `special.agm_real_comm`, `special.agm_real_mul`, `special.agm_real_mono`, `special.agm_real_step`) | `Special/Agm.lean` | With `a₀ = a`, `g₀ = b`, `aₙ₊₁ = (aₙ + gₙ)/2`, `gₙ₊₁ = √(aₙ·gₙ)`, for `0 < b ≤ a`: `b ≤ gₙ ≤ gₙ₊₁ ≤ aₙ₊₁ ≤ aₙ ≤ a` and `aₙ₊₁ − gₙ₊₁ ≤ (aₙ − gₙ)²/(8b)`; for `a, b ≥ 0`, both sequences converge to `M(a, b)`. `M` is symmetric, `M(ka, kb) = k·M(a, b)` for `k ≥ 0`, and it never decreases when an argument grows. |
+| `special::jacobi_f64` | `special.jacobi_f64_eq`, `special.jacobiSteps_f64_le` (and `special.scale_f64_loop_spec`, `special.amplitude_f64_eq`) | `Special/JacobiF64.lean` | Never fails (in particular every array index is in bounds), and returns exactly `jacobiVal_f64 u k kp`. If `kp` compares equal to 0: `sn = libm.tanhModel_f64 u` and `cn = dn = 1.0 / libm.coshModel_f64 u`. Otherwise, with `a₀ = 1`, `b₀ = kp`, `aₙ₊₁ = 0.5 * (aₙ + bₙ)`, `bₙ₊₁ = libm.sqrtModel_f64 (aₙ * bₙ)`, `c₀ = k` and `cₙ₊₁ = 0.5 * (aₙ - bₙ)` (`jacobiA_f64`, `jacobiB_f64`, `jacobiC_f64`), and `N = jacobiSteps_f64 k kp` the first `n` with `n ≥ 16` or `cₙ ≤ 0.5 * EPSILON * aₙ` (so `N ≤ 16`): `φ_N = (2^N * a_N) * u`, then for `n = N, …, 1`, `φₙ₋₁ = 0.5 * (φₙ + libm.asinModel_f64 ((cₙ / aₙ) * libm.sinModel_f64 φₙ))`, and `sn = libm.sinModel_f64 φ₀`, `cn = libm.cosModel_f64 φ₀`, `dn = libm.sqrtModel_f64 (kp * kp + (k * cn) * (k * cn))`, each operation in binary64. `N`, `aₙ` and `cₙ` are functions of `k` and `kp`, not of `u`. |
+| `special::jacobi_f64` | `special.jacobi_f64_of_le`, `special.jacobi_f64_zero`, `special.jacobi_f64_zero_one` | `Special/JacobiF64.lean` | **No step.** For `k ≤ 0.5 * EPSILON = 2⁻⁵³` (a negative `k` included), any `u` and any `kp` that does not compare equal to 0: `N = 0`, `sn = libm.sinModel_f64 u`, `cn = libm.cosModel_f64 u`, and `dn` is the formula above with this `cn`; in particular for `k = 0` (and such a `kp`). For `k = 0` and `kp = 1`, if `libm.sqrtModel_f64 1 = 1` and `libm.cosModel_f64 u` is finite, `dn` is exactly `1.0`. |
+| `special::jacobi_f64` | `special.jacobi_f64_neg`, `special.jacobi_f64_neg_of_sn_ne_zero` (and `special.jacobiDown_f64_neg`, `special.mul_neg_f64`, `special.add_neg_neg_f64`; `special.unpacked_mul_neg`, `special.unpacked_add_neg_neg` in `Special/Jacobi.lean`) | `Special/JacobiF64.lean` | **Negating `u`.** If libm's `sin` and `asin` are odd and give `+0` at `+0`, its `tanh` is odd, and its `cos` and `cosh` are even (`special.LibmParity_f64`), then for every `u`, `k`, `kp`, `jacobi_f64 (-u) k kp` has the same `cn` and `dn` as `jacobi_f64 u k kp`, and `sn` negated, as Lean floats (bit for bit, except that the model has a single NaN), or both values of `sn` compare equal to 0; so `sn` is exactly negated whenever it does not compare equal to 0. |
+| `special::jacobi_f32` | the `_f32` versions of the rows above (`special.jacobi_f32_eq`, `special.jacobiSteps_f32_le`, `special.jacobi_f32_of_le`, `special.jacobi_f32_zero`, `special.jacobi_f32_zero_one`, `special.jacobi_f32_neg`, `special.jacobi_f32_neg_of_sn_ne_zero`) | `Special/JacobiF32.lean` | The same in binary32, with `0.5 * EPSILON = 2⁻²⁴`. |
+| (`dn` on real numbers) | `special.jacobi_dn_sq_real` | `Special/Jacobi.lean` | `1 − k²·s² = k'·k' + (k·c)·(k·c)` when `s² + c² = 1` and `k² + k'² = 1`. |
 
 For the SVF design functions (`low_pass` to `high_shelf`, and `design`), `svf_smoothed::*`,
-`biquad::CoeffsF64::band_pass` and the `f32` one, `crossfade::equal_power_*`, the `tanh`, algebraic
-and `arctan` functions of `clip`, `complex::sqrt_*`, `complex::quad_roots_*`, `analog::extrema_*`,
-`analog::fractional_slope_*`, `analog::butterworth_low_shelf_*`, `analog::lp_to_bp_*`,
-`analog::band_edges_*`, `analog::q_from_edges_*`, `analog::octaves_from_q_*`,
+`biquad::CoeffsF64::band_pass` and the `f32` one, `crossfade::equal_power_*`, `bypass::process_*`,
+the `tanh`, algebraic and `arctan` functions of `clip`, `complex::sqrt_*`, `complex::quad_roots_*`,
+`analog::extrema_*`, `analog::fractional_slope_*`, `analog::butterworth_low_shelf_*`,
+`analog::lp_to_bp_*`, `analog::band_edges_*`, `analog::q_from_edges_*`, `analog::octaves_from_q_*`,
 `analog::q_from_octaves_*`, the functions of `analog::cookbook` and `prototype`,
-`fft_real::init_trig_*`, `fir_design::hann_periodic_*`, `special::agm_*`, `ellipk_kp_*` and
-`ellipk_*`, "never fails" holds given the libm model in `Code/FunsExternal.lean`, which assumes that
-libm's functions never panic (see "What is assumed, not proved").
+`fft_real::init_trig_*`, `fir_design::hann_periodic_*`, `special::agm_*`, `ellipk_kp_*`, `ellipk_*`
+and `jacobi_*`, "never fails" holds given the libm model in `Code/FunsExternal.lean`, which assumes
+that libm's functions never panic (see "What is assumed, not proved").
 
 For the biquad whole-block theorems (`Biquad/Block.lean`, `Biquad/BlockF64.lean`), every
 quantity below is computed from the real values of the stored coefficients, with `u` and `η` of
@@ -916,11 +932,11 @@ Also measured, not proved:
   and the `NAN` constant. This crate uses none of them.
 - The crate's one dependency, `libm` 0.2.16 (a pure-Rust port of the musl and FreeBSD math
   libraries, pinned exactly, default features off), is not translated. Its `tan`, `pow`, `sqrt`,
-  `hypot`, `ilogb`, `scalbn`, `cos`, `sin`, `ceil`, `expm1`, `asinh`, `sinh`, `cosh`, `tanh` and
-  `atan` (and the binary32 `tanf`, `powf`, `sqrtf`, `hypotf`, `ilogbf`, `scalbnf`, `cosf`, `sinf`,
-  `ceilf`, `expm1f`, `asinhf`, `sinhf`, `coshf`, `tanhf` and `atanf`) are modeled in the
-  hand-written `Code/FunsExternal.lean` as unknown functions that always return a float and return
-  the same float for the same arguments: `libm.tanModel_f64` and the others are Lean `opaque`
+  `hypot`, `ilogb`, `scalbn`, `cos`, `sin`, `ceil`, `expm1`, `asinh`, `sinh`, `cosh`, `tanh`, `atan`
+  and `asin` (and the binary32 `tanf`, `powf`, `sqrtf`, `hypotf`, `ilogbf`, `scalbnf`, `cosf`,
+  `sinf`, `ceilf`, `expm1f`, `asinhf`, `sinhf`, `coshf`, `tanhf`, `atanf` and `asinf`) are modeled
+  in the hand-written `Code/FunsExternal.lean` as unknown functions that always return a float and
+  return the same float for the same arguments: `libm.tanModel_f64` and the others are Lean `opaque`
   constants, which no proof can look inside (they are not axioms). So the proofs assume that these
   functions never panic, always return, and return the same float for the same arguments. The proofs
   hold whatever float they return, so they don't depend on their accuracy, which is not proved here
@@ -932,9 +948,12 @@ Also measured, not proved:
   is `|x|`, that `scalbn` keeps zeros, and the division's scaling (`complex.SqrtRounded_f64`,
   `complex.HypotOfZero_f64`, `complex.ScalbnKeepsZero_f64`, `complex.DividesExactly_f64`); the error
   bounds of `special::agm_*`, `ellipk_kp_*` and `ellipk_*` take that `sqrt` is correctly rounded
-  (`complex.SqrtRounded_f64`); and the theorems on the order and the error of the computed band
-  edges (`analog.band_edges_f64_order`, `analog.band_edges_f64_error`) take, for the order, that
-  `sqrt` returns a finite value of at least 1 for finite arguments of at least 1
+  (`complex.SqrtRounded_f64`); the theorems about `special::jacobi_*` at `-u` take that `sin` and
+  `asin` are odd and give `+0` at `+0`, that `tanh` is odd, and that `cos` and `cosh` are even
+  (`special.LibmParity_f64`), and `dn = 1` at `k = 0`, `k' = 1` takes that `sqrt(1) = 1` and that
+  `cos(u)` is finite (`special.jacobi_f64_zero_one`); and the theorems on the order and the error of
+  the computed band edges (`analog.band_edges_f64_order`, `analog.band_edges_f64_error`) take, for
+  the order, that `sqrt` returns a finite value of at least 1 for finite arguments of at least 1
   (`analog.SqrtGeOne_f64`), and for the error, that it is correctly rounded
   (`complex.SqrtRounded_f64`). That libm meets them is not proved. Nothing about the frequency
   responses of the coefficients the SVF design functions compute is proved.
@@ -1000,6 +1019,9 @@ Also measured, not proved:
   DAFx-16, 2016, eqs. (2)–(11)); that a fade makes no audible click; and that a NaN position gives
   NaN (for the linear curve this follows from IEEE 754 rounding, not proved; for the equal-power
   curve, where libm's `cos` and `sin` of NaN are NaN, it is a property of the code, not proved).
+- For the bypass (`bypass::*`), not proved: that a toggle makes no audible click (the crate's tests
+  check one example's largest sample-to-sample change, with and without a fade; measured, not
+  proved); and anything about a `latency` that is not the processor's.
 - For mid/side (`mid_side::*`), not proved: that multiplying by `0.5` gives the same float as
   dividing by 2 (worked out outside Lean, not proved: both round `x/2`); which zero a round trip
   returns for a zero input: it can have the other sign (for example `left = -0.0`,
@@ -1159,6 +1181,15 @@ Also measured, not proved:
   of the code, not proved; checked by the tests), and with an argument above `2^511` (`2^63`
   in `f32`) a product in the loop can overflow and the result can be wrong (`agm_f64(1e300, 1.0)`
   returns `2.5e299`, and `M(1e300, 1)` is about `2.27e297`; measured, not proved).
+- For the Jacobi elliptic functions (`special::jacobi_*`), not proved: that the recursion, or the
+  closed form for `kp = 0`, computes `sn`, `cn` and `dn` (a standard result, not proved in Lean;
+  Mathlib has no Jacobi elliptic functions); any error bound (the accuracy in the documentation of
+  `jacobi_f64` is measured, not proved); that for `0 < kp ≤ 1` the loop stops by its tolerance
+  before the cap of 16 steps (at most 14 steps, and 10 in `f32`, in the tests; measured, not
+  proved); that libm's functions have the parity, and its `sqrt(1)` the value, that a theorem takes
+  as a hypothesis (properties of libm's code, not proved; checked by the tests on the results); and
+  that for a zero `sn` the sign at `-u` is the other one (it is not for some `kp` at `u = 0`;
+  measured, not proved).
 - For the interpolated delay reads (`delay::read_interp_*` and
   `delay::read_interp_with_input_*`), what the code computes is proved exactly, and the size of
   the exact formula (`delay.lagrange4_real_abs_le`). Not proved: a bound on the rounded result's
@@ -1266,7 +1297,8 @@ Also measured, not proved:
   `Prototype/ButterworthExact.lean`; `src/prototype/chebyshev.rs`:
   `Prototype/ChebyshevF64.lean`/`ChebyshevF32.lean` and `Prototype/ChebyshevExact.lean`;
   `src/biquad/cookbook.rs`: `Biquad/CookbookF64.lean`/`CookbookF32.lean` and
-  `Biquad/CookbookExact.lean`). A submodule whose names are unique in its parent is private and
+  `Biquad/CookbookExact.lean`; `src/special/jacobi.rs`: `Special/JacobiF64.lean`/`JacobiF32.lean`
+  and `Special/Jacobi.lean`). A submodule whose names are unique in its parent is private and
   re-exported by the parent (`slope`, used as `analog::fractional_slope_f64`); otherwise it is
   public (`analog::cookbook`). A submodule that only adds methods to its parent's types is private,
   with nothing to re-export (`biquad`'s `cookbook`). Inside a folder: `SpecF64.lean`/`SpecF32.lean`
@@ -1281,12 +1313,13 @@ Also measured, not proved:
   complex poles, distinct real poles or a repeated real pole inside the unit circle, or with poles
   close together when its `ρ < 1` (`Biquad/`), or for the SVF with complex poles or from a biquad
   one (`Svf/`); `Basic.lean` holds facts that both precisions' files use: in `Delay/`, about lists,
-  natural numbers and Aeneas's `Result`; in `MidSide/`, about lists, values on a format's grid and
-  the real-number rounding-error argument; in `Clip/`, about Aeneas's loops, Lean's float model
-  (dividing, packing and comparing negated values), values on a format's grid and the cubic with
-  each operation rounded, on real numbers; in `Complex/`, about Lean's float model (commuting,
-  negating twice) and the real-number rounding-error arguments; in `Analog/`, the real-number
-  rounding-error arguments of one part, of the squared magnitude and of its quotient; in
+  natural numbers and Aeneas's `Result`, and `delay.delayed`, the delayed signal as a function of
+  the buffer and the input, which `Bypass/` also uses; in `MidSide/`, about lists, values on a
+  format's grid and the real-number rounding-error argument; in `Clip/`, about Aeneas's loops,
+  Lean's float model (dividing, packing and comparing negated values), values on a format's grid and
+  the cubic with each operation rounded, on real numbers; in `Complex/`, about Lean's float model
+  (commuting, negating twice) and the real-number rounding-error arguments; in `Analog/`, the
+  real-number rounding-error arguments of one part, of the squared magnitude and of its quotient; in
   `Prototype/`, the angles, the layout of the poles and zeros and the ripple factor in exact
   arithmetic; in `FftReal/`, the passes for any kind of number, bit reversal, and the list and index
   facts of the loops; in `Convolution/`, the steps for any kind of number, how a block moves the
@@ -1299,9 +1332,10 @@ Also measured, not proved:
   `Noise/`) says what translated code with no floats computes, shared by both precisions;
   `BesselF64.lean`/`BesselF32.lean` (`Special/`) each hold, for one function, what the translated
   code computes, the exact facts and the error bound, and so do `AgmF64.lean`/`AgmF32.lean` for the
-  arithmetic-geometric mean and the elliptic integral; `Line.lean` (real numbers only, `Gain/`)
-  holds the gain ramp's straight line and the error of one ramp gain and of the step, shared by both
-  precisions' `Bridge` files.
+  arithmetic-geometric mean and the elliptic integral, and, without an error bound,
+  `JacobiF64.lean`/`JacobiF32.lean` for the Jacobi elliptic functions; `Line.lean` (real numbers
+  only, `Gain/`) holds the gain ramp's straight line and the error of one ramp gain and of the step,
+  shared by both precisions' `Bridge` files.
 - Names: Lean names about one precision end in `_f64` or `_f32`, like the Rust names
   (`filt_f64`, `real_f32`, `NoOverflow_f64`), and the filter functions keep the `filt_` prefix
   (`filt_real`). Otherwise Lean names follow Mathlib: definitions that are statements start with
@@ -1319,10 +1353,13 @@ Also measured, not proved:
   separate `Fma` files: the fused functions' spec theorems are in the `Spec` files, the real-number
   fact that a fused step meets the unfused step's bound (`stepErr_of_roundings_fma`) is in
   `Block.lean`, and their per-step and whole-block bounds are in the `Block` files.
-- `LinearSmoother/` has `SpecF64.lean`/`SpecF32.lean` (what the translated code computes,
-  landing included) and `BridgeF64.lean`/`BridgeF32.lean` (the distance of each value from the
-  straight line, reusing `gain.ramp_error_real` from `Gain/Line.lean`). It also reuses
-  `delay.exists_ok_of_spec` from `Delay/Basic.lean`.
+- `LinearSmoother/` has `Basic.lean` (why a rounded ramp from between 0 and 1 to 0 or 1 stays
+  there, on real numbers, shared by both precisions), `SpecF64.lean`/`SpecF32.lean` (what the
+  translated code computes, landing included) and `BridgeF64.lean`/`BridgeF32.lean` (the distance of
+  each value from the straight line, reusing `gain.ramp_error_real` from `Gain/Line.lean`, and
+  ramps that stay between 0 and 1). It also reuses `gain.rampStep_f64_facts`,
+  `gain.isFinite_castNat_f64` and `gain.real_castNat_f64` from `Gain/BridgeF64.lean` (and their
+  `f32` versions) and `delay.exists_ok_of_spec` from `Delay/Basic.lean`.
 - `Crossfade/` has `Exact.lean` (real numbers only: the power factor of the two curves),
   `Basic.lean` (comparing equal to a positive finite value in Lean's float model, rounding `1 - F`,
   and the linear curve's rounding-error argument on real numbers, shared by both precisions),
@@ -1334,6 +1371,13 @@ Also measured, not proved:
   `Smoother/BridgeF64.lean`, `complex.bne_zero_f64`, `complex.one_f64` and `complex.unpack_one_f64`
   from `Complex/BridgeF64.lean`, `mid_side.genericFormat_int_mul_zpow` from `MidSide/Basic.lean`,
   and `mid_side.abs_le_of_round_f64` from `MidSide/BridgeF64.lean` (and their `f32` versions).
+- `Bypass/` has `SpecF64.lean`/`SpecF32.lean` (what the translated code computes, the delay, the
+  exact ends, landing and joining blocks) and `BridgeF64.lean`/`BridgeF32.lean` (the fade position
+  stays between 0 and 1, and the error for a pure delay). It reuses the theorems of `Delay/`,
+  `LinearSmoother/` and `Crossfade/`: `crossfade.block_f64_spec` gives the mix of a block, with its
+  two samples in the other order, because `bypass::process_f64` writes into the first signal of the
+  crossfade. It also reuses `smoother.one_isFinite_f64` and `smoother.real_f64_one` from
+  `Smoother/BridgeF64.lean` (and their `f32` versions).
 - `MidSide/` has `SpecF64.lean`/`SpecF32.lean` (what the translated code computes),
   `Exact.lean` (real numbers only: the two matrices are inverse to each other), `Basic.lean`
   (the list facts of the block loops, when a real number lies on a format's grid, and the
@@ -1495,20 +1539,30 @@ Also measured, not proved:
 - `Special/` has `BesselF64.lean`/`BesselF32.lean` (what the translated code computes, the exact
   facts and the error bound of `bessel_i0_f64`/`_f32`), `AgmF64.lean`/`AgmF32.lean` (the same for
   `agm_*`, `ellipk_kp_*` and `ellipk_*`), `Agm.lean` (real numbers only: the arithmetic-geometric
-  mean, from Mathlib's `NNReal.agm`, and its rounding-error argument, shared by both precisions;
-  it reuses `special.Approx` and its lemmas from `Basic.lean`) and `Basic.lean`, shared by both:
+  mean, from Mathlib's `NNReal.agm`, and its rounding-error argument, shared by both precisions; it
+  reuses `special.Approx` and its lemmas from `Basic.lean`) and `Basic.lean`, shared by both:
   Aeneas's `Result` (`special.eq_ok_of_spec`), Lean's float model (multiplying two negated values,
   canonical unpacked values and the order `≤` on them, the value of a positive finite number from
-  its unpacked form, and the IEEE comparisons `≤` and `<`), the series `I₀` on real
-  numbers, and the real-number rounding-error argument. It reuses `gain.castNat_f64` and its facts
-  from `Gain/`, `complex.unpack_neg_f64` from `Complex/SpecF64.lean`, `complex.isFinite_of_add_f64`
-  and `complex.isFinite_of_div_f64` from `Complex/BridgeF64.lean`, `analog.isFinite_of_mul_f64` from
+  its unpacked form, and the IEEE comparisons `≤` and `<`), the series `I₀` on real numbers, and the
+  real-number rounding-error argument. It reuses `gain.castNat_f64` and its facts from `Gain/`,
+  `complex.unpack_neg_f64` from `Complex/SpecF64.lean`, `complex.isFinite_of_add_f64` and
+  `complex.isFinite_of_div_f64` from `Complex/BridgeF64.lean`, `analog.isFinite_of_mul_f64` from
   `Analog/BridgeF64.lean`, `maxFinite_f64_ge` from `FloatFacts.lean` and
   `mid_side.genericFormat_real_f64` from `MidSide/BridgeF64.lean`. The `Agm` files also reuse
   `complex.add_comm_f64`, `complex.mul_comm_f64` and `complex.eq_of_unpack_eq_f64` from
   `Complex/SpecF64.lean`, `complex.one_f64` and its value from `Complex/BridgeF64.lean`,
   `complex.SqrtRounded_f64` from `Complex/RootsF64.lean`, `mid_side.half_f64` and its value from
-  `MidSide/`, and `real_neg_f64` from `FmaFacts.lean`.
+  `MidSide/`, and `real_neg_f64` from `FmaFacts.lean`. `JacobiF64.lean`/`JacobiF32.lean` hold what
+  the translated `jacobi_*` computes and its exact facts, and `Jacobi.lean`, shared by both, Lean's
+  float model (negating a factor or both terms of a sum; products and sums that are NaN) and the
+  real-number formula for `dn`. They reuse `special.agmSeq_f64` from `AgmF64.lean`,
+  `clip.roundWithAccuracy_neg` and `clip.unpack_pack_neg` from `Clip/Basic.lean`,
+  `complex.unpack_neg_f64` and `complex.mul_comm_f64` from `Complex/SpecF64.lean`,
+  `complex.one_mul_f64` and `complex.mul_one_f64` from `Complex/BridgeF64.lean`,
+  `complex.mul_zero_f64`, `complex.add_zero_zero_f64` and `complex.beq_zero_f64` from
+  `Complex/RootsF64.lean`, `mid_side.half_isFinite_f64` from `MidSide/BridgeF64.lean`,
+  `isFinite_neg_f64` from `FmaFacts.lean`, `delay.unpack_zero_of_real_eq_zero_f64` from
+  `Delay/InterpInputF64.lean` and `delay.exists_ok_of_spec` from `Delay/Basic.lean`.
 - `Delay/Interp.lean` holds the index facts of the interpolated reads shared by both precisions,
   the exact-arithmetic size of the formula (`delay.lagrange4_real_abs_le`), the samples of the
   read from delay 0 (`delay.tapIn`) and its continuity in exact arithmetic

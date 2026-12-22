@@ -52,4 +52,5 @@ pub mod one_pole;
 pub mod prototype;
 pub mod smoother;
 pub mod special;
+pub mod stft;
 pub mod svf;

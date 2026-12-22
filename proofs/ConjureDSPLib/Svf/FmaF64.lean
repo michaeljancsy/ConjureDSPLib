@@ -53,6 +53,13 @@ def filt_fma_f64 (c : CoeffsF64) : StateF64 → List Float → StateF64 × List 
     let r := filt_fma_f64 c (svfStep_fma_f64 c s x).2 xs
     (r.1, (svfStep_fma_f64 c s x).1 :: r.2)
 
+/-- Running `svfStep_fma_f64` over a list is `filt_fma_f64`. -/
+theorem df1Run_svfStep_fma_f64 (c : CoeffsF64) (s : StateF64) (xs : List Float) :
+    biquad.df1Run (svfStep_fma_f64 c) s xs = filt_fma_f64 c s xs := by
+  induction xs generalizing s with
+  | nil => rfl
+  | cons x xs ih => simp [biquad.df1Run, filt_fma_f64, ih]
+
 /-- One loop iteration on plain lists: overwriting sample `j` with its filtered value and moving
 on to `j + 1` doesn't change the final answer. -/
 theorem filt_fma_f64_set_step (c : CoeffsF64) (s : StateF64) (l : List Float) (j : ℕ)

@@ -70,6 +70,9 @@ public import ConjureDSPLib.Biquad.Fma
 public import ConjureDSPLib.Biquad.FmaF64
 public import ConjureDSPLib.Biquad.FmaF32
 public import ConjureDSPLib.Biquad.Exact
+public import ConjureDSPLib.Biquad.CookbookExact
+public import ConjureDSPLib.Biquad.CookbookF64
+public import ConjureDSPLib.Biquad.CookbookF32
 public import ConjureDSPLib.Biquad.Df1
 public import ConjureDSPLib.Biquad.Df1Block
 public import ConjureDSPLib.Biquad.Df1SpecF64
@@ -82,11 +85,15 @@ public import ConjureDSPLib.Svf.SpecF64
 public import ConjureDSPLib.Svf.SpecF32
 public import ConjureDSPLib.Svf.Block
 public import ConjureDSPLib.Svf.Contraction
+public import ConjureDSPLib.Svf.Varying
 public import ConjureDSPLib.Svf.BlockF64
 public import ConjureDSPLib.Svf.BlockF32
 public import ConjureDSPLib.Svf.Fma
 public import ConjureDSPLib.Svf.FmaF64
 public import ConjureDSPLib.Svf.FmaF32
+public import ConjureDSPLib.SvfSmoothed.Basic
+public import ConjureDSPLib.SvfSmoothed.SpecF64
+public import ConjureDSPLib.SvfSmoothed.SpecF32
 public import ConjureDSPLib.Delay.Basic
 public import ConjureDSPLib.Delay.SpecF64
 public import ConjureDSPLib.Delay.SpecF32
@@ -134,6 +141,9 @@ public import ConjureDSPLib.Prototype.SpecF32
 public import ConjureDSPLib.Prototype.ButterworthExact
 public import ConjureDSPLib.Prototype.ButterworthF64
 public import ConjureDSPLib.Prototype.ButterworthF32
+public import ConjureDSPLib.Prototype.ChebyshevExact
+public import ConjureDSPLib.Prototype.ChebyshevF64
+public import ConjureDSPLib.Prototype.ChebyshevF32
 public import ConjureDSPLib.FftReal.Basic
 public import ConjureDSPLib.FftReal.Exact
 public import ConjureDSPLib.FftReal.Spec

@@ -150,7 +150,8 @@
 //! Not proved: the frequency response of the stored floating-point coefficients, that rounding
 //! keeps the poles inside the unit circle, and anything that depends on how accurate libm's `tan`
 //! is. Measured, not proved: in `f32` at 48 kHz, the stored coefficients of `1/(s² + s/Q + 1)`
-//! fail `|a1| < 1 + a2` at 0.5, 1 and 2 Hz for `Q` = 0.5, 1/√2, 2 and 10.
+//! fail `|a1| < 1 + a2` at 0.5 and 2 Hz for `Q` = 0.5, 1/√2, 2 and 10, and at 1 Hz for `Q` = 1/√2
+//! and 10.
 //!
 //! Intended arguments: `0 < freq_hz < sample_rate_hz / 2`, and finite section coefficients with
 //! `a0 ≠ 0`. Nothing is checked. Outside these ranges the coefficients may be infinite or NaN:
@@ -162,6 +163,52 @@
 //! above `sample_rate_hz / 2`, `K` can be very large or of either sign, and the result is not the
 //! intended filter (worked out outside Lean, not proved).
 //!
+//! # Band-pass with constant 0 dB peak gain
+//!
+//! [`CoeffsF64::band_pass`] is the band-pass "BPF (constant 0 dB peak gain)" of the *Audio EQ
+//! Cookbook* (cited above; <https://www.w3.org/TR/audio-eq-cookbook/>). With
+//! `ω0 = 2π·center_hz/sample_rate_hz` and `α = sin(ω0)/(2Q)`:
+//!
+//! ```text
+//! b0 = α/(1 + α)               b1 = 0    b2 = -α/(1 + α)
+//! a1 = -2·cos(ω0)/(1 + α)      a2 = (1 - α)/(1 + α)
+//! ```
+//!
+//! It computes the operations its documentation lists, in that order, with libm's `sin` and `cos`
+//! (`sinf` and `cosf` in `f32`), and never panics, for any arguments
+//! (`biquad.CoeffsF64.band_pass_eq`, under the assumptions in `proofs/README.md`, where they are
+//! unknown functions that always return). The stored coefficients have `b1 = 0` and `b2 = -b0`
+//! for any arguments (`biquad.CoeffsF64.band_pass_num`). Both theorems have `CoeffsF32` versions.
+//!
+//! Proved in Lean of the formulas above in exact arithmetic, for `0 < ω0 < π` and `Q > 0`
+//! (`proofs/ConjureDSPLib/Biquad/CookbookExact.lean`):
+//!
+//! - **Unit gain at the center.** The response at `z = e^{jω0}` is 1, so the phase there is 0 too
+//!   (`biquad.bandPass_real_center`), and the magnitude at `z = e^{jω}` is at most 1 for every
+//!   real `ω` (`biquad.bandPass_real_norm_le_one`).
+//! - **Zeros at DC and Nyquist.** The response is 0 at `z = 1` and `z = -1`
+//!   (`biquad.bandPass_real_dc`, `biquad.bandPass_real_nyquist`).
+//! - **Stable.** `|a2| < 1` and `|a1| < 1 + a2` (`biquad.bandPass_real_stable`).
+//! - **It is the bilinear transform.** The coefficients equal those of the bilinear transform
+//!   above, with `K = tan(ω0/2)`, of `(s/Q)/(s² + s/Q + 1)`
+//!   ([`analog::cookbook::band_pass_peak_f64`]) (`biquad.bandPass_real_eq_bilinear`).
+//!
+//! The gain is `1/√2` (-3 dB) at the two frequencies `0 < ω < π` with `|x - 1/x| = 1/Q`, where
+//! `x = tan(ω/2)/tan(ω0/2)` (worked out outside Lean, not proved).
+//!
+//! Not proved: the frequency response of the stored floating-point coefficients, that rounding
+//! keeps the poles inside the unit circle, and anything that depends on how accurate libm's `sin`
+//! and `cos` are. In `f32` at 48 kHz, the stored coefficients fail `|a1| < 1 + a2` at 0.5 Hz for
+//! `Q` = 0.5, 1/√2, 2 and 10, and at 1 Hz for `Q` = 1/√2 and 10 (measured, not proved).
+//!
+//! Intended arguments: `0 < center_hz < sample_rate_hz / 2`, and a finite `q > 0`. Nothing is
+//! checked. Outside these ranges the coefficients may be infinite or NaN: at 1 kHz and 48 kHz,
+//! `q = 0` makes `α` infinite and `b0`, `b2` and `a2` NaN, and a NaN argument makes every
+//! coefficient but `b1` NaN (follows from IEEE 754 rounding, not proved; checked by the tests). A
+//! positive `q` so small that `α` overflows does the same as `q = 0` (worked out outside Lean,
+//! not proved). They can also be finite but unstable: 30 kHz at 48 kHz with `q = 1` gives
+//! `a2 ≈ 2.09` (measured, not proved).
+//!
 //! Flushing subnormal numbers to zero is the caller's job (if the caller turns on the processor's
 //! flush-to-zero mode, the error bounds are not proved for that mode; see `proofs/README.md`).
 //!
@@ -170,6 +217,8 @@
 use crate::analog;
 use core::f32::consts::PI as PI_F32;
 use core::f64::consts::PI as PI_F64;
+
+mod cookbook;
 
 /// Biquad coefficients in `f64`, normalized so that `a0 = 1`.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -1220,12 +1269,19 @@ mod bilinear_tests {
     }
 
     /// In `f32`, rounding can break the stability conditions at very low frequencies: at
-    /// 48 kHz, for `Q` = 0.5, 1/√2, 2 and 10, the stored coefficients of
-    /// `1 / (s² + s/Q + 1)` fail `|a1| < 1 + a2` at 0.5, 1 and 2 Hz.
+    /// 48 kHz, the stored coefficients of `1 / (s² + s/Q + 1)` fail `|a1| < 1 + a2` at 0.5 and
+    /// 2 Hz for `Q` = 0.5, 1/√2, 2 and 10, and at 1 Hz for `Q` = 1/√2 and 10. Compared in `f64`,
+    /// where `1 + a2` is exact here.
     #[test]
     fn stored_f32_coefficients_can_fail_at_low_frequencies() {
-        for f in [0.5f32, 1.0, 2.0] {
-            for q in [0.5, core::f32::consts::FRAC_1_SQRT_2, 2.0, 10.0] {
+        const Q0: f32 = core::f32::consts::FRAC_1_SQRT_2;
+        let cases: [(f32, &[f32]); 3] = [
+            (0.5, &[0.5, Q0, 2.0, 10.0]),
+            (1.0, &[Q0, 10.0]),
+            (2.0, &[0.5, Q0, 2.0, 10.0]),
+        ];
+        for (f, qs) in cases {
+            for &q in qs {
                 let s = analog::SectionF32 {
                     n2: 0.0,
                     n1: 0.0,
@@ -1235,7 +1291,7 @@ mod bilinear_tests {
                     d0: 1.0,
                 };
                 let c = CoeffsF32::bilinear(&s, f, 48000.0);
-                assert!(c.a1.abs() >= 1.0 + c.a2, "{f} {q}");
+                assert!(f64::from(c.a1.abs()) >= 1.0 + f64::from(c.a2), "{f} {q}");
             }
         }
     }

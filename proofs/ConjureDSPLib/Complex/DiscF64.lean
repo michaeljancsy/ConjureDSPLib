@@ -112,12 +112,14 @@ theorem add_product_f64_eq (t : Float × Float) (x y : Float) :
 
 /-- The Rust discriminant is exactly `discr_f64`, and cannot fail. -/
 theorem disc_f64_eq (a b c : ComplexF64) : disc_f64 a b c = ok (discr_f64 a b c) := by
+  have pick : ∀ (p q : Bool) (r x y : Float),
+      (if p = true then (if q = true then ok (ComplexF64.mk r x) else ok (ComplexF64.mk r y))
+        else ok (ComplexF64.mk r y)) =
+      ok (ComplexF64.mk r (if (p && q) = true then x else y)) := by
+    intro p q r x y; cases p <;> cases q <;> rfl
   unfold disc_f64
   simp only [two_prod_f64_eq, add_product_f64_eq, bind_ok]
-  unfold discr_f64
-  dsimp only
-  generalize (addProduct_f64 _ _ _).1 + (addProduct_f64 _ _ _).2 = p
-  split_ifs <;> simp_all
+  exact pick _ _ _ _ _
 
 /-! ## Single operations without overflow -/
 

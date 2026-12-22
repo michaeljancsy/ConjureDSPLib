@@ -659,3 +659,5 @@ theorem matchedHalfGap_real_close (w ζ : ℝ) (h0 : 0 < w) (hπ : w < Real.pi) 
     · rw [add_sub_add_left_eq_sub]; exact cy.trans (by linarith)
 
 end conjure_dsp_lib.biquad
+
+end

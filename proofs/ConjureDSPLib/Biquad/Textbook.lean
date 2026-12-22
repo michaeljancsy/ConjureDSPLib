@@ -7,13 +7,15 @@ public import Mathlib.Tactic.Ring
 # The biquad's transposed direct form II is the textbook recurrence
 
 On real numbers (exact arithmetic), the two-state transposed-direct-form-II filter that
-`src/biquad.rs` computes gives exactly the outputs of the textbook recurrence
+`step_f64` / `process_f64` in `src/biquad.rs` compute gives exactly the outputs of the textbook
+recurrence
 
 `y[n] = b0·x[n] + b1·x[n-1] + b2·x[n-2] - a1·y[n-1] - a2·y[n-2]`.
 
 From a zero state it matches the recurrence with zero history (`filt_real_eq_df1_real_zero`);
 in general, a state corresponds to a history through `stateOfHistory` (`filt_real_eq_df1_real`).
-In floating point the two forms round differently; the Rust code computes the transposed form.
+In floating point the two forms can round differently (worked out outside Lean, not proved);
+`src/biquad.rs` has both, the textbook form as `step_df1_*`.
 -/
 
 @[expose] public section

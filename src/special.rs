@@ -1,5 +1,6 @@
-//! Special functions: the modified Bessel function of the first kind of order zero, `I₀(x)`, and
-//! the complete elliptic integral of the first kind, `K(k)`, by the arithmetic-geometric mean.
+//! Special functions: the modified Bessel function of the first kind of order zero, `I₀(x)`; the
+//! complete elliptic integral of the first kind, `K(k)`, by the arithmetic-geometric mean; and the
+//! Jacobi elliptic functions `sn`, `cn` and `dn`.
 //!
 //! # The Bessel function `I₀`
 //!
@@ -140,7 +141,16 @@
 //! negative `kp` and `|k| > 1` give NaN (a property of the code, not proved; checked by the
 //! tests).
 //!
+//! # The Jacobi elliptic functions
+//!
+//! [`jacobi_f64`] computes `sn(u, k)`, `cn(u, k)` and `dn(u, k)`, which generalize `sin u`, `cos u`
+//! and 1 (their values at `k = 0`), by the descending arithmetic-geometric mean. Its documentation
+//! gives the method, the exact operations, the intended arguments and what is proved.
+//!
 //! Call these through the module, as `special::bessel_i0_f64`.
+
+mod jacobi;
+pub use jacobi::{jacobi_f32, jacobi_f64, SnCnDnF32, SnCnDnF64};
 
 /// The modified Bessel function `I₀(x)` in `f64`, by its power series: returns
 /// `t_0 + … + t_m` with `t_0 = 1` and `t_k = (t_{k-1} * q) / (kf * kf)`, `q = 0.25 * (x * x)`,

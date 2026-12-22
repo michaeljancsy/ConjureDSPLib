@@ -39,6 +39,10 @@ def ExactTable (trig : ℕ → ℝ) (bits : ℕ) : Prop :=
   ∀ l i, 3 ≤ l → l < bits → i < 2 ^ (l - 1) →
     trig (2 ^ (l - 1) - 4 + i) = Real.cos (i * Real.pi / 2 ^ l)
 
+/-- A table for a size serves every smaller one. -/
+theorem ExactTable.mono {trig : ℕ → ℝ} {m n : ℕ} (h : ExactTable trig n) (hm : m ≤ n) :
+    ExactTable trig m := fun l i h1 h2 h3 => h l i h1 (by omega) h3
+
 theorem ExactTable.level_eq {trig : ℕ → ℝ} {bits : ℕ} (ht : ExactTable trig bits) {j i : ℕ}
     (hj : j + 3 < bits) (hi : i < 2 ^ (j + 2)) :
     level trig (2 ^ (j + 2)) i = Real.cos (i * Real.pi / 2 ^ (j + 3)) :=

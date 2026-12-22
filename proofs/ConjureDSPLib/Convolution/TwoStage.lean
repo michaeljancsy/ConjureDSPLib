@@ -14,7 +14,6 @@ short blocks have `B` samples and the long ones `L = R·B`.
 3. `delayed`, `collectAt`: the second stage's input, and the collection buffer before each call;
    `collectAt_step` is how one call moves it on, `collectAt_zero` that a call with `call mod R = 0`
    finds the last `R` calls' inputs in it, and `tailRuns_succ` that the second stage runs only then.
-4. `stateAfter_replicate`: buffers of zeros are the state before the first call.
 -/
 
 @[expose] public section
@@ -24,25 +23,6 @@ open Aeneas Aeneas.Std Result
 namespace conjure_dsp_lib.convolution
 
 open conjure_dsp_lib.fft_real (vals trigLen trig_len_eq)
-
-section
-
-variable {α : Type}
-
-/-- Buffers of zeros are the state before the first call, for any `slot`. -/
-theorem stateAfter_replicate [Inhabited α] (fwd : (ℕ → α) → ℕ → α) (z : α) (B : ℕ) {P : ℕ}
-    (hP : 0 < P) (x : ℕ → α) (slot : ℕ) :
-    StateAfter fwd z B P x 0 (vals (List.replicate (2 * B) z))
-      (vals (List.replicate (P * (2 * B)) z)) slot := by
-  refine ⟨fun k hk => ?_, fun p _ k hk => ?_⟩
-  · rw [fft_real.vals_eq _ _ (by simpa using hk)]
-    simp
-  · have := Nat.mul_le_mul_right (2 * B) (Nat.succ_le_of_lt (Nat.mod_lt (slot + p) hP))
-    rw [Nat.succ_mul] at this
-    rw [slotSpectrum, fft_real.vals_eq _ _ (by simp; omega)]
-    simp
-
-end
 
 namespace two_stage
 
@@ -84,10 +64,6 @@ theorem ValidTwoStageFilter.exists_pow {h B spectra spectraTail time timeTail sc
   obtain ⟨r, hr, rfl, rfl⟩ := ratio_pow hR h1
   rw [h1] at h3 h4 h6 h7 h8
   exact ⟨b, r, Q, hr, hc, hQ, rfl, h2, h3, h4, h5, h6, h7, h8⟩
-
-/-- A longer transform needs a table at least as long. -/
-theorem trigLen_mono {m n : ℕ} (h : m ≤ n) : trigLen m ≤ trigLen n := by
-  unfold trigLen; split_ifs <;> omega
 
 /-- Valid sizes in powers of two: `B = 2^b`, `R = 2^r` with `r ≥ 1` and `b + r ≤ 29`, and `Q ≥ 1`
 long partitions. -/

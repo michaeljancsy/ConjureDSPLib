@@ -18,8 +18,8 @@ About the `_f32` functions of `src/convolution.rs`, as Aeneas translated them (t
    sizes they compute exactly the steps of `Basic.lean`; `set_filter_f32_invalid`,
    `process_f32_invalid`, `process_crossfade_f32_invalid`: for other sizes they return `false` and
    write nothing.
-3. `process_f32_calls`: over any number of blocks from `reset_f32`, what the delay line holds and
-   what each output is, as functions of the whole input.
+3. `process_f32_step`, `process_f32_calls`: over one more block, and any number of blocks from
+   `reset_f32`, what the delay line holds and what each output is, as functions of the whole input.
 4. `process_crossfade_f32_eq_process`: the crossfade block is `crossfade.linMix_f32`, at position
    `fadeGain_f32`, of the outputs `process_f32` gives with either filter, and leaves the same state.
 -/

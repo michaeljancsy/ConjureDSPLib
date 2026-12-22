@@ -91,11 +91,11 @@
 //!
 //! # Long filters: two stages
 //!
-//! A long filter costs fewer products of spectra per sample in long partitions, but blocks as long
-//! would add delay. [`process_two_stage_f64`] filters blocks of `B` samples with no delay, with the
-//! filter's start in `R` partitions of `B` samples and the rest in `Q ≥ 1` partitions of
-//! `L = R·B`. `R` is a power of two, `R ≥ 2` and `R·B ≤ 2^29`; the filter has at most `L + Q·L`
-//! samples.
+//! A long filter costs fewer products of spectra per sample in long partitions (worked out outside
+//! Lean, not proved), but blocks as long would add delay. [`process_two_stage_f64`] filters blocks
+//! of `B` samples with no delay, with the filter's start in `R` partitions of `B` samples and the
+//! rest in `Q ≥ 1` partitions of `L = R·B`. `R` is a power of two, `R ≥ 2` and `R·B ≤ 2^29`; the
+//! filter has at most `L + Q·L` samples.
 //!
 //! ```
 //! use conjure_dsp_lib::{convolution::*, fft_real};
@@ -158,15 +158,15 @@
 //!
 //! 1. When `r = 0`, `collect` holds the last `L` input samples (zeros before the first), and
 //!    [`process_f64`] filters it in place, as one block, with the rest of the filter.
-//! 2. Step 1 above, for the block.
+//! 2. Step 1 of [the uniform method](#the-steps), for the block.
 //! 3. The block changes places with samples `r·B, …, r·B + B - 1` of `collect`: the second stage's
 //!    output for this block comes out, and the input goes in for the next run.
-//! 4. Steps 2, 3 and 4 above, for the first stage, give `y`, and output sample `i` is `y[i]` plus
-//!    the second stage's.
+//! 4. Steps 2, 3 and 4 of the uniform method, for the first stage, give `y`, and output sample `i`
+//!    is `y[i]` plus the second stage's.
 //! 5. `call` becomes `(r + 1) mod R`.
 //!
 //! The second stage's input is `L` samples late, and its part of the filter starts at sample `L`,
-//! so its output is on time.
+//! so its output is on time (`convolution.two_stage.process_two_stage_f64_calls`).
 //!
 //! A call with `r = 0` does all of the second stage's work, two FFTs of size `2L` and `Q` products
 //! of spectra, so it takes much longer than the others (expected, not measured). No function here
@@ -194,7 +194,7 @@
 //!   table's cosines exact), from silence, every output sample is the sum `y[n]` above, at the time
 //!   `n` of its own input sample (`convolution.filterOut_real_eq_convolution`).
 //! - **Preparing the filter divides by `K` exactly** when the undivided value is finite and the
-//!   result is 0 or at least `2^-1022` in size (`2^-126` in `f32`)
+//!   exact quotient is 0 or at least `2^-1022` in size (`2^-126` in `f32`)
 //!   (`convolution.set_filter_f64_exact`).
 //! - **The crossfade.** A crossfade block's output is the formula above on the outputs
 //!   [`process_f64`] gives with either filter from the same state, and it leaves the state either
@@ -211,7 +211,9 @@
 //!   `convolution.two_stage.reset_two_stage_f64_eq`,
 //!   `convolution.two_stage.process_two_stage_f64_eq`); for others they return `false` and write
 //!   nothing (`convolution.two_stage.set_filter_two_stage_f64_invalid`,
-//!   `convolution.two_stage.process_two_stage_f64_invalid`).
+//!   `convolution.two_stage.process_two_stage_f64_invalid`). [`two_stage_sizes`] gives the lengths
+//!   in the table above (`convolution.two_stage.two_stage_sizes_eq`), and zeros for sizes that are
+//!   not valid (`convolution.two_stage.two_stage_sizes_invalid`).
 //! - **The second stage is on time.** After any number of calls of [`process_two_stage_f64`] from
 //!   [`reset_two_stage_f64`], all with valid sizes and the same `B`, `R`, `Q`, filter and `trig`:
 //!   both delay lines hold the spectra of the input buffers of their last blocks, the second

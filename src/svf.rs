@@ -47,7 +47,8 @@
 //! computes `g`, `k` and the output mix from `cutoff_hz`, `sample_rate_hz`, `q` (and `gain_db`
 //! for the bell and shelves) with `libm`'s `tan`, `pow` and `sqrt` (`tanf`, `powf`, `sqrtf` in
 //! `f32`), in the fixed order its documentation gives, then calls `new`. The Lean proofs pin that
-//! order (`svf.CoeffsF64.low_pass_eq` and the others).
+//! order (`svf.CoeffsF64.low_pass_eq` and the others). [`CoeffsF64::design`] calls the one a
+//! [`Shape`] names (`svf.CoeffsF64.design_eq`).
 //!
 //! The formulas follow A. Simper (Cytomic), *Solving the continuous SVF equations using
 //! trapezoidal integration and equivalent currents*, rewritten in this module's `hp`/`bp`/`lp`
@@ -71,6 +72,28 @@
 
 use core::f32::consts::PI as PI_F32;
 use core::f64::consts::PI as PI_F64;
+
+/// The shape of a filter, for [`CoeffsF64::design`] and [`CoeffsF32::design`]: one for each design
+/// function.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Shape {
+    /// [`CoeffsF64::low_pass`].
+    LowPass,
+    /// [`CoeffsF64::high_pass`].
+    HighPass,
+    /// [`CoeffsF64::band_pass`].
+    BandPass,
+    /// [`CoeffsF64::notch`].
+    Notch,
+    /// [`CoeffsF64::all_pass`].
+    AllPass,
+    /// [`CoeffsF64::bell`].
+    Bell,
+    /// [`CoeffsF64::low_shelf`].
+    LowShelf,
+    /// [`CoeffsF64::high_shelf`].
+    HighShelf,
+}
 
 /// SVF coefficients in `f64`. Build them with [`CoeffsF64::new`], which computes `d`.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -179,6 +202,22 @@ impl CoeffsF64 {
         let g = libm::tan(PI_F64 * cutoff_hz / sample_rate_hz) * libm::sqrt(a);
         let k = 1.0 / q;
         Self::new(g, k, a * a, k * a, 1.0)
+    }
+
+    /// The coefficients of the design function `shape` names, for these arguments. `gain_db` is
+    /// used by [`Shape::Bell`], [`Shape::LowShelf`] and [`Shape::HighShelf`] and ignored by the
+    /// others (`svf.CoeffsF64.design_eq`).
+    pub fn design(shape: Shape, cutoff_hz: f64, sample_rate_hz: f64, q: f64, gain_db: f64) -> Self {
+        match shape {
+            Shape::LowPass => Self::low_pass(cutoff_hz, sample_rate_hz, q),
+            Shape::HighPass => Self::high_pass(cutoff_hz, sample_rate_hz, q),
+            Shape::BandPass => Self::band_pass(cutoff_hz, sample_rate_hz, q),
+            Shape::Notch => Self::notch(cutoff_hz, sample_rate_hz, q),
+            Shape::AllPass => Self::all_pass(cutoff_hz, sample_rate_hz, q),
+            Shape::Bell => Self::bell(cutoff_hz, sample_rate_hz, q, gain_db),
+            Shape::LowShelf => Self::low_shelf(cutoff_hz, sample_rate_hz, q, gain_db),
+            Shape::HighShelf => Self::high_shelf(cutoff_hz, sample_rate_hz, q, gain_db),
+        }
     }
 }
 
@@ -322,6 +361,22 @@ impl CoeffsF32 {
         let g = libm::tanf(PI_F32 * cutoff_hz / sample_rate_hz) * libm::sqrtf(a);
         let k = 1.0 / q;
         Self::new(g, k, a * a, k * a, 1.0)
+    }
+
+    /// The coefficients of the design function `shape` names, for these arguments. `gain_db` is
+    /// used by [`Shape::Bell`], [`Shape::LowShelf`] and [`Shape::HighShelf`] and ignored by the
+    /// others (`svf.CoeffsF32.design_eq`).
+    pub fn design(shape: Shape, cutoff_hz: f32, sample_rate_hz: f32, q: f32, gain_db: f32) -> Self {
+        match shape {
+            Shape::LowPass => Self::low_pass(cutoff_hz, sample_rate_hz, q),
+            Shape::HighPass => Self::high_pass(cutoff_hz, sample_rate_hz, q),
+            Shape::BandPass => Self::band_pass(cutoff_hz, sample_rate_hz, q),
+            Shape::Notch => Self::notch(cutoff_hz, sample_rate_hz, q),
+            Shape::AllPass => Self::all_pass(cutoff_hz, sample_rate_hz, q),
+            Shape::Bell => Self::bell(cutoff_hz, sample_rate_hz, q, gain_db),
+            Shape::LowShelf => Self::low_shelf(cutoff_hz, sample_rate_hz, q, gain_db),
+            Shape::HighShelf => Self::high_shelf(cutoff_hz, sample_rate_hz, q, gain_db),
+        }
     }
 }
 
@@ -659,6 +714,27 @@ mod tests {
                         bits(&$coeffs::high_shelf(FC, FS, Q, DB)),
                         bits(&$coeffs::new(gh, k, a * a, k * a, 1.0))
                     );
+                }
+
+                #[test]
+                fn design_calls_the_function_the_shape_names() {
+                    // Every shape's coefficients differ from the others', so a swapped arm fails.
+                    let named = [
+                        (Shape::LowPass, $coeffs::low_pass(FC, FS, Q)),
+                        (Shape::HighPass, $coeffs::high_pass(FC, FS, Q)),
+                        (Shape::BandPass, $coeffs::band_pass(FC, FS, Q)),
+                        (Shape::Notch, $coeffs::notch(FC, FS, Q)),
+                        (Shape::AllPass, $coeffs::all_pass(FC, FS, Q)),
+                        (Shape::Bell, $coeffs::bell(FC, FS, Q, DB)),
+                        (Shape::LowShelf, $coeffs::low_shelf(FC, FS, Q, DB)),
+                        (Shape::HighShelf, $coeffs::high_shelf(FC, FS, Q, DB)),
+                    ];
+                    for (i, (shape, c)) in named.iter().enumerate() {
+                        assert_eq!(bits(&$coeffs::design(*shape, FC, FS, Q, DB)), bits(c));
+                        for (_, other) in &named[i + 1..] {
+                            assert_ne!(bits(c), bits(other));
+                        }
+                    }
                 }
 
                 #[test]

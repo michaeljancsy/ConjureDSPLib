@@ -16,8 +16,8 @@ About the `_f64` functions of `src/convolution.rs`, as Aeneas translated them (t
    sizes they compute exactly the steps of `Basic.lean`; `set_filter_f64_invalid`,
    `process_f64_invalid`, `process_crossfade_f64_invalid`: for other sizes they return `false` and
    write nothing.
-3. `process_f64_calls`: over any number of blocks from `reset_f64`, what the delay line holds and
-   what each output is, as functions of the whole input.
+3. `process_f64_step`, `process_f64_calls`: over one more block, and any number of blocks from
+   `reset_f64`, what the delay line holds and what each output is, as functions of the whole input.
 4. `process_crossfade_f64_eq_process`: the crossfade block is `crossfade.linMix_f64`, at position
    `fadeGain_f64`, of the outputs `process_f64` gives with either filter, and leaves the same state.
 -/

@@ -19,10 +19,6 @@ namespace conjure_dsp_lib.convolution.two_stage
 
 open conjure_dsp_lib.fft_real
 
-/-- A table for a size serves every smaller one. -/
-theorem exactTable_mono {trig : ℕ → ℝ} {m n : ℕ} (h : ExactTable trig n) (hm : m ≤ n) :
-    ExactTable trig m := fun l i h1 h2 h3 => h l i h1 (by omega) h3
-
 /-- **The split of the filter**: the convolution with `h` is the convolution with its first `L`
 samples plus that of the input delayed by `L` samples with the rest. -/
 theorem convolution_real_split (h x : ℕ → ℝ) (L n : ℕ) :
@@ -86,7 +82,7 @@ theorem output_real_eq_convolution (b r Q : ℕ) (hQ : 0 < Q) (trig h x : ℕ �
     rw [hL]
     ring
   rw [filterOut_real_eq_convolution b (2 ^ r) (by positivity) trig _ x
-      (exactTable_mono ht (by omega))
+      (ht.mono (by omega))
       (fun n hn => by rw [headPart, ite_eq_right (by omega)]) j i hi,
     filterOut_real_eq_convolution (b + r) Q hQ trig _ _ ht
       (fun n hn => by rw [tailPart, hh _ (by omega)]) _ _ room, en,

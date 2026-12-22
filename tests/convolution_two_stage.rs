@@ -253,6 +253,9 @@ macro_rules! two_stage_tests {
                     bad[i] = n;
                     assert_eq!(set(bad), (false, true), "set_filter {i} {n}");
                 }
+                // A ratio of 1, with the other sizes right for it.
+                let trig1 = fft_real::trig_len(k);
+                assert_eq!(set([2 * block, k, k, k, k, k, trig1, block]), (false, true));
                 // spectra, spectra_tail, trig, audio, input, fdl, collect, input_tail, fdl_tail,
                 // acc, time, acc_tail, time_tail, scratch.
                 let (p, pt) = (ratio * k, tail * kt);
@@ -289,6 +292,9 @@ macro_rules! two_stage_tests {
                     bad[i[1]] = parts;
                     assert_eq!(run(bad), (false, true));
                 }
+                // A ratio of 1, with the other sizes right for it.
+                let one = [k, k, trig1, block, k, k, block, k, k, k, k, k, k, k];
+                assert_eq!(run(one), (false, true));
             }
         }
     };

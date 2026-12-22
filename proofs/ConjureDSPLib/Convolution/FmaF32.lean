@@ -13,7 +13,8 @@ values `mulReFma_f32` and `mulImFma_f32`:
 2. `process_fma_f32_eq`, `process_crossfade_fma_f32_eq`: what they compute, for valid sizes;
    `process_fma_f32_invalid`, `process_crossfade_fma_f32_invalid`: for other sizes they return
    `false` and write nothing.
-3. `process_fma_f32_calls`: the same over any number of blocks from `reset_f32`.
+3. `process_fma_f32_step`, `process_fma_f32_calls`: the same over one more block, and any number
+   of blocks from `reset_f32`.
 4. `process_crossfade_fma_f32_eq_process`: the crossfade block is `crossfade.linMix_f32`, at
    position `fadeGain_f32`, of the outputs `process_fma_f32` gives with either filter, and leaves
    the same state.

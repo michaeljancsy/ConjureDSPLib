@@ -64,13 +64,16 @@
 //! `T > 0`, `0 < a <= 1`, `a_release <= a` and `β = (1 - a)^(N + 1)`, starting from the level 0 and
 //! silence (`limiter.out_real_abs_le`).
 //!
-//! **The computed output can be above `T` by rounding**, but by very little: every output `y` is
-//! finite with `|y| <= T·(1 + 20·(N + 1)·u)`, `u = 2^-53` (`2^-24` in `f32`), for blocks of any
-//! length (`limiter.process_f64_no_clipping`), when
+//! **The computed output can be above `T` by rounding** (measured, not proved): every output `y` is
+//! finite with `|y| <= T·(1 + 20·(N + 1)·u)`, `u = 2^-53` (`2^-24` in `f32`)
+//! (`limiter.process_f64_no_clipping`; for a run in several blocks, with
+//! `limiter.process_f64_append`), when
 //!
+//! - neither buffer is empty (`limiter.process_f64_abs_le` covers an empty one);
 //! - `N + 1 <= 2^16` and `T` is finite and at least `2^-60`;
 //! - `a` and `a_release` are finite, `0 < a <= 1` and `0 <= a_release <= a`;
-//! - `beta` is what `beta_f64(a, N)` returns, and at most 1/2 (an overshoot of at most 2);
+//! - `beta` is what `beta_f64(a, N)` returns, and at most 1/2: check it, since an overshoot of 2,
+//!   or just below 2 for a long look-ahead, can give slightly more;
 //! - the level starts finite and at least 0, and both buffers start as zeros;
 //! - every input sample is finite and at most `2^64` in size.
 //!
@@ -79,7 +82,14 @@
 //! `T` with `T·(1 + 20·(N + 1)·u) <= C`. `limiter.process_f64_abs_le` is a longer bound for any
 //! `beta` below 1 and inputs of any finite size.
 //!
-//! A `beta` that does not belong to `a` and `N`, or `a_release > a`, voids the guarantee.
+//! A `beta` that does not belong to `a` and `N` can clip; `a_release > a` is not covered by the
+//! proof.
+//!
+//! **Changing the settings.** Apart from `threshold`, the settings must stay the same for the whole
+//! run. After changing `a`, `beta` or `N`, zero both buffers and use `StateF64::default()`;
+//! otherwise the output can go well above `T` (measured, not proved). `threshold` may change at any
+//! sample: each output then meets the bound for the threshold in use when it comes out, not the one
+//! when its sample went in (worked out outside Lean, not proved).
 //!
 //! # Also proved
 //!
@@ -90,7 +100,8 @@
 //!   (`limiter.step_f64_spec`, `limiter.process_f64_spec`).
 //! - **Latency.** With at least one element in each buffer, each output is the sample from `N`
 //!   samples earlier times the gain (`limiter.process_f64_history`). With `threshold = +∞` it is
-//!   that sample exactly, for every input (`limiter.process_f64_inf_threshold`).
+//!   that sample exactly, for every input (a NaN is only known to stay NaN)
+//!   (`limiter.process_f64_inf_threshold`).
 //! - **Splitting a block changes nothing** (`limiter.process_f64_append`).
 //! - **The gain is between 0 and 1**, for a threshold and a level that are each `+∞` or at least 0,
 //!   so a finite sample never comes out larger than it went in (`limiter.gainFor_f64_le_one`). The
@@ -108,10 +119,11 @@
 //!
 //! - **A NaN sample** comes out as NaN, and can leave NaN in the level. The gain is then 1 and
 //!   nothing is limited until the state and buffers are reset.
-//! - **An infinite sample**, for `a < 1` and a finite threshold, makes the level `+∞` and the gain 0
-//!   from then on: that sample comes out as NaN (`∞·0`) and every other one as 0, until the state
+//! - **An infinite sample**, for `a < 1` and a finite threshold, makes the level `+∞` and the gain
+//!   0 from then on: that sample comes out as NaN (`∞·0`) and every other one as 0, until the state
 //!   and buffers are reset. A finite sample so large that `c` overflows has the same effect, and
-//!   comes out as 0 itself.
+//!   comes out as 0 itself. With `a = 1`, an infinite sample can come out infinite, and can leave
+//!   NaN in the level; nothing is limited from then on.
 //!
 //! Call these through the module, as `limiter::process_f64`.
 
@@ -146,7 +158,8 @@ pub struct StateF64 {
 ///
 /// For `overshoot > 1`. In exact arithmetic `0 < a < 1`, and `1/(1 - β)` with
 /// `β = (1 - a)^(N + 1)` is `α` (`limiter.coeff_real_overshoot`). The accuracy of libm's `pow` is
-/// not proved.
+/// not proved. For the bound on the computed output, ask for less than 2 and check that `beta` is
+/// at most 1/2.
 pub fn coeff_f64(lookahead: usize, overshoot: f64) -> f64 {
     1.0 - libm::pow(
         (overshoot - 1.0) / overshoot,
@@ -225,6 +238,11 @@ fn gain_f64(threshold: f64, e: f64) -> f64 {
 /// `audio_buf[(w + 1) mod L]` times the gain. With `L = 0` it writes nothing and returns `x` times
 /// the gain (`limiter.step_f64_spec`). The gain is `threshold / e` if `e > threshold` and 1
 /// otherwise. The maximum looks at all `L` elements for every sample.
+///
+/// Keep `a`, `beta` and the buffers' lengths the same for the whole run, or reset the
+/// state and buffers; otherwise the output can go well above the threshold (measured, not proved).
+/// After a NaN or infinite sample the output can be wrong until such a reset (follows from IEEE 754
+/// rounding, not proved).
 pub fn step_f64(
     p: &ParamsF64,
     state: &mut StateF64,
@@ -257,6 +275,11 @@ pub fn step_f64(
 /// Limits `audio` in place, in `f64`: [`step_f64`] on each sample in order
 /// (`limiter.process_f64_spec`). The output is `N` samples behind the input. See the module
 /// documentation for the storage, the settings and the guarantee.
+///
+/// Keep `a`, `beta` and the buffers' lengths the same for the whole run, or reset the
+/// state and buffers; otherwise the output can go well above the threshold (measured, not proved).
+/// After a NaN or infinite sample the output can be wrong until such a reset (follows from IEEE 754
+/// rounding, not proved).
 pub fn process_f64(
     p: &ParamsF64,
     state: &mut StateF64,
@@ -303,7 +326,8 @@ pub struct StateF32 {
 ///
 /// For `overshoot > 1`. In exact arithmetic `0 < a < 1`, and `1/(1 - β)` with
 /// `β = (1 - a)^(N + 1)` is `α` (`limiter.coeff_real_overshoot`). The accuracy of libm's `pow` is
-/// not proved.
+/// not proved. For the bound on the computed output, ask for less than 2 and check that `beta` is
+/// at most 1/2.
 pub fn coeff_f32(lookahead: usize, overshoot: f32) -> f32 {
     1.0 - libm::powf(
         (overshoot - 1.0) / overshoot,
@@ -382,6 +406,11 @@ fn gain_f32(threshold: f32, e: f32) -> f32 {
 /// `audio_buf[(w + 1) mod L]` times the gain. With `L = 0` it writes nothing and returns `x` times
 /// the gain (`limiter.step_f32_spec`). The gain is `threshold / e` if `e > threshold` and 1
 /// otherwise. The maximum looks at all `L` elements for every sample.
+///
+/// Keep `a`, `beta` and the buffers' lengths the same for the whole run, or reset the
+/// state and buffers; otherwise the output can go well above the threshold (measured, not proved).
+/// After a NaN or infinite sample the output can be wrong until such a reset (follows from IEEE 754
+/// rounding, not proved).
 pub fn step_f32(
     p: &ParamsF32,
     state: &mut StateF32,
@@ -414,6 +443,11 @@ pub fn step_f32(
 /// Limits `audio` in place, in `f32`: [`step_f32`] on each sample in order
 /// (`limiter.process_f32_spec`). The output is `N` samples behind the input. See the module
 /// documentation for the storage, the settings and the guarantee.
+///
+/// Keep `a`, `beta` and the buffers' lengths the same for the whole run, or reset the
+/// state and buffers; otherwise the output can go well above the threshold (measured, not proved).
+/// After a NaN or infinite sample the output can be wrong until such a reset (follows from IEEE 754
+/// rounding, not proved).
 pub fn process_f32(
     p: &ParamsF32,
     state: &mut StateF32,
@@ -598,6 +632,43 @@ mod tests {
                                     assert_eq!(state.e, e);
                                 }
                             }
+                        }
+                    }
+                }
+
+                #[test]
+                fn changing_the_settings_needs_a_reset() {
+                    // A peak, then a much slower `a` with its own beta, without a reset: the peak
+                    // comes out well above the threshold. With a reset it does not.
+                    let n = 20;
+                    let (before, after) =
+                        (settings(1.0, n, 1.001, 1.0), settings(1.0, n, 1.99, 1.0));
+                    assert!(after.beta <= 0.5);
+                    let mut state = $state::default();
+                    let (mut audio_buf, mut c_buf) = ([0.0; 21], [0.0; 21]);
+                    $step(&before, &mut state, &mut audio_buf, &mut c_buf, 8.0);
+                    let mut y = [0.0; 20];
+                    $process(&after, &mut state, &mut audio_buf, &mut c_buf, &mut y);
+                    assert!(y[19].is_finite() && y[19] > 1.5);
+                    let mut y = [0.0; 21];
+                    y[0] = 8.0;
+                    run(&after, n, &mut y);
+                    let limit = 1.0 + 20.0 * 21.0 * $u;
+                    assert!(y[20] > 0.9 && y[20] as f64 <= limit);
+                }
+
+                #[test]
+                fn the_threshold_may_change_at_any_sample() {
+                    let n = 20;
+                    let mut p = settings(1.0, n, 1.05, 0.1);
+                    for which in 0..SIGNALS {
+                        let mut state = $state::default();
+                        let (mut audio_buf, mut c_buf) = ([0.0; 21], [0.0; 21]);
+                        for (i, x) in signal(which).into_iter().enumerate() {
+                            p.threshold = [1.0, 0.1, 0.5][(i / 7) % 3];
+                            let y = $step(&p, &mut state, &mut audio_buf, &mut c_buf, x);
+                            let limit = p.threshold as f64 * (1.0 + 20.0 * 21.0 * $u);
+                            assert!(y.is_finite() && (y as f64).abs() <= limit);
                         }
                     }
                 }
@@ -821,6 +892,19 @@ mod tests {
                             });
                         }
                     }
+                    // With a = 1 it comes out infinite, and leaves NaN in the level.
+                    let one = $params {
+                        a: 1.0,
+                        a_release: 1.0,
+                        beta: $beta(1.0, n),
+                        ..p
+                    };
+                    let mut y = [2.0; 40];
+                    y[9] = $t::INFINITY;
+                    let end = run(&one, n, &mut y);
+                    assert!(end.e.is_nan());
+                    assert_eq!(y[9 + n], $t::INFINITY);
+                    assert_eq!(y[10 + n..], [2.0; 40][10 + n..]);
                     // A finite sample for which c overflows: every later output is 0.
                     let mut y = [2.0; 40];
                     y[9] = -$t::MAX;

@@ -188,7 +188,7 @@ index, no arithmetic overflow on indices, and it terminates.
 | `limiter::beta_f64` | `limiter.betaPow_f64_ge`, `limiter.beta_f64_one`, `limiter.clipControl_f64_zero` | `Limiter/NoClipF64.lean` | For a finite `a` with `0 ≤ a ≤ 1`, the computed `β` is finite, between 0 and 1, and at least `(1 - a)^(N+1) - ((3N + 2)·u + N·η)`. For `a = 1` it is `+0`; and with `β = +0`, a finite size `X ≥ 0` and a finite level at least 0, the clipping control returns `X` itself. |
 | `limiter::step_f64`, `process_f64` | `limiter.step_f64_spec`, `limiter.process_f64_spec`, `limiter.step_f64_ok`, `limiter.process_f64_ok` | `Limiter/SpecF64.lean` | Never fail, for every setting, state, buffers and input. With `L = min audio_buf.length c_buf.length`, `step_f64` returns exactly the output, state and buffers of `stepMem_f64` (`Limiter/ModelF64.lean`): with `X = \|x\|`, `t = (X - β * e) / (1 - β)` and `c = if t > X then t else X`, it writes `x` and `c` at index `w = position mod L` of their buffers, moves the position to `(w + 1) mod L`, takes `m`, the largest of the first `L` elements of `c_buf` (compared in order with `>`), sets `k = if m < e then aᵣ else a` and `e' = k * m + (1 - k) * e`, and returns `audio_buf[(w + 1) mod L] * g` with `g = if e' > T then T / e' else 1`, each operation in binary64. With `L = 0` it takes `m = c`, returns `x * g`, and changes only the level. `process_f64` does this for each sample in order (`runMem_f64`), and the lengths of the buffers do not change. |
 | `limiter::process_f64` | `limiter.process_f64_history`, `limiter.process_f64_empty_buffer` | `Limiter/SpecF64.lean` | **Latency.** For `L ≥ 1`, `n` input samples and `H = (audio_buf.take L).rotate position ++ audio` (the audio buffer oldest first, then the input): output sample `j` is `H[j + 1]`, the sample that entered `N = L - 1` samples before input sample `j`, times the gain after `j + 1` samples; the new position is `(position + n) mod L` (unchanged for an empty block); and the first `L` elements of the new audio buffer, oldest first, are the last `L` elements of `H`. With `L = 0`, output sample `j` is input sample `j` times the gain, and the buffers and position do not change. |
-| `limiter::process_f64` | `limiter.process_f64_inf_threshold` | `Limiter/SpecF64.lean` | With `T = +∞` and `L ≥ 1`, output sample `j` is `H[j + 1]` exactly (equal as Lean floats), for every input and every other setting. |
+| `limiter::process_f64` | `limiter.process_f64_inf_threshold` | `Limiter/SpecF64.lean` | With `T = +∞` and `L ≥ 1`, output sample `j` is `H[j + 1]` exactly (equal as Lean floats; a NaN is only known to stay NaN), for every input and every other setting. |
 | `limiter::process_f64` | `limiter.process_f64_append` | `Limiter/SpecF64.lean` | Two calls on the parts of a block, the second from the state and buffers the first returned, end with the same state and buffers as one call on the whole block, and their outputs, joined, are its outputs. |
 | (the gain and the level) | `limiter.gainFor_f64_le_one`, `limiter.levelStep_f64_nonneg` | `Limiter/NoClipF64.lean` | For a threshold and a level that are each `+∞` or finite and at least 0, the gain is finite and between 0 and 1, and a finite sample times the gain is finite and no larger in size than the sample. For finite `a` and `aᵣ` between 0 and 1, a finite maximum at least 0 and a finite level at least 0, the new level is `+∞` or finite and at least 0. |
 | `limiter::coeff_f32`, `beta_f32`, `step_f32`, `process_f32` | the `_f32` versions of the rows above (`limiter.process_f32_no_clipping` … `limiter.levelStep_f32_nonneg`) | `Limiter/SpecF32.lean`, `Limiter/NoClipF32.lean` | The same in binary32, with the same ranges, `u = 2^-24` and `η = 2^-150`, and `libm.powModel_f32` (libm's `powf`). |
@@ -1185,32 +1185,31 @@ Also measured, not proved:
   `BridgeF64.lean`/`BridgeF32.lean` relate one step to real numbers; `Block.lean` holds the
   whole-block argument on real numbers only, shared by both precisions, and
   `BlockF64.lean`/`BlockF32.lean` apply it to the Rust functions; `Exact.lean` (real numbers only,
-  `OnePole/`, `Smoother/`, `Crossfade/`, `MidSide/`, `Clip/`, `Complex/`, `Analog/`, `Biquad/`)
-  proves what the filter (or the matrix, or the complex, analog-section or bilinear-transform
-  formulas) does in
-  exact arithmetic; `Textbook.lean` (real numbers only) shows the code's form of a filter equals the
-  textbook formula; `Contraction.lean` (real numbers only) builds a `Contraction` for biquads with
-  complex poles, distinct real poles or a repeated real pole inside the unit circle, or with poles
-  close together when its `ρ < 1` (`Biquad/`), or for the SVF with complex poles or from a biquad
-  one (`Svf/`); `Basic.lean` holds facts that both precisions' files use: in `Delay/`, about lists,
-  natural numbers and Aeneas's `Result`; in `MidSide/`, about lists, values on a format's grid and
-  the real-number rounding-error argument; in `Clip/`, about Aeneas's loops, Lean's float model
-  (dividing, packing and comparing negated values), values on a format's grid and the cubic with
-  each operation rounded, on real numbers; in `Complex/`, about Lean's float model (commuting,
-  negating twice) and the real-number rounding-error arguments; in `Analog/`, the real-number
-  rounding-error arguments of one part, of the squared magnitude and of its quotient; in
-  `Prototype/`, the angles and the layout of the poles in exact arithmetic; in `Noise/`,
-  the generator on natural and real numbers (its period, low bits, sums over a period, and the C
-  example) and the list facts of the block loops; in `Special/`, about Aeneas's `Result`, Lean's
-  float model (multiplying two negated values, canonical unpacked values and their order, and
-  IEEE `<`), the series `I₀` on real numbers, the arithmetic-geometric mean on real numbers and
-  the rounding-error arguments of both; `Spec.lean` (`Noise/`) says what translated code with no
-  floats computes, shared by both precisions;
-  `BesselF64.lean`/`BesselF32.lean` (`Special/`) each hold, for one function, what the translated
-  code computes, the exact facts and the error bound, and so do `AgmF64.lean`/`AgmF32.lean` for the
-  arithmetic-geometric mean and the elliptic integral; `Line.lean` (real numbers only, `Gain/`)
-  holds the gain ramp's straight line and the error of one ramp gain and of the step, shared by
-  both precisions' `Bridge` files.
+  `OnePole/`, `Smoother/`, `Crossfade/`, `MidSide/`, `Clip/`, `Limiter/`, `Complex/`, `Analog/`,
+  `Biquad/`) proves what the filter (or the limiter, the matrix, or the complex, analog-section or
+  bilinear-transform formulas) does in exact arithmetic; `Textbook.lean` (real numbers only) shows
+  the code's form of a filter equals the textbook formula; `Contraction.lean` (real numbers only)
+  builds a `Contraction` for biquads with complex poles, distinct real poles or a repeated real pole
+  inside the unit circle, or with poles close together when its `ρ < 1` (`Biquad/`), or for the SVF
+  with complex poles or from a biquad one (`Svf/`); `Basic.lean` holds facts that both precisions'
+  files use: in `Delay/`, about lists, natural numbers and Aeneas's `Result`; in `MidSide/`, about
+  lists, values on a format's grid and the real-number rounding-error argument; in `Clip/`, about
+  Aeneas's loops, Lean's float model (dividing, packing and comparing negated values), values on a
+  format's grid and the cubic with each operation rounded, on real numbers; in `Limiter/`, the
+  argument for no clipping with room for rounding errors, on real numbers; in `Complex/`, about
+  Lean's float model (commuting, negating twice) and the real-number rounding-error arguments; in
+  `Analog/`, the real-number rounding-error arguments of one part, of the squared magnitude and of
+  its quotient; in `Prototype/`, the angles and the layout of the poles in exact arithmetic; in
+  `Noise/`, the generator on natural and real numbers (its period, low bits, sums over a period, and
+  the C example) and the list facts of the block loops; in `Special/`, about Aeneas's `Result`,
+  Lean's float model (multiplying two negated values, canonical unpacked values and their order, and
+  IEEE `<`), the series `I₀` on real numbers, the arithmetic-geometric mean on real numbers and the
+  rounding-error arguments of both; `Spec.lean` (`Noise/`) says what translated code with no floats
+  computes, shared by both precisions; `BesselF64.lean`/`BesselF32.lean` (`Special/`) each hold, for
+  one function, what the translated code computes, the exact facts and the error bound, and so do
+  `AgmF64.lean`/`AgmF32.lean` for the arithmetic-geometric mean and the elliptic integral;
+  `Line.lean` (real numbers only, `Gain/`) holds the gain ramp's straight line and the error of one
+  ramp gain and of the step, shared by both precisions' `Bridge` files.
 - Names: Lean names about one precision end in `_f64` or `_f32`, like the Rust names
   (`filt_f64`, `real_f32`, `NoOverflow_f64`), and the filter functions keep the `filt_` prefix
   (`filt_real`). Otherwise Lean names follow Mathlib: definitions that are statements start with
@@ -1382,16 +1381,17 @@ Also measured, not proved:
   rounding errors, shared by `Exact.lean` and both precisions), `Buffer.lean` (lists only: a write
   into a buffer used as a ring), `Unpacked.lean` (Lean's float model: overflow to `+∞`, and the
   order of unpacked values), and for each precision `ModelF64.lean` (the limiter as functions of
-  lists of floats, with its latency), `SpecF64.lean` (the translated code computes them), `OpsF64.lean`
-  (one operation at a time, for values that are `+∞` or at least 0), `BoundF64.lean` (what holds
-  between samples, and the bound on the output) and `NoClipF64.lean` (the computed `β`, and the
-  bound for `process_f64`), and their `F32` versions. It reuses
-  `delay.exists_ok_of_spec`, `delay.ite_ok`, `delay.succ_mod_eq` and the list facts `delay.rotate_set_eq_drop` and `delay.drop_append_drop`
-  from `Delay/Basic.lean`, `special.eq_ok_of_spec` and `special.unpack_canonical` from
-  `Special/Basic.lean`, `special.roundAt_nonneg_f64` from `Special/BesselF64.lean`,
-  `complex.mul_one_f64`, `complex.isFinite_of_add_f64` and `complex.roundAt_real_f64` from
-  `Complex/`, `smoother.coeff_f64_exact` from `Smoother/BridgeF64.lean` and
-  `delay.unpack_zero_of_real_eq_zero_f64` from `Delay/InterpInputF64.lean`.
+  lists of floats, with its latency), `SpecF64.lean` (the translated code computes them),
+  `OpsF64.lean` (one operation at a time, for values that are `+∞` or at least 0), `BoundF64.lean`
+  (what holds between samples, and the bound on the output) and `NoClipF64.lean` (the computed `β`,
+  and the bound for `process_f64`), and their `F32` versions. It reuses `delay.exists_ok_of_spec`,
+  `delay.ite_ok`, `delay.succ_mod_eq` and the list facts `delay.rotate_set_eq_drop` and
+  `delay.drop_append_drop` from `Delay/Basic.lean`, `special.eq_ok_of_spec` and
+  `special.unpack_canonical` from `Special/Basic.lean`, `special.roundAt_nonneg_f64` from
+  `Special/BesselF64.lean`, `complex.mul_one_f64`, `complex.isFinite_of_add_f64` and
+  `complex.roundAt_real_f64` from `Complex/`, `smoother.coeff_f64_exact` from
+  `Smoother/BridgeF64.lean` and `delay.unpack_zero_of_real_eq_zero_f64` from
+  `Delay/InterpInputF64.lean`.
 - `Cast.lean` relates Lean's conversion of a float to `usize` (Rust's `as usize`) to the float's
   real value (`toUScalar_usize_val_f64` / `_f32`), gives it for every unpacked float
   (`toUSize_toNat_eq`), and for `+∞` (`toUScalar_usize_val_inf_f64` / `_f32`).

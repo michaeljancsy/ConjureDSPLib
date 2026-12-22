@@ -13,9 +13,9 @@ least 0 (either zero included). This file proves:
 2. `add_isPos`, `mul_isPos`, `div_isPos`: a sum of two `IsPos` numbers, a product of an `IsPos`
    number with a finite one of value above 0 (or of two finite `IsPos` numbers), and a quotient of
    an `IsPos` number by a finite one of value above 0, rounded and stored, are finite or `+∞`: never
-   NaN and never `-∞`. `div_inf_isFinite`: a finite number divided by `+∞` is a zero.
+   NaN and never `-∞`. `div_inf`: a finite number divided by `+∞` is a zero.
 3. `unpacked_lt_iff`: for finite numbers, the IEEE comparison `<` is the order of the values.
-   `unpacked_lt_inf_iff`, `unpacked_inf_lt`: the comparisons with `+∞`.
+   `unpacked_lt_inf`, `unpacked_inf_lt`: the comparisons with `+∞`.
 -/
 
 @[expose] public section

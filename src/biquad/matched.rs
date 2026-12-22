@@ -553,7 +553,9 @@ mod tests {
         for i in 1..=1000 {
             let f = i as f64 / 1000.0;
             let ratio = magnitude(c, PI * f) / analog(prototype, f / f0);
-            worst = worst.max((20.0 * libm::log10(ratio)).abs());
+            let db = 20.0 * libm::log10(ratio);
+            assert!(db.is_finite());
+            worst = worst.max(db.abs());
         }
         worst
     }

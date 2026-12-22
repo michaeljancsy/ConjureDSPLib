@@ -35,7 +35,7 @@ structure allpass1.StateF32 where
   y1 : Float32
 
 /-- [conjure_dsp_lib::analog::SectionF64]
-    Source: 'src/analog.rs', lines 239:0-252:1
+    Source: 'src/analog.rs', lines 258:0-271:1
     Visibility: public -/
 structure analog.SectionF64 where
   n2 : Float
@@ -46,7 +46,7 @@ structure analog.SectionF64 where
   d0 : Float
 
 /-- [conjure_dsp_lib::analog::SectionF32]
-    Source: 'src/analog.rs', lines 257:0-270:1
+    Source: 'src/analog.rs', lines 276:0-289:1
     Visibility: public -/
 structure analog.SectionF32 where
   n2 : Float32
@@ -149,7 +149,7 @@ structure complex.QuadRootsF32 where
   x2 : complex.ComplexF32
 
 /-- [conjure_dsp_lib::biquad::CoeffsF64]
-    Source: 'src/biquad.rs', lines 292:0-303:1
+    Source: 'src/biquad.rs', lines 225:0-236:1
     Visibility: public -/
 structure biquad.CoeffsF64 where
   b0 : Float
@@ -159,7 +159,7 @@ structure biquad.CoeffsF64 where
   a2 : Float
 
 /-- [conjure_dsp_lib::biquad::CoeffsF32]
-    Source: 'src/biquad.rs', lines 397:0-408:1
+    Source: 'src/biquad.rs', lines 330:0-341:1
     Visibility: public -/
 structure biquad.CoeffsF32 where
   b0 : Float32
@@ -169,18 +169,36 @@ structure biquad.CoeffsF32 where
   a2 : Float32
 
 /-- [conjure_dsp_lib::biquad::StateF64]
-    Source: 'src/biquad.rs', lines 368:0-373:1
+    Source: 'src/biquad.rs', lines 301:0-306:1
     Visibility: public -/
 structure biquad.StateF64 where
   s1 : Float
   s2 : Float
 
 /-- [conjure_dsp_lib::biquad::StateF32]
-    Source: 'src/biquad.rs', lines 456:0-461:1
+    Source: 'src/biquad.rs', lines 389:0-394:1
     Visibility: public -/
 structure biquad.StateF32 where
   s1 : Float32
   s2 : Float32
+
+/-- [conjure_dsp_lib::biquad::Df1StateF64]
+    Source: 'src/biquad.rs', lines 488:0-497:1
+    Visibility: public -/
+structure biquad.Df1StateF64 where
+  x1 : Float
+  x2 : Float
+  y1 : Float
+  y2 : Float
+
+/-- [conjure_dsp_lib::biquad::Df1StateF32]
+    Source: 'src/biquad.rs', lines 552:0-561:1
+    Visibility: public -/
+structure biquad.Df1StateF32 where
+  x1 : Float32
+  x2 : Float32
+  y1 : Float32
+  y2 : Float32
 
 /-- [conjure_dsp_lib::linear_smoother::StateF64]
     Source: 'src/linear_smoother.rs', lines 54:0-63:1

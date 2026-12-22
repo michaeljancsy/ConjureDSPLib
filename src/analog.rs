@@ -90,6 +90,11 @@
 //! [`fractional_slope_slope_f64`] gives the slope at one frequency; their documentation says what
 //! they compute and what is proved.
 //!
+//! **Butterworth shelving filters.** [`butterworth_low_shelf_f64`] writes the sections of a low
+//! shelf of any order with its corner at 1 rad/s; the frequency transformations below place it, as
+//! a low shelf, a high shelf or a band shelf (a peaking filter). Its documentation says what it
+//! computes and what is proved.
+//!
 //! **Frequency transformations.** A normalized analog low-pass prototype (cutoff 1 rad/s), given
 //! as a cascade of first- and second-order sections, becomes a low-pass or a high-pass with cutoff
 //! `w0` ([`lp_to_lp_f64`], [`lp_to_hp_f64`]), or a band-pass centered on `w0` with quality factor
@@ -212,14 +217,28 @@
 //!
 //! Not proved: an error bound for any of the computed sections against exact arithmetic.
 //!
+//! **Band edges and bandwidth.** [`band_edges_f64`] gives the two edge frequencies of a band from
+//! its center frequency and `Q`, and [`q_from_edges_f64`] the center and `Q` from the edges;
+//! [`octaves_from_q_f64`] and [`q_from_octaves_f64`] convert between `Q` and the bandwidth in
+//! octaves. The documentation of [`band_edges_f64`] says what they compute and what is proved.
+//!
 //! Call these through the module, as `analog::power_f32`.
 
 use crate::complex::{self, ComplexF32, ComplexF64};
 
 pub mod cookbook;
 
+mod band;
+pub use band::{
+    band_edges_f32, band_edges_f64, octaves_from_q_f32, octaves_from_q_f64, q_from_edges_f32,
+    q_from_edges_f64, q_from_octaves_f32, q_from_octaves_f64,
+};
+
 mod extrema;
 pub use extrema::{extrema_f32, extrema_f64, ExtremaF32, ExtremaF64, ExtremumF32, ExtremumF64};
+
+mod shelf;
+pub use shelf::{butterworth_low_shelf_f32, butterworth_low_shelf_f64, shelf_sections_needed};
 
 mod slope;
 pub use slope::{

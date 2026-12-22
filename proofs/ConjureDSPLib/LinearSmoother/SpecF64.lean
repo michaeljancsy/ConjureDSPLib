@@ -23,6 +23,8 @@ translated them. Write `r` for the state's `remaining`. This file proves:
 4. `process_f64_lands`, `process_f64_at_rest`, `set_target_process_f64_lands`: after `set_target`
    with `steps` samples, the value returned by step number `steps` and every later one is the
    target, bit for bit; with `r = 0` a block changes nothing and every output is the value.
+   `set_target_f64_headingTo`, `HeadingTo_f64.valueAfter`: `set_target_f64` leaves a smoother
+   heading for the target (`HeadingTo_f64`), and such a smoother is on it once it lands.
 5. `valueAfter_set_target_f64`: before that, step number `k` (`1 ≤ k < steps`) returns
    `rampValue_f64 value target steps k`, `target - rampStep * castNat_f64 (steps - k)`.
 -/
@@ -120,6 +122,28 @@ theorem nextValue_eq_valueAfter_f64 (s st : StateF64) (i : ℕ) (hstep : st.step
       · simp only [hr1, ite_false, show ¬ s.remaining.val ≤ i + 1 by omega]
         congr 2
 
+/-- Steps add up: `k` more steps from the state reached after `n` steps (described by its
+fields) return the value after `n + k` steps. -/
+theorem valueAfter_f64_add (s st : StateF64) (n k : ℕ) (hstep : st.step = s.step)
+    (htarget : st.target = s.target) (hrem : st.remaining.val = s.remaining.val - n)
+    (hval : st.value = if n = 0 then s.value else valueAfter_f64 s n) :
+    valueAfter_f64 st k = valueAfter_f64 s (n + k) := by
+  unfold valueAfter_f64
+  rw [hstep, htarget, hrem]
+  by_cases hr0 : s.remaining.val = 0
+  · simp only [hr0, Nat.zero_sub, ite_true]
+    rw [hval]
+    split_ifs <;> simp [valueAfter_f64, hr0]
+  · simp only [hr0, ite_false]
+    by_cases hrn : s.remaining.val ≤ n
+    · have hn : n ≠ 0 := by omega
+      simp [hval, hn, valueAfter_f64, hr0, hrn, show s.remaining.val - n = 0 by omega,
+        show s.remaining.val ≤ n + k by omega]
+    · simp only [show s.remaining.val - n ≠ 0 by omega, ite_false]
+      by_cases hrk : s.remaining.val ≤ n + k
+      · simp [hrk, show s.remaining.val - n ≤ k by omega]
+      · simp only [hrk, show ¬ s.remaining.val - n ≤ k by omega, ite_false, Nat.sub_sub]
+
 /-- The loop, started at position `i` from the state reached after `i` steps, never fails, and
 fills every position `j` from `i` on with the value after `j + 1` steps. -/
 theorem process_f64_loop_spec (s st : StateF64) (buf : Slice Float) (i : Std.Usize)
@@ -202,6 +226,30 @@ theorem process_f64_lands (s : StateF64) (k : ℕ) (hk : s.remaining.val ≤ k) 
     valueAfter_f64 s k = if s.remaining.val = 0 then s.value else s.target := by
   unfold valueAfter_f64
   split_ifs <;> simp_all
+
+/-- The smoother `s` is heading for `t`, or rests on it: its target is `t`, and so is its value
+when no ramp is in progress. `set_target_f64 s t steps` leaves such a state. -/
+def HeadingTo_f64 (s : StateF64) (t : Float) : Prop :=
+  s.target = t ∧ (s.remaining.val = 0 → s.value = t)
+
+/-- Once at least `remaining` steps have been taken, a smoother heading for `t` is on `t`. -/
+theorem HeadingTo_f64.valueAfter {s : StateF64} {t : Float} (h : HeadingTo_f64 s t) (k : ℕ)
+    (hk : s.remaining.val ≤ k) : valueAfter_f64 s k = t := by
+  rw [process_f64_lands s k hk]
+  split_ifs with h0
+  · exact h.2 h0
+  · exact h.1
+
+/-- `set_target_f64` leaves a smoother heading for the target, with `remaining = steps`. -/
+theorem set_target_f64_headingTo (s : StateF64) (t : Float) (steps : Std.Usize) :
+    set_target_f64 s t steps ⦃ s' => HeadingTo_f64 s' t ∧ s'.remaining.val = steps.val ⦄ := by
+  apply WP.spec_mono (set_target_f64_spec s t steps)
+  rintro s' ⟨ht, h0, hn⟩
+  by_cases hs : steps.val = 0
+  · obtain ⟨hv, -, hr⟩ := h0 hs
+    exact ⟨⟨ht, fun _ => hv⟩, by rw [hr, hs]⟩
+  · obtain ⟨-, -, hr⟩ := hn hs
+    exact ⟨⟨ht, fun h => absurd (hr ▸ h) hs⟩, hr⟩
 
 /-- **At rest.** With `remaining = 0`, a block of any length never fails, leaves the state
 exactly as it was, and every output sample is the value. -/

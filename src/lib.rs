@@ -52,6 +52,7 @@ pub mod fft_real;
 pub mod fir_design;
 pub mod gain;
 pub mod interp2;
+pub mod limiter;
 pub mod linear_smoother;
 pub mod mid_side;
 pub mod noise;

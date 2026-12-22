@@ -2,6 +2,7 @@ module
 
 public import ConjureDSPLib.Code.Funs
 public import ConjureDSPLib.Analog.SpecF64
+public import ConjureDSPLib.Analog.TransformF64
 public import ConjureDSPLib.Complex.RootsF64
 
 /-!
@@ -40,9 +41,6 @@ def four_f64 : Float := Float.ofBits 0x4010000000000000
 
 /-- `-0.5` in binary64. -/
 def negHalf_f64 : Float := Float.ofBits 0xBFE0000000000000
-
-/-- `-2.0` in binary64. -/
-def negTwo_f64 : Float := Float.ofBits 0xC000000000000000
 
 /-! ## The scaling -/
 

@@ -1701,12 +1701,12 @@ Also measured, not proved:
   `extrema_*` computes, `ExtremaRangeF64.lean` that nothing overflows on the way to its roots, and
   `ExtremaExact.lean` (real numbers only) the squared magnitude as a ratio of quadratics in `ω²`,
   the stationary polynomial `P`, the strict local extrema, the roots of the code's formulas, the
-  all-pass and the low-pass peak; they reuse `complex.zero_f64` from `Complex/SpecF64.lean`,
-  `complex.quadQ_real`, `complex.quadQ_real_eq`, `complex.quadQ_real_eq_zero`,
-  `complex.quadX1_real_root` and `complex.quadX2_real_root` from `Complex/RootsExact.lean`,
-  `analog.sectionPower_f64` and `analog.power_f64_eq` from `SpecF64.lean`, and
-  `analog.cookbook.normSq_transfer_real_axis`, `analog.cookbook.lowPass_real` and
-  `analog.cookbook.allPass_real` from `CookbookExact.lean` (and their `f32` versions).
+  all-pass and the low-pass peak; they reuse `analog.negTwo_f64` from `TransformF64.lean`,
+  `complex.zero_f64` from `Complex/SpecF64.lean`, `complex.quadQ_real`, `complex.quadQ_real_eq`,
+  `complex.quadQ_real_eq_zero`, `complex.quadX1_real_root` and `complex.quadX2_real_root` from
+  `Complex/RootsExact.lean`, `analog.sectionPower_f64` and `analog.power_f64_eq` from
+  `SpecF64.lean`, and `analog.cookbook.normSq_transfer_real_axis`, `analog.cookbook.lowPass_real`
+  and `analog.cookbook.allPass_real` from `CookbookExact.lean` (and their `f32` versions).
   `TransformF64.lean`/`TransformF32.lean` say what the frequency transforms compute, and
   `TransformExact.lean` (real numbers only) the transfer functions of the exact sections; they reuse
   `noise.set_append_drop` from `Noise/Basic.lean`, `delay.exists_ok_of_spec` from

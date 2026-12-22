@@ -5,7 +5,7 @@ public import ConjureDSPLib.Noise.Basic
 public import ConjureDSPLib.Delay.Basic
 
 /-!
-# The Butterworth prototype in f64: what the translated Rust does
+# The Butterworth prototype in f32: what the translated Rust does
 
 About `butterworth_f32` from `src/prototype/butterworth.rs`, as Aeneas translated it, each
 operation in Lean's `Float32` (IEEE binary32), with libm's `sinf` and `cosf` modeled as unknown

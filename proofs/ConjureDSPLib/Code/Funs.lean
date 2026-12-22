@@ -6256,6 +6256,165 @@ def one_pole.process_fma_f32
   := do
   one_pole.process_fma_f32_loop a state buf 0#usize
 
+/-- [conjure_dsp_lib::prototype::pair_angle_f64]:
+    Source: 'src/prototype.rs', lines 96:0-98:1 -/
+def prototype.pair_angle_f64
+  (n : Std.Usize) (i : Std.Usize) : Result Float := do
+  let i1 ← 2#usize * i
+  let i2 ← i1 + 1#usize
+  let fl ← lift (UScalar.toFloat i2)
+  let fl1 ← lift (UScalar.toFloat n)
+  ok (Float.div (Float.mul core.f64.consts.PI fl) (Float.mul
+    (Float.ofBits 4611686018427387904) fl1))
+
+/-- [conjure_dsp_lib::prototype::pole_count]:
+    Source: 'src/prototype.rs', lines 90:0-92:1 -/
+def prototype.pole_count (n : Std.Usize) : Result Std.Usize := do
+  let i ← n / 2#usize
+  let i1 ← n % 2#usize
+  i + i1
+
+/-- [conjure_dsp_lib::prototype::butterworth::butterworth_f64]: loop body 0:
+    Source: 'src/prototype/butterworth.rs', lines 19:4-26:5
+    Visibility: public -/
+@[rust_loop_body]
+def prototype.butterworth.butterworth_f64_loop.body
+  (n : Std.Usize) (pairs : Std.Usize) (poles : Slice complex.ComplexF64)
+  (i : Std.Usize) :
+  Result (ControlFlow ((Slice complex.ComplexF64) × Std.Usize) (Slice
+    complex.ComplexF64))
+  := do
+  if i < pairs
+  then
+    let theta ← prototype.pair_angle_f64 n i
+    let fl ← libm.math.sin.sin theta
+    let fl1 ← libm.math.cos.cos theta
+    let s ←
+      Slice.update poles i ({ re := (Float.neg fl), im := fl1 } :
+        complex.ComplexF64)
+    let i1 ← i + 1#usize
+    ok (cont (s, i1))
+  else ok (done poles)
+
+/-- [conjure_dsp_lib::prototype::butterworth::butterworth_f64]: loop 0:
+    Source: 'src/prototype/butterworth.rs', lines 19:4-26:5
+    Visibility: public -/
+@[rust_loop]
+def prototype.butterworth.butterworth_f64_loop
+  (n : Std.Usize) (poles : Slice complex.ComplexF64) (pairs : Std.Usize)
+  (i : Std.Usize) :
+  Result (Slice complex.ComplexF64)
+  := do
+  loop
+    (fun (poles1, i1) => prototype.butterworth.butterworth_f64_loop.body n
+      pairs poles1 i1)
+    (poles, i)
+
+/-- [conjure_dsp_lib::prototype::butterworth::butterworth_f64]:
+    Source: 'src/prototype/butterworth.rs', lines 13:0-31:1
+    Visibility: public -/
+def prototype.butterworth.butterworth_f64
+  (n : Std.Usize) (poles : Slice complex.ComplexF64) :
+  Result (Float × (Slice complex.ComplexF64))
+  := do
+  if n = 0#usize
+  then ok ((Float.ofBits 0), poles)
+  else
+    let i := Slice.len poles
+    let i1 ← prototype.pole_count n
+    if i < i1
+    then ok ((Float.ofBits 0), poles)
+    else
+      let pairs ← n / 2#usize
+      let poles1 ←
+        prototype.butterworth.butterworth_f64_loop n poles pairs 0#usize
+      let i2 ← n % 2#usize
+      if i2 = 1#usize
+      then
+        let poles2 ←
+          Slice.update poles1 pairs
+            ({
+               re := (Float.ofBits 13830554455654793216),
+               im := (Float.ofBits 0)
+             } : complex.ComplexF64)
+        ok ((Float.ofBits 4607182418800017408), poles2)
+      else ok ((Float.ofBits 4607182418800017408), poles1)
+
+/-- [conjure_dsp_lib::prototype::pair_angle_f32]:
+    Source: 'src/prototype.rs', lines 102:0-104:1 -/
+def prototype.pair_angle_f32
+  (n : Std.Usize) (i : Std.Usize) : Result Float32 := do
+  let i1 ← 2#usize * i
+  let i2 ← i1 + 1#usize
+  let fl ← lift (UScalar.toFloat32 i2)
+  let fl1 ← lift (UScalar.toFloat32 n)
+  ok (Float32.div (Float32.mul core.f32.consts.PI fl) (Float32.mul
+    (Float32.ofBits 1073741824) fl1))
+
+/-- [conjure_dsp_lib::prototype::butterworth::butterworth_f32]: loop body 0:
+    Source: 'src/prototype/butterworth.rs', lines 42:4-49:5
+    Visibility: public -/
+@[rust_loop_body]
+def prototype.butterworth.butterworth_f32_loop.body
+  (n : Std.Usize) (pairs : Std.Usize) (poles : Slice complex.ComplexF32)
+  (i : Std.Usize) :
+  Result (ControlFlow ((Slice complex.ComplexF32) × Std.Usize) (Slice
+    complex.ComplexF32))
+  := do
+  if i < pairs
+  then
+    let theta ← prototype.pair_angle_f32 n i
+    let fl ← libm.math.sinf.sinf theta
+    let fl1 ← libm.math.cosf.cosf theta
+    let s ←
+      Slice.update poles i ({ re := (Float32.neg fl), im := fl1 } :
+        complex.ComplexF32)
+    let i1 ← i + 1#usize
+    ok (cont (s, i1))
+  else ok (done poles)
+
+/-- [conjure_dsp_lib::prototype::butterworth::butterworth_f32]: loop 0:
+    Source: 'src/prototype/butterworth.rs', lines 42:4-49:5
+    Visibility: public -/
+@[rust_loop]
+def prototype.butterworth.butterworth_f32_loop
+  (n : Std.Usize) (poles : Slice complex.ComplexF32) (pairs : Std.Usize)
+  (i : Std.Usize) :
+  Result (Slice complex.ComplexF32)
+  := do
+  loop
+    (fun (poles1, i1) => prototype.butterworth.butterworth_f32_loop.body n
+      pairs poles1 i1)
+    (poles, i)
+
+/-- [conjure_dsp_lib::prototype::butterworth::butterworth_f32]:
+    Source: 'src/prototype/butterworth.rs', lines 36:0-54:1
+    Visibility: public -/
+def prototype.butterworth.butterworth_f32
+  (n : Std.Usize) (poles : Slice complex.ComplexF32) :
+  Result (Float32 × (Slice complex.ComplexF32))
+  := do
+  if n = 0#usize
+  then ok ((Float32.ofBits 0), poles)
+  else
+    let i := Slice.len poles
+    let i1 ← prototype.pole_count n
+    if i < i1
+    then ok ((Float32.ofBits 0), poles)
+    else
+      let pairs ← n / 2#usize
+      let poles1 ←
+        prototype.butterworth.butterworth_f32_loop n poles pairs 0#usize
+      let i2 ← n % 2#usize
+      if i2 = 1#usize
+      then
+        let poles2 ←
+          Slice.update poles1 pairs
+            ({ re := (Float32.ofBits 3212836864), im := (Float32.ofBits 0) } :
+            complex.ComplexF32)
+        ok ((Float32.ofBits 1065353216), poles2)
+      else ok ((Float32.ofBits 1065353216), poles1)
+
 /-- [conjure_dsp_lib::smoother::step_f64]:
     Source: 'src/smoother.rs', lines 75:0-77:1
     Visibility: public -/

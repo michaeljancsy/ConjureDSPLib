@@ -6,7 +6,7 @@ public import ConjureDSPLib.Gain.SpecF32
 public import ConjureDSPLib.Prototype.SpecF64
 
 /-!
-# Analog low-pass prototypes in f64: what every prototype shares
+# Analog low-pass prototypes in f32: what every prototype shares
 
 About `pair_angle_f32` from `src/prototype.rs`, as Aeneas translated it (`pole_count` is in
 `SpecF64.lean`). This file proves:

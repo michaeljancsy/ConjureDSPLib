@@ -90,11 +90,6 @@
 //! [`fractional_slope_slope_f64`] gives the slope at one frequency; their documentation says what
 //! they compute and what is proved.
 //!
-//! **Band edges and bandwidth.** [`band_edges_f64`] gives the two edge frequencies of a band from
-//! its center frequency and `Q`, and [`q_from_edges_f64`] the center and `Q` from the edges;
-//! [`octaves_from_q_f64`] and [`q_from_octaves_f64`] convert between `Q` and the bandwidth in
-//! octaves. The documentation of [`band_edges_f64`] says what they compute and what is proved.
-//!
 //! **Frequency transformations.** A normalized analog low-pass prototype (cutoff 1 rad/s), given
 //! as a cascade of first- and second-order sections, becomes a low-pass or a high-pass with cutoff
 //! `w0` ([`lp_to_lp_f64`], [`lp_to_hp_f64`]), or a band-pass centered on `w0` with quality factor
@@ -216,6 +211,11 @@
 //!   gives zero, so the theorems also hold, trivially, where a denominator is zero.
 //!
 //! Not proved: an error bound for any of the computed sections against exact arithmetic.
+//!
+//! **Band edges and bandwidth.** [`band_edges_f64`] gives the two edge frequencies of a band from
+//! its center frequency and `Q`, and [`q_from_edges_f64`] the center and `Q` from the edges;
+//! [`octaves_from_q_f64`] and [`q_from_octaves_f64`] convert between `Q` and the bandwidth in
+//! octaves. The documentation of [`band_edges_f64`] says what they compute and what is proved.
 //!
 //! Call these through the module, as `analog::power_f32`.
 

@@ -26,9 +26,9 @@ use core::f64::consts::LN_2 as LN_2_F64;
 /// notch is 1/2, and that of the peaking EQ is `A²`, half in decibels of the `A⁴` at the center
 /// (the Cookbook measures a peaking EQ's bandwidth between these half-gain points).
 ///
-/// **Analog only.** The bilinear transform moves the edges of a digital filter. The Cookbook's
-/// digital formula for `Q` from `BW` has a further factor `ω₀/sin(ω₀)` for this, which is not
-/// used here.
+/// **Analog only.** A bilinear transform moves the edges (a standard result, not proved in Lean).
+/// The Cookbook's digital formula for `Q` from `BW` has a further factor `ω₀/sin(ω₀)` for this,
+/// which is not used here.
 ///
 /// **What each function computes**, each operation rounded in `f64`, in this order and grouping,
 /// with `LN_2` the constant `core::f64::consts::LN_2` and `sqrt`, `asinh`, `sinh` libm's:
@@ -44,12 +44,12 @@ use core::f64::consts::LN_2 as LN_2_F64;
 /// ```
 ///
 /// `w1` is `w0 / k` because `√(1 + h²) - h` loses digits for small `q`, and the center is
-/// `sqrt(w1) * sqrt(w2)` because the product `w1 * w2` can overflow or underflow.
+/// `sqrt(w1) * sqrt(w2)` because the product `w1 * w2` can overflow or underflow (follows from
+/// IEEE 754 rounding, not proved; the tests check a case of the loss and of the overflow).
 ///
 /// **Range.** Meant for finite `w0 > 0`, `q > 0`, `0 < w1 < w2` and `bw > 0`; nothing is checked,
 /// and outside these ranges, or on overflow, results can be infinite or NaN. The following follows
-/// from IEEE 754 rounding, not proved; checked by the tests. For finite
-/// arguments `w0 > 0`, `w1` and `w2`:
+/// from IEEE 754 rounding, not proved; checked by the tests. For finite `w0 > 0`, `w1` and `w2`:
 ///
 /// - `band_edges_f64` gives `(0, +∞)` for `q = 0.0`, and also for a positive `q` so small that
 ///   `h * h` overflows (below about `3.7e-155`, or `2.7e-20` in `f32`); it gives `(w0, w0)` for
@@ -61,12 +61,13 @@ use core::f64::consts::LN_2 as LN_2_F64;
 ///   depend on libm's `asinh` and `sinh` too.
 /// - A NaN argument gives NaN in every result.
 ///
-/// **Accuracy (measured, not proved).** In the tests, over `q` from `1e-3` to `1e3`, with `ε` the
-/// format's machine epsilon: `w1 * w2` is within `4·ε` of `w0²`, relative; `w2 - w1` is within
-/// `4·ε·w2` of `w0/q`; `q_from_octaves_f64(octaves_from_q_f64(q))` is within `16·ε` of `q`,
+/// **Accuracy (measured, not proved).** In the tests, over `w0` from 0.01 to `1e5` and `q` from
+/// `1e-3` to `1e3`, with `ε = 2^-52`: `w1 * w2` is within `4·ε` of `w0²`, relative; `w2 - w1` is
+/// within `4·ε·w2` of `w0/q`; `q_from_octaves_f64(octaves_from_q_f64(q))` is within `16·ε` of `q`,
 /// relative; and `q_from_edges_f64` of the edges gives `w0` within `4·ε` and `q` within
 /// `4·ε·(1 + q)`, relative. The last grows with `q` because the edges of a narrow band nearly
-/// coincide, so rounding them changes their difference more.
+/// coincide, so rounding them changes their difference more (worked out outside Lean, not proved).
+/// Each `f32` function is within `4·2^-23`, relative, of the `f64` one for the same arguments.
 ///
 /// Proved in Lean (`proofs/ConjureDSPLib/Analog/Band*.lean`), under the assumptions in
 /// `proofs/README.md`; each `_f64` theorem named here has an `_f32` version:
@@ -97,9 +98,10 @@ use core::f64::consts::LN_2 as LN_2_F64;
 ///   (`analog.bpFirst_real_at_edges`, `analog.bpSecond_real_at_edges`), and about the Cookbook's
 ///   sections, for `A > 0` (`analog.cookbook.bandPassPeak_real_at_edges`,
 ///   `analog.cookbook.bandPassSkirt_real_at_edges`, `analog.cookbook.notch_real_at_edges`,
-///   `analog.cookbook.peaking_real_at_edges`).
+///   `analog.cookbook.peaking_real_at_edges`, `analog.cookbook.peaking_real_db_at_edges`).
 ///
-/// Not proved: an error bound for the other three functions.
+/// Not proved: that libm's `sqrt` meets those hypotheses, and an error bound for the other three
+/// functions.
 pub fn band_edges_f64(w0: f64, q: f64) -> (f64, f64) {
     let h = 1.0 / (2.0 * q);
     let k = libm::sqrt(1.0 + h * h) + h;

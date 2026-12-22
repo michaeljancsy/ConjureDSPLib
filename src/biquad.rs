@@ -216,11 +216,8 @@
 //! Second Order Digital Filters", technical note, 14 February 2016
 //! (<https://www.vicanek.de/articles/BiquadFits.pdf>; equation and section numbers are his): the
 //! poles come from the analog ones by impulse invariance, and the numerator is chosen so that the
-//! magnitude equals the analog prototype's at a few frequencies. Earlier matched designs, not
-//! implemented here: S. J. Orfanidis, "Digital Parametric Equalizer Design With Prescribed
-//! Nyquist-Frequency Gain", *Journal of the Audio Engineering Society*, vol. 45, no. 6, pp.
-//! 444-455, June 1997; M. Massberg, "Digital Low-Pass Filter Design with Analog-Matched Magnitude
-//! Response", AES 131st Convention, New York, October 2011, paper 8551.
+//! magnitude equals the analog prototype's at a few frequencies, in exact arithmetic and, for the
+//! designs of section 4 except the high-pass, when the square roots' arguments are not negative.
 //!
 //! With `ω0 = 2π·freq_hz/sample_rate_hz` and the damping ratio `ζ = 1/(2Q)` (Vicanek's `q`), the
 //! poles are (eq. (12))
@@ -240,7 +237,9 @@
 //! ```
 //!
 //! Below, the `φ`s are at `ω0`, `P = A0·φ0 + A1·φ1 + A2·φ2` and
-//! `S = -A0 + A1 + 4·(φ0 - φ1)·A2`. The designs of section 4 match at DC and at `ω0`:
+//! `S = -A0 + A1 + 4·(φ0 - φ1)·A2`. The designs of section 4 match at DC and at `ω0`, in exact
+//! arithmetic, when the square roots' arguments are not negative (at DC, only the peaking EQ needs
+//! that; the high-pass's is always positive):
 //!
 //! - [`CoeffsF64::matched_low_pass`] (eqs. (31) to (34)): `B1 = (P·Q² - A0·φ0)/φ1`,
 //!   `b0 = (1 + a1 + a2 + √B1)/2`, `b1 = 1 + a1 + a2 - b0`, `b2 = 0`.
@@ -263,12 +262,18 @@
 //! - [`CoeffsF64::matched_band_pass_simple`] (eqs. (50), (51)): `r0 = (1 + a1 + a2)/(π·f0·Q)`,
 //!   `r1 = (1 - a1 + a2)·(f0/Q)/D`, `b1 = -r1/2`, `b0 = (r0 - b1)/2`, `b2 = -b0 - b1`.
 //!
-//! Each computes the operations its documentation lists, in that order, in `f64`, with libm's
-//! functions, and never panics, for any arguments (`biquad.CoeffsF64.matched_low_pass_eq` and one
-//! for each other design, under the assumptions in `proofs/README.md`, where libm's functions are
-//! unknown functions that always return). Vicanek writes that the low-pass and high-pass of
-//! section 4 need double precision, so the [`CoeffsF32`] versions convert their arguments to
-//! `f64`, compute there, and round each finished coefficient to `f32`
+//! The code computes these formulas rearranged to limit cancellation at low cutoffs, with the same
+//! values in exact arithmetic for `0 < ω0 < π`, `Q > 0` and `G > 0`, and for the peaking EQ
+//! `B1 >= 0` (`biquad.matchedLowPassCode_real_eq`, `biquad.matchedHighPassCode_real_eq`,
+//! `biquad.matchedBandPassCode_real_eq`, `biquad.matchedPeakCode_real_eq`, and
+//! `biquad.matchedS0_real_eq` for the poles).
+//!
+//! Each function computes the operations its documentation lists, in that order, in `f64`, with
+//! libm's functions, and never panics, for any arguments (`biquad.CoeffsF64.matched_low_pass_eq`
+//! and one for each other design, under the assumptions in `proofs/README.md`, where libm's
+//! functions are unknown functions that always return). Vicanek writes that the low-pass and
+//! high-pass of section 4 need double precision, so the [`CoeffsF32`] versions convert their
+//! arguments to `f64`, compute there, and round each finished coefficient to `f32`
 //! (`biquad.CoeffsF32.matched_low_pass_eq` and the others).
 //!
 //! Proved in Lean of the formulas above in exact arithmetic
@@ -308,19 +313,19 @@
 //!   peaking EQ with `Q = 1` and -20 dB within 4.0 dB; the simpler low-pass, high-pass and
 //!   band-pass with `Q = 3` within 1.5, 5.0 and 1.9 dB. The bilinear transform's low-pass and
 //!   band-pass are more than 18 dB below the analog magnitude at 0.95 of Nyquist.
-//! - On a grid of cutoffs from 0.001 to 0.999 of Nyquist and `Q` from 0.1 to 50 (and gains from
-//!   -60 to 60 dB), all coefficients are finite, and `|a2| < 1` and `|a1| < 1 + a2` hold for the
-//!   stored `f64` and `f32` coefficients.
-//! - At 1 Hz and 48 kHz, for `Q` = 0.5, 1/√2, 2 and 10, `matched_low_pass` gives a NaN `b0`, and
-//!   the stored `f32` coefficients of the section-4 low-pass, high-pass and band-pass fail
-//!   `|a1| < 1 + a2`.
+//! - On a grid of cutoffs from 1e-6 to 0.4999 of a 48 kHz sample rate and `Q` from 0.1 to 100 (and
+//!   gains from -60 to 60 dB), all coefficients are finite, and `|a2| < 1` and `|a1| < 1 + a2` hold
+//!   for the stored `f64` coefficients. The `f64` gain at `ω0` is within 1e-5 of the exact one,
+//!   relative to it (1e-3 for the peaking EQ).
+//! - On the same grid, the stored `f32` coefficients of all seven designs fail `|a1| < 1 + a2` at
+//!   some cutoffs below 4.8e-5 of the sample rate (2.3 Hz at 48 kHz), and at none above: rounding
+//!   the finished coefficients to `f32` moves the poles.
 //!
 //! Intended arguments: `0 < freq_hz < sample_rate_hz / 2`, a finite `q > 0`, and a finite
 //! `gain_db`. Nothing is checked. Outside these ranges the coefficients may be infinite or NaN: a
 //! NaN frequency, rate or `q` makes every coefficient NaN but the low-passes' `b2 = 0`, and at
 //! 0 Hz both poles are at `z = 1` and the section-4 numerators have a NaN `b0` (follows from IEEE
-//! 754 rounding, not proved; checked by the tests). So may a positive `q` so small that `ζ·ω0` is
-//! above about 710, where `cosh` overflows (worked out outside Lean, not proved).
+//! 754 rounding, not proved; checked by the tests).
 //!
 //! Flushing subnormal numbers to zero is the caller's job (if the caller turns on the processor's
 //! flush-to-zero mode, the error bounds are not proved for that mode; see `proofs/README.md`).

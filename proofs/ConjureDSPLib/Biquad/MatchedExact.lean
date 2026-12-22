@@ -8,7 +8,8 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 /-!
 # The magnitude-matched biquads in exact arithmetic
 
-The formulas of the `CoeffsF64::matched_*` functions (`src/biquad/matched.rs`) on real numbers,
+The formulas of the `CoeffsF64::matched_*` functions (`src/biquad/matched.rs`) on real numbers, as
+Vicanek writes them and, in the last section, as the code computes them,
 for a real `w0` (the cutoff or center frequency in radians per sample) and a real `q` (the quality
 factor `Q`), after M. Vicanek, "Matched Second Order Digital Filters" (2016), whose equation
 numbers are cited. The digital transfer function `H` is `zTransfer_real` (`Biquad/Exact.lean`),
@@ -21,7 +22,7 @@ proves:
    `phiForm_real_den_pos`: its denominator is positive when `|a2| < 1` and `|a1| < 1 + a2`.
    Helpers: `normSq_poly_eq_phiForm` (one polynomial), `phi1_real_pos` (`φ1 > 0` for
    `0 < w < π`), `norm_zTransfer_real_sq_of` (from given `B0`, `B1`, `B2`), `zTransfer_real_one`
-   and `zTransfer_real_neg_one` (`H(1)` and `H(-1)`), `norm_eq_of_sq`.
+   and `zTransfer_real_neg_one` (`H(1)` and `H(-1)`).
 2. `matched_real_stable`: the poles of eq. (12) satisfy `|a2| < 1` and `|a1| < 1 + a2`, for
    `w0 > 0` and a damping ratio `ζ > 0` (`matched_real_stable_q`: with `ζ = 1/(2q)`).
    `matched_real_poles_complex`, `matched_real_poles_real`: they are the exponentials of the
@@ -40,6 +41,10 @@ proves:
    their conditions at DC: `matchedLowPassSimple_real_match`,
    `matchedHighPassSimple_real_match`, `matchedBandPassSimple_real_match`. Helper:
    `matchedNyquistRoot_real_pos`.
+7. The code's rearranged expressions equal the formulas above: `matchedS0_real_eq` (the poles),
+   `matchedLowPassCode_real_eq`, `matchedHighPassCode_real_eq`, `matchedBandPassCode_real_eq`,
+   `matchedPeakCode_real_eq`. Helpers: `matchedD_real_eq`, `matchedA1_real_eq_code`,
+   `matchedA2_real_eq_sq`, `matchedP_real_eq`, `matchedBeta_real_eq`.
 -/
 
 @[expose] public section
@@ -358,10 +363,6 @@ theorem zTransfer_real_neg_one (c : CoeffsReal) :
     zTransfer_real c (-1) = (((c.b0 - c.b1 + c.b2) / (1 - c.a1 + c.a2) : ℝ) : ℂ) := by
   simp [zTransfer_real, inv_neg, sub_eq_add_neg]
 
-/-- `|H|` from `|H|²`, for `g ≥ 0`. -/
-theorem norm_eq_of_sq (z : ℂ) (g : ℝ) (hg : 0 ≤ g) (h : ‖z‖ ^ 2 = g ^ 2) : ‖z‖ = g :=
-  (sq_eq_sq₀ (norm_nonneg _) hg).1 h
-
 /-! ## Matched low-pass (section 4.1) -/
 
 /-- `B1 = (P·q² - A0·φ0)/φ1`, eq. (32). -/
@@ -399,8 +400,8 @@ theorem matchedLowPass_real_cutoff (w0 q : ℝ) (h0 : 0 < w0) (hπ : w0 < Real.p
   obtain ⟨h2, h1⟩ := matched_real_stable_q w0 q h0 hq
   have hP := phiForm_real_den_pos _ _ w0 h2 h1
   have hφ := phi1_real_pos w0 h0 hπ
-  apply norm_eq_of_sq _ _ hq.le
-  rw [norm_zTransfer_real_sq_of _ w0
+  apply cookbook.norm_eq_of_normSq_eq _ _ hq.le
+  rw [← Complex.sq_norm, norm_zTransfer_real_sq_of _ w0
     ((1 + matchedA1_real w0 (1 / (2 * q)) + matchedA2_real w0 (1 / (2 * q))) ^ 2)
     (matchedLowPassB1_real w0 q) 0 (by simp only [matchedLowPass_real]; ring)
     (by simp only [matchedLowPass_real]; linear_combination Real.sq_sqrt hB)
@@ -439,8 +440,8 @@ theorem matchedHighPass_real_cutoff (w0 q : ℝ) (h0 : 0 < w0) (hπ : w0 < Real.
   obtain ⟨h2, h1⟩ := matched_real_stable_q w0 q h0 hq
   have hP : 0 < denPower_real _ _ w0 := phiForm_real_den_pos _ _ w0 h2 h1
   have hφ := phi1_real_pos w0 h0 hπ
-  refine ⟨hP, norm_eq_of_sq _ _ hq.le ?_⟩
-  rw [norm_zTransfer_real_sq_of _ w0 0 (16 * (matchedHighPass_real w0 q).b0 ^ 2)
+  refine ⟨hP, cookbook.norm_eq_of_normSq_eq _ _ hq.le ?_⟩
+  rw [← Complex.sq_norm, norm_zTransfer_real_sq_of _ w0 0 (16 * (matchedHighPass_real w0 q).b0 ^ 2)
     (-4 * (matchedHighPass_real w0 q).b0 ^ 2) (by simp only [matchedHighPass_real]; ring)
     (by simp only [matchedHighPass_real]; ring) (by simp only [matchedHighPass_real]; ring)]
   rw [div_eq_iff (by exact hP.ne')]
@@ -515,9 +516,9 @@ theorem matchedBandPass_real_center (w0 q : ℝ) (h0 : 0 < w0) (hπ : w0 < Real.
   have hS : phiSlope_real 0 (matchedBandPassB1_real w0 q) (matchedBandPassB2_real w0 q) w0 =
       denSlope_real (matchedA1_real w0 (1 / (2 * q))) (matchedA2_real w0 (1 / (2 * q))) w0 * 1 := by
     simp only [phiSlope_real, matchedBandPassB1_real]; ring
-  refine ⟨norm_eq_of_sq _ _ zero_le_one ?_,
+  refine ⟨cookbook.norm_eq_of_normSq_eq _ _ zero_le_one ?_,
     hasDerivAt_norm_zTransfer_real_sq _ w0 1 _ _ _ h2 h1 e0 e1 e2 hN hS⟩
-  rw [norm_zTransfer_real_sq_of _ w0 _ _ _ e0 e1 e2, hN, mul_one, one_pow]
+  rw [← Complex.sq_norm, norm_zTransfer_real_sq_of _ w0 _ _ _ e0 e1 e2, hN, mul_one, one_pow]
   exact div_self hP.ne'
 
 /-! ## Matched peaking EQ (section 4.4) -/
@@ -579,7 +580,7 @@ theorem matchedPeak_real_match (w0 q G : ℝ) (h0 : 0 < w0) (hπ : w0 < Real.pi)
       (matchedPeakB1_real w0 q G) (matchedPeakB2_real w0 q G) w0 =
       denSlope_real (matchedPeak_real w0 q G).a1 (matchedPeak_real w0 q G).a2 w0 * G ^ 2 := by
     simp only [phiSlope_real, matchedPeakB1_real, matchedPeak_real]; ring
-  refine ⟨?_, norm_eq_of_sq _ _ hG.le ?_,
+  refine ⟨?_, cookbook.norm_eq_of_normSq_eq _ _ hG.le ?_,
     hasDerivAt_norm_zTransfer_real_sq _ w0 (G ^ 2) _ _ _ h2 h1 e0 e1 e2 hN hS⟩
   · rw [zTransfer_real_one, show (matchedPeak_real w0 q G).b0 + (matchedPeak_real w0 q G).b1 +
       (matchedPeak_real w0 q G).b2 = _ from e, Real.sqrt_sq (by exact (by linarith : (0:ℝ) ≤
@@ -587,7 +588,7 @@ theorem matchedPeak_real_match (w0 q G : ℝ) (h0 : 0 < w0) (hπ : w0 < Real.pi)
         matchedA2_real w0 (matchedPeakZeta_real q G)))]
     rw [div_self (by exact (by linarith : (1 : ℝ) + matchedA1_real w0 (matchedPeakZeta_real q G) +
         matchedA2_real w0 (matchedPeakZeta_real q G) ≠ 0)), ofReal_one]
-  · rw [norm_zTransfer_real_sq_of _ w0 _ _ _ e0 e1 e2, hN]
+  · rw [← Complex.sq_norm, norm_zTransfer_real_sq_of _ w0 _ _ _ e0 e1 e2, hN]
     exact mul_div_cancel_left₀ _ hP.ne'
 
 /-- **At 0 dB the filter does nothing**: for `0 < w0 < π`, `q > 0` and `G = 1`, `b0 = 1`,
@@ -799,6 +800,254 @@ theorem matchedBandPassSimple_real_match (w0 q : ℝ) (h0 : 0 < w0) (hq : 0 < q)
       mul_div_cancel_left₀ _ hn, div_pow, hs]
     field_simp
     ring
+
+/-! ## The code's rearranged expressions
+
+The Rust code computes the formulas above rearranged, so that rounding hurts less at low cutoffs.
+The definitions below follow the code's expressions on real numbers, with `expm1(x)` as
+`e^x - 1` and `0.5·x` as `x/2`. -/
+
+/-- The code's `s0`, for `1 + a1 + a2`. -/
+noncomputable def matchedS0_real (w0 ζ : ℝ) : ℝ :=
+  if ζ ≤ 1 then
+    (Real.exp (-ζ * w0) - 1) * (Real.exp (-ζ * w0) - 1) + 4 * Real.exp (-ζ * w0) *
+      (Real.sin (Real.sqrt (1 - ζ * ζ) * w0 / 2) * Real.sin (Real.sqrt (1 - ζ * ζ) * w0 / 2))
+  else
+    (Real.exp (-w0 / (ζ + Real.sqrt (ζ * ζ - 1))) - 1) *
+      (Real.exp (-(ζ + Real.sqrt (ζ * ζ - 1)) * w0) - 1)
+
+/-- `s0 = 1 + a1 + a2`, for every real `w0` and `ζ`: a half-angle identity for `ζ ≤ 1`, and
+`(ζ + √(ζ² - 1))·(ζ - √(ζ² - 1)) = 1` for `ζ > 1`. -/
+theorem matchedS0_real_eq (w0 ζ : ℝ) :
+    matchedS0_real w0 ζ = 1 + matchedA1_real w0 ζ + matchedA2_real w0 ζ := by
+  by_cases h : ζ ≤ 1
+  · rw [matchedS0_real, ite_eq_left h, matchedA1_real, ite_eq_left h, matchedA2_real,
+      show -2 * ζ * w0 = -ζ * w0 + -ζ * w0 by ring, Real.exp_add]
+    generalize Real.sqrt (1 - ζ * ζ) * w0 = x
+    have h1 : Real.cos x = 1 - 2 * Real.sin (x / 2) ^ 2 := by
+      rw [Real.sin_sq, ← mul_div_cancel₀ x (two_ne_zero' ℝ), Real.cos_two_mul,
+        mul_div_cancel_left₀ _ (two_ne_zero' ℝ)]
+      ring
+    rw [h1]; ring
+  · obtain ⟨e1, e2, -⟩ := matched_real_poles_real w0 ζ (not_le.mp h)
+    have hr := Real.sqrt_nonneg (ζ * ζ - 1)
+    have hr2 : Real.sqrt (ζ * ζ - 1) ^ 2 = ζ * ζ - 1 := Real.sq_sqrt (by nlinarith)
+    rw [matchedS0_real, ite_eq_right h, e1, e2]
+    generalize Real.sqrt (ζ * ζ - 1) = r at hr hr2
+    have hρ : ζ + r ≠ 0 := by linarith
+    have e : -w0 / (ζ + r) = (-ζ + r) * w0 := by
+      rw [div_eq_iff hρ]; linear_combination (-w0) * hr2
+    rw [e, show -(ζ + r) * w0 = (-ζ - r) * w0 by ring]
+    ring
+
+/-- The code's `d = -expm1(-2·ζ·w0)`, for `1 - a2`. -/
+noncomputable def matchedD_real (w0 ζ : ℝ) : ℝ := -(Real.exp (-2 * ζ * w0) - 1)
+
+/-- `d = 1 - a2`. -/
+theorem matchedD_real_eq (w0 ζ : ℝ) : matchedD_real w0 ζ = 1 - matchedA2_real w0 ζ := by
+  rw [matchedD_real, matchedA2_real]; ring
+
+/-- The code's `a1 = s0 - (1 + a2)` is eq. (12)'s. -/
+theorem matchedA1_real_eq_code (w0 ζ : ℝ) :
+    1 + matchedA1_real w0 ζ + matchedA2_real w0 ζ - (1 + matchedA2_real w0 ζ) =
+      matchedA1_real w0 ζ := by ring
+
+/-- `(e^(-ζ·w0))² = a2`. -/
+theorem matchedA2_real_eq_sq (w0 ζ : ℝ) : Real.exp (-ζ * w0) ^ 2 = matchedA2_real w0 ζ := by
+  rw [matchedA2_real, ← Real.exp_nat_mul]; congr 1; push_cast; ring
+
+/-- The code's `r = s0 - 2·(1 + a2)·φ1`. -/
+noncomputable def matchedR_real (s0 a2 w : ℝ) : ℝ := s0 - 2 * (1 + a2) * phi1_real w
+
+/-- The code's `P = r² + 4·d²·φ0·φ1`. -/
+noncomputable def matchedP_real (s0 a2 d w : ℝ) : ℝ :=
+  matchedR_real s0 a2 w * matchedR_real s0 a2 w + 4 * (d * d) * (phi0_real w * phi1_real w)
+
+/-- `r² + 4·d²·φ0·φ1 = A0·φ0 + A1·φ1 + A2·φ2`, for `s0 = 1 + a1 + a2` and `d = 1 - a2`. -/
+theorem matchedP_real_eq (a1 a2 w : ℝ) :
+    matchedP_real (1 + a1 + a2) a2 (1 - a2) w = denPower_real a1 a2 w := by
+  simp only [matchedP_real, matchedR_real, denPower_real, phiForm_real, phi2_real, phi0_real]
+  ring
+
+/-- The code's band-pass `B2 = (h - 2·e)·(h + 2·e)`. -/
+noncomputable def matchedBeta2_real (h e : ℝ) : ℝ := (h - 2 * e) * (h + 2 * e)
+
+/-- The code's band-pass `B1 = P/φ1 - 4·φ0·B2`. -/
+noncomputable def matchedBeta1_real (h e P w : ℝ) : ℝ :=
+  P / phi1_real w - 4 * phi0_real w * matchedBeta2_real h e
+
+/-- With `h = s0/(2·φ1)` and `e² = a2`, for `φ1 ≠ 0`, the code's band-pass `B2` and `B1` are those
+of eq. (40). -/
+theorem matchedBeta_real_eq (a1 a2 e w : ℝ) (he : e ^ 2 = a2) (hφ : phi1_real w ≠ 0) :
+    matchedBeta2_real ((1 + a1 + a2) / (2 * phi1_real w)) e =
+        (denPower_real a1 a2 w - denSlope_real a1 a2 w * phi1_real w) / (4 * phi1_real w ^ 2) ∧
+      matchedBeta1_real ((1 + a1 + a2) / (2 * phi1_real w)) e (denPower_real a1 a2 w) w =
+        denSlope_real a1 a2 w + 4 * (phi1_real w - phi0_real w) *
+          ((denPower_real a1 a2 w - denSlope_real a1 a2 w * phi1_real w) /
+            (4 * phi1_real w ^ 2)) := by
+  have h2 : matchedBeta2_real ((1 + a1 + a2) / (2 * phi1_real w)) e =
+      (denPower_real a1 a2 w - denSlope_real a1 a2 w * phi1_real w) / (4 * phi1_real w ^ 2) := by
+    subst he
+    simp only [matchedBeta2_real, denPower_real, denSlope_real, phiForm_real, phiSlope_real,
+      phi2_real, phi0_real]
+    field_simp
+    ring
+  refine ⟨h2, ?_⟩
+  rw [matchedBeta1_real, h2, phi0_real]
+  field_simp
+  ring
+
+/-- The matched low-pass as the code computes it. -/
+noncomputable def matchedLowPassCode_real (w0 q : ℝ) : CoeffsReal :=
+  let ζ := 1 / (2 * q)
+  let s0 := matchedS0_real w0 ζ
+  let a2 := matchedA2_real w0 ζ
+  let a1 := s0 - (1 + a2)
+  let r := matchedR_real s0 a2 w0
+  let t := 2 * q * matchedD_real w0 ζ * Real.sin (w0 / 2)
+  let B1 := (phi0_real w0 * ((t - s0) * (t + s0)) + q * r * (q * r)) / phi1_real w0
+  let b0 := ((1 + a1 + a2) + Real.sqrt B1) / 2
+  { b0 := b0, b1 := (1 + a1 + a2) - b0, b2 := 0, a1 := a1, a2 := a2 }
+
+/-- The code's low-pass is eqs. (31) to (34), for every real `w0` and `q`. -/
+theorem matchedLowPassCode_real_eq (w0 q : ℝ) :
+    matchedLowPassCode_real w0 q = matchedLowPass_real w0 q := by
+  have hB : ∀ a1 a2 : ℝ, phi0_real w0 *
+      ((2 * q * (1 - a2) * Real.sin (w0 / 2) - (1 + a1 + a2)) *
+        (2 * q * (1 - a2) * Real.sin (w0 / 2) + (1 + a1 + a2))) +
+      q * matchedR_real (1 + a1 + a2) a2 w0 * (q * matchedR_real (1 + a1 + a2) a2 w0) =
+      denPower_real a1 a2 w0 * q ^ 2 - (1 + a1 + a2) ^ 2 * phi0_real w0 := by
+    intro a1 a2
+    simp only [matchedR_real, denPower_real, phiForm_real, phi2_real, phi0_real, phi1_real]
+    ring
+  simp only [matchedLowPassCode_real, matchedLowPass_real, matchedLowPassB1_real,
+    matchedS0_real_eq, matchedD_real_eq, matchedA1_real_eq_code, hB]
+
+/-- The matched high-pass as the code computes it. -/
+noncomputable def matchedHighPassCode_real (w0 q : ℝ) : CoeffsReal :=
+  let ζ := 1 / (2 * q)
+  let s0 := matchedS0_real w0 ζ
+  let a2 := matchedA2_real w0 ζ
+  let b0 := q * Real.sqrt (matchedP_real s0 a2 (matchedD_real w0 ζ) w0) / (4 * phi1_real w0)
+  { b0 := b0, b1 := -2 * b0, b2 := b0, a1 := s0 - (1 + a2), a2 := a2 }
+
+/-- The code's high-pass is eq. (36), for every real `w0` and `q`. -/
+theorem matchedHighPassCode_real_eq (w0 q : ℝ) :
+    matchedHighPassCode_real w0 q = matchedHighPass_real w0 q := by
+  simp only [matchedHighPassCode_real, matchedHighPass_real, matchedS0_real_eq, matchedD_real_eq,
+    matchedP_real_eq, matchedA1_real_eq_code]
+
+/-- The matched band-pass as the code computes it. -/
+noncomputable def matchedBandPassCode_real (w0 q : ℝ) : CoeffsReal :=
+  let ζ := 1 / (2 * q)
+  let s0 := matchedS0_real w0 ζ
+  let a2 := matchedA2_real w0 ζ
+  let P := matchedP_real s0 a2 (matchedD_real w0 ζ) w0
+  let h := s0 / (2 * phi1_real w0)
+  let e := Real.exp (-ζ * w0)
+  let b1 := -(Real.sqrt (matchedBeta1_real h e P w0) / 2)
+  let b0 := (Real.sqrt (matchedBeta2_real h e + b1 * b1) - b1) / 2
+  { b0 := b0, b1 := b1, b2 := -b0 - b1, a1 := s0 - (1 + a2), a2 := a2 }
+
+/-- The code's band-pass is eqs. (39) to (41), for `0 < w0 < π`. -/
+theorem matchedBandPassCode_real_eq (w0 q : ℝ) (h0 : 0 < w0) (hπ : w0 < Real.pi) :
+    matchedBandPassCode_real w0 q = matchedBandPass_real w0 q := by
+  obtain ⟨e2, e1⟩ := matchedBeta_real_eq (matchedA1_real w0 (1 / (2 * q)))
+    (matchedA2_real w0 (1 / (2 * q))) _ w0 (matchedA2_real_eq_sq w0 (1 / (2 * q)))
+    (phi1_real_pos w0 h0 hπ).ne'
+  simp only [matchedBandPassCode_real, matchedBandPass_real, matchedBandPassB1_real,
+    matchedBandPassB2_real, matchedS0_real_eq, matchedD_real_eq, matchedP_real_eq,
+    matchedA1_real_eq_code, e1, e2, ← pow_two]
+
+/-- The matched peaking EQ as the code computes it. -/
+noncomputable def matchedPeakCode_real (w0 q G : ℝ) : CoeffsReal :=
+  let ζ := matchedPeakZeta_real q G
+  let s0 := matchedS0_real w0 ζ
+  let a2 := matchedA2_real w0 ζ
+  let φ0 := phi0_real w0
+  let φ1 := phi1_real w0
+  let P := matchedP_real s0 a2 (matchedD_real w0 ζ) w0
+  let h := s0 / (2 * φ1)
+  let e := Real.exp (-ζ * w0)
+  let c1 := G * G * matchedBeta1_real h e P w0
+  let c2 := G * G * matchedBeta2_real h e
+  let r1 := Real.sqrt (c1 + s0 * s0 + 4 * (φ0 - φ1) * (h * h))
+  let w := (s0 + r1) / 2
+  let v := (c1 - 4 * φ1 * (h * h) * (2 - φ1)) / (r1 + 2 * h) / 2 + φ1 * h
+  let b0 := (w + Real.sqrt (v * (w + h) + c2)) / 2
+  { b0 := b0, b1 := (s0 - r1) / 2, b2 := -(c2 - h * h) / (4 * b0), a1 := s0 - (1 + a2),
+    a2 := a2 }
+
+/-- The code's peaking EQ is eqs. (44), (45) and (29), for `0 < w0 < π`, `q > 0`, `G > 0` and
+`B1 ≥ 0`. -/
+theorem matchedPeakCode_real_eq (w0 q G : ℝ) (h0 : 0 < w0) (hπ : w0 < Real.pi) (hq : 0 < q)
+    (hG : 0 < G) (hB1 : 0 ≤ matchedPeakB1_real w0 q G) :
+    matchedPeakCode_real w0 q G = matchedPeak_real w0 q G := by
+  have hζ : 0 < matchedPeakZeta_real q G := by
+    have := Real.sqrt_pos.mpr hG
+    rw [matchedPeakZeta_real]; positivity
+  obtain ⟨-, h1⟩ := matched_real_stable w0 _ h0 hζ
+  have hφ := phi1_real_pos w0 h0 hπ
+  have hs := (abs_lt.mp h1).1
+  obtain ⟨e2, e1⟩ := matchedBeta_real_eq (matchedA1_real w0 (matchedPeakZeta_real q G))
+    (matchedA2_real w0 (matchedPeakZeta_real q G)) _ w0
+    (matchedA2_real_eq_sq w0 (matchedPeakZeta_real q G)) hφ.ne'
+  simp only [matchedPeakCode_real, matchedPeak_real, matchedS0_real_eq, matchedD_real_eq,
+    matchedP_real_eq, matchedA1_real_eq_code, e1, e2]
+  have hc1 : matchedPeakB1_real w0 q G =
+      denSlope_real (matchedA1_real w0 (matchedPeakZeta_real q G))
+          (matchedA2_real w0 (matchedPeakZeta_real q G)) w0 * G ^ 2 +
+        (1 + matchedA1_real w0 (matchedPeakZeta_real q G) +
+          matchedA2_real w0 (matchedPeakZeta_real q G)) ^ 2 +
+        4 * (phi1_real w0 - phi0_real w0) * matchedPeakB2_real w0 q G := rfl
+  have hc2 : matchedPeakB2_real w0 q G =
+      (denPower_real (matchedA1_real w0 (matchedPeakZeta_real q G))
+          (matchedA2_real w0 (matchedPeakZeta_real q G)) w0 * G ^ 2 -
+        denSlope_real (matchedA1_real w0 (matchedPeakZeta_real q G))
+          (matchedA2_real w0 (matchedPeakZeta_real q G)) w0 * G ^ 2 * phi1_real w0 -
+        (1 + matchedA1_real w0 (matchedPeakZeta_real q G) +
+          matchedA2_real w0 (matchedPeakZeta_real q G)) ^ 2) / (4 * phi1_real w0 ^ 2) := rfl
+  clear e1 e2
+  simp only [matchedB2_real, matchedB0_real, matchedB1_real, matchedW_real]
+  generalize matchedPeakB1_real w0 q G = B1 at *
+  generalize matchedPeakB2_real w0 q G = B2 at *
+  generalize denPower_real _ _ w0 = P at *
+  generalize denSlope_real _ _ w0 = T at *
+  generalize matchedA1_real w0 (matchedPeakZeta_real q G) = a1 at *
+  generalize matchedA2_real w0 (matchedPeakZeta_real q G) = a2 at *
+  rw [phi0_real] at *
+  generalize phi1_real w0 = φ at *
+  rw [Real.sqrt_sq (by linarith)]
+  have hs0 : 0 < 1 + a1 + a2 := by linarith
+  generalize 1 + a1 + a2 = s at *
+  have k2 : G * G * ((P - T * φ) / (4 * φ ^ 2)) - s / (2 * φ) * (s / (2 * φ)) = B2 := by
+    rw [hc2]; field_simp; ring
+  have k1 : G * G * (T + 4 * (φ - (1 - φ)) * ((P - T * φ) / (4 * φ ^ 2))) + s * s +
+      4 * (1 - φ - φ) * (s / (2 * φ) * (s / (2 * φ))) = B1 := by
+    rw [hc1, ← k2]; ring
+  have hr := Real.sqrt_nonneg B1
+  have hr2 := Real.sq_sqrt hB1
+  rw [k1, k2]
+  have hh : 0 < s / (2 * φ) := by positivity
+  have ks : s = 2 * φ * (s / (2 * φ)) := by field_simp
+  have hv : (G * G * (T + 4 * (φ - (1 - φ)) * ((P - T * φ) / (4 * φ ^ 2))) -
+      4 * φ * (s / (2 * φ) * (s / (2 * φ))) * (2 - φ)) / (Real.sqrt B1 + 2 * (s / (2 * φ))) =
+      Real.sqrt B1 - 2 * (s / (2 * φ)) := by
+    rw [div_eq_iff (by positivity)]
+    have k1' : G * G * (T + 4 * (φ - (1 - φ)) * ((P - T * φ) / (4 * φ ^ 2))) =
+      B1 - s * s - 4 * (1 - φ - φ) * (s / (2 * φ) * (s / (2 * φ))) := by linarith
+    rw [k1']
+    generalize s / (2 * φ) = h at *
+    rw [ks]
+    linear_combination -hr2
+  rw [hv]
+  have kw : ((Real.sqrt B1 - 2 * (s / (2 * φ))) / 2 + φ * (s / (2 * φ))) *
+      ((s + Real.sqrt B1) / 2 + s / (2 * φ)) + G * G * ((P - T * φ) / (4 * φ ^ 2)) =
+      ((s + Real.sqrt B1) / 2) ^ 2 + B2 := by
+    rw [← k2]
+    generalize s / (2 * φ) = h at *
+    rw [ks]; ring
+  rw [kw]
 
 end conjure_dsp_lib.biquad
 

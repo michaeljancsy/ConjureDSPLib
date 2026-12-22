@@ -3,6 +3,23 @@ module
 public import ConjureDSPLib.FftReal.Spec
 public import ConjureDSPLib.Gain.SpecF64
 public import ConjureDSPLib.Delay.Basic
+public import ConjureDSPLib.Complex.BridgeF64
+
+/-!
+# The real FFT in f64: what the translated Rust does
+
+About the `_f64` functions of `src/fft_real.rs`, as Aeneas translated them. This file proves, for
+any arguments:
+
+1. `forward_f64_ok`, `inverse_f64_ok`, `init_trig_f64_ok`, `rescale_f64_ok`: they never fail.
+2. `forward_f64_eq`, `inverse_f64_eq`: for valid sizes, the output is exactly `forward` or
+   `inverse` of `Basic.lean` with every operation in Lean's `Float` (IEEE binary64), and `scratch`
+   changes only in its first `n` numbers, for `n ≥ 8`; `forward_f64_invalid`,
+   `inverse_f64_invalid`: for other sizes they return `false` and write nothing.
+3. `init_trig_f64_eq`, `init_trig_f64_invalid`: entry `k` of the table is `trigEntry_f64 k`, which
+   is `libm.cosModel_f64` of the stated argument (`trigEntry_f64_level`).
+4. `rescale_f64_eq`: every element is multiplied by `1.0 / n`.
+-/
 
 @[expose] public section
 
@@ -1069,7 +1086,7 @@ theorem inverse_f64_eq (f x scratch trig : Slice Float) (bits : ℕ) (hbits : bi
       · simp only [hs1, hfl, ite_eq_right (Nat.not_lt.mpr hk)]
     · rename_i h
       step with inverse_pass_n_f64_spec (h := 2 ^ (c + 1)) as ⟨x1, hx1l, hx1⟩
-      refine ⟨hx1l, fun k hk => ?_⟩
+      refine ⟨hx1l, fun k hk => ?_, by simp⟩
       simp only [h, decide_false, Bool.false_eq_true, ↓reduceIte, hx1, hfl, hk]
       rfl
   obtain ⟨⟨x1, s1⟩, hr, hx1l, hs1l, hd, hrest⟩ := delay.exists_ok_of_spec key
@@ -1124,6 +1141,216 @@ theorem inverse_f64_ok (f x scratch trig : Slice Float) :
       (inverse_f64_eq f x scratch trig bits hb hx hf hs ht)
     exact ⟨r, hr⟩
   · exact ⟨_, inverse_f64_invalid f x scratch trig h⟩
+
+/-! ## The cosine table -/
+
+/-- Entry `k` of the cosine table in binary64: with `len` the largest power of two that is at most
+`k + 4` and `i = k + 4 - len`, `libm.cosModel_f64 (i * (PI / (len * 2)))`, with `i` and `len * 2`
+converted by `castNat_f64`. -/
+def trigEntry_f64 (k : ℕ) : Float :=
+  libm.cosModel_f64 (gain.castNat_f64 (k + 4 - 2 ^ Nat.log2 (k + 4)) *
+    (core.f64.consts.PI / gain.castNat_f64 (2 ^ Nat.log2 (k + 4) * 2)))
+
+/-- Entry `i` of level `l ≥ 3`, at `2^(l-1) - 4 + i`, is `cos(i * (PI / (2^(l-1) * 2)))`. -/
+theorem trigEntry_f64_level (l i : ℕ) (hl : 3 ≤ l) (hi : i < 2 ^ (l - 1)) :
+    trigEntry_f64 (2 ^ (l - 1) - 4 + i) = libm.cosModel_f64 (gain.castNat_f64 i *
+      (core.f64.consts.PI / gain.castNat_f64 (2 ^ (l - 1) * 2))) := by
+  have h4 : 2 ^ 2 ≤ 2 ^ (l - 1) := Nat.pow_le_pow_right (by norm_num) (by omega)
+  have e : 2 ^ (l - 1) - 4 + i + 4 = 2 ^ (l - 1) + i := by omega
+  have hlog : Nat.log2 (2 ^ (l - 1) + i) = l - 1 :=
+    (Nat.log2_eq_iff (by positivity)).mpr ⟨by omega, by rw [pow_succ]; omega⟩
+  rw [trigEntry_f64, e, hlog, Nat.add_sub_cancel_left]
+
+/-- One level of the table: never fails, writes its `len` entries from `len - 4` on, and changes
+nothing else. -/
+theorem init_level_f64_spec (trig : Slice Float) (len : Std.Usize) (m : Float)
+    (h4 : 4 ≤ len.val) (ht : 2 * len.val - 4 ≤ trig.length) :
+    init_level_f64 trig len m ⦃ t => t.length = trig.length ∧
+      vals t.val = fun k => if len.val ≤ k + 4 ∧ k + 4 < 2 * len.val
+        then libm.cosModel_f64 (gain.castNat_f64 (k + 4 - len.val) * m) else vals trig.val k ⦄ := by
+  unfold init_level_f64 init_level_f64_loop
+  apply loop.spec_decr_nat (fun x => len.val - x.2.val)
+    (fun x => x.1.length = trig.length ∧ x.2.val ≤ len.val ∧
+      vals x.1.val = fun k => if len.val ≤ k + 4 ∧ k + 4 < len.val + x.2.val
+        then libm.cosModel_f64 (gain.castNat_f64 (k + 4 - len.val) * m) else vals trig.val k)
+  · rintro ⟨t, i⟩ ⟨hl, hi, hv⟩
+    simp only at hl hi hv
+    simp only [init_level_f64_loop.body, libm.math.cos.cos, lift, bind_ok,
+      gain.usize_toFloat_eq_castNat_f64]
+    split
+    · have hlt : i.val < len.val := by scalar_tac
+      step as ⟨i1, hi1⟩
+      step as ⟨i2, hi2⟩
+      step with update_spec as ⟨t1, ht1l, ht1⟩
+      step as ⟨i3, hi3⟩
+      refine ⟨by omega, by omega, ?_, by omega⟩
+      rw [ht1, hv]
+      funext k
+      by_cases hk : k = i2.val
+      · rw [ite_eq_left hk, ite_eq_left (by omega), show k + 4 - len.val = i.val by omega]
+        rfl
+      · rw [ite_eq_right hk]
+        exact if_congr (by omega) rfl rfl
+    · simp only [WP.spec_ok]
+      have : i.val = len.val := by scalar_tac
+      refine ⟨hl, ?_⟩
+      rw [hv, this, two_mul]
+  · refine ⟨rfl, Nat.zero_le _, ?_⟩
+    funext k
+    exact (ite_eq_right (by simp)).symm
+
+/-- **The cosine table**, in binary64: for `n = 2^bits` with `bits ≤ 30` and a `trig` of at least
+`trigLen n` entries, `init_trig_f64` never fails, returns `true`, sets entry `k < trigLen n` to
+`trigEntry_f64 k` (which does not depend on `n`), and leaves the others unchanged. -/
+theorem init_trig_f64_eq (trig : Slice Float) (n : Std.Usize) (hn : ValidSize n.val)
+    (ht : trigLen n.val ≤ trig.length) :
+    init_trig_f64 trig n ⦃ r => r.1 = true ∧
+      r.2.val = (List.range (trigLen n.val)).map trigEntry_f64 ++
+        trig.val.drop (trigLen n.val) ⦄ := by
+  unfold init_trig_f64
+  obtain ⟨b, hb, hbv⟩ := delay.exists_ok_of_spec (size_bits_spec n)
+  obtain ⟨l, hl, hlv⟩ := delay.exists_ok_of_spec (trig_len_eq n)
+  obtain ⟨hb30, hnb⟩ : b.val ≤ 30 ∧ n.val = 2 ^ b.val := by
+    rcases hbv with h | ⟨_, h⟩
+    · exact h
+    · exact absurd hn h
+  simp only [hb, hl, bind_ok, MAX_BITS]
+  rw [ite_eq_right (by scalar_tac), ite_eq_right (by scalar_tac)]
+  have hloop : init_trig_f64_loop trig n 4#usize ⦃ t => t.length = trig.length ∧
+      vals t.val = fun k => if k < trigLen n.val then trigEntry_f64 k else vals trig.val k ⦄ := by
+    unfold init_trig_f64_loop
+    apply loop.spec_decr_nat (fun x => n.val - x.2.val)
+      (fun x => ∃ j, x.2.val = 2 ^ (j + 2) ∧ x.1.length = trig.length ∧
+        x.2.val - 4 ≤ trigLen n.val ∧
+        vals x.1.val = fun k => if k + 4 < x.2.val then trigEntry_f64 k else vals trig.val k)
+    · rintro ⟨t, len⟩ ⟨j, hj, htl, hle, hv⟩
+      simp only at hj htl hle hv
+      simp only [init_trig_f64_loop.body, lift, bind_ok, gain.usize_toFloat_eq_castNat_f64]
+      have h4 : 2 ^ 2 ≤ 2 ^ (j + 2) := Nat.pow_le_pow_right (by norm_num) (by omega)
+      step as ⟨i, hi⟩
+      split
+      · have hlt : len.val < n.val / 2 := by scalar_tac
+        -- `len < n/2` are both powers of two, so `2·len ≤ n/2`.
+        obtain ⟨c, hc⟩ : ∃ c, b.val = c + 1 := ⟨b.val - 1, by
+          rcases Nat.eq_zero_or_pos b.val with h | h
+          · rw [h] at hnb; omega
+          · omega⟩
+        have hn2 : n.val / 2 = 2 ^ c := by rw [hnb, hc, pow_succ]; omega
+        have hjc : j + 2 < c := by
+          rw [hn2, hj] at hlt
+          exact (Nat.pow_lt_pow_iff_right (by norm_num)).mp hlt
+        have hdbl : 2 * len.val ≤ n.val / 2 := by
+          rw [hn2, hj, ← pow_succ']; exact Nat.pow_le_pow_right (by norm_num) (by omega)
+        have hT : trigLen n.val = n.val / 2 - 4 := by
+          unfold trigLen; rw [ite_eq_left (by omega)]
+        step as ⟨i1, hi1⟩
+        step with init_level_f64_spec as ⟨t1, ht1l, ht1⟩
+        refine ⟨⟨j + 1, by rw [hi1, hj]; ring, by omega, by omega, ?_⟩, by omega⟩
+        rw [ht1, hv]
+        funext k
+        by_cases hk : len.val ≤ k + 4 ∧ k + 4 < 2 * len.val
+        · rw [ite_eq_left hk, ite_eq_left (by omega)]
+          have hlog : Nat.log2 (k + 4) = j + 2 :=
+            (Nat.log2_eq_iff (by omega)).mpr ⟨by omega, by rw [pow_succ]; omega⟩
+          rw [trigEntry_f64, hlog, ← hj, ← hi1]
+          rfl
+        · rw [ite_eq_right hk]
+          exact if_congr (by omega) rfl rfl
+      · simp only [WP.spec_ok]
+        have hge : n.val / 2 ≤ len.val := by scalar_tac
+        have hT : len.val - 4 = trigLen n.val := by
+          refine le_antisymm hle ?_
+          unfold trigLen
+          split_ifs <;> omega
+        refine ⟨htl, ?_⟩
+        rw [hv]
+        funext k
+        exact if_congr (by omega) rfl rfl
+    · exact ⟨0, rfl, rfl, by simp, by funext k; simp⟩
+  obtain ⟨t, htr, htl, htv⟩ := delay.exists_ok_of_spec hloop
+  rw [htr, bind_ok, WP.spec_ok]
+  refine ⟨rfl, eq_map_range_append _ _ _ _ htl ht (fun k hk => ?_) fun k hk => ?_⟩
+  · simp only [htv, hk, ↓reduceIte]
+  · simp only [htv, ite_eq_right (Nat.not_lt.mpr hk)]
+
+/-- `init_trig_f64` returns `false` and writes nothing when `n` is not `2^bits` with `bits ≤ 30`,
+or `trig` is shorter than `trigLen n`. -/
+theorem init_trig_f64_invalid (trig : Slice Float) (n : Std.Usize)
+    (h : ¬ (ValidSize n.val ∧ trigLen n.val ≤ trig.length)) :
+    init_trig_f64 trig n = ok (false, trig) := by
+  unfold init_trig_f64
+  obtain ⟨b, hb, hbv⟩ := delay.exists_ok_of_spec (size_bits_spec n)
+  obtain ⟨l, hl, hlv⟩ := delay.exists_ok_of_spec (trig_len_eq n)
+  simp only [hb, hl, bind_ok, MAX_BITS]
+  by_cases h1 : b > 30#usize
+  · rw [ite_eq_left h1]
+  rw [ite_eq_right h1]
+  by_cases h4 : trig.length < trigLen n.val
+  · rw [ite_eq_left (by scalar_tac)]
+  exfalso
+  refine h ⟨?_, by omega⟩
+  rcases hbv with ⟨hb30, hb⟩ | ⟨hb31, _⟩
+  · exact ⟨b.val, hb30, hb⟩
+  · exact absurd (show b > 30#usize by scalar_tac) h1
+
+/-- **`init_trig_f64` never fails**, for any arguments. -/
+theorem init_trig_f64_ok (trig : Slice Float) (n : Std.Usize) :
+    ∃ r, init_trig_f64 trig n = ok r := by
+  by_cases h : ValidSize n.val ∧ trigLen n.val ≤ trig.length
+  · obtain ⟨r, hr, _⟩ := delay.exists_ok_of_spec (init_trig_f64_eq trig n h.1 h.2)
+    exact ⟨r, hr⟩
+  · exact ⟨_, init_trig_f64_invalid trig n h⟩
+
+/-! ## Rescaling -/
+
+/-- The factor of `rescale_f64` for `n` elements: `1.0 / n` in binary64. -/
+def rescaleFactor_f64 (n : ℕ) : Float := complex.one_f64 / gain.castNat_f64 n
+
+/-- **`rescale_f64` never fails**, for any slice, and multiplies every element by
+`rescaleFactor_f64` of the length, in binary64. -/
+theorem rescale_f64_eq (x : Slice Float) : rescale_f64 x ⦃ r =>
+    r.val = x.val.map (fun v => v * rescaleFactor_f64 x.length) ⦄ := by
+  unfold rescale_f64
+  simp only [lift, bind_ok, gain.usize_toFloat_eq_castNat_f64]
+  have hm : Float.div (Float.ofBits 4607182418800017408) (gain.castNat_f64 x.len.val) =
+      rescaleFactor_f64 x.length := by simp; rfl
+  rw [hm]
+  generalize rescaleFactor_f64 x.length = m
+  unfold rescale_f64_loop
+  apply loop.spec_decr_nat (fun y => x.len.val - y.2.val)
+    (fun y => y.1.length = x.length ∧ y.2.val ≤ x.length ∧
+      vals y.1.val = fun k => if k < y.2.val then vals x.val k * m else vals x.val k)
+  · rintro ⟨y, i⟩ ⟨hl, hi, hv⟩
+    simp only at hl hi hv
+    simp only [rescale_f64_loop.body]
+    split
+    · have hlt : i.val < x.length := by scalar_tac
+      step with index_spec as ⟨v, hv1⟩
+      step with update_spec as ⟨y1, hy1l, hy1⟩
+      step as ⟨i1, hi1⟩
+      refine ⟨by omega, by omega, ?_, by scalar_tac⟩
+      rw [hy1, hv1, hv]
+      funext k
+      by_cases hk : k = i.val
+      · subst hk
+        simp only [↓reduceIte, lt_irrefl]
+        rw [ite_eq_left (by omega)]
+        rfl
+      · rw [ite_eq_right hk]
+        exact if_congr (by omega) rfl rfl
+    · simp only [WP.spec_ok]
+      have hge : i.val = x.length := by scalar_tac
+      apply List.ext_getElem (by simpa using hl)
+      intro k hk hk'
+      have hkx : k < x.val.length := by simpa using hk'
+      rw [← vals_eq _ _ hk, hv, List.getElem_map, ← vals_eq _ _ hkx]
+      exact ite_eq_left (by rw [hge]; exact hkx)
+  · exact ⟨rfl, Nat.zero_le _, by funext k; simp⟩
+
+/-- **`rescale_f64` never fails**, for any slice. -/
+theorem rescale_f64_ok (x : Slice Float) : ∃ r, rescale_f64 x = ok r := by
+  obtain ⟨r, hr, _⟩ := delay.exists_ok_of_spec (rescale_f64_eq x)
+  exact ⟨r, hr⟩
 
 end conjure_dsp_lib.fft_real
 

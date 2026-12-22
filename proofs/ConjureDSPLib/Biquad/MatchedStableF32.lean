@@ -2,6 +2,7 @@ module
 
 public import ConjureDSPLib.Biquad.MatchedStable
 public import ConjureDSPLib.Biquad.MatchedF32
+public import ConjureDSPLib.Limiter.OpsF32
 public import ConjureDSPLib.OutputStage.BridgeF32
 public import ConjureDSPLib.Special.AgmF32
 
@@ -67,15 +68,6 @@ theorem matchedKeepA2_f32_mem (a2 : Float32) (hn : (matchedKeepA2_f32 a2).isNaN 
     rw [lt_iff_real_f32 _ _ hf zero_isFinite_f32, real_f32_zero, not_lt] at h2
     exact ⟨hf, h2, special.le_of_lt_one_f32 a2 hf h1⟩
 
-/-- A finite number is above `-∞` and below `+∞`. -/
-theorem matched_lt_infinity_f32 (x y : Float32) (hy : y.isFinite = true) :
-    (x.toModel.unpack = .infinity .positive → y < x) ∧
-      (x.toModel.unpack = .infinity .negative → x < y) := by
-  have hy' := compressor.isFinite_unpack_f32 y hy
-  constructor <;> intro h <;> rw [lt_iff_unpack_f32, h] <;> revert hy' <;>
-    rcases y.toModel.unpack with s | _ | s | ⟨s, m, e, hm⟩ <;> try cases s
-  all_goals first | (intro; rfl) | (intro hy'; exact absurd hy' (by decide))
-
 /-- `x` kept in `[-c, c]`, for a finite `c ≥ 0`: finite with value in that range, unless it is
 NaN. -/
 theorem matched_clamp_f32_mem (x c : Float32) (hc : c.isFinite = true)
@@ -91,8 +83,8 @@ theorem matched_clamp_f32_mem (x c : Float32) (hc : c.isFinite = true)
       rcases float_cases_f32 x with h | h | h | h
       · exact h
       · rw [h] at hn; exact absurd hn (by decide)
-      · exact absurd ((matched_lt_infinity_f32 x c hc).1 h) h2
-      · exact absurd ((matched_lt_infinity_f32 x (-c) hc').2 h) h1
+      · exact absurd (limiter.lt_inf_f32 hc h) h2
+      · exact absurd (limiter.negInf_lt_f32 hc' h) h1
     rw [lt_iff_real_f32 _ _ hf hc', real_neg_f32 c hc, not_lt] at h1
     rw [gt_iff_lt, lt_iff_real_f32 _ _ hc hf, not_lt] at h2
     exact ⟨hf, abs_le.mpr ⟨h1, h2⟩⟩

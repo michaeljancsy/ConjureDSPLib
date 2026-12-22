@@ -243,7 +243,7 @@ structure bypass.BypassStateF32 where
   dry_position : Std.Usize
 
 /-- [conjure_dsp_lib::compressor::ParamsF64]
-    Source: 'src/compressor.rs', lines 110:0-123:1
+    Source: 'src/compressor.rs', lines 121:0-134:1
     Visibility: public -/
 structure compressor.ParamsF64 where
   threshold_db : Float
@@ -254,14 +254,14 @@ structure compressor.ParamsF64 where
   alpha_r : Float
 
 /-- [conjure_dsp_lib::compressor::StateF64]
-    Source: 'src/compressor.rs', lines 153:0-159:1
+    Source: 'src/compressor.rs', lines 164:0-170:1
     Visibility: public -/
 structure compressor.StateF64 where
   y1 : Float
   y_l : Float
 
 /-- [conjure_dsp_lib::compressor::ParamsF32]
-    Source: 'src/compressor.rs', lines 336:0-349:1
+    Source: 'src/compressor.rs', lines 370:0-383:1
     Visibility: public -/
 structure compressor.ParamsF32 where
   threshold_db : Float32
@@ -272,7 +272,7 @@ structure compressor.ParamsF32 where
   alpha_r : Float32
 
 /-- [conjure_dsp_lib::compressor::StateF32]
-    Source: 'src/compressor.rs', lines 379:0-385:1
+    Source: 'src/compressor.rs', lines 413:0-419:1
     Visibility: public -/
 structure compressor.StateF32 where
   y1 : Float32
@@ -290,7 +290,7 @@ structure convolution.two_stage.TwoStageSizes where
   trig : Std.Usize
 
 /-- [conjure_dsp_lib::limiter::ParamsF64]
-    Source: 'src/limiter.rs', lines 132:0-142:1
+    Source: 'src/limiter.rs', lines 130:0-140:1
     Visibility: public -/
 structure limiter.ParamsF64 where
   threshold : Float
@@ -299,14 +299,14 @@ structure limiter.ParamsF64 where
   beta : Float
 
 /-- [conjure_dsp_lib::limiter::StateF64]
-    Source: 'src/limiter.rs', lines 147:0-152:1
+    Source: 'src/limiter.rs', lines 145:0-150:1
     Visibility: public -/
 structure limiter.StateF64 where
   e : Float
   position : Std.Usize
 
 /-- [conjure_dsp_lib::limiter::ParamsF32]
-    Source: 'src/limiter.rs', lines 300:0-310:1
+    Source: 'src/limiter.rs', lines 311:0-321:1
     Visibility: public -/
 structure limiter.ParamsF32 where
   threshold : Float32
@@ -315,7 +315,7 @@ structure limiter.ParamsF32 where
   beta : Float32
 
 /-- [conjure_dsp_lib::limiter::StateF32]
-    Source: 'src/limiter.rs', lines 315:0-320:1
+    Source: 'src/limiter.rs', lines 326:0-331:1
     Visibility: public -/
 structure limiter.StateF32 where
   e : Float32

@@ -51,13 +51,12 @@ shared by both precisions, and the design functions of `halfband`, which are `f6
   sections); and a band-pass from a center frequency and a quality factor `Q`, with gain 1 (0 dB) at
   the center for every `Q > 0` in exact arithmetic, by the closed form in R. Bristow-Johnson's
   *Audio EQ Cookbook* (`CoeffsF64::band_pass`); and low-pass, high-pass, band-pass and peaking EQ
-  designs whose magnitude, in exact arithmetic and when the square roots' arguments are not
-  negative, equals the analog prototype's at chosen frequencies, after M. Vicanek
-  (`CoeffsF64::matched_low_pass`, `matched_high_pass`, `matched_band_pass`, `matched_peak`, and the
-  simpler `matched_low_pass_simple`, `matched_high_pass_simple`, `matched_band_pass_simple`). Also
-  in direct form I, whose state is the previous two inputs and outputs (`step_df1`, `process_df1`),
-  with cascades (`process_df1_cascade`) and one set of coefficients per sample
-  (`process_df1_varying`).
+  designs whose magnitude, in exact arithmetic, equals the analog prototype's at chosen frequencies,
+  after M. Vicanek, with his formulas rearranged (`CoeffsF64::matched_low_pass`,
+  `matched_high_pass`, `matched_band_pass`, `matched_peak`, and the simpler
+  `matched_low_pass_simple`, `matched_high_pass_simple`, `matched_band_pass_simple`). Also in direct
+  form I, whose state is the previous two inputs and outputs (`step_df1`, `process_df1`), with
+  cascades (`process_df1_cascade`) and one set of coefficients per sample (`process_df1_varying`).
 - `svf`: trapezoidal state-variable filter, with design functions for eight shapes (low-pass,
   high-pass, band-pass, notch, all-pass, bell, low shelf, high shelf), whose formulas follow
   A. Simper (Cytomic); `CoeffsF64::design` picks the design function by a `Shape`.
@@ -69,7 +68,8 @@ shared by both precisions, and the design functions of `halfband`, which are `f6
   `downsample_split`, which also returns the upper half-band; in slices or one sample at a time
   (the `_step` ones). The design functions, in `f64`, give the coefficients for a stop-band
   attenuation and a transition width (`design_f64`) or for a number of coefficients
-  (`design_for_count_f64`). A port of HIIR 1.50 by Laurent de Soras.
+  (`design_for_count_f64`). A port of HIIR 1.50 by Laurent de Soras, with different formulas in the
+  design functions.
 - `delay`: delay line of a whole number of samples, in a buffer the caller owns; a block at a time
   (`process`), or one sample at a time, reading before writing, for feedback (`read`, `write`);
   and reads between samples, by four-point cubic Lagrange interpolation (`read_interp`), also
@@ -319,11 +319,11 @@ substitute for them.
 | `clip` | The computed cubic is exactly `±2.0 / 3.0` from `±1` outward; for every `v` that is not NaN its size is at most `2.0 / 3.0 + 2^-53` in `f64` (reached for some `v`) and at most `2.0 / 3.0` in `f32`; for every finite `v` it is within `(13/12)·2^-53` (`(13/12)·2^-24` in `f32`) of the exact curve. The computed cubic (except at the two zeros, which both give `+0`) and algebraic curve are odd, bit for bit (a NaN is only known to stay NaN). In exact arithmetic: all four curves are odd, continuous and never decrease, have slope 1 at 0, and are at most `2/3` (cubic) or below 1 (the others) in size; and for `\|A\| ≤ 1` the cubic turns `A·sin θ` into `(A - A³/4)·sin θ + (A³/12)·sin 3θ` |
 | `biquad` | From a zero state (or one matching a given history), equals the textbook recurrence in exact arithmetic; whole-block error bound (*); the bilinear transform computes exactly the stated operations (libm modeled, see below), and in exact arithmetic (for `a0 ≠ 0` and `K ≠ 0`, `a0` the normalizing term and `K` the prewarping constant) its formula is the analog section's `H(s)` at `s = (1/K)·(1 - z⁻¹)/(1 + z⁻¹)` (`z` the digital frequency variable, where `H`'s denominator is nonzero), keeps the gains at DC, at Nyquist (the analog limit at infinity) and at the chosen frequency (each where the analog denominator there is nonzero), and gives `\|a2\| < 1` and `\|a1\| < 1 + a2` for `K > 0` and a stable analog second-order section; nothing about the stored coefficients' responses |
 | `biquad` (`band_pass`) | Computes exactly the stated operations (libm modeled, see below), with `b1 = 0` and `b2 = -b0` for any arguments; in exact arithmetic, for `0 < ω0 < π` (`ω0` the center frequency in radians per sample) and `Q > 0`: response 1 at the center, gain at most 1 at every frequency, response 0 at DC and Nyquist, `\|a2\| < 1` and `\|a1\| < 1 + a2`, and the same coefficients as the bilinear transform of `(s/Q)/(s² + s/Q + 1)`; nothing about the stored coefficients' responses |
-| `biquad` (`matched_*`) | Each function computes exactly the stated operations (libm modeled, see below), the `f32` ones in `f64` with each coefficient then rounded; in exact arithmetic, for `0 < ω0 < π` (`ω0` the cutoff or center frequency in radians per sample), `Q > 0` and a linear gain `G > 0` at the center: `\|a2\| < 1` and `\|a1\| < 1 + a2`; at DC, gain 1 (low-pass; peaking EQ, given the condition below), a double zero (high-pass) or response 0 (band-pass); at `ω0`, gain `Q` (low-pass, high-pass), 1 (band-pass) or `G` (peaking EQ), the last two with zero slope, given, except for the high-pass, that the square roots' arguments are not negative; for the simpler fits, the DC conditions and the analog prototype's magnitude at Nyquist; nothing about the stored coefficients' responses, or about how close the exact response is to the analog one elsewhere |
+| `biquad` (`matched_*`) | Each function computes exactly the stated operations (libm modeled, see below), the `f32` ones in `f64` with each coefficient then rounded; for all arguments, stored `a1` and `a2` that are not NaN are finite, with `\|a2\| < 1` and `\|a1\| < 1 + a2`; in exact arithmetic, for `0 < ω0 < π` (`ω0` the cutoff or center frequency in radians per sample), `Q > 0` and a linear gain `G > 0` at the center: `\|a2\| < 1` and `\|a1\| < 1 + a2`; at DC, gain 1 (low-pass, peaking EQ), a double zero (high-pass) or response 0 (band-pass); at `ω0`, gain `Q` (low-pass, high-pass), 1 (band-pass) or `G` (peaking EQ), the last two with zero slope; for the simpler fits, the DC conditions and the analog prototype's magnitude at Nyquist; nothing about the stored coefficients' gains, or about how close the exact response is to the analog one elsewhere |
 | `biquad`, direct form I (`*_df1_*`) | Computes exactly the stated operations; the new state is the last two inputs and outputs, whatever the coefficients; with one set of coefficients per sample, every output is the step's formula applied to the actual previous inputs and outputs; two blocks in turn give the outputs and final state of one (with per-sample coefficients, when the first block has one set per sample); a cascade is its sections in turn; for one section with fixed coefficients, whole-block error bound against the textbook recurrence (*) |
 | `svf` | Design functions compute exactly the stated operations (libm modeled, see below); whole-block error bound (*) |
 | `svf_smoothed` | With `P` the control period (1 if it is 0): two blocks in turn, with the same sample rate and control period, give the outputs and final state of one; the coefficients are recomputed only at the sample that finds the countdown at 0, then every `P` samples; each run between two redesigns is exactly `svf::process` with that run's coefficients; from the first redesign at which every smoother has landed, the coefficients are those designed at the targets, bit for bit (a NaN is only known to stay NaN), when every smoother at rest at the start has its value equal to its target bit for bit; `ramp_steps` is at most `max_steps`. In exact arithmetic, without input, the sum of the squares of the filter's two state values never grows, however the coefficients change, when at every sample `g ≥ 0`, `k ≥ 0` and `d` is exact. No error bound across redesigns |
-| `halfband` | Processing: error bound for every output of a block of any length, from a zero state, against exact arithmetic; with finite coefficients, when the state holds a constant `v` (finite, not `-0.0`), an input of `v` is kept exactly (down, also when `v + v` is finite). In exact arithmetic: the two chains are the polyphase form of the half-band filter `H`; the powers of the low and high bands add up to 1; `H` is 1 at 0 and 0 at half the higher sample rate; up then down is an all-pass filter; the poles are inside the unit circle for coefficients below 1 in size. The design functions compute exactly the stated operations (libm modeled, see below); nothing about the filters they give |
+| `halfband` | Processing: error bound for every output of a block of any length, from a zero state, against exact arithmetic; with finite coefficients, when the state holds a constant `v` (finite, not `-0.0`), an input of `v` is kept exactly (down, also when `v + v` is finite). In exact arithmetic: the two chains are the polyphase form of the half-band filter `H`; the powers of the low and high bands add up to 1; `H` is 1 at 0 and 0 at half the higher sample rate; up then down is an all-pass filter; the poles are inside the unit circle for coefficients below 1 in size. The design functions compute exactly the stated operations (libm modeled, see below); in exact arithmetic, for a transition width between 0 and 1/2, their formulas give coefficients in `(0, 1)`, in increasing order, so the poles are inside the unit circle |
 | `delay` | Exact outputs for any buffer, position and delay; splitting a block changes nothing; reading then writing one sample matches a one-sample block when the delay used is at least 1 (a delay of at least 1 and a buffer of at least 2 samples); the interpolated read computes exactly the stated formula, and at a whole-number delay from 2 to `L - 2` returns the value of the sample `read` returns (a buffer of at most 2^53 samples in `f64`, 2^24 in `f32`, the delay and every sample finite); the read from delay 0 returns the input at a delay of 0 or below, `-∞` or NaN (a buffer of at least 5 samples), and from delay 2 up returns exactly what the interpolated read returns (a finite delay of at least 2, or `+∞`) |
 | `compressor` | Computes exactly the stated operations (libm modeled, see below); below the knee, the curve returns its input and the gain reduction is exactly 0, for every input level, `-∞` included; with an infinite ratio, above the knee, the curve returns exactly the threshold (a threshold other than `-0`, and a finite difference from it); with a ratio of at least 1, the gain reduction is never NaN or below 0, and it is 0 with a ratio of 1 (finite levels, sizes up to a stated limit); one step of either detector leaves a finite smoothed gain reduction, whatever the settings, state and input, NaN included, and keeps a state of at least 0 at least 0 (inputs of at least 0, coefficients in `[0, 1]`); over a run of any length, every value of the smoothed gain reduction is within a stated bound of the same detector in exact arithmetic (coefficients in `[0, 1)`, sizes up to a stated limit, and a condition that links the coefficients and the sizes, which in `f32` fails for very long times). In exact arithmetic, for a ratio of at least 1 or infinite: the curve never decreases and is at most its input (a knee width of at least 0), and has a continuous slope when the knee width is above 0; one smoother reaches `1 - 1/e` of a step after its time constant; both detectors settle on a constant input; nothing about the accuracy of the decibel conversions or the gain |
 | `limiter` | **No clipping:** no computed output is above the threshold `T` in size, exactly, for samples that are not NaN, a finite `T ≥ 0`, and any other settings and any state, so the settings may change at any sample; an infinite sample comes out as `T` or `-T`. The level and the detector's buffer stay finite, whatever the samples and settings, NaN included. With settings that belong together and a start from silence, the smoothed level has reached every sample when it comes out, up to a stated rounding factor (ranges for `a`, `a_release`, `β`, `N` and the inputs). Each output is made from the input `N` samples earlier, exactly that input when `T = +∞` (buffers not empty; a NaN is only known to stay NaN), and is never larger than it (finite samples and `T ≥ 0`); splitting a block changes nothing |
@@ -458,10 +458,13 @@ noted.
   band-pass, `biquad.CoeffsF64.band_pass_eq`, `biquad.CoeffsF64.band_pass_num`; in exact arithmetic,
   `biquad.bandPass_real_center`, `biquad.bandPass_real_norm_le_one`, `biquad.bandPass_real_dc`,
   `biquad.bandPass_real_nyquist`, `biquad.bandPass_real_stable`, `biquad.bandPass_real_eq_bilinear`;
-  matched designs, `biquad.CoeffsF64.matched_low_pass_eq` (and one for each other design); in exact
+  matched designs, `biquad.CoeffsF64.matched_low_pass_eq` and
+  `biquad.CoeffsF64.matched_low_pass_stable` (and one of each for each other design); in exact
   arithmetic, `biquad.matchedLowPassCode_real_eq` (and one for each other section-4 design: the
-  code's formulas are the paper's), `biquad.norm_zTransfer_real_sq`, `biquad.matched_real_stable`,
-  `biquad.matchedNum_real_inverts`, `biquad.matchedNum_real_minPhase_iff`,
+  code's formulas are the paper's, where `1 + a1 + a2` and `1 - a1 + a2` are at least `2^-52`),
+  `biquad.norm_zTransfer_real_sq`, `biquad.matched_real_stable`, `biquad.matchedNum_real_inverts`,
+  `biquad.matchedNum_real_minPhase_iff`, `biquad.matchedLowPassB1_real_nonneg`,
+  `biquad.matchedBandPass_real_nonneg`, `biquad.matchedPeak_real_nonneg`,
   `biquad.matchedLowPass_real_dc`, `biquad.matchedLowPass_real_cutoff`,
   `biquad.matchedHighPass_real_dc`, `biquad.matchedHighPass_real_cutoff`,
   `biquad.matchedBandPass_real_dc`, `biquad.matchedBandPass_real_center`,
@@ -486,7 +489,11 @@ noted.
   `halfband.upsample_real_polyphase`, `halfband.downsample_split_real_polyphase`,
   `halfband.round_trip_real`, `halfband.power_complementary_real`, `halfband.transfer_real_dc`,
   `halfband.transfer_real_nyquist`, `halfband.normSq_transfer_real_quarter`,
-  `halfband.pole_real_norm_lt_one`.
+  `halfband.pole_real_norm_lt_one`, `halfband.coeff_real_mem_Ioo`,
+  `halfband.coeff_real_strictMonoOn`, `halfband.design_real_pole_norm_lt_one`,
+  `halfband.logNome_real_eq_hiir`, `halfband.logNome_real_neg`,
+  `halfband.modulusLogNome_real_landen`, `halfband.descend_real_landen`,
+  `halfband.coeffOf_real_eq`.
 - `delay`: `delay.process_f64_ok`, `delay.process_f64_spec`, `delay.process_f64_append`;
   one sample at a time, `delay.read_f64_spec`, `delay.write_f64_spec`,
   `delay.read_write_f64_eq_process`; between samples, `delay.read_interp_f64_ok`,
@@ -711,20 +718,17 @@ In brief; the full list is in
   the formula in exact arithmetic, not for the stored coefficients, which depend on libm's `sin` and
   `cos` and on rounding. In `f32` at 48 kHz, the stored coefficients fail `|a1| < 1 + a2` at 0.5 Hz
   for `Q` = 0.5, 1/√2, 2 and 10, and at 1 Hz for `Q` = 1/√2 and 10 (measured, not proved).
-- **Magnitude-matched designs.** The properties of `biquad::CoeffsF64::matched_*` and the `f32` ones
-  are proved for the formulas in exact arithmetic, some of them only when the arguments of the
-  square roots are not negative; not for the stored coefficients, which depend on libm and on
-  rounding. How close the response is to the analog prototype's away from the matching frequencies
-  is not proved. The stored `f32` coefficients of all seven designs fail `|a1| < 1 + a2` at some
-  cutoffs below 4.9e-5 of the sample rate, for `Q` from 0.1 to 100 at 48 kHz, and
-  `matched_band_pass` with a high `Q` returns NaN coefficients at some cutoffs below 1e-5 of it
-  (measured, not proved).
-- **Half-band filters.** That the coefficients of `halfband::design_*` give the attenuation and the
-  transition width asked for, and that they lie in `[0, 1)`, is measured, not proved. With a narrow
-  transition and many coefficients the attenuation falls short of the designed one: 24 coefficients
-  at a transition of 0.001 reach 98.98 dB, where `attenuation_f64` gives 140.87 dB (measured, not
-  proved); the limits are in the module's documentation. The error bound is from a zero state, for
-  the unfused `upsample_*` and `downsample_*`; none is proved for the high band.
+- **Magnitude-matched designs.** Of the stored coefficients of `biquad::CoeffsF64::matched_*` and
+  the `f32` ones, only the stability conditions are proved. The other properties are proved for the
+  formulas in exact arithmetic; the stored coefficients depend on libm and on rounding. How close
+  the response is to the analog prototype's away from the matching frequencies is not proved. The
+  `f32` gain is inaccurate at low cutoffs: at 10 Hz with `Q` = 10 and a 48 kHz rate, a 20 dB peaking
+  EQ is 4.6 dB too low at its center (measured, not proved).
+- **Half-band filters.** That the formulas of `halfband::design_*` give the attenuation and the
+  transition width asked for is a standard result, not proved in Lean. That the stored coefficients
+  do, apart from rounding, and that they lie in `(0, 1)`, is measured, not proved; the module's
+  documentation gives the grid and the size of the rounding. The error bound is from a zero state,
+  for the unfused `upsample_*` and `downsample_*`; none is proved for the high band.
 - **Interpolated delay read.** What `delay::read_interp_*` and `delay::read_interp_with_input_*`
   compute is proved exactly, and the size of the formula in exact arithmetic; no bound on the
   rounded result is proved.

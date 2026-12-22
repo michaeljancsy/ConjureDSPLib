@@ -43,26 +43,25 @@
 //! (`interp2.process_f64_append`).
 //!
 //! **Exactly the filter at the higher rate.** Put a zero after every input sample (and after every
-//! sample of `history`) and run `h` over the result as a plain FIR filter: `acc = h[0] * u[k]`, then
-//! `acc = acc + h[j] * u[k - j]` for `j = 1, 2, …` in order, `u` being the signal with the zeros.
-//! When every tap is finite and `history` has at least half of `h.len()` samples, rounded up, that
-//! gives each output sample exactly, rounding included, except that where the output is zero the two
-//! zeros may have opposite signs (`interp2.process_f64_eq_zero_stuffed`; a NaN is only known to stay
-//! NaN). The inputs may be anything.
+//! sample of `history`) and run `h` over the result as a plain FIR filter: `acc = h[0] * u[k]`,
+//! then `acc = acc + h[j] * u[k - j]` for `j = 1, 2, …` in order, `u` being the signal with the
+//! zeros. When every tap is finite and `history` has at least half of `h.len()` samples, rounded
+//! up, that gives each output sample exactly, rounding included, except that where the output is
+//! zero the two zeros may have opposite signs (`interp2.process_f64_eq_zero_stuffed`; a NaN is only
+//! known to stay NaN). The inputs may be anything.
 //!
 //! **Rounding error.** With `K` the number of taps in the branch, `u = 2^-53` and `η = 2^-1075`
 //! (`2^-24` and `2^-150` in `f32`), and `γ = K·u/(1 - K·u)`, each finite output is within
-//! `γ·Σ_n |h[2n + p]|·|x[m - n]| + 2·K·(1 + γ)·η` of the exact sum (`p` is 0 for the even output and
-//! 1 for the odd one), when the taps and samples in it are finite and `K·u < 1`
-//! (`interp2.process_f64_error`).
+//! `γ·Σ_n |h[2n + p]|·|x[m - n]| + 2·K·(1 + γ)·η` of the exact sum (`p` is 0 for the even output
+//! and 1 for the odd one), when `K·u < 1` (`interp2.process_f64_error`).
 //!
 //! With the `std` feature, `process_fma_f64` and `process_fma_f32` do each step after the first
 //! product with one fused multiply-add. Everything above holds for them too, with the filter at the
 //! higher rate fused in the same way (`interp2.process_fma_f64_eq_zero_stuffed`,
 //! `interp2.process_fma_f64_append`, `interp2.process_fma_f64_error`).
 //!
-//! No function here fails, whatever its arguments (`interp2.process_f64_ok`). The theorems, with all
-//! their conditions and assumptions, are in `proofs/README.md`; each has an `f32` version.
+//! No function here fails, whatever its arguments (`interp2.process_f64_ok`). The theorems, with
+//! all their conditions and assumptions, are in `proofs/README.md`; each has an `f32` version.
 //!
 //! Call these through the module, as `interp2::process_f32`.
 
@@ -108,8 +107,8 @@ fn branch_f64(h: &[f64], history: &[f64], position: usize, parity: usize, count:
     acc
 }
 
-/// Doubles the sample rate of `input` with the filter `h`, in `f64`, writing two samples of `output`
-/// for each input sample (`interp2.process_f64_eq`).
+/// Doubles the sample rate of `input` with the filter `h`, in `f64`, writing two samples of
+/// `output` for each input sample (`interp2.process_f64_eq`).
 ///
 /// With `L = history.len()`, for each `m` from 0 below `min(input.len(), output.len() / 2)`:
 ///
@@ -461,9 +460,9 @@ mod tests {
                 #[test]
                 fn a_kaiser_low_pass_keeps_a_sine() {
                     use core::f64::consts::PI;
-                    // 127 taps, beta = 8 (Kaiser's formula beta = 0.1102·(A - 8.7) gives A = 81.3 dB, a
-                    // ripple of 8.7e-5), cutoff a quarter of the higher rate, every tap doubled, which
-                    // doubles the ripple too.
+                    // 127 taps, cutoff a quarter of the higher rate, every tap doubled. With
+                    // beta = 8, Kaiser's formula beta = 0.1102·(A - 8.7) gives A = 81.3 dB, a
+                    // ripple of 8.7e-5, which doubling the taps doubles too.
                     const TAPS: usize = 127;
                     const BETA: f64 = 8.0;
                     const N: usize = 1000;

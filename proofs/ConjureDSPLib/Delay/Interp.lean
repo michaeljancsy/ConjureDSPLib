@@ -19,11 +19,12 @@ index on by one with wrap-around. Neither mentions a float. `lagrange4_real_abs_
 interpolation formula in exact arithmetic.
 
 For the read from delay 0 (`read_interp_with_input_f64` / `_f32`), `tapIn` names the sample at a
-delay, with the input at delay 0, and in exact arithmetic: `lagrange4_real_zero` and
-`lagrange4_real_one` (the formula at `t = 0` and `t = 1`), `interpIn_real` (the read as a
+delay, with the input at delay 0, and in exact arithmetic: `lagrange4_real_neg_one`,
+`lagrange4_real_zero` and `lagrange4_real_one` (the formula at `t = -1`, 0 and 1),
+`lagrange4_real_abs_le_of_nonpos` (its size for `-1 ≤ t ≤ 0`), `interpIn_real` (the read as a
 function of a real delay `D ≥ 0`, before the clamp at `L - 2`), `interpIn_real_natCast` (at a
-whole-number delay it is the sample there) and `interpIn_real_continuousAt` (it is
-continuous at every whole-number delay from 1 up).
+whole-number delay it is the sample there), `interpIn_real_cubic` (it reproduces cubics exactly)
+and `interpIn_real_continuous` (it is continuous).
 -/
 
 @[expose] public section
@@ -142,60 +143,133 @@ theorem lagrange4_real_zero (xm1 x0 x1 x2 : ℝ) : lagrange4_real 0 xm1 x0 x1 x2
 theorem lagrange4_real_one (xm1 x0 x1 x2 : ℝ) : lagrange4_real 1 xm1 x0 x1 x2 = x1 := by
   unfold lagrange4_real; ring
 
+/-- The exact formula at `t = -1` is the first sample. -/
+theorem lagrange4_real_neg_one (xm1 x0 x1 x2 : ℝ) : lagrange4_real (-1) xm1 x0 x1 x2 = xm1 := by
+  unfold lagrange4_real; ring
+
+/-- **Size below a delay of 1, in exact arithmetic.** For `-1 ≤ t ≤ 0` and four samples at most `M`
+in size, the exact formula is at most `(1 + (-t)·(1 + t)·(2 - t))·M ≤ 1.64·M` in size. -/
+theorem lagrange4_real_abs_le_of_nonpos (t xm1 x0 x1 x2 M : ℝ) (h0 : -1 ≤ t) (h1 : t ≤ 0)
+    (hm1 : |xm1| ≤ M) (hx0 : |x0| ≤ M) (hx1 : |x1| ≤ M) (hx2 : |x2| ≤ M) :
+    |lagrange4_real t xm1 x0 x1 x2| ≤ (1 + -t * (1 + t) * (2 - t)) * M ∧
+      (1 + -t * (1 + t) * (2 - t)) * M ≤ 1.64 * M := by
+  have hM : 0 ≤ M := (abs_nonneg _).trans hm1
+  obtain ⟨u, rfl⟩ : ∃ u, t = -u := ⟨-t, (neg_neg t).symm⟩
+  have hu0 : 0 ≤ u := by linarith
+  have hu1 : 0 ≤ 1 - u := by linarith
+  have a : 0 ≤ u * (1 + u) * (2 + u) / 6 := by positivity
+  have b : 0 ≤ (1 - u) * (1 + u) * (2 + u) / 2 := by positivity
+  have c : 0 ≤ (1 - u) * u * (2 + u) / 2 := by positivity
+  have d : 0 ≤ (1 - u) * u * (1 + u) / 6 := by positivity
+  have e : lagrange4_real (-u) xm1 x0 x1 x2 =
+      u * (1 + u) * (2 + u) / 6 * xm1 + (1 - u) * (1 + u) * (2 + u) / 2 * x0 -
+        (1 - u) * u * (2 + u) / 2 * x1 + (1 - u) * u * (1 + u) / 6 * x2 := by
+    unfold lagrange4_real; ring
+  constructor
+  · rw [e]
+    rw [abs_le] at hm1 hx0 hx1 hx2 ⊢
+    have l1 := mul_le_mul_of_nonneg_left hm1.1 a
+    have l2 := mul_le_mul_of_nonneg_left hm1.2 a
+    have l3 := mul_le_mul_of_nonneg_left hx0.1 b
+    have l4 := mul_le_mul_of_nonneg_left hx0.2 b
+    have l5 := mul_le_mul_of_nonneg_left hx1.1 c
+    have l6 := mul_le_mul_of_nonneg_left hx1.2 c
+    have l7 := mul_le_mul_of_nonneg_left hx2.1 d
+    have l8 := mul_le_mul_of_nonneg_left hx2.2 d
+    constructor <;> linarith
+  · refine mul_le_mul_of_nonneg_right ?_ hM
+    nlinarith [mul_nonneg hu0 (sq_nonneg (u - 0.55)), sq_nonneg (u - 0.548)]
+
 /-- The read from delay 0 in exact arithmetic, before the clamp at `L - 2`: with `s k` the sample at
-delay `k` (`s 0` the input), `n = ⌊D⌋₊` and `t = D - n`, the exact formula over the samples at
-delays `n - 1`, `n`, `n + 1` and `n + 2`, where `n - 1` is subtraction of natural numbers, so the
-sample at delay 0 stands in for delay `-1` when `n = 0`. -/
+delay `k` (`s 0` the input), `n` the larger of `⌊D⌋₊` and 1, and `t = D - n`, the exact formula over
+the samples at delays `n - 1`, `n`, `n + 1` and `n + 2`. -/
 noncomputable def interpIn_real (s : ℕ → ℝ) (D : ℝ) : ℝ :=
-  lagrange4_real (D - ⌊D⌋₊) (s (⌊D⌋₊ - 1)) (s ⌊D⌋₊) (s (⌊D⌋₊ + 1)) (s (⌊D⌋₊ + 2))
+  lagrange4_real (D - (max ⌊D⌋₊ 1 : ℕ)) (s (max ⌊D⌋₊ 1 - 1)) (s (max ⌊D⌋₊ 1))
+    (s (max ⌊D⌋₊ 1 + 1)) (s (max ⌊D⌋₊ 1 + 2))
+
+/-- The cubic through the samples at delays `j - 1`, `j`, `j + 1` and `j + 2`, at the delay `D`. -/
+noncomputable def interpPiece_real (s : ℕ → ℝ) (j : ℕ) (D : ℝ) : ℝ :=
+  lagrange4_real (D - j) (s (j - 1)) (s j) (s (j + 1)) (s (j + 2))
+
+/-- Up to a delay of 2, the exact read is one cubic, through the samples at delays 0 to 3. -/
+theorem interpIn_real_of_le_two (s : ℕ → ℝ) (D : ℝ) (h : D ≤ 2) :
+    interpIn_real s D = interpPiece_real s 1 D := by
+  rcases eq_or_lt_of_le h with rfl | h
+  · unfold interpIn_real interpPiece_real
+    rw [show ⌊(2 : ℝ)⌋₊ = 2 from Nat.floor_ofNat 2, show max 2 1 = 2 from rfl,
+      show (2 : ℝ) - ((2 : ℕ) : ℝ) = 0 by norm_num, show (2 : ℝ) - ((1 : ℕ) : ℝ) = 1 by norm_num,
+      lagrange4_real_zero, lagrange4_real_one]
+  · have : ⌊D⌋₊ < 2 := (Nat.floor_lt' (by norm_num)).mpr (by exact_mod_cast h)
+    unfold interpIn_real interpPiece_real
+    rw [show max ⌊D⌋₊ 1 = 1 by omega]
+
+/-- Between two neighboring whole-number delays `j` and `j + 1`, both included, `j ≥ 1`, the exact
+read is one cubic. -/
+theorem interpIn_real_of_mem (s : ℕ → ℝ) (j : ℕ) (hj : 1 ≤ j) (D : ℝ) (h1 : (j : ℝ) ≤ D)
+    (h2 : D ≤ j + 1) : interpIn_real s D = interpPiece_real s j D := by
+  unfold interpIn_real interpPiece_real
+  rcases eq_or_lt_of_le h2 with rfl | h2
+  · rw [show ⌊(j : ℝ) + 1⌋₊ = j + 1 by exact_mod_cast Nat.floor_natCast (R := ℝ) (j + 1),
+      show max (j + 1) 1 = j + 1 by omega, Nat.cast_add_one, sub_self, add_sub_cancel_left,
+      lagrange4_real_zero, lagrange4_real_one]
+  · have : ⌊D⌋₊ = j := (Nat.floor_eq_iff ((Nat.cast_nonneg j).trans h1)).mpr ⟨h1, h2⟩
+    rw [this, max_eq_left hj]
 
 /-- At a whole-number delay `k`, the exact read is the sample at delay `k`. -/
 theorem interpIn_real_natCast (s : ℕ → ℝ) (k : ℕ) : interpIn_real s k = s k := by
-  unfold interpIn_real
-  rw [Nat.floor_natCast, sub_self, lagrange4_real_zero]
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · rw [interpIn_real_of_le_two s _ (by norm_num), interpPiece_real,
+      show ((0 : ℕ) : ℝ) - ((1 : ℕ) : ℝ) = -1 by norm_num, lagrange4_real_neg_one]
+  · rw [interpIn_real_of_mem s k hk _ le_rfl (by linarith), interpPiece_real, sub_self,
+      lagrange4_real_zero]
+
+/-- **Cubics are reproduced exactly**, in exact arithmetic: if the samples follow a polynomial of
+degree at most 3 in the delay, the exact read at any delay is that polynomial there. -/
+theorem interpIn_real_cubic (s : ℕ → ℝ) (c0 c1 c2 c3 : ℝ)
+    (hs : ∀ k : ℕ, s k = c0 + c1 * k + c2 * k ^ 2 + c3 * k ^ 3) (D : ℝ) :
+    interpIn_real s D = c0 + c1 * D + c2 * D ^ 2 + c3 * D ^ 3 := by
+  unfold interpIn_real lagrange4_real
+  have h1 : 1 ≤ max ⌊D⌋₊ 1 := le_max_right _ _
+  generalize max ⌊D⌋₊ 1 = n at h1
+  simp only [hs]
+  push_cast [Nat.cast_sub h1]
+  ring
 
 /-- **Continuity, in exact arithmetic.** For any samples, the exact read is a continuous function of
-the delay at every whole-number delay `k ≥ 1` (so at 1 and at 2): from below it is the formula
-with `n = k - 1` at `t → 1`, from above the formula with `n = k` at `t → 0`, and both give the
-sample at delay `k`. -/
-theorem interpIn_real_continuousAt (s : ℕ → ℝ) (k : ℕ) (hk : 1 ≤ k) :
-    ContinuousAt (interpIn_real s) k := by
-  have hcont : ∀ j : ℕ, Continuous fun D : ℝ =>
-      lagrange4_real (D - j) (s (j - 1)) (s j) (s (j + 1)) (s (j + 2)) := by
+the delay. -/
+theorem interpIn_real_continuous (s : ℕ → ℝ) : Continuous (interpIn_real s) := by
+  have hcont : ∀ j : ℕ, Continuous (interpPiece_real s j) := by
     intro j
-    unfold lagrange4_real
+    unfold interpPiece_real lagrange4_real
     fun_prop
-  have hk1 : ((k - 1 : ℕ) : ℝ) = (k : ℝ) - 1 := by rw [Nat.cast_sub hk, Nat.cast_one]
-  rw [continuousAt_iff_continuous_left_right]
-  constructor
-  · -- On `(k - 1, k]` it is the formula with `n = k - 1`.
-    refine ((hcont (k - 1)).continuousAt.continuousWithinAt).congr_of_eventuallyEq ?_ ?_
-    · have hmem : Set.Ioc ((k : ℝ) - 1) k ∈ nhdsWithin (k : ℝ) (Set.Iic (k : ℝ)) :=
-        Ioc_mem_nhdsLE (by linarith)
-      filter_upwards [hmem] with D hD
-      rcases eq_or_lt_of_le hD.2 with h | h
-      · rw [h, interpIn_real_natCast, hk1, sub_sub_cancel, lagrange4_real_one,
-          Nat.sub_add_cancel hk]
-      · have hk1r : (1 : ℝ) ≤ k := by exact_mod_cast hk
-        have hD0 : 0 ≤ D := by linarith [hD.1]
-        have hfl : ⌊D⌋₊ = k - 1 := by
-          rw [Nat.floor_eq_iff hD0, hk1]
-          exact ⟨hD.1.le, by linarith⟩
-        show lagrange4_real _ _ _ _ _ = _
-        rw [hfl]
-    · rw [interpIn_real_natCast, hk1, sub_sub_cancel, lagrange4_real_one,
-        Nat.sub_add_cancel hk]
-  · -- On `[k, k + 1)` it is the formula with `n = k`.
-    refine ((hcont k).continuousAt.continuousWithinAt).congr_of_eventuallyEq ?_ ?_
-    · have hmem : Set.Ico (k : ℝ) (k + 1) ∈ nhdsWithin (k : ℝ) (Set.Ici (k : ℝ)) :=
-        Ico_mem_nhdsGE (by linarith)
-      filter_upwards [hmem] with D hD
-      have hfl : ⌊D⌋₊ = k := by
-        rw [Nat.floor_eq_iff (le_trans (Nat.cast_nonneg k) hD.1)]
-        exact ⟨hD.1, hD.2⟩
-      show lagrange4_real _ _ _ _ _ = _
-      rw [hfl]
-    · rw [interpIn_real_natCast, sub_self, lagrange4_real_zero]
+  rw [continuous_iff_continuousAt]
+  intro D
+  rcases lt_or_ge D 2 with hD | hD
+  · refine (hcont 1).continuousAt.congr_of_eventuallyEq ?_
+    filter_upwards [Iio_mem_nhds hD] with y hy
+    exact interpIn_real_of_le_two s y (le_of_lt hy)
+  · have h0 : 0 ≤ D := by linarith
+    rw [continuousAt_iff_continuous_left_right]
+    constructor
+    · -- On `(⌈D⌉ - 1, D]` it is one cubic.
+      have hc1 := Nat.le_ceil D
+      have hc2 := Nat.ceil_lt_add_one h0
+      have hc3 : 2 ≤ ⌈D⌉₊ := by exact_mod_cast hD.trans hc1
+      obtain ⟨j, hj⟩ : ∃ j, ⌈D⌉₊ = j + 1 := ⟨⌈D⌉₊ - 1, by omega⟩
+      rw [hj] at hc1 hc2
+      push_cast at hc1 hc2
+      refine ((hcont j).continuousAt.continuousWithinAt).congr_of_eventuallyEq ?_
+        (interpIn_real_of_mem s j (by omega) D (by linarith) hc1)
+      filter_upwards [Ioc_mem_nhdsLE (show (j : ℝ) < D by linarith)] with y hy
+      exact interpIn_real_of_mem s j (by omega) y hy.1.le (hy.2.trans hc1)
+    · -- On `[D, ⌊D⌋ + 1)` it is one cubic.
+      have hf1 := Nat.floor_le h0
+      have hf2 := Nat.lt_floor_add_one D
+      have hf3 : 1 ≤ ⌊D⌋₊ := Nat.le_floor (by push_cast; linarith)
+      refine ((hcont ⌊D⌋₊).continuousAt.continuousWithinAt).congr_of_eventuallyEq ?_
+        (interpIn_real_of_mem s _ hf3 D hf1 hf2.le)
+      filter_upwards [Ico_mem_nhdsGE hf2] with y hy
+      exact interpIn_real_of_mem s _ hf3 y (hf1.trans hy.1) hy.2.le
 
 end conjure_dsp_lib.delay
 

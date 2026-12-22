@@ -20,7 +20,9 @@ About `panGains_f32` and `process_f32` of `SpecF32.lean`. This file proves:
    (`balance_f32_left`); in `[0, 1]` for every `p` that is not NaN (`balance_f32_range`);
    monotone in `p` (`balance_f32_mono`); and with no rounding for `1/2 ≤ |p| ≤ 1`
    (`balance_f32_exact_right`, `balance_f32_exact_left`).
-3. The constant-power gains at the ends: `constantPower_f32_left`, `constantPower_f32_right`.
+3. The constant-power gains: at the ends `constantPower_f32_left`, `constantPower_f32_right`; for
+   every `p` that is not NaN, `constantPower_f32_range` (finite and in `[0, 1]`, given that libm's
+   `sinf` is) and `constantPower_f32_neg` (the gains at `-p` are those at `p` exchanged).
 4. `process_f32_polarity`, `process_f32_transparent`: at rest, with gain `1` and a balance position
    of `±0`, a channel of polarity `1` comes out unchanged and one of polarity `-1` negated.
 -/
@@ -337,6 +339,127 @@ theorem constantPower_f32_right (p : Float32) (h : one_f32 ≤ p) :
     panGains_f32 .ConstantPower p = (zero_f32, one_f32) := by
   simp only [panGains_f32, constantPowerGains_f32, clampPan_f32_of_one_le p h,
     show ¬ one_f32 ≤ negOne_f32 by decide, show one_f32 ≤ one_f32 by decide, ite_true, ite_false]
+
+/-! ## The constant-power gains -/
+
+/-- 2 is a binary32 number: rounding leaves it unchanged. -/
+theorem roundAt_two_f32 : Model.roundAt FloatFormat.binary32 2 = 2 := by
+  have := mid_side.genericFormat_int_mul_zpow FloatFormat.binary32 2 0
+    (by rw [mid_side.fracWidth_f32]; norm_num) (by rw [mid_side.minSubnormalExponent_f32]; norm_num)
+  norm_num at this
+  exact Model.roundAt_of_genericFormat _ this
+
+/-- `FRAC_PI_4` is finite, with a value between 0 and 1. -/
+theorem fracPi4_f32 : core.f32.consts.FRAC_PI_4.isFinite = true ∧
+    0 ≤ real_f32 core.f32.consts.FRAC_PI_4 ∧ real_f32 core.f32.consts.FRAC_PI_4 ≤ 1 := by
+  have h : real_f32 core.f32.consts.FRAC_PI_4 = 13176795 / 2 ^ 24 := by
+    rw [special.real_f32_of_unpack (m := 13176795) (e := -24) (h := by norm_num) rfl]; norm_num
+  rw [h]
+  exact ⟨by decide, by norm_num, by norm_num⟩
+
+/-- A finite number `x` with a value from 0 to 2, times `FRAC_PI_4`, is finite, with a value from
+0 to 2. -/
+theorem mul_fracPi4_f32 (x : Float32) (hx : x.isFinite = true) (h0 : 0 ≤ real_f32 x)
+    (h2 : real_f32 x ≤ 2) : (x * core.f32.consts.FRAC_PI_4).isFinite = true ∧
+      0 ≤ real_f32 (x * core.f32.consts.FRAC_PI_4) ∧
+      real_f32 (x * core.f32.consts.FRAC_PI_4) ≤ 2 := by
+  obtain ⟨hf, k0, k1⟩ := fracPi4_f32
+  have hb : real_f32 x * real_f32 core.f32.consts.FRAC_PI_4 ≤ 2 := by nlinarith
+  have hn := mul_nonneg h0 k0
+  have hm := isFinite_mul_f32 x _ hx hf
+    (by rw [abs_of_nonneg hn]; exact hb.trans mid_side.two_le_maxFinite_f32)
+  rw [real_mul_f32 _ _ hx hf hm]
+  refine ⟨hm, special.roundAt_nonneg_f32 hn, ?_⟩
+  have := Model.roundAt_mono FloatFormat.binary32 hb
+  rwa [roundAt_two_f32] at this
+
+/-- **The arguments of libm's `sinf`**: for every `p` that is not NaN both angles are finite, with
+values from 0 to 2. -/
+theorem panAngles_f32_mem (p : Float32) (hp : p.isNaN = false) :
+    ((panAngles_f32 p).1.isFinite = true ∧ 0 ≤ real_f32 (panAngles_f32 p).1 ∧
+      real_f32 (panAngles_f32 p).1 ≤ 2) ∧
+    ((panAngles_f32 p).2.isFinite = true ∧ 0 ≤ real_f32 (panAngles_f32 p).2 ∧
+      real_f32 (panAngles_f32 p).2 ≤ 2) := by
+  obtain ⟨hf, h1, h2⟩ := clampPan_f32_range p hp
+  have h2M := mid_side.two_le_maxFinite_f32
+  have key : ∀ z : ℝ, 0 ≤ z → z ≤ 2 → 0 ≤ Model.roundAt FloatFormat.binary32 z ∧
+      Model.roundAt FloatFormat.binary32 z ≤ 2 := fun z h0 h2 =>
+    ⟨special.roundAt_nonneg_f32 h0, by
+      have := Model.roundAt_mono FloatFormat.binary32 h2
+      rwa [roundAt_two_f32] at this⟩
+  constructor
+  · have hs := isFinite_sub_f32 one_f32 _ one_isFinite_f32 hf
+      (by rw [real_f32_one, abs_of_nonneg (by linarith)]; linarith)
+    have hr := real_sub_f32 _ _ one_isFinite_f32 hf hs
+    rw [real_f32_one] at hr
+    obtain ⟨k0, k2⟩ := key (1 - real_f32 (clampPan_f32 p)) (by linarith) (by linarith)
+    exact mul_fracPi4_f32 _ hs (by rw [hr]; exact k0) (by rw [hr]; exact k2)
+  · have hs := isFinite_add_f32 one_f32 _ one_isFinite_f32 hf
+      (by rw [real_f32_one, abs_of_nonneg (by linarith)]; linarith)
+    have hr := real_add_f32 _ _ one_isFinite_f32 hf hs
+    rw [real_f32_one] at hr
+    obtain ⟨k0, k2⟩ := key (1 + real_f32 (clampPan_f32 p)) (by linarith) (by linarith)
+    exact mul_fracPi4_f32 _ hs (by rw [hr]; exact k0) (by rw [hr]; exact k2)
+
+/-- **The constant-power gains are never negative.** For every `p` that is not NaN both gains are
+finite and in `[0, 1]`, if libm's `sinf` is on every finite number from 0 to 2. -/
+theorem constantPower_f32_range (p : Float32) (hp : p.isNaN = false)
+    (hsin : ∀ x : Float32, x.isFinite = true → 0 ≤ real_f32 x → real_f32 x ≤ 2 →
+      (libm.sinModel_f32 x).isFinite = true ∧ 0 ≤ real_f32 (libm.sinModel_f32 x) ∧
+        real_f32 (libm.sinModel_f32 x) ≤ 1) :
+    ((panGains_f32 .ConstantPower p).1.isFinite = true ∧
+      0 ≤ real_f32 (panGains_f32 .ConstantPower p).1 ∧
+      real_f32 (panGains_f32 .ConstantPower p).1 ≤ 1) ∧
+    ((panGains_f32 .ConstantPower p).2.isFinite = true ∧
+      0 ≤ real_f32 (panGains_f32 .ConstantPower p).2 ∧
+      real_f32 (panGains_f32 .ConstantPower p).2 ≤ 1) := by
+  obtain ⟨⟨a1, a2, a3⟩, b1, b2, b3⟩ := panAngles_f32_mem p hp
+  have h0 : zero_f32.isFinite = true ∧ 0 ≤ real_f32 zero_f32 ∧ real_f32 zero_f32 ≤ 1 := by
+    rw [real_f32_zero]; exact ⟨zero_isFinite_f32, le_rfl, by norm_num⟩
+  have h1 : one_f32.isFinite = true ∧ 0 ≤ real_f32 one_f32 ∧ real_f32 one_f32 ≤ 1 := by
+    rw [real_f32_one]; exact ⟨one_isFinite_f32, by norm_num, le_rfl⟩
+  simp only [panGains_f32, constantPowerGains_f32]
+  split_ifs
+  · exact ⟨h1, h0⟩
+  · exact ⟨h0, h1⟩
+  · exact ⟨hsin _ a1 a2 a3, hsin _ b1 b2 b3⟩
+
+/-- Subtracting a negated number is adding it, bit for bit. -/
+theorem sub_neg_f32 (x y : Float32) : x - -y = x + y := by
+  change Float32.ofModel (Float32.Model.pack (UnpackedFloat.sub _ x.toModel.unpack
+    (-y).toModel.unpack)) = Float32.ofModel (Float32.Model.pack (UnpackedFloat.add _
+    x.toModel.unpack y.toModel.unpack))
+  rw [unpack_neg_f32, unpacked_sub_neg]
+
+/-- Adding a negated number is subtracting it, bit for bit. -/
+theorem add_neg_f32 (x y : Float32) : x + -y = x - y := by
+  rw [← sub_neg_f32, complex.neg_neg_f32]
+
+/-- **The constant-power law is symmetric**, bit for bit: for every `p` that is not NaN the gains
+at `-p` are those at `p` exchanged. -/
+theorem constantPower_f32_neg (p : Float32) (hp : p.isNaN = false) :
+    panGains_f32 .ConstantPower (-p) = (panGains_f32 .ConstantPower p).swap := by
+  have hn : negOne_f32 = -one_f32 := by decide
+  have ha : -p ≤ negOne_f32 ↔ one_f32 ≤ p := clip.neg_le_neg_one_f32 p
+  have hb : one_f32 ≤ -p ↔ p ≤ negOne_f32 := clip.one_le_neg_f32 p
+  by_cases h1 : p ≤ negOne_f32
+  · rw [constantPower_f32_left p h1, constantPower_f32_right _ (hb.mpr h1)]; rfl
+  by_cases h2 : one_f32 ≤ p
+  · rw [constantPower_f32_right p h2, constantPower_f32_left _ (ha.mpr h2)]; rfl
+  have hf : p.isFinite = true := by
+    by_contra hf
+    rcases clip.le_or_le_of_not_finite_f32 p (by simpa using hf) hp with h | h
+    · exact h1 h
+    · exact h2 h
+  have l1 : -1 < real_f32 p := by
+    rw [le_iff_real_f32 _ _ hf negOne_isFinite_f32, real_f32_negOne] at h1; exact not_le.mp h1
+  have l2 : real_f32 p < 1 := by
+    rw [le_iff_real_f32 _ _ one_isFinite_f32 hf, real_f32_one] at h2; exact not_le.mp h2
+  have hc := clampPan_f32_of_mem p hf l1.le l2.le
+  have hc' : clampPan_f32 (-p) = -p := clampPan_f32_of_mem _ (isFinite_neg_f32 p hf)
+    (by rw [real_neg_f32 p hf]; linarith) (by rw [real_neg_f32 p hf]; linarith)
+  simp only [panGains_f32, constantPowerGains_f32, panAngles_f32, hc, hc', h1, h2, ha, hb,
+    ite_false, sub_neg_f32, add_neg_f32, Prod.swap]
 
 /-! ## At rest -/
 

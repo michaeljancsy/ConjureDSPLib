@@ -7167,44 +7167,44 @@ def bypass.process_f32
       dry_buffer1, dry1, wet1)
 
 /-- [conjure_dsp_lib::clip::TWO_THIRDS_F64]
-    Source: 'src/clip.rs', lines 97:0-97:38 -/
+    Source: 'src/clip.rs', lines 94:0-94:38 -/
 @[global_simps, irreducible]
 def clip.TWO_THIRDS_F64 : Result Float :=
   ok (Float.div (Float.ofBits 4611686018427387904)
     (Float.ofBits 4613937818241073152))
 
 /-- [conjure_dsp_lib::clip::TWO_OVER_PI_F64]
-    Source: 'src/clip.rs', lines 100:0-100:57 -/
+    Source: 'src/clip.rs', lines 97:0-97:57 -/
 @[global_simps, irreducible]
 def clip.TWO_OVER_PI_F64 : Result Float :=
   ok (Float.div (Float.ofBits 4611686018427387904) core.f64.consts.PI)
 
 /-- [conjure_dsp_lib::clip::PI_OVER_2_F64]
-    Source: 'src/clip.rs', lines 103:0-103:55 -/
+    Source: 'src/clip.rs', lines 100:0-100:55 -/
 @[global_simps, irreducible]
 def clip.PI_OVER_2_F64 : Result Float :=
   ok (Float.div core.f64.consts.PI (Float.ofBits 4611686018427387904))
 
 /-- [conjure_dsp_lib::clip::TWO_THIRDS_F32]
-    Source: 'src/clip.rs', lines 106:0-106:38 -/
+    Source: 'src/clip.rs', lines 103:0-103:38 -/
 @[global_simps, irreducible]
 def clip.TWO_THIRDS_F32 : Result Float32 :=
   ok (Float32.div (Float32.ofBits 1073741824) (Float32.ofBits 1077936128))
 
 /-- [conjure_dsp_lib::clip::TWO_OVER_PI_F32]
-    Source: 'src/clip.rs', lines 109:0-109:57 -/
+    Source: 'src/clip.rs', lines 106:0-106:57 -/
 @[global_simps, irreducible]
 def clip.TWO_OVER_PI_F32 : Result Float32 :=
   ok (Float32.div (Float32.ofBits 1073741824) core.f32.consts.PI)
 
 /-- [conjure_dsp_lib::clip::PI_OVER_2_F32]
-    Source: 'src/clip.rs', lines 112:0-112:55 -/
+    Source: 'src/clip.rs', lines 109:0-109:55 -/
 @[global_simps, irreducible]
 def clip.PI_OVER_2_F32 : Result Float32 :=
   ok (Float32.div core.f32.consts.PI (Float32.ofBits 1073741824))
 
 /-- [conjure_dsp_lib::clip::cubic_f64]:
-    Source: 'src/clip.rs', lines 118:0-126:1
+    Source: 'src/clip.rs', lines 116:0-132:1
     Visibility: public -/
 def clip.cubic_f64 (v : Float) : Result Float := do
   if v <= (Float.ofBits 13830554455654793216)
@@ -7214,17 +7214,26 @@ def clip.cubic_f64 (v : Float) : Result Float := do
     if v >= (Float.ofBits 4607182418800017408)
     then clip.TWO_THIRDS_F64
     else
-      ok (Float.sub v (Float.div (Float.mul (Float.mul v v) v)
-        (Float.ofBits 4613937818241073152)))
+      let fl ← clip.TWO_THIRDS_F64
+      if (Float.sub v (Float.div (Float.mul (Float.mul v v) v)
+        (Float.ofBits 4613937818241073152))) > fl
+      then ok fl
+      else
+        if (Float.sub v (Float.div (Float.mul (Float.mul v v) v)
+          (Float.ofBits 4613937818241073152))) < (Float.neg fl)
+        then ok (Float.neg fl)
+        else
+          ok (Float.sub v (Float.div (Float.mul (Float.mul v v) v)
+            (Float.ofBits 4613937818241073152)))
 
 /-- [conjure_dsp_lib::clip::tanh_f64]:
-    Source: 'src/clip.rs', lines 131:0-133:1
+    Source: 'src/clip.rs', lines 137:0-139:1
     Visibility: public -/
 def clip.tanh_f64 (v : Float) : Result Float := do
   libm.math.tanh.tanh v
 
 /-- [conjure_dsp_lib::clip::algebraic_f64]:
-    Source: 'src/clip.rs', lines 139:0-150:1
+    Source: 'src/clip.rs', lines 145:0-156:1
     Visibility: public -/
 def clip.algebraic_f64 (v : Float) : Result Float := do
   if (Float.add (Float.ofBits 4607182418800017408) (Float.mul v
@@ -7240,7 +7249,7 @@ def clip.algebraic_f64 (v : Float) : Result Float := do
     ok (Float.div v fl)
 
 /-- [conjure_dsp_lib::clip::arctan_f64]:
-    Source: 'src/clip.rs', lines 155:0-157:1
+    Source: 'src/clip.rs', lines 161:0-163:1
     Visibility: public -/
 def clip.arctan_f64 (v : Float) : Result Float := do
   let fl ← clip.PI_OVER_2_F64
@@ -7249,7 +7258,7 @@ def clip.arctan_f64 (v : Float) : Result Float := do
   ok (Float.mul fl2 fl1)
 
 /-- [conjure_dsp_lib::clip::process_cubic_f64]: loop body 0:
-    Source: 'src/clip.rs', lines 165:4-168:5
+    Source: 'src/clip.rs', lines 171:4-174:5
     Visibility: public -/
 @[rust_loop_body]
 def clip.process_cubic_f64_loop.body
@@ -7267,7 +7276,7 @@ def clip.process_cubic_f64_loop.body
   else ok (done buf)
 
 /-- [conjure_dsp_lib::clip::process_cubic_f64]: loop 0:
-    Source: 'src/clip.rs', lines 165:4-168:5
+    Source: 'src/clip.rs', lines 171:4-174:5
     Visibility: public -/
 @[rust_loop]
 def clip.process_cubic_f64_loop
@@ -7279,7 +7288,7 @@ def clip.process_cubic_f64_loop
     (buf, i)
 
 /-- [conjure_dsp_lib::clip::process_cubic_f64]:
-    Source: 'src/clip.rs', lines 162:0-169:1
+    Source: 'src/clip.rs', lines 168:0-175:1
     Visibility: public -/
 @[reducible]
 def clip.process_cubic_f64
@@ -7287,7 +7296,7 @@ def clip.process_cubic_f64
   clip.process_cubic_f64_loop pre post buf 0#usize
 
 /-- [conjure_dsp_lib::clip::process_tanh_f64]: loop body 0:
-    Source: 'src/clip.rs', lines 177:4-180:5
+    Source: 'src/clip.rs', lines 183:4-186:5
     Visibility: public -/
 @[rust_loop_body]
 def clip.process_tanh_f64_loop.body
@@ -7305,7 +7314,7 @@ def clip.process_tanh_f64_loop.body
   else ok (done buf)
 
 /-- [conjure_dsp_lib::clip::process_tanh_f64]: loop 0:
-    Source: 'src/clip.rs', lines 177:4-180:5
+    Source: 'src/clip.rs', lines 183:4-186:5
     Visibility: public -/
 @[rust_loop]
 def clip.process_tanh_f64_loop
@@ -7317,7 +7326,7 @@ def clip.process_tanh_f64_loop
     (buf, i)
 
 /-- [conjure_dsp_lib::clip::process_tanh_f64]:
-    Source: 'src/clip.rs', lines 174:0-181:1
+    Source: 'src/clip.rs', lines 180:0-187:1
     Visibility: public -/
 @[reducible]
 def clip.process_tanh_f64
@@ -7325,7 +7334,7 @@ def clip.process_tanh_f64
   clip.process_tanh_f64_loop pre post buf 0#usize
 
 /-- [conjure_dsp_lib::clip::process_algebraic_f64]: loop body 0:
-    Source: 'src/clip.rs', lines 189:4-192:5
+    Source: 'src/clip.rs', lines 195:4-198:5
     Visibility: public -/
 @[rust_loop_body]
 def clip.process_algebraic_f64_loop.body
@@ -7343,7 +7352,7 @@ def clip.process_algebraic_f64_loop.body
   else ok (done buf)
 
 /-- [conjure_dsp_lib::clip::process_algebraic_f64]: loop 0:
-    Source: 'src/clip.rs', lines 189:4-192:5
+    Source: 'src/clip.rs', lines 195:4-198:5
     Visibility: public -/
 @[rust_loop]
 def clip.process_algebraic_f64_loop
@@ -7355,7 +7364,7 @@ def clip.process_algebraic_f64_loop
     (buf, i)
 
 /-- [conjure_dsp_lib::clip::process_algebraic_f64]:
-    Source: 'src/clip.rs', lines 186:0-193:1
+    Source: 'src/clip.rs', lines 192:0-199:1
     Visibility: public -/
 @[reducible]
 def clip.process_algebraic_f64
@@ -7363,7 +7372,7 @@ def clip.process_algebraic_f64
   clip.process_algebraic_f64_loop pre post buf 0#usize
 
 /-- [conjure_dsp_lib::clip::process_arctan_f64]: loop body 0:
-    Source: 'src/clip.rs', lines 201:4-204:5
+    Source: 'src/clip.rs', lines 207:4-210:5
     Visibility: public -/
 @[rust_loop_body]
 def clip.process_arctan_f64_loop.body
@@ -7381,7 +7390,7 @@ def clip.process_arctan_f64_loop.body
   else ok (done buf)
 
 /-- [conjure_dsp_lib::clip::process_arctan_f64]: loop 0:
-    Source: 'src/clip.rs', lines 201:4-204:5
+    Source: 'src/clip.rs', lines 207:4-210:5
     Visibility: public -/
 @[rust_loop]
 def clip.process_arctan_f64_loop
@@ -7393,7 +7402,7 @@ def clip.process_arctan_f64_loop
     (buf, i)
 
 /-- [conjure_dsp_lib::clip::process_arctan_f64]:
-    Source: 'src/clip.rs', lines 198:0-205:1
+    Source: 'src/clip.rs', lines 204:0-211:1
     Visibility: public -/
 @[reducible]
 def clip.process_arctan_f64
@@ -7401,7 +7410,7 @@ def clip.process_arctan_f64
   clip.process_arctan_f64_loop pre post buf 0#usize
 
 /-- [conjure_dsp_lib::clip::cubic_f32]:
-    Source: 'src/clip.rs', lines 211:0-219:1
+    Source: 'src/clip.rs', lines 217:0-225:1
     Visibility: public -/
 def clip.cubic_f32 (v : Float32) : Result Float32 := do
   if v <= (Float32.ofBits 3212836864)
@@ -7415,13 +7424,13 @@ def clip.cubic_f32 (v : Float32) : Result Float32 := do
         (Float32.ofBits 1077936128)))
 
 /-- [conjure_dsp_lib::clip::tanh_f32]:
-    Source: 'src/clip.rs', lines 224:0-226:1
+    Source: 'src/clip.rs', lines 230:0-232:1
     Visibility: public -/
 def clip.tanh_f32 (v : Float32) : Result Float32 := do
   libm.math.tanhf.tanhf v
 
 /-- [conjure_dsp_lib::clip::algebraic_f32]:
-    Source: 'src/clip.rs', lines 232:0-243:1
+    Source: 'src/clip.rs', lines 238:0-249:1
     Visibility: public -/
 def clip.algebraic_f32 (v : Float32) : Result Float32 := do
   if (Float32.add (Float32.ofBits 1065353216) (Float32.mul v
@@ -7437,7 +7446,7 @@ def clip.algebraic_f32 (v : Float32) : Result Float32 := do
     ok (Float32.div v fl)
 
 /-- [conjure_dsp_lib::clip::arctan_f32]:
-    Source: 'src/clip.rs', lines 248:0-250:1
+    Source: 'src/clip.rs', lines 254:0-256:1
     Visibility: public -/
 def clip.arctan_f32 (v : Float32) : Result Float32 := do
   let fl ← clip.PI_OVER_2_F32
@@ -7446,7 +7455,7 @@ def clip.arctan_f32 (v : Float32) : Result Float32 := do
   ok (Float32.mul fl2 fl1)
 
 /-- [conjure_dsp_lib::clip::process_cubic_f32]: loop body 0:
-    Source: 'src/clip.rs', lines 258:4-261:5
+    Source: 'src/clip.rs', lines 264:4-267:5
     Visibility: public -/
 @[rust_loop_body]
 def clip.process_cubic_f32_loop.body
@@ -7464,7 +7473,7 @@ def clip.process_cubic_f32_loop.body
   else ok (done buf)
 
 /-- [conjure_dsp_lib::clip::process_cubic_f32]: loop 0:
-    Source: 'src/clip.rs', lines 258:4-261:5
+    Source: 'src/clip.rs', lines 264:4-267:5
     Visibility: public -/
 @[rust_loop]
 def clip.process_cubic_f32_loop
@@ -7476,7 +7485,7 @@ def clip.process_cubic_f32_loop
     (buf, i)
 
 /-- [conjure_dsp_lib::clip::process_cubic_f32]:
-    Source: 'src/clip.rs', lines 255:0-262:1
+    Source: 'src/clip.rs', lines 261:0-268:1
     Visibility: public -/
 @[reducible]
 def clip.process_cubic_f32
@@ -7486,7 +7495,7 @@ def clip.process_cubic_f32
   clip.process_cubic_f32_loop pre post buf 0#usize
 
 /-- [conjure_dsp_lib::clip::process_tanh_f32]: loop body 0:
-    Source: 'src/clip.rs', lines 270:4-273:5
+    Source: 'src/clip.rs', lines 276:4-279:5
     Visibility: public -/
 @[rust_loop_body]
 def clip.process_tanh_f32_loop.body
@@ -7504,7 +7513,7 @@ def clip.process_tanh_f32_loop.body
   else ok (done buf)
 
 /-- [conjure_dsp_lib::clip::process_tanh_f32]: loop 0:
-    Source: 'src/clip.rs', lines 270:4-273:5
+    Source: 'src/clip.rs', lines 276:4-279:5
     Visibility: public -/
 @[rust_loop]
 def clip.process_tanh_f32_loop
@@ -7516,7 +7525,7 @@ def clip.process_tanh_f32_loop
     (buf, i)
 
 /-- [conjure_dsp_lib::clip::process_tanh_f32]:
-    Source: 'src/clip.rs', lines 267:0-274:1
+    Source: 'src/clip.rs', lines 273:0-280:1
     Visibility: public -/
 @[reducible]
 def clip.process_tanh_f32
@@ -7526,7 +7535,7 @@ def clip.process_tanh_f32
   clip.process_tanh_f32_loop pre post buf 0#usize
 
 /-- [conjure_dsp_lib::clip::process_algebraic_f32]: loop body 0:
-    Source: 'src/clip.rs', lines 282:4-285:5
+    Source: 'src/clip.rs', lines 288:4-291:5
     Visibility: public -/
 @[rust_loop_body]
 def clip.process_algebraic_f32_loop.body
@@ -7544,7 +7553,7 @@ def clip.process_algebraic_f32_loop.body
   else ok (done buf)
 
 /-- [conjure_dsp_lib::clip::process_algebraic_f32]: loop 0:
-    Source: 'src/clip.rs', lines 282:4-285:5
+    Source: 'src/clip.rs', lines 288:4-291:5
     Visibility: public -/
 @[rust_loop]
 def clip.process_algebraic_f32_loop
@@ -7556,7 +7565,7 @@ def clip.process_algebraic_f32_loop
     (buf, i)
 
 /-- [conjure_dsp_lib::clip::process_algebraic_f32]:
-    Source: 'src/clip.rs', lines 279:0-286:1
+    Source: 'src/clip.rs', lines 285:0-292:1
     Visibility: public -/
 @[reducible]
 def clip.process_algebraic_f32
@@ -7566,7 +7575,7 @@ def clip.process_algebraic_f32
   clip.process_algebraic_f32_loop pre post buf 0#usize
 
 /-- [conjure_dsp_lib::clip::process_arctan_f32]: loop body 0:
-    Source: 'src/clip.rs', lines 294:4-297:5
+    Source: 'src/clip.rs', lines 300:4-303:5
     Visibility: public -/
 @[rust_loop_body]
 def clip.process_arctan_f32_loop.body
@@ -7584,7 +7593,7 @@ def clip.process_arctan_f32_loop.body
   else ok (done buf)
 
 /-- [conjure_dsp_lib::clip::process_arctan_f32]: loop 0:
-    Source: 'src/clip.rs', lines 294:4-297:5
+    Source: 'src/clip.rs', lines 300:4-303:5
     Visibility: public -/
 @[rust_loop]
 def clip.process_arctan_f32_loop
@@ -7596,7 +7605,7 @@ def clip.process_arctan_f32_loop
     (buf, i)
 
 /-- [conjure_dsp_lib::clip::process_arctan_f32]:
-    Source: 'src/clip.rs', lines 291:0-298:1
+    Source: 'src/clip.rs', lines 297:0-304:1
     Visibility: public -/
 @[reducible]
 def clip.process_arctan_f32
@@ -13463,7 +13472,7 @@ def delay.read_interp_f32
       (Float32.ofBits 1065353216))) (Float32.ofBits 1086324736)) x2))
 
 /-- [conjure_dsp_lib::delay::read_interp_with_input_f64]:
-    Source: 'src/delay.rs', lines 416:0-452:1
+    Source: 'src/delay.rs', lines 419:0-458:1
     Visibility: public -/
 def delay.read_interp_with_input_f64
   (buffer : Slice Float) (position : Std.Usize) (delay : Float) (x : Float) :
@@ -13482,8 +13491,11 @@ def delay.read_interp_with_input_f64
         then ok (i, (Float.ofBits 4607182418800017408))
         else
           do
-          let fl ← lift (UScalar.toFloat whole)
-          ok (whole, Float.sub delay fl)
+          let n1 ← if whole = 0#usize
+                     then ok 1#usize
+                     else ok whole
+          let fl ← lift (UScalar.toFloat n1)
+          ok (n1, Float.sub delay fl)
       let w ← position % len
       let k ← n + 2#usize
       let r ← if k <= w
@@ -13501,14 +13513,12 @@ def delay.read_interp_with_input_f64
       let r2 ← if i2 = len
                  then ok 0#usize
                  else ok i2
-      let x0 ← if n = 0#usize
-                 then ok x
-                 else Slice.index_usize buffer r2
+      let x0 ← Slice.index_usize buffer r2
       let i3 ← r2 + 1#usize
       let r3 ← if i3 = len
                  then ok 0#usize
                  else ok i3
-      let xm1 ← if n <= 1#usize
+      let xm1 ← if n = 1#usize
                   then ok x
                   else Slice.index_usize buffer r3
       ok (Float.add (Float.add (Float.add (Float.mul (Float.div (Float.neg
@@ -13530,7 +13540,7 @@ def delay.read_interp_with_input_f64
     else ok x
 
 /-- [conjure_dsp_lib::delay::read_interp_with_input_f32]:
-    Source: 'src/delay.rs', lines 460:0-496:1
+    Source: 'src/delay.rs', lines 466:0-505:1
     Visibility: public -/
 def delay.read_interp_with_input_f32
   (buffer : Slice Float32) (position : Std.Usize) (delay : Float32)
@@ -13550,8 +13560,11 @@ def delay.read_interp_with_input_f32
         then ok (i, (Float32.ofBits 1065353216))
         else
           do
-          let fl ← lift (UScalar.toFloat32 whole)
-          ok (whole, Float32.sub delay fl)
+          let n1 ← if whole = 0#usize
+                     then ok 1#usize
+                     else ok whole
+          let fl ← lift (UScalar.toFloat32 n1)
+          ok (n1, Float32.sub delay fl)
       let w ← position % len
       let k ← n + 2#usize
       let r ← if k <= w
@@ -13569,14 +13582,12 @@ def delay.read_interp_with_input_f32
       let r2 ← if i2 = len
                  then ok 0#usize
                  else ok i2
-      let x0 ← if n = 0#usize
-                 then ok x
-                 else Slice.index_usize buffer r2
+      let x0 ← Slice.index_usize buffer r2
       let i3 ← r2 + 1#usize
       let r3 ← if i3 = len
                  then ok 0#usize
                  else ok i3
-      let xm1 ← if n <= 1#usize
+      let xm1 ← if n = 1#usize
                   then ok x
                   else Slice.index_usize buffer r3
       ok (Float32.add (Float32.add (Float32.add (Float32.mul (Float32.div
@@ -18183,14 +18194,14 @@ def one_pole.process_fma_f32
   one_pole.process_fma_f32_loop a state buf 0#usize
 
 /-- [conjure_dsp_lib::output_stage::{impl core::clone::Clone for conjure_dsp_lib::output_stage::PanLaw}::clone]:
-    Source: 'src/output_stage.rs', lines 124:9-124:14
+    Source: 'src/output_stage.rs', lines 127:9-127:14
     Visibility: public -/
 def output_stage.PanLaw.Insts.CoreCloneClone.clone
   (self : output_stage.PanLaw) : Result output_stage.PanLaw := do
   ok self
 
 /-- Trait implementation: [conjure_dsp_lib::output_stage::{impl core::clone::Clone for conjure_dsp_lib::output_stage::PanLaw}]
-    Source: 'src/output_stage.rs', lines 124:9-124:14 -/
+    Source: 'src/output_stage.rs', lines 127:9-127:14 -/
 @[reducible]
 def output_stage.PanLaw.Insts.CoreCloneClone : core.clone.Clone
   output_stage.PanLaw := {
@@ -18198,7 +18209,7 @@ def output_stage.PanLaw.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [conjure_dsp_lib::output_stage::{impl core::marker::Copy for conjure_dsp_lib::output_stage::PanLaw}]
-    Source: 'src/output_stage.rs', lines 124:16-124:20 -/
+    Source: 'src/output_stage.rs', lines 127:16-127:20 -/
 @[reducible]
 def output_stage.PanLaw.Insts.CoreMarkerCopy : core.marker.Copy
   output_stage.PanLaw := {
@@ -18206,14 +18217,14 @@ def output_stage.PanLaw.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- Trait implementation: [conjure_dsp_lib::output_stage::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::output_stage::PanLaw}]
-    Source: 'src/output_stage.rs', lines 124:29-124:38 -/
+    Source: 'src/output_stage.rs', lines 127:29-127:38 -/
 @[reducible]
 def output_stage.PanLaw.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq output_stage.PanLaw := {
 }
 
 /-- [conjure_dsp_lib::output_stage::{impl core::cmp::PartialEq<conjure_dsp_lib::output_stage::PanLaw> for conjure_dsp_lib::output_stage::PanLaw}::eq]:
-    Source: 'src/output_stage.rs', lines 124:29-124:38
+    Source: 'src/output_stage.rs', lines 127:29-127:38
     Visibility: public -/
 def output_stage.PanLaw.Insts.CoreCmpPartialEqPanLaw.eq
   (self : output_stage.PanLaw) (other : output_stage.PanLaw) :
@@ -18224,7 +18235,7 @@ def output_stage.PanLaw.Insts.CoreCmpPartialEqPanLaw.eq
   ok (self1 = other1)
 
 /-- Trait implementation: [conjure_dsp_lib::output_stage::{impl core::cmp::PartialEq<conjure_dsp_lib::output_stage::PanLaw> for conjure_dsp_lib::output_stage::PanLaw}]
-    Source: 'src/output_stage.rs', lines 124:29-124:38 -/
+    Source: 'src/output_stage.rs', lines 127:29-127:38 -/
 @[reducible]
 def output_stage.PanLaw.Insts.CoreCmpPartialEqPanLaw : core.cmp.PartialEq
   output_stage.PanLaw output_stage.PanLaw := {
@@ -18232,7 +18243,7 @@ def output_stage.PanLaw.Insts.CoreCmpPartialEqPanLaw : core.cmp.PartialEq
 }
 
 /-- Trait implementation: [conjure_dsp_lib::output_stage::{impl core::cmp::Eq for conjure_dsp_lib::output_stage::PanLaw}]
-    Source: 'src/output_stage.rs', lines 124:40-124:42 -/
+    Source: 'src/output_stage.rs', lines 127:40-127:42 -/
 @[reducible]
 impl_def output_stage.PanLaw.Insts.CoreCmpEq : core.cmp.Eq output_stage.PanLaw
   := {
@@ -18242,7 +18253,7 @@ impl_def output_stage.PanLaw.Insts.CoreCmpEq : core.cmp.Eq output_stage.PanLaw
 }
 
 /-- [conjure_dsp_lib::output_stage::{impl core::clone::Clone for conjure_dsp_lib::output_stage::OutputStateF64}::clone]:
-    Source: 'src/output_stage.rs', lines 135:9-135:14
+    Source: 'src/output_stage.rs', lines 138:9-138:14
     Visibility: public -/
 def output_stage.OutputStateF64.Insts.CoreCloneClone.clone
   (self : output_stage.OutputStateF64) :
@@ -18251,7 +18262,7 @@ def output_stage.OutputStateF64.Insts.CoreCloneClone.clone
   ok self
 
 /-- Trait implementation: [conjure_dsp_lib::output_stage::{impl core::clone::Clone for conjure_dsp_lib::output_stage::OutputStateF64}]
-    Source: 'src/output_stage.rs', lines 135:9-135:14 -/
+    Source: 'src/output_stage.rs', lines 138:9-138:14 -/
 @[reducible]
 def output_stage.OutputStateF64.Insts.CoreCloneClone : core.clone.Clone
   output_stage.OutputStateF64 := {
@@ -18259,7 +18270,7 @@ def output_stage.OutputStateF64.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [conjure_dsp_lib::output_stage::{impl core::marker::Copy for conjure_dsp_lib::output_stage::OutputStateF64}]
-    Source: 'src/output_stage.rs', lines 135:16-135:20 -/
+    Source: 'src/output_stage.rs', lines 138:16-138:20 -/
 @[reducible]
 def output_stage.OutputStateF64.Insts.CoreMarkerCopy : core.marker.Copy
   output_stage.OutputStateF64 := {
@@ -18267,14 +18278,14 @@ def output_stage.OutputStateF64.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- Trait implementation: [conjure_dsp_lib::output_stage::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::output_stage::OutputStateF64}]
-    Source: 'src/output_stage.rs', lines 135:29-135:38 -/
+    Source: 'src/output_stage.rs', lines 138:29-138:38 -/
 @[reducible]
 def output_stage.OutputStateF64.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq output_stage.OutputStateF64 := {
 }
 
 /-- [conjure_dsp_lib::output_stage::{impl core::cmp::PartialEq<conjure_dsp_lib::output_stage::OutputStateF64> for conjure_dsp_lib::output_stage::OutputStateF64}::eq]:
-    Source: 'src/output_stage.rs', lines 135:29-135:38
+    Source: 'src/output_stage.rs', lines 138:29-138:38
     Visibility: public -/
 def output_stage.OutputStateF64.Insts.CoreCmpPartialEqOutputStateF64.eq
   (self : output_stage.OutputStateF64) (other : output_stage.OutputStateF64) :
@@ -18307,7 +18318,7 @@ def output_stage.OutputStateF64.Insts.CoreCmpPartialEqOutputStateF64.eq
   else ok false
 
 /-- Trait implementation: [conjure_dsp_lib::output_stage::{impl core::cmp::PartialEq<conjure_dsp_lib::output_stage::OutputStateF64> for conjure_dsp_lib::output_stage::OutputStateF64}]
-    Source: 'src/output_stage.rs', lines 135:29-135:38 -/
+    Source: 'src/output_stage.rs', lines 138:29-138:38 -/
 @[reducible]
 def output_stage.OutputStateF64.Insts.CoreCmpPartialEqOutputStateF64 :
   core.cmp.PartialEq output_stage.OutputStateF64 output_stage.OutputStateF64
@@ -18316,7 +18327,7 @@ def output_stage.OutputStateF64.Insts.CoreCmpPartialEqOutputStateF64 :
 }
 
 /-- [conjure_dsp_lib::output_stage::{impl core::clone::Clone for conjure_dsp_lib::output_stage::OutputStateF32}::clone]:
-    Source: 'src/output_stage.rs', lines 152:9-152:14
+    Source: 'src/output_stage.rs', lines 155:9-155:14
     Visibility: public -/
 def output_stage.OutputStateF32.Insts.CoreCloneClone.clone
   (self : output_stage.OutputStateF32) :
@@ -18325,7 +18336,7 @@ def output_stage.OutputStateF32.Insts.CoreCloneClone.clone
   ok self
 
 /-- Trait implementation: [conjure_dsp_lib::output_stage::{impl core::clone::Clone for conjure_dsp_lib::output_stage::OutputStateF32}]
-    Source: 'src/output_stage.rs', lines 152:9-152:14 -/
+    Source: 'src/output_stage.rs', lines 155:9-155:14 -/
 @[reducible]
 def output_stage.OutputStateF32.Insts.CoreCloneClone : core.clone.Clone
   output_stage.OutputStateF32 := {
@@ -18333,7 +18344,7 @@ def output_stage.OutputStateF32.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [conjure_dsp_lib::output_stage::{impl core::marker::Copy for conjure_dsp_lib::output_stage::OutputStateF32}]
-    Source: 'src/output_stage.rs', lines 152:16-152:20 -/
+    Source: 'src/output_stage.rs', lines 155:16-155:20 -/
 @[reducible]
 def output_stage.OutputStateF32.Insts.CoreMarkerCopy : core.marker.Copy
   output_stage.OutputStateF32 := {
@@ -18341,14 +18352,14 @@ def output_stage.OutputStateF32.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- Trait implementation: [conjure_dsp_lib::output_stage::{impl core::marker::StructuralPartialEq for conjure_dsp_lib::output_stage::OutputStateF32}]
-    Source: 'src/output_stage.rs', lines 152:29-152:38 -/
+    Source: 'src/output_stage.rs', lines 155:29-155:38 -/
 @[reducible]
 def output_stage.OutputStateF32.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq output_stage.OutputStateF32 := {
 }
 
 /-- [conjure_dsp_lib::output_stage::{impl core::cmp::PartialEq<conjure_dsp_lib::output_stage::OutputStateF32> for conjure_dsp_lib::output_stage::OutputStateF32}::eq]:
-    Source: 'src/output_stage.rs', lines 152:29-152:38
+    Source: 'src/output_stage.rs', lines 155:29-155:38
     Visibility: public -/
 def output_stage.OutputStateF32.Insts.CoreCmpPartialEqOutputStateF32.eq
   (self : output_stage.OutputStateF32) (other : output_stage.OutputStateF32) :
@@ -18381,7 +18392,7 @@ def output_stage.OutputStateF32.Insts.CoreCmpPartialEqOutputStateF32.eq
   else ok false
 
 /-- Trait implementation: [conjure_dsp_lib::output_stage::{impl core::cmp::PartialEq<conjure_dsp_lib::output_stage::OutputStateF32> for conjure_dsp_lib::output_stage::OutputStateF32}]
-    Source: 'src/output_stage.rs', lines 152:29-152:38 -/
+    Source: 'src/output_stage.rs', lines 155:29-155:38 -/
 @[reducible]
 def output_stage.OutputStateF32.Insts.CoreCmpPartialEqOutputStateF32 :
   core.cmp.PartialEq output_stage.OutputStateF32 output_stage.OutputStateF32
@@ -18390,7 +18401,7 @@ def output_stage.OutputStateF32.Insts.CoreCmpPartialEqOutputStateF32 :
 }
 
 /-- [conjure_dsp_lib::output_stage::pan_gains_f64]:
-    Source: 'src/output_stage.rs', lines 174:0-199:1
+    Source: 'src/output_stage.rs', lines 177:0-204:1
     Visibility: public -/
 def output_stage.pan_gains_f64
   (law : output_stage.PanLaw) (p : Float) : Result (Float × Float) := do
@@ -18418,15 +18429,15 @@ def output_stage.pan_gains_f64
       then ok ((Float.ofBits 0), (Float.ofBits 4607182418800017408))
       else
         let fl ←
-          libm.math.cos.cos (Float.mul (Float.add p1
-            (Float.ofBits 4607182418800017408)) core.f64.consts.FRAC_PI_4)
+          libm.math.sin.sin (Float.mul (Float.sub
+            (Float.ofBits 4607182418800017408) p1) core.f64.consts.FRAC_PI_4)
         let fl1 ←
-          libm.math.sin.sin (Float.mul (Float.add p1
-            (Float.ofBits 4607182418800017408)) core.f64.consts.FRAC_PI_4)
+          libm.math.sin.sin (Float.mul (Float.add
+            (Float.ofBits 4607182418800017408) p1) core.f64.consts.FRAC_PI_4)
         ok (fl, fl1)
 
 /-- [conjure_dsp_lib::output_stage::process_f64]: loop body 0:
-    Source: 'src/output_stage.rs', lines 215:4-226:5
+    Source: 'src/output_stage.rs', lines 220:4-231:5
     Visibility: public -/
 @[rust_loop_body]
 def output_stage.process_f64_loop.body
@@ -18456,7 +18467,7 @@ def output_stage.process_f64_loop.body
   else ok (done (state, left, right))
 
 /-- [conjure_dsp_lib::output_stage::process_f64]: loop 0:
-    Source: 'src/output_stage.rs', lines 215:4-226:5
+    Source: 'src/output_stage.rs', lines 220:4-231:5
     Visibility: public -/
 @[rust_loop]
 def output_stage.process_f64_loop
@@ -18470,7 +18481,7 @@ def output_stage.process_f64_loop
     (state, left, right, i)
 
 /-- [conjure_dsp_lib::output_stage::process_f64]:
-    Source: 'src/output_stage.rs', lines 207:0-227:1
+    Source: 'src/output_stage.rs', lines 212:0-232:1
     Visibility: public -/
 def output_stage.process_f64
   (state : output_stage.OutputStateF64) (left : Slice Float)
@@ -18485,7 +18496,7 @@ def output_stage.process_f64
   output_stage.process_f64_loop state left right n 0#usize
 
 /-- [conjure_dsp_lib::output_stage::pan_gains_f32]:
-    Source: 'src/output_stage.rs', lines 235:0-260:1
+    Source: 'src/output_stage.rs', lines 238:0-265:1
     Visibility: public -/
 def output_stage.pan_gains_f32
   (law : output_stage.PanLaw) (p : Float32) : Result (Float32 × Float32) := do
@@ -18513,15 +18524,15 @@ def output_stage.pan_gains_f32
       then ok ((Float32.ofBits 0), (Float32.ofBits 1065353216))
       else
         let fl ←
-          libm.math.cosf.cosf (Float32.mul (Float32.add p1
-            (Float32.ofBits 1065353216)) core.f32.consts.FRAC_PI_4)
+          libm.math.sinf.sinf (Float32.mul (Float32.sub
+            (Float32.ofBits 1065353216) p1) core.f32.consts.FRAC_PI_4)
         let fl1 ←
-          libm.math.sinf.sinf (Float32.mul (Float32.add p1
-            (Float32.ofBits 1065353216)) core.f32.consts.FRAC_PI_4)
+          libm.math.sinf.sinf (Float32.mul (Float32.add
+            (Float32.ofBits 1065353216) p1) core.f32.consts.FRAC_PI_4)
         ok (fl, fl1)
 
 /-- [conjure_dsp_lib::output_stage::process_f32]: loop body 0:
-    Source: 'src/output_stage.rs', lines 272:4-283:5
+    Source: 'src/output_stage.rs', lines 277:4-288:5
     Visibility: public -/
 @[rust_loop_body]
 def output_stage.process_f32_loop.body
@@ -18553,7 +18564,7 @@ def output_stage.process_f32_loop.body
   else ok (done (state, left, right))
 
 /-- [conjure_dsp_lib::output_stage::process_f32]: loop 0:
-    Source: 'src/output_stage.rs', lines 272:4-283:5
+    Source: 'src/output_stage.rs', lines 277:4-288:5
     Visibility: public -/
 @[rust_loop]
 def output_stage.process_f32_loop
@@ -18567,7 +18578,7 @@ def output_stage.process_f32_loop
     (state, left, right, i)
 
 /-- [conjure_dsp_lib::output_stage::process_f32]:
-    Source: 'src/output_stage.rs', lines 264:0-284:1
+    Source: 'src/output_stage.rs', lines 269:0-289:1
     Visibility: public -/
 def output_stage.process_f32
   (state : output_stage.OutputStateF32) (left : Slice Float32)

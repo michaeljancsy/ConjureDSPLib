@@ -32,12 +32,19 @@ def neg_one_f64 : Float := Float.ofBits 0xBFF0000000000000
 /-- The binary64 number `2.0 / 3.0`, the cubic's limit. -/
 def two_thirds_f64 : Float := Float.ofBits 0x4000000000000000 / Float.ofBits 0x4008000000000000
 
+/-- `y` limited by comparisons to `2.0 / 3.0` in size: `2.0 / 3.0` if `y` is above it,
+`-(2.0 / 3.0)` if `y` is below that, else `y` (so a NaN stays NaN). -/
+def cubicLimit_f64 (y : Float) : Float :=
+  if two_thirds_f64 < y then two_thirds_f64
+  else if y < -two_thirds_f64 then -two_thirds_f64
+  else y
+
 /-- The cubic in binary64: `-(2.0 / 3.0)` if `v <= -1`, `2.0 / 3.0` if `v >= 1`, and
-`v - ((v * v) * v) / 3` otherwise. -/
+`v - ((v * v) * v) / 3`, limited to `2.0 / 3.0` in size, otherwise. -/
 def cubicOut_f64 (v : Float) : Float :=
   if v ≤ neg_one_f64 then -two_thirds_f64
   else if one_f64 ≤ v then two_thirds_f64
-  else v - v * v * v / Float.ofBits 0x4008000000000000
+  else cubicLimit_f64 (v - v * v * v / Float.ofBits 0x4008000000000000)
 
 /-- The hyperbolic tangent in binary64: libm's `tanh`. -/
 noncomputable def tanhOut_f64 (v : Float) : Float := libm.tanhModel_f64 v
@@ -58,8 +65,11 @@ noncomputable def arctanOut_f64 (v : Float) : Float :=
 theorem cubic_f64_eq (v : Float) : cubic_f64 v = ok (cubicOut_f64 v) := by
   simp only [cubic_f64, TWO_THIRDS_F64, bind_ok]
   change (if v ≤ neg_one_f64 then ok (-two_thirds_f64) else if one_f64 ≤ v then ok two_thirds_f64
+    else if two_thirds_f64 < v - v * v * v / Float.ofBits 0x4008000000000000 then ok two_thirds_f64
+    else if v - v * v * v / Float.ofBits 0x4008000000000000 < -two_thirds_f64
+      then ok (-two_thirds_f64)
     else ok (v - v * v * v / Float.ofBits 0x4008000000000000)) = _
-  unfold cubicOut_f64
+  unfold cubicOut_f64 cubicLimit_f64
   split_ifs <;> rfl
 
 /-- The Rust `tanh_f64` is exactly `tanhOut_f64`, and cannot fail. -/

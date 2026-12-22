@@ -14,7 +14,7 @@ file proves:
 
 1. `pan_gains_f32_eq`: `pan_gains_f32` never fails and returns exactly `panGains_f32 law p`, in
    Lean's `Float32` (IEEE binary32): the balance gains (`balanceGains_f32`) or the constant-power
-   gains (`constantPowerGains_f32`, with libm's `cosf` and `sinf` as unknown functions) at the
+   gains (`constantPowerGains_f32`, with libm's `sinf` as an unknown function) at the
    clamped position (`clampPan_f32`).
 2. `process_f32_spec`, `process_f32_ok`: `process_f32` never fails. Sample `j` of each channel, for
    `j` below the shorter slice's length, is multiplied by that channel's factor at step `j + 1` of
@@ -47,16 +47,18 @@ def balanceGains_f32 (p : Float32) : Float32 × Float32 :=
   (if zero_f32 < clampPan_f32 p then one_f32 - clampPan_f32 p else one_f32,
     if clampPan_f32 p < zero_f32 then one_f32 + clampPan_f32 p else one_f32)
 
-/-- The constant-power angle in binary32: `(c + 1) * FRAC_PI_4`, `c` the clamped position. -/
-def panAngle_f32 (p : Float32) : Float32 :=
-  (clampPan_f32 p + one_f32) * core.f32.consts.FRAC_PI_4
+/-- The constant-power angles of the two channels in binary32: `(1 - c) * FRAC_PI_4` and
+`(1 + c) * FRAC_PI_4`, `c` the clamped position. -/
+def panAngles_f32 (p : Float32) : Float32 × Float32 :=
+  ((one_f32 - clampPan_f32 p) * core.f32.consts.FRAC_PI_4,
+    (one_f32 + clampPan_f32 p) * core.f32.consts.FRAC_PI_4)
 
 /-- The constant-power gains in binary32, with `c` the clamped position: `(1, 0)` if `c ≤ -1`,
-`(0, 1)` if `1 ≤ c`, else libm's `cosf` and `sinf` (unknown functions) of `panAngle_f32 p`. -/
+`(0, 1)` if `1 ≤ c`, else libm's `sinf` (an unknown function) of the two `panAngles_f32 p`. -/
 def constantPowerGains_f32 (p : Float32) : Float32 × Float32 :=
   if clampPan_f32 p ≤ negOne_f32 then (one_f32, zero_f32)
   else if one_f32 ≤ clampPan_f32 p then (zero_f32, one_f32)
-  else (libm.cosModel_f32 (panAngle_f32 p), libm.sinModel_f32 (panAngle_f32 p))
+  else (libm.sinModel_f32 (panAngles_f32 p).1, libm.sinModel_f32 (panAngles_f32 p).2)
 
 /-- The position gains `(g_left, g_right)` of a law, in binary32. -/
 def panGains_f32 (law : PanLaw) (p : Float32) : Float32 × Float32 :=
@@ -89,7 +91,7 @@ theorem pan_gains_f32_eq (law : PanLaw) (p : Float32) :
       by_cases h2 : one_f32 ≤ clampPan_f32 p
       · rw [ite_eq_left h2]; exact ite_eq_left h2
       · rw [ite_eq_right h2]; refine (ite_eq_right h2).trans ?_
-        simp only [libm.math.cosf.cosf, libm.math.sinf.sinf, bind_ok]
+        simp only [libm.math.sinf.sinf, bind_ok]
         rfl
 
 /-! ## The factors at one step -/

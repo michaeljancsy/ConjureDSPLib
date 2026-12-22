@@ -1,11 +1,13 @@
 module
 
 public import Mathlib.Data.List.Basic
+public import ConjureDSPLib.Special.Jacobi
 
 /-!
 # The output stage: facts shared by both precisions
 
-Lists: `scaled w n xs` (the first `n` elements multiplied by `w 0`, `w 1`, …, the rest unchanged),
+1. Lean's float model: subtracting a negated value is adding it (`unpacked_sub_neg`).
+2. Lists: `scaled w n xs` (the first `n` elements multiplied by `w 0`, `w 1`, …, the rest unchanged),
 one more element (`scaled_set`), reading the next one (`getElem_scaled`), and two blocks joined
 (`scaled_append`).
 -/
@@ -13,6 +15,16 @@ one more element (`scaled_set`), reading the next one (`getElem_scaled`), and tw
 @[expose] public section
 
 namespace conjure_dsp_lib.output_stage
+
+/-! ## Lean's float model -/
+
+open Float.Model (UnpackedFloat) in
+/-- Subtracting a negated value is adding it, for every pair of values. -/
+theorem unpacked_sub_neg (spec : Float.Model.Format) (x y : UnpackedFloat) :
+    UnpackedFloat.sub spec x y.neg = UnpackedFloat.add spec x y := by
+  have hs : ∀ s : UnpackedFloat.Sign, - -s = s := fun s => by cases s <;> rfl
+  cases x <;> cases y <;>
+    simp [UnpackedFloat.sub, UnpackedFloat.add, UnpackedFloat.neg, hs, special.sign_neg_apply]
 
 /-! ## Lists -/
 

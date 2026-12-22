@@ -14,9 +14,9 @@
 //! features off), for math functions such as `tan` and `pow`.
 //!
 //! The optional `std` feature adds fused multiply-add versions of the one-pole, smoother,
-//! first-order all-pass, biquad and SVF (`step_fma_f64`, `process_fma_f64` and the `f32` ones, and
-//! for the smoother `step_coeff_fma_*` and `process_coeff_fma_*`, for the direct form I biquad
-//! `step_df1_fma_*`, `process_df1_fma_*`, `process_df1_cascade_fma_*` and
+//! first-order all-pass, biquad, SVF and smoothed SVF (`step_fma_f64`, `process_fma_f64` and the
+//! `f32` ones, and for the smoother `step_coeff_fma_*` and `process_coeff_fma_*`, for the direct
+//! form I biquad `step_df1_fma_*`, `process_df1_fma_*`, `process_df1_cascade_fma_*` and
 //! `process_df1_varying_fma_*`) and of complex multiplication (`complex::mul_fma_*`), which call
 //! `f64::mul_add` and `f32::mul_add`; those are in `std`, not `core`, on stable Rust. With it on,
 //! the crate is not `no_std` and links the standard library, so the build no longer rules out
@@ -47,3 +47,4 @@ pub mod one_pole;
 pub mod smoother;
 pub mod special;
 pub mod svf;
+pub mod svf_smoothed;

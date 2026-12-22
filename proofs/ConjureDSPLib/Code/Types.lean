@@ -224,8 +224,22 @@ structure linear_smoother.StateF32 where
 structure noise.LcgState where
   s : Std.U32
 
+/-- [conjure_dsp_lib::svf::Shape]
+    Source: 'src/svf.rs', lines 79:0-96:1
+    Visibility: public -/
+@[discriminant isize]
+inductive svf.Shape where
+| LowPass : svf.Shape
+| HighPass : svf.Shape
+| BandPass : svf.Shape
+| Notch : svf.Shape
+| AllPass : svf.Shape
+| Bell : svf.Shape
+| LowShelf : svf.Shape
+| HighShelf : svf.Shape
+
 /-- [conjure_dsp_lib::svf::CoeffsF64]
-    Source: 'src/svf.rs', lines 77:0-91:1
+    Source: 'src/svf.rs', lines 100:0-114:1
     Visibility: public -/
 structure svf.CoeffsF64 where
   g : Float
@@ -236,14 +250,14 @@ structure svf.CoeffsF64 where
   m_lp : Float
 
 /-- [conjure_dsp_lib::svf::StateF64]
-    Source: 'src/svf.rs', lines 188:0-193:1
+    Source: 'src/svf.rs', lines 227:0-232:1
     Visibility: public -/
 structure svf.StateF64 where
   s1 : Float
   s2 : Float
 
 /-- [conjure_dsp_lib::svf::CoeffsF32]
-    Source: 'src/svf.rs', lines 220:0-234:1
+    Source: 'src/svf.rs', lines 259:0-273:1
     Visibility: public -/
 structure svf.CoeffsF32 where
   g : Float32
@@ -254,10 +268,34 @@ structure svf.CoeffsF32 where
   m_lp : Float32
 
 /-- [conjure_dsp_lib::svf::StateF32]
-    Source: 'src/svf.rs', lines 331:0-336:1
+    Source: 'src/svf.rs', lines 386:0-391:1
     Visibility: public -/
 structure svf.StateF32 where
   s1 : Float32
   s2 : Float32
+
+/-- [conjure_dsp_lib::svf_smoothed::SmoothedSvfF64]
+    Source: 'src/svf_smoothed.rs', lines 99:0-115:1
+    Visibility: public -/
+structure svf_smoothed.SmoothedSvfF64 where
+  shape : svf.Shape
+  cutoff_hz : linear_smoother.StateF64
+  q : linear_smoother.StateF64
+  gain_db : linear_smoother.StateF64
+  coeffs : svf.CoeffsF64
+  filter : svf.StateF64
+  countdown : Std.Usize
+
+/-- [conjure_dsp_lib::svf_smoothed::SmoothedSvfF32]
+    Source: 'src/svf_smoothed.rs', lines 217:0-233:1
+    Visibility: public -/
+structure svf_smoothed.SmoothedSvfF32 where
+  shape : svf.Shape
+  cutoff_hz : linear_smoother.StateF32
+  q : linear_smoother.StateF32
+  gain_db : linear_smoother.StateF32
+  coeffs : svf.CoeffsF32
+  filter : svf.StateF32
+  countdown : Std.Usize
 
 end conjure_dsp_lib

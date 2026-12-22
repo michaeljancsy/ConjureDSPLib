@@ -15,7 +15,8 @@ About `CoeffsF32.new`, its design functions (`low_pass` to `high_shelf`), `step_
    `low_shelf_eq`, `high_shelf_eq`: each design function never fails and returns exactly the
    coefficients of its formula, in binary32, in the Rust code's order, with libm's functions as
    the unknown functions `libm.tanModel_f32`, `libm.powModel_f32` and `libm.sqrtModel_f32`. Nothing
-   about the resulting frequency responses is proved.
+   about the resulting frequency responses is proved. `CoeffsF32.design_eq`: the design by shape
+   is the one of these eight the shape names.
 3. `step_f32_eq`: one Rust step is exactly `svfStep_f32` in binary32, in the Rust code's order,
    and never fails.
 4. `process_f32_spec`: the Rust block loop never fails and produces exactly the outputs and final
@@ -163,6 +164,21 @@ theorem CoeffsF32.high_shelf_eq (cutoff_hz sample_rate_hz q gain_db : Float32) :
   simp only [CoeffsF32.high_shelf, libm.math.powf.powf, libm.math.tanf.tanf,
     libm.math.sqrt.sqrtf, bind_ok]
   rfl
+
+/-- The design by shape: exactly the design function the shape names, ignoring `gain_db` for the
+shapes whose design function does not take it. So it never fails either. -/
+theorem CoeffsF32.design_eq (shape : Shape) (cutoff_hz sample_rate_hz q gain_db : Float32) :
+    CoeffsF32.design shape cutoff_hz sample_rate_hz q gain_db =
+      match shape with
+      | .LowPass => CoeffsF32.low_pass cutoff_hz sample_rate_hz q
+      | .HighPass => CoeffsF32.high_pass cutoff_hz sample_rate_hz q
+      | .BandPass => CoeffsF32.band_pass cutoff_hz sample_rate_hz q
+      | .Notch => CoeffsF32.notch cutoff_hz sample_rate_hz q
+      | .AllPass => CoeffsF32.all_pass cutoff_hz sample_rate_hz q
+      | .Bell => CoeffsF32.bell cutoff_hz sample_rate_hz q gain_db
+      | .LowShelf => CoeffsF32.low_shelf cutoff_hz sample_rate_hz q gain_db
+      | .HighShelf => CoeffsF32.high_shelf cutoff_hz sample_rate_hz q gain_db := by
+  cases shape <;> rfl
 
 /-- One trapezoidal state-variable-filter step in binary32, high-pass signal first: the output
 and the new state, computed in the same order as the Rust code. -/

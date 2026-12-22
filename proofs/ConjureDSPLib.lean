@@ -75,6 +75,9 @@ public import ConjureDSPLib.Svf.BlockF32
 public import ConjureDSPLib.Svf.Fma
 public import ConjureDSPLib.Svf.FmaF64
 public import ConjureDSPLib.Svf.FmaF32
+public import ConjureDSPLib.SvfSmoothed.Basic
+public import ConjureDSPLib.SvfSmoothed.SpecF64
+public import ConjureDSPLib.SvfSmoothed.SpecF32
 public import ConjureDSPLib.Delay.Basic
 public import ConjureDSPLib.Delay.SpecF64
 public import ConjureDSPLib.Delay.SpecF32

@@ -73,6 +73,15 @@ index, no arithmetic overflow on indices, and it terminates.
 | `crossfade::linear_step_f64` | `crossfade.linMix_f64_error` (and `crossfade.linMix_error_real`, real numbers, in `Crossfade/Basic.lean`) | `Crossfade/BridgeF64.lean` | **Error.** When `f`, `from` and `to` are finite, with values `F`, `A`, `B`, `0 ≤ F ≤ 1` and `\|A\|`, `\|B\|` at most `2^1020`: `linMix_f64 f from to` is finite and within `4u·((1 - F)·\|A\| + F·\|B\|) + 4η` of `(1 - F)·A + F·B` (`u = 2⁻⁵³`, `η = 2⁻¹⁰⁷⁵`). |
 | `crossfade::linear_step_f32` … `equal_power_f32` | the `_f32` versions of the theorems above | `Crossfade/SpecF32.lean`, `Crossfade/BridgeF32.lean` | The same in binary32, with `libm.cosModel_f32`, `libm.sinModel_f32` and `core.f32.consts.FRAC_PI_2`, `2^124` in place of `2^1020`, `u = 2⁻²⁴` and `η = 2⁻¹⁵⁰`. |
 | (crossfade curves, exact arithmetic) | `crossfade.linear_real_mixPower`, `crossfade.equalPower_real_mixPower`, `crossfade.linear_real_mixPower_mid`, `crossfade.equalPower_real_mixPower_mid` | `Crossfade/Exact.lean` | On real numbers, with `mixPower_real w v r = w² + 2·w·v·r + v²`: for every `f` it is 1 for the weights `1 - f`, `f` with `r = 1`, and for `cos(f·π/2)`, `sin(f·π/2)` with `r = 0`; at `f = 1/2` it is 1/2 for the linear weights with `r = 0`, and 2 for the equal-power weights with `r = 1`. |
+| `bypass::set_bypassed_f64` | `bypass.set_bypassed_f64_spec`, `bypass.set_bypassed_f64_headingTo` | `Bypass/SpecF64.lean` | Never fails: it is `linear_smoother::set_target_f64` on the fade with `fade_samples` steps and the target `fadeTarget_f64 bypassed` (1 when `bypassed` is true, 0 when it is false), and keeps the curve and the dry position. It leaves the fade heading for that target (`crossfade.HeadingTo_f64`, as in the crossfade's rows above) with `remaining = fade_samples`. |
+| `bypass::process_f64` | `bypass.process_f64_spec`, `bypass.process_f64_ok` | `Bypass/SpecF64.lean` | Never fails, for every state, buffer, latency and two slices, empty or of different lengths, and gives `ProcessedBlock_f64`. With `n = min(dry.length, wet.length)`: `delay.process_f64`, run on the first `n` samples of `dry` with the state's `dry_position` and `latency`, gives the new buffer, the new position and the first `n` samples of the new `dry`; then output sample `j < n` is `curveMix_f64 curve f wet[j] dry[j]` (`dry` the delayed one), which is `crossfade.linMix_f64` or `crossfade.eqpMix_f64`, at the position `f = linear_smoother.valueAfter_f64 fade (j + 1)`, and the fade left is the smoother's after `n` steps (`crossfade.MixedBlock_f64`). Samples from `n` on are unchanged in both slices, and so is the curve. |
+| `bypass::process_f64` | `bypass.process_f64_delay` (and `bypass.delayed_nil`, `bypass.delayed_of_le`, `bypass.delayed_of_lt`, in `Bypass/Basic.lean`) | `Bypass/SpecF64.lean` | **The dry signal is delayed**, whatever the fade. With `L` the buffer's length and `d = min latency (L - 1)`: for `j < n`, the new `dry[j]` is `delayed`, element `L + j - d` of the buffer read oldest first from `dry_position` followed by the input. That is `dry[j - d]` for `j ≥ d`, a sample from the buffer for `j < d`, and `dry[j]` itself for an empty buffer. The new buffer, read oldest first, is the last `L` samples of the old one followed by the first `n` input samples, and the position moves on by `n` modulo `L` (not at all when `L = 0`). |
+| `bypass::process_f64` | `bypass.process_f64_ends`, `bypass.process_f64_at_rest` | `Bypass/SpecF64.lean` | **The ends are exact.** For `j < n`, where the position is 1 output sample `j` is `delayed`, whatever `wet` holds, and where it is 0 or `-0` it is `wet[j]`, whatever `dry` and the buffer hold, as Lean `Float`s (bit for bit, except that all NaNs count as equal), infinity and NaN included. With no fade in progress (`remaining = 0`) the fade is left as it was, so a position of 1 gives the delayed input for every `j < n`, and one of 0 or `-0` leaves `wet` as it was. |
+| `bypass::set_bypassed_f64`, `process_f64` | `bypass.process_f64_lands`, `bypass.set_bypassed_process_f64_lands` | `Bypass/SpecF64.lean` | **A toggle completes.** After `set_bypassed_f64(state, bypassed, fade_samples)`, every output sample `j < n` of a block with `fade_samples ≤ j + 1` is `delayed` when `bypassed` is true, and `wet[j]` when it is false. From any state whose fade is heading for 1 (or 0), the same holds for every `j < n` with `remaining ≤ j + 1`; either way the fade left is heading for the same value, with `remaining` reduced by `n`, so the same holds for the next block. |
+| `bypass::process_f64` | `bypass.process_f64_append` | `Bypass/SpecF64.lean` | **Blocks join.** When the first block's two slices have the same length: a block, then a second with the state and buffer the first left and the same `latency`, give the same `dry` and `wet` samples, joined, and the same final state and buffer as one call on the two blocks joined. |
+| `bypass::set_bypassed_f64`, `process_f64` | `bypass.rampValue_f64_unit`, `bypass.unitFade_f64_of_rest`, `bypass.set_bypassed_f64_unitFade`, `bypass.process_f64_unitFade` (and `bypass.ramp_unit_real`, `bypass.ramp_abs_mul_le_one`, real numbers, in `Bypass/Basic.lean`) | `Bypass/BridgeF64.lean` | **The position stays between 0 and 1.** Call a fade a `UnitFade_f64` when its position, now and after any number of steps, is finite and from 0 to 1. A resting fade (`remaining = 0`) at a finite position from 0 to 1 is one; from a finite position from 0 to 1, `set_bypassed_f64` with `fade_samples ≤ 2^53` leaves one; and from one, `process_f64` leaves one. |
+| `bypass::process_f64` | `bypass.process_f64_no_shift` | `Bypass/BridgeF64.lean` | **No time shift.** Suppose `latency < L`, the curve is linear, the fade is a `UnitFade_f64`, and for every `j < n`, `wet[j]` is element `L + j - latency` of the buffer read oldest first followed by the input (the processing is a pure delay of `latency` samples). Then the new `dry[j]` is `wet[j]`, and where that sample is finite, of value `A` with `\|A\| ≤ 2^1020`, output sample `j` is finite and within `4u·\|A\| + 4η` of `A` (`u = 2⁻⁵³`, `η = 2⁻¹⁰⁷⁵`). |
+| `bypass::set_bypassed_f32`, `process_f32` | the `_f32` versions of the theorems above | `Bypass/SpecF32.lean`, `Bypass/BridgeF32.lean` | The same in binary32, with `2^124` in place of `2^1020`, `2^24` in place of `2^53`, `u = 2⁻²⁴` and `η = 2⁻¹⁵⁰`. |
 | `allpass1::coeff_f64` | `allpass1.coeff_f64_eq` | `Allpass1/SpecF64.lean` | Never fails, and returns exactly `(t - 1) / (t + 1)` with `t = libm.tanModel_f64 (PI * corner_hz / sample_rate_hz)` (`PI` is `core.f64.consts.PI`; multiplication first), each operation in binary64 in that order (`1` is the binary64 number 1). That this gives a 90° phase shift at `corner_hz` is not proved. |
 | `allpass1::step_f64` | `allpass1.step_f64_eq` | `Allpass1/SpecF64.lean` | Exactly `apStep_f64`: the output `y = c * (x - y1) + x1` in binary64, in that order, and the new state `(x1, y1) = (x, y)`; never fails. |
 | `allpass1::process_f64` | `allpass1.process_f64_spec` | `Allpass1/SpecF64.lean` | Never fails, and its outputs and final state are exactly those of applying `apStep_f64` to each sample in turn (Lean's `allpass1.filt_f64`). |
@@ -222,10 +231,10 @@ index, no arithmetic overflow on indices, and it terminates.
 | (`I₀` on real numbers) | `special.one_le_besselI0_real`, `special.besselI0_real_le_exp`, `special.sum_le_besselI0_real`, `special.besselI0_real_sub_sum_le` | `Special/Basic.lean` | `1 ≤ I₀(x) ≤ e^\|x\|`; every partial sum of the series is at most `I₀(x)`; when `x²/4 < m²`, the terms after term `m` add up to at most `m/2` times term `m`. |
 
 For the SVF design functions (`low_pass` to `high_shelf`), `crossfade::equal_power_*`,
-`complex::sqrt_*`, `complex::quad_roots_*`, `analog::extrema_*`, `analog::fractional_slope_*`,
-`analog::lp_to_bp_*` and the functions of `analog::cookbook`, "never fails" holds given the libm
-model in `Code/FunsExternal.lean`, which assumes that libm's functions never panic (see "What is
-assumed, not proved").
+`bypass::process_*`, `complex::sqrt_*`, `complex::quad_roots_*`, `analog::extrema_*`,
+`analog::fractional_slope_*`, `analog::lp_to_bp_*` and the functions of `analog::cookbook`, "never
+fails" holds given the libm model in `Code/FunsExternal.lean`, which assumes that libm's functions
+never panic (see "What is assumed, not proved").
 
 For the biquad whole-block theorems (`Biquad/Block.lean`, `Biquad/BlockF64.lean`), every
 quantity below is computed from the real values of the stored coefficients, with `u` and `η` of
@@ -870,6 +879,9 @@ Also measured, not proved:
   DAFx-16, 2016, eqs. (2)–(11)); that a fade makes no audible click; and that a NaN position gives
   NaN (for the linear curve this follows from IEEE 754 rounding, not proved; for the equal-power
   curve, where libm's `cos` and `sin` of NaN are NaN, it is a property of the code, not proved).
+- For the bypass (`bypass::*`), not proved: that a toggle makes no audible click (the crate's tests
+  check one example's largest sample-to-sample change, with and without a fade; measured, not
+  proved); and anything about a `latency` that is not the processor's.
 - For mid/side (`mid_side::*`), not proved: that multiplying by `0.5` gives the same float as
   dividing by 2 (worked out outside Lean, not proved: both round `x/2`); which zero a round trip
   returns for a zero input: it can have the other sign (for example `left = -0.0`,
@@ -1090,6 +1102,13 @@ Also measured, not proved:
   `complex.bne_zero_f64`, `complex.one_f64` and `complex.unpack_one_f64` from
   `Complex/BridgeF64.lean`, `mid_side.genericFormat_int_mul_zpow` from `MidSide/Basic.lean`, and
   `mid_side.abs_le_of_round_f64` from `MidSide/BridgeF64.lean` (and their `f32` versions).
+- `Bypass/` has `Basic.lean` (the delayed dry signal as a function of the buffer and the input, and
+  why a rounded ramp from between 0 and 1 to 0 or 1 stays there, shared by both precisions),
+  `SpecF64.lean`/`SpecF32.lean` (what the translated code computes, the delay, the exact ends,
+  landing and joining blocks) and `BridgeF64.lean`/`BridgeF32.lean` (the fade position stays between
+  0 and 1, and the error for a pure delay). It reuses the theorems of `Delay/`, `LinearSmoother/`
+  and `Crossfade/`: `crossfade.block_f64_spec` gives the mix of a block, with its two samples in the
+  other order, because `bypass::process_f64` writes into the first signal of the crossfade.
 - `MidSide/` has `SpecF64.lean`/`SpecF32.lean` (what the translated code computes),
   `Exact.lean` (real numbers only: the two matrices are inverse to each other), `Basic.lean`
   (the list facts of the block loops, when a real number lies on a format's grid, and the

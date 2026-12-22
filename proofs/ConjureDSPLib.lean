@@ -42,6 +42,11 @@ public import ConjureDSPLib.Crossfade.SpecF64
 public import ConjureDSPLib.Crossfade.SpecF32
 public import ConjureDSPLib.Crossfade.BridgeF64
 public import ConjureDSPLib.Crossfade.BridgeF32
+public import ConjureDSPLib.Bypass.Basic
+public import ConjureDSPLib.Bypass.SpecF64
+public import ConjureDSPLib.Bypass.SpecF32
+public import ConjureDSPLib.Bypass.BridgeF64
+public import ConjureDSPLib.Bypass.BridgeF32
 public import ConjureDSPLib.Allpass1.SpecF64
 public import ConjureDSPLib.Allpass1.SpecF32
 public import ConjureDSPLib.Allpass1.Block

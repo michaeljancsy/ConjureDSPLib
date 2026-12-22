@@ -133,6 +133,9 @@ index, no arithmetic overflow on indices, and it terminates.
 | (the bilinear transform, exact arithmetic) | `biquad.bilinear_real_sums`, `biquad.bilinear_real_dc`, `biquad.bilinear_real_nyquist`, `biquad.bilinear1_real_dc`, `biquad.bilinear1_real_nyquist` | `Biquad/Exact.lean` | For `a0 ≠ 0`: `b0 + b1 + b2 = 4·n0·K²/a0`, `1 + a1 + a2 = 4·d0·K²/a0`, `b0 - b1 + b2 = 4·n2/a0`, `1 - a1 + a2 = 4·d2/a0`; so `(b0 + b1 + b2)/(1 + a1 + a2) = n0/d0` (when also `K ≠ 0`) and `(b0 - b1 + b2)/(1 - a1 + a2) = n2/d2`. For the first-order formula, `(b0 + b1)/(1 + a1) = n0/d0` (for `K ≠ 0`, `a0 ≠ 0`) and `(b0 - b1)/(1 - a1) = n1/d1` (for `a0 ≠ 0`). Lean's division by zero gives zero, so these say nothing useful when `d0`, `d2` or `d1` is zero. |
 | (the bilinear transform, exact arithmetic) | `biquad.bilinearS_match`, `biquad.bilinear_real_match`, `biquad.bilinear1_real_match` | `Biquad/Exact.lean` | For `0 < ω0 < π`, `K = tan(ω0/2)` (`Real.tan`) and `z = e^{jω0}` (`j` is `Complex.I`): `z ≠ -1` and `(1/K)·(1 - z⁻¹)/(1 + z⁻¹) = j`; so, when `a0 ≠ 0`, `zTransfer_real (bilinear_real s K) z = H(j)`, and `zTransfer_real (bilinear1_real s K) z = (n1·j + n0)/(d1·j + d0)`. |
 | (the bilinear transform, exact arithmetic) | `biquad.bilinear_real_stable`, `biquad.bilinear1_real_stable` | `Biquad/Exact.lean` | For `K > 0` and `d2, d1, d0 > 0`: `\|a2\| < 1` and `\|a1\| < 1 + a2` for `bilinear_real s K`. For `K > 0` and `d1, d0 > 0`: `\|a1\| < 1` for `bilinear1_real s K` (its one pole, `-a1`, is inside the unit circle). For distinct real poles the first two inequalities put both poles inside the unit circle (`biquad.realPoles_lt_one_iff`); for complex poles that is a standard result, not proved in Lean. |
+| `biquad::CoeffsF64::band_pass` | `biquad.CoeffsF64.band_pass_eq`, `biquad.CoeffsF64.band_pass_num` | `Biquad/CookbookF64.lean` | Never fails, and returns exactly, with `w0 = 2 * core.f64.consts.PI * center_hz / sample_rate_hz` (left to right), `alpha = libm.sinModel_f64 w0 / (2 * q)` and `a0 = 1 + alpha`: `b0 = alpha / a0`, `b1 = 0`, `b2 = -b0`, `a1 = (-2 * libm.cosModel_f64 w0) / a0`, `a2 = (1 - alpha) / a0`; each operation in binary64, in that order and grouping. So `b1 = 0` (`+0`) and `b2 = -b0` as Lean floats, for all arguments. `libm.sinModel_f64` and `libm.cosModel_f64` are unknown functions standing for libm's `sin` and `cos`. |
+| `biquad::CoeffsF32::band_pass` | `biquad.CoeffsF32.band_pass_eq`, `biquad.CoeffsF32.band_pass_num` | `Biquad/CookbookF32.lean` | The same in binary32, with `libm.sinModel_f32` and `libm.cosModel_f32` (libm's `sinf` and `cosf`) and `core.f32.consts.PI`. |
+| (the band-pass, exact arithmetic) | `biquad.bandPass_real_eq_bilinear`, `biquad.bandPass_real_center`, `biquad.bandPass_real_axis`, `biquad.bandPass_real_norm_le_one`, `biquad.bandPass_real_dc`, `biquad.bandPass_real_nyquist`, `biquad.bandPass_real_stable` (and the helper `biquad.cookbookAlpha_real_pos`: `α > 0`) | `Biquad/CookbookExact.lean` | The formula on real numbers, `bandPass_real ω0 q`, with `α = sin(ω0)/(2q)` (`cookbookAlpha_real`), for `0 < ω0 < π` and `q > 0`; `G(z)` is its `zTransfer_real`. The coefficients equal those of `bilinear_real` of `(s/q)/(s² + s/q + 1)` (`analog.cookbook.bandPassPeak_real q`) with `K = tan(ω0/2)`. `G(e^{jω0}) = 1`. For every real `ω`, `G(e^{jω}) = j·α·sin ω/((cos ω - cos ω0) + j·α·sin ω)` and `\|G(e^{jω})\| ≤ 1`. `G(1) = 0` and `G(-1) = 0`, with nonzero denominators there. `\|a2\| < 1` and `\|a1\| < 1 + a2`. |
 | `svf::CoeffsF64::new` | `svf.CoeffsF64.new_eq` | `Svf/SpecF64.lean` | Never fails; keeps `g`, `k`, `m_hp`, `m_bp` and `m_lp`, and computes `d` as exactly `1 / (1 + g * (g + k))` in binary64, in that order (`1` is the binary64 number 1). |
 | `svf::step_f64` | `svf.step_f64_eq` | `Svf/SpecF64.lean` | Exactly the step `svfStep_f64` in binary64, in the Rust code's order; never fails. With `hp = ((x - (k + g) * s1) - s2) * d`, `bp = g * hp + s1` and `lp = g * bp + s2`, the output is `(m_hp * hp + m_bp * bp) + m_lp * lp` and the new state is `s1 = g * hp + bp`, `s2 = g * bp + lp`. |
 | `svf::process_f64` | `svf.process_f64_spec` | `Svf/SpecF64.lean` | Never fails, and its outputs and final state are exactly those of applying `svfStep_f64` to each sample in turn (Lean's `filt_f64`). |
@@ -271,14 +274,14 @@ index, no arithmetic overflow on indices, and it terminates.
 | `special::agm_f32`, `ellipk_kp_f32`, `ellipk_f32` | the `_f32` versions of the rows above (`special.agm_f32_eq`, `special.agmVal_f32_eq_seq`, `special.ellipk_kp_f32_eq`, `special.ellipk_f32_eq`, `special.agm_f32_comm`, `special.agm_f32_self`, `special.ellipk_kp_f32_one`, `special.ellipk_kp_f32_zero`, `special.ellipk_kp_f32_negZero`, `special.ellipk_f32_zero`, `special.ellipk_f32_one`, `special.ellipk_f32_neg_one`, `special.agm_f32_error`, `special.agm_f32_error_le`, `special.ellipk_kp_f32_error`, `special.ellipk_kp_f32_error_le`, `special.ellipk_f32_error`, `special.ellipk_f32_error_le`) | `Special/AgmF32.lean` | The same in binary32, with `u = 2⁻²⁴`, `complex.SqrtRounded_f32`, `2^63` in place of `2^511` and `2⁻¹²⁵` in place of `2⁻¹⁰²¹`; the three factors are at most `4.2·10⁻⁶`, `4.3·10⁻⁶` and `4.5·10⁻⁶`. |
 | (`M` on real numbers) | `special.agmSeq_real_bounds`, `special.agmSeq_real_sub_le`, `special.tendsto_agmSeq_real` (and `special.agm_real_comm`, `special.agm_real_mul`, `special.agm_real_mono`, `special.agm_real_step`) | `Special/Agm.lean` | With `a₀ = a`, `g₀ = b`, `aₙ₊₁ = (aₙ + gₙ)/2`, `gₙ₊₁ = √(aₙ·gₙ)`, for `0 < b ≤ a`: `b ≤ gₙ ≤ gₙ₊₁ ≤ aₙ₊₁ ≤ aₙ ≤ a` and `aₙ₊₁ − gₙ₊₁ ≤ (aₙ − gₙ)²/(8b)`; for `a, b ≥ 0`, both sequences converge to `M(a, b)`. `M` is symmetric, `M(ka, kb) = k·M(a, b)` for `k ≥ 0`, and it never decreases when an argument grows. |
 
-For the SVF design functions (`low_pass` to `high_shelf`), `crossfade::equal_power_*`, the `tanh`,
-algebraic and `arctan` functions of `clip`, `complex::sqrt_*`, `complex::quad_roots_*`,
-`analog::extrema_*`, `analog::fractional_slope_*`, `analog::butterworth_low_shelf_*`,
-`analog::lp_to_bp_*`, `analog::band_edges_*`, `analog::q_from_edges_*`,
-`analog::octaves_from_q_*`, `analog::q_from_octaves_*`, the functions of `analog::cookbook`,
-`prototype::butterworth_*`, `fft_real::init_trig_*`, `special::agm_*`, `ellipk_kp_*` and
-`ellipk_*`, "never fails" holds given the libm model in `Code/FunsExternal.lean`, which assumes that
-libm's functions never panic (see "What is assumed, not proved").
+For the SVF design functions (`low_pass` to `high_shelf`), `biquad::CoeffsF64::band_pass` and the
+`f32` one, `crossfade::equal_power_*`, the `tanh`, algebraic and `arctan` functions of `clip`,
+`complex::sqrt_*`, `complex::quad_roots_*`, `analog::extrema_*`, `analog::fractional_slope_*`,
+`analog::butterworth_low_shelf_*`, `analog::lp_to_bp_*`, `analog::band_edges_*`,
+`analog::q_from_edges_*`, `analog::octaves_from_q_*`, `analog::q_from_octaves_*`, the functions of
+`analog::cookbook`, `prototype::butterworth_*`, `fft_real::init_trig_*`, `special::agm_*`,
+`ellipk_kp_*` and `ellipk_*`, "never fails" holds given the libm model in `Code/FunsExternal.lean`,
+which assumes that libm's functions never panic (see "What is assumed, not proved").
 
 For the biquad whole-block theorems (`Biquad/Block.lean`, `Biquad/BlockF64.lean`), every
 quantity below is computed from the real values of the stored coefficients, with `u` and `η` of
@@ -1142,6 +1145,12 @@ Also measured, not proved:
   `b0 - b1 + b2 = 1 - a1 + a2 = 0` in exact arithmetic (`bilinear_real_sums`), a pole at `z = -1`
   canceled by a zero there, which rounding need not cancel (worked out outside Lean, not proved);
   `bilinear1` avoids it.
+- For the band-pass (`biquad::CoeffsF64::band_pass` and the `f32` one), not proved: the frequency
+  response of the stored coefficients, that rounding keeps the poles inside the unit circle, and
+  anything that depends on the accuracy of libm's `sin` and `cos`; the real-number properties are
+  proved of the exact formula. That rounding can break the stability conditions in `f32` at very
+  low frequencies is measured, not proved (the tests in `src/biquad/cookbook.rs`). Where the gain
+  is `1/√2` (the module documentation of `src/biquad.rs`) is worked out outside Lean, not proved.
 - The biquad's whole-block bound also assumes `cInf·K·κ·β < 1 - ρ` (false in f32 for a 48 kHz
   Butterworth low-pass at 82 Hz, `lowPass82Hz_smallness_fails_f32`).
   `process_f64_block_error` / `process_f32_block_error` also assume that no step overflows
@@ -1173,11 +1182,14 @@ Also measured, not proved:
   `Analog/TransformF64.lean`/`TransformF32.lean` and `Analog/TransformExact.lean`;
   `src/analog/band.rs`: `Analog/BandF64.lean`/`BandF32.lean` and `Analog/BandExact.lean`;
   `src/prototype/butterworth.rs`: `Prototype/ButterworthF64.lean`/`ButterworthF32.lean` and
-  `Prototype/ButterworthExact.lean`). A submodule whose names are unique in its parent is private
-  and re-exported by the parent (`slope`, used as `analog::fractional_slope_f64`); otherwise it is
-  public (`analog::cookbook`). Inside a folder: `SpecF64.lean`/`SpecF32.lean` say what the
-  translated code computes; `BridgeF64.lean`/`BridgeF32.lean` relate one step to real numbers;
-  `Block.lean` holds the whole-block argument on real numbers only, shared by both precisions, and
+  `Prototype/ButterworthExact.lean`; `src/biquad/cookbook.rs`:
+  `Biquad/CookbookF64.lean`/`CookbookF32.lean` and `Biquad/CookbookExact.lean`). A submodule whose
+  names are unique in its parent is private and re-exported by the parent (`slope`, used as
+  `analog::fractional_slope_f64`); otherwise it is public (`analog::cookbook`). A submodule that
+  only adds methods to its parent's types is private, with nothing to re-export (`biquad`'s
+  `cookbook`). Inside a folder: `SpecF64.lean`/`SpecF32.lean` say what the translated code computes;
+  `BridgeF64.lean`/`BridgeF32.lean` relate one step to real numbers; `Block.lean` holds the
+  whole-block argument on real numbers only, shared by both precisions, and
   `BlockF64.lean`/`BlockF32.lean` apply it to the Rust functions; `Exact.lean` (real numbers only,
   `OnePole/`, `Smoother/`, `Crossfade/`, `MidSide/`, `Clip/`, `Complex/`, `Analog/`, `Biquad/`,
   `FftReal/`) proves what the filter (or the matrix, the FFT, or the complex, analog-section or
@@ -1330,7 +1342,10 @@ Also measured, not proved:
   `Df1SpecF64.lean` (what the translated code computes), `Df1BlockF64.lean` (the bounds of the
   unfused functions), `Df1FmaF64.lean` (both for the fused functions) and their `F32` versions.
 - `Biquad/Exact.lean` reuses `biquad.CoeffsReal` from `Textbook.lean` and `analog.SectionReal`
-  and `analog.transfer_real` from `Analog/Exact.lean`.
+  and `analog.transfer_real` from `Analog/Exact.lean`. `Biquad/CookbookF64.lean`/`CookbookF32.lean`
+  say what the Cookbook design function computes, and `CookbookExact.lean` (real numbers only) the
+  exact formula's properties; it reuses `Biquad/Exact.lean` and `analog.cookbook.bandPassPeak_real`
+  from `Analog/CookbookExact.lean`.
 - `Prototype/` has `Basic.lean` (real and complex numbers only: the pairs' angles, and the
   denominator from the poles in the stored layout), `SpecF64.lean`/`SpecF32.lean` (the number of
   stored poles and the angles as computed), and, for the Butterworth filter,

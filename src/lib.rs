@@ -38,6 +38,7 @@ pub mod analog;
 pub mod biquad;
 pub mod complex;
 pub mod delay;
+pub mod fft_real;
 pub mod gain;
 pub mod linear_smoother;
 pub mod mid_side;

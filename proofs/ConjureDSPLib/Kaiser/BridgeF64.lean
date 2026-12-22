@@ -85,7 +85,6 @@ theorem castNat_floor_lt_iff_f64 (q : Float) (hq : q.isFinite = true)
         rw [gain.real_castNat_f64_eq_roundAt m h64, hmk, ← hk]
         exact complex.roundAt_real_f64 q hq
       rw [hcq, hk, hmk]
-      simp
 
 /-- **The rounding up**: for a finite `q` of value `Q`, `roundUp_f64 q` is `⌈Q⌉₊`, `Q` rounded up
 to a whole number and at least 0, or the largest `usize` if that is smaller. -/
@@ -241,7 +240,7 @@ theorem real_ratio_f64 (m i : ℕ) (h1 : 1 ≤ m) (hm : m ≤ 2 ^ 53) (hi : i �
   rw [hr, abs_le]
   constructor
   · have := Model.roundAt_mono FloatFormat.binary64 hge
-    rwa [Model.roundAt_neg, Model.roundAt_one] at this
+    rwa [roundAt_neg_nearest, Model.roundAt_one] at this
   · have := Model.roundAt_mono FloatFormat.binary64 hle
     rwa [Model.roundAt_one] at this
 
@@ -269,7 +268,7 @@ theorem real_ratio_f64_ne_zero (m i : ℕ) (h1 : 1 ≤ m) (hm : m ≤ 2 ^ 53) (h
         rw [← neg_div]; exact div_le_div_of_nonneg_right (by linarith) hm0.le
       linarith
     have := Model.roundAt_mono FloatFormat.binary64 hz
-    rw [Model.roundAt_neg, hround] at this
+    rw [roundAt_neg_nearest, hround] at this
     linarith
   · have h' : (m : ℝ) + 1 ≤ 2 * i := by exact_mod_cast h
     have hz : (2 : ℝ) ^ (-53 : ℤ) ≤ (2 * (i : ℝ) - m) / m :=
@@ -288,7 +287,7 @@ theorem sqrtArg_f64_reflect (m i : ℕ) (h1 : 1 ≤ m) (hm : m ≤ 2 ^ 53) (hi :
   have h0 := real_ratio_f64_ne_zero m i h1 hm hi hne
   have e : real_f64 (offset_f64 m (m - i) / center_f64 m) =
       -real_f64 (offset_f64 m i / center_f64 m) := by
-    rw [hr', hr, ← Model.roundAt_neg, Nat.cast_sub hi]
+    rw [hr', hr, ← roundAt_neg_nearest, Nat.cast_sub hi]
     congr 1
     ring
   have hneg : offset_f64 m (m - i) / center_f64 m = -(offset_f64 m i / center_f64 m) := by
@@ -308,8 +307,7 @@ theorem real_ratio_sq_f64 (m i : ℕ) (h1 : 1 ≤ m) (hm : m ≤ 2 ^ 53) (hi : i
   intro r
   obtain ⟨hf, -, hb⟩ := real_ratio_f64 m i h1 hm hi
   have hsq : real_f64 r * real_f64 r ≤ 1 := by
-    rw [← abs_mul_abs_self]
-    exact mul_le_one₀ hb (abs_nonneg _) hb
+    exact abs_le_one_iff_mul_self_le_one.mp hb
   have hsq0 : 0 ≤ real_f64 r * real_f64 r := mul_self_nonneg _
   have hsf : (r * r).isFinite = true := by
     apply isFinite_mul_f64 _ _ hf hf
@@ -370,7 +368,6 @@ theorem sqrtArg_f64_center (c : ℕ) (h1 : 1 ≤ c) (hc : 2 * c ≤ 2 ^ 53) :
   obtain ⟨hsf, hs, -, -⟩ := real_ratio_sq_f64 (2 * c) c (by omega) hc (by omega)
   rw [show (2 * (c : ℝ) - ((2 * c : ℕ) : ℝ)) / ((2 * c : ℕ) : ℝ) = 0 by push_cast; simp,
     Model.roundAt_zero] at hr
-  dsimp only at hsf hs
   rw [hr, mul_zero, Model.roundAt_zero] at hs
   unfold sqrtArg_f64
   dsimp only

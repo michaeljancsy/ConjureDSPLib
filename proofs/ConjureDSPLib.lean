@@ -99,6 +99,9 @@ public import ConjureDSPLib.Analog.ExtremaF32
 public import ConjureDSPLib.Analog.SlopeExact
 public import ConjureDSPLib.Analog.SlopeF64
 public import ConjureDSPLib.Analog.SlopeF32
+public import ConjureDSPLib.Analog.ShelfExact
+public import ConjureDSPLib.Analog.ShelfF64
+public import ConjureDSPLib.Analog.ShelfF32
 public import ConjureDSPLib.Analog.TransformExact
 public import ConjureDSPLib.Analog.TransformF64
 public import ConjureDSPLib.Analog.TransformF32

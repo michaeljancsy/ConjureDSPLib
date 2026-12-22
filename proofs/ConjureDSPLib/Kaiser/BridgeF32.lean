@@ -52,7 +52,7 @@ theorem lt_iff_real_f32 (a b : Float32) (ha : a.isFinite = true) (hb : b.isFinit
 
 /-- A finite binary32 number of at least `2^24` is a whole number. -/
 theorem exists_nat_of_large_f32 (q : Float32) (hq : q.isFinite = true)
-    (h : (2 : ℝ) ^ 53 ≤ real_f32 q) : ∃ k : ℕ, real_f32 q = k := by
+    (h : (2 : ℝ) ^ 24 ≤ real_f32 q) : ∃ k : ℕ, real_f32 q = k := by
   have hc := special.unpack_canonical Float.Model.Format.binary32 q.toModel.toBits.toBitVec hq
   rw [real_f32_eq_unpack] at h ⊢
   exact exists_nat_of_large _ _ _ hc h
@@ -75,7 +75,7 @@ theorem castNat_floor_lt_iff_f32 (q : Float32) (hq : q.isFinite = true)
     rw [lt_iff_real_f32 _ _ hcf hq hc0 h0]
     rcases le_or_gt m (2 ^ 24) with h24 | h24
     · rw [gain.real_castNat_f32 m h24]
-    · have hbig : (2 : ℝ) ^ 53 ≤ real_f32 q := by
+    · have hbig : (2 : ℝ) ^ 24 ≤ real_f32 q := by
         have : ((2 ^ 24 : ℕ) : ℝ) < m := by exact_mod_cast h24
         push_cast at this
         linarith
@@ -85,7 +85,6 @@ theorem castNat_floor_lt_iff_f32 (q : Float32) (hq : q.isFinite = true)
         rw [gain.real_castNat_f32_eq_roundAt m h64, hmk, ← hk]
         exact complex.roundAt_real_f32 q hq
       rw [hcq, hk, hmk]
-      simp
 
 /-- **The rounding up**: for a finite `q` of value `Q`, `roundUp_f32 q` is `⌈Q⌉₊`, `Q` rounded up
 to a whole number and at least 0, or the largest `usize` if that is smaller. -/
@@ -184,7 +183,7 @@ theorem real_offset_f32 (m i : ℕ) (hm : m ≤ 2 ^ 24) (hi : i ≤ m) :
     rwa [show (i : ℝ) - (m : ℝ) / 2 = (2 * (i : ℝ) - m) / 2 by ring]) (by
     rw [hir, hcr]
     have h1 : |(i : ℝ) - (m : ℝ) / 2| ≤ 2 ^ 24 := by rw [abs_le]; constructor <;> linarith
-    have h2 : (2 : ℝ) ^ 53 ≤ 8 * 2 ^ 124 :=
+    have h2 : (2 : ℝ) ^ 24 ≤ 8 * 2 ^ 124 :=
       (pow_le_pow_right₀ (by norm_num : (1 : ℝ) ≤ 2) (by norm_num : 24 ≤ 124)).trans
         (le_mul_of_one_le_left (by positivity) (by norm_num))
     exact h1.trans (h2.trans maxFinite_f32_ge))
@@ -208,8 +207,8 @@ theorem offset_f32_reflect (m i : ℕ) (hm : m ≤ 2 ^ 24) (hi : i ≤ m) (hne :
 
 /-- `|-x|` and `|x|` are the same float, bit for bit. -/
 theorem abs_neg_f32 (x : Float32) : core.f32.abs (-x) = core.f32.abs x := by
-  change Float32.ofModel (Float.Model.pack (-x).toModel.unpack.abs) =
-    Float32.ofModel (Float.Model.pack x.toModel.unpack.abs)
+  change Float32.ofModel (Float32.Model.pack (-x).toModel.unpack.abs) =
+    Float32.ofModel (Float32.Model.pack x.toModel.unpack.abs)
   rw [complex.unpack_neg_f32]
   cases x.toModel.unpack <;> rfl
 
@@ -241,7 +240,7 @@ theorem real_ratio_f32 (m i : ℕ) (h1 : 1 ≤ m) (hm : m ≤ 2 ^ 24) (hi : i �
   rw [hr, abs_le]
   constructor
   · have := Model.roundAt_mono FloatFormat.binary32 hge
-    rwa [Model.roundAt_neg, Model.roundAt_one] at this
+    rwa [roundAt_neg_nearest, Model.roundAt_one] at this
   · have := Model.roundAt_mono FloatFormat.binary32 hle
     rwa [Model.roundAt_one] at this
 
@@ -269,7 +268,7 @@ theorem real_ratio_f32_ne_zero (m i : ℕ) (h1 : 1 ≤ m) (hm : m ≤ 2 ^ 24) (h
         rw [← neg_div]; exact div_le_div_of_nonneg_right (by linarith) hm0.le
       linarith
     have := Model.roundAt_mono FloatFormat.binary32 hz
-    rw [Model.roundAt_neg, hround] at this
+    rw [roundAt_neg_nearest, hround] at this
     linarith
   · have h' : (m : ℝ) + 1 ≤ 2 * i := by exact_mod_cast h
     have hz : (2 : ℝ) ^ (-24 : ℤ) ≤ (2 * (i : ℝ) - m) / m :=
@@ -288,7 +287,7 @@ theorem sqrtArg_f32_reflect (m i : ℕ) (h1 : 1 ≤ m) (hm : m ≤ 2 ^ 24) (hi :
   have h0 := real_ratio_f32_ne_zero m i h1 hm hi hne
   have e : real_f32 (offset_f32 m (m - i) / center_f32 m) =
       -real_f32 (offset_f32 m i / center_f32 m) := by
-    rw [hr', hr, ← Model.roundAt_neg, Nat.cast_sub hi]
+    rw [hr', hr, ← roundAt_neg_nearest, Nat.cast_sub hi]
     congr 1
     ring
   have hneg : offset_f32 m (m - i) / center_f32 m = -(offset_f32 m i / center_f32 m) := by
@@ -308,8 +307,7 @@ theorem real_ratio_sq_f32 (m i : ℕ) (h1 : 1 ≤ m) (hm : m ≤ 2 ^ 24) (hi : i
   intro r
   obtain ⟨hf, -, hb⟩ := real_ratio_f32 m i h1 hm hi
   have hsq : real_f32 r * real_f32 r ≤ 1 := by
-    rw [← abs_mul_abs_self]
-    exact mul_le_one₀ hb (abs_nonneg _) hb
+    exact abs_le_one_iff_mul_self_le_one.mp hb
   have hsq0 : 0 ≤ real_f32 r * real_f32 r := mul_self_nonneg _
   have hsf : (r * r).isFinite = true := by
     apply isFinite_mul_f32 _ _ hf hf
@@ -370,7 +368,6 @@ theorem sqrtArg_f32_center (c : ℕ) (h1 : 1 ≤ c) (hc : 2 * c ≤ 2 ^ 24) :
   obtain ⟨hsf, hs, -, -⟩ := real_ratio_sq_f32 (2 * c) c (by omega) hc (by omega)
   rw [show (2 * (c : ℝ) - ((2 * c : ℕ) : ℝ)) / ((2 * c : ℕ) : ℝ) = 0 by push_cast; simp,
     Model.roundAt_zero] at hr
-  dsimp only at hsf hs
   rw [hr, mul_zero, Model.roundAt_zero] at hs
   unfold sqrtArg_f32
   dsimp only
@@ -431,7 +428,7 @@ theorem idealEntry_f32_center (c : ℕ) (wc : Float32) (hc : 2 * c ≤ 2 ^ 24) :
   obtain ⟨hf, hr⟩ := real_offset_f32 (2 * c) c hc (by omega)
   obtain ⟨s, hs⟩ := delay.unpack_zero_of_real_eq_zero_f32 _ hf (by rw [hr]; push_cast; ring)
   have habs : core.f32.abs (offset_f32 (2 * c) c) = zero_f32 := by
-    change Float32.ofModel (Float.Model.pack (offset_f32 (2 * c) c).toModel.unpack.abs) = _
+    change Float32.ofModel (Float32.Model.pack (offset_f32 (2 * c) c).toModel.unpack.abs) = _
     rw [hs]
     cases s <;> rfl
   unfold idealEntry_f32

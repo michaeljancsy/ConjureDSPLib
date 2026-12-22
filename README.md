@@ -15,8 +15,8 @@ and hold under stated conditions and the assumptions listed [below](#what-is-ass
 ## What's in it
 
 Every module has `f32` and `f64` versions (functions end in `_f32` / `_f64`, types in `F32` /
-`F64`). The exception is `noise::LcgState` and `noise::next_u15`, integer code shared by both
-precisions.
+`F64`). The exceptions are `noise::LcgState`, `noise::next_u15` and
+`analog::shelf_sections_needed`, integer code shared by both precisions.
 
 - `gain`: multiply by a fixed gain (`apply`), or by a gain that moves in a straight line across a
   block (`ramp`).
@@ -55,7 +55,10 @@ precisions.
   (`extrema`); and the sections of a constant-slope filter (`fractional_slope`), whose magnitude
   approximately follows a straight line of slope `α` (about `6.02·α` dB per octave,
   `-1 < α < 1`) across a band, from real poles and zeros interleaved in log frequency, and the
-  slope at one frequency (`fractional_slope_slope`); and the sections of a filter from normalized
+  slope at one frequency (`fractional_slope_slope`); the sections of a Butterworth low shelf of any
+  order with its corner at 1 rad/s (`butterworth_low_shelf`; `shelf_sections_needed` counts them),
+  which the transforms that follow turn into a low shelf, a high shelf or a band shelf (a peaking
+  filter) at any frequency; and the sections of a filter from normalized
   low-pass prototype sections (cutoff 1 rad/s): low-pass at `ω₀` (`lp_to_lp`, `s → s/ω₀`),
   high-pass (`lp_to_hp`, `s → ω₀/s`) and band-pass with center `ω₀` and quality factor `Q`
   (`lp_to_bp`, `s → (s² + ω₀²)/(B·s)` with `B = ω₀/Q`, two sections for each second-order one;
@@ -214,10 +217,11 @@ substitute for them.
 | `analog` | In exact arithmetic, the formulas are `H(jω)` and `\|H(jω)\|²`, for one section and for a cascade (given no denominator zero at `s = jω`); for finite computed results, `power`'s numerator, denominator and quotient are each within a stated bound of exact arithmetic (the quotient when the denominator's bound is below the exact denominator; the numerator's bound relative apart from underflow terms when `n0·n2 ≤ 0`, the denominator's when `d0·d2 ≤ 0`); no error bound for `response` or the cascades |
 | `analog` (`extrema`) | Each function computes exactly the stated operations (libm modeled, see below). In exact arithmetic, with `u = ω²`: `\|H(jω)\|²` is a ratio of quadratics in `u`, whose derivative, where the denominator is not zero, has the sign of a quadratic `P(u)` (written out in the module's documentation); when the denominator is positive for every `u > 0`, a positive root of `P` where `P` decreases is a strict local maximum of `\|H\|²`, and one where it increases a strict local minimum; the code's formulas give roots of `P` (when `P` has two distinct real roots, or is linear and not constant), and the sign of `P'` at each matches its peak-or-dip label; the Cookbook all-pass `(s² - s/Q + 1)/(s² + s/Q + 1)` has `P = 0`; the low-pass `1/(s² + s/Q + 1)` peaks at `u = 1 - 1/(2Q²)` with `\|H\|² = Q²/(1 - 1/(4Q²))` when `Q > 1/√2`; no error bound for the computed frequencies |
 | `analog` (`fractional_slope`) | When libm's `pow` returns exactly 1 for `r^(-α)` (`r` the spacing ratio of the poles), every section's numerator equals its denominator, bit for bit (a NaN is only known to stay NaN); in exact arithmetic, for a first pole `w_first > 0` and `r > 0`: gain 1 at DC, real negative poles and zeros, every section stable; for `r > 1` and `0 < \|α\| < 1`, the poles and zeros interleave; how close the slope is to `α` is measured, not proved |
+| `analog` (`butterworth_low_shelf`) | Computes exactly the stated operations (libm modeled, see below) and leaves `out` unchanged when it is too short; when libm's `pow` returns exactly 1 (0 dB), every section's numerator equals its denominator, bit for bit (a NaN is only known to stay NaN). In exact arithmetic, for a gain `g > 0` and an order `M ≥ 1`: gain `g` at DC, tending to 1 as `\|s\| → ∞`, `\|H(jω)\|² = (ω^(2M) + g²)/(ω^(2M) + 1)`, and every section stable; no error bound for the computed sections |
 | `analog` (transforms) | Each function computes exactly the stated operations (libm modeled, see below) and leaves `out` unchanged when it is too short. In exact arithmetic, with `H_in` the prototype section's `H` and `H_out` the output's, where the prototype's denominator at the substituted point is nonzero: the low-pass section has `H_out(s) = H_in(s/ω₀)` and the high-pass `H_out(s) = H_in(ω₀/s)` (`ω₀ ≠ 0`, and `s ≠ 0` for the high-pass); the band-pass section of a first-order section, and the product of the two of a second-order section (given exact roots of the quadratics the code solves and `d2 ≠ 0`), equal `H_in((s² + ω₀²)/(B·s))` (`B ≠ 0`, `s ≠ 0`), so at `s = jω` they equal `H_in(j·Q(ω/ω₀ - ω₀/ω))` (`ω`, `ω₀`, `Q` nonzero); from poles, the denominator of a pair with pole `p` is `(s - p)(s - conj p)` and its numerator with a zero `z` is `(s - jz)(s + jz)`; no error bound for the computed sections |
 | `analog::cookbook` | Each function computes exactly the stated operations (libm modeled, see below); exact facts for the all-pass, the notch and the 0 dB peaking EQ (given an exact `pow`); in exact arithmetic (for `Q > 0` and `A > 0`), each section's value or level at `ω = 1`, the all-pass's level 1 at every `ω`, and the peaking EQ's and shelves' values at `ω = 0` and as `ω → ∞`; nothing about the stored coefficients' responses |
 | `prototype` | Computes exactly the stated operations (libm modeled, see below); writes nothing and returns 0 for order 0 or a slice that is too short. In exact arithmetic, for order `n ≥ 1`, the Butterworth formula's poles lie on the unit circle, those of the pairs in the left half-plane with positive imaginary part, and are the published `e^(j(2k+n-1)π/(2n))` (`k` from 1), and with the stored layout they give `\|H(jω)\|² = 1/(1 + ω^(2n))`; no error bound for the stored poles |
-| `kaiser` | Each function computes exactly the stated operations (libm modeled, see below); the order is its computed formula rounded up exactly (at least 0, at most the largest `usize`) when that formula is finite; for lengths up to `2^53` (`2^24` in `f32`), the computed window and the computed filter are exactly symmetric, and the center tap of an odd length is exactly the cutoff over `π` (each rounded) times the window's center. On real numbers, Kaiser's `β ≥ 0`, continuous at 21 dB and not at 50 dB. That the filters reach the attenuation is not proved: the formulas are estimates |
+| `kaiser` | Each function computes exactly the stated operations (libm modeled, see below); the order is its computed formula rounded up exactly (at least 0, at most the largest `usize`) when that formula is finite; for lengths up to `2^53` (`2^24` in `f32`), the computed window and the computed filter are exactly symmetric, and the center tap of an odd length is the cutoff over `π` times the window's center, with no other operation. On real numbers, Kaiser's `β ≥ 0`, continuous at 21 dB and not at 50 dB. That the filters reach the attenuation is not proved: the formulas are estimates |
 | `noise` | Each value is exactly `(r - 16384)/16384` for the generator's output `r`, the same `r` as the C standard's example; from a state below `2^31` (every state after `new` or one step), the state repeats after exactly `2^31` steps; exact mean and mean square over those steps; how often each low bit of the state repeats |
 | `special` | `bessel_i0(±0.0)` is exactly 1, and `bessel_i0(-x)` gives the same bits as `bessel_i0(x)` (a NaN is only known to stay NaN); a finite result is at least 1; for a finite `x` with `\|x\| ≤ 700` (`85` in `f32`) the result is finite and within a relative error of `3.1e-13` (`2.7e-5`) of `I₀(x)`, the sum of the series |
 | fused `one_pole`, `smoother`, `allpass1`, `biquad`, `svf` (`std` feature) | Never fail; compute exactly the stated fused operations; the same whole-block error bounds (and, for the smoother, settling bounds) as the unfused version, with the same constants ((*) for the biquad and the SVF) |
@@ -225,8 +229,9 @@ substitute for them.
 
 (†) Every public DSP function. For the SVF design functions, the bilinear transform
 (`biquad::CoeffsF64::bilinear*` and the `f32` ones), `allpass1::coeff_*`, `complex::sqrt_*`,
-`complex::quad_roots_*`, `analog::extrema_*`, `analog::fractional_slope_*`, `analog::lp_to_bp_*`,
-`analog::cookbook`, `prototype` and `kaiser`, "never fails" assumes libm's functions never panic.
+`complex::quad_roots_*`, `analog::extrema_*`, `analog::fractional_slope_*`,
+`analog::butterworth_low_shelf_*`, `analog::lp_to_bp_*`, `analog::cookbook`, `prototype` and
+`kaiser`, "never fails" assumes libm's functions never panic.
 
 (*) Given a contraction for the stored coefficients: a way of measuring the filter's two state
 values under which each step, without input, multiplies the measure by at most a fixed factor
@@ -316,7 +321,11 @@ In the namespace `conjure_dsp_lib`; each `_f64` theorem here has an `_f32` count
   `analog.fractional_slope_f64_spec`, `analog.fractional_slope_slope_f64_eq`,
   `analog.fractional_slope_f64_flat`, `analog.poleAt_f64_pos`; in exact arithmetic,
   `analog.slopeSections_real_dc`, `analog.slopeSection_real_stable`,
-  `analog.slope_real_interleave_falling`, `analog.slope_real_interleave_rising`; transforms,
+  `analog.slope_real_interleave_falling`, `analog.slope_real_interleave_rising`; Butterworth
+  shelves, `analog.shelf_sections_needed_spec`, `analog.butterworth_low_shelf_f64_spec`,
+  `analog.butterworth_low_shelf_f64_flat`; in exact arithmetic, `analog.shelfSections_real_dc`,
+  `analog.shelfSections_real_tendsto`, `analog.shelfSections_real_power`,
+  `analog.shelfSections_real_power_corner`, `analog.shelfSection_real_stable`; transforms,
   `analog.lp_to_lp_f64_spec`, `analog.lp_to_hp_f64_spec`, `analog.bp_sections_needed_f64_spec`,
   `analog.lp_to_bp_f64_spec`, `analog.sections_from_poles_f64_spec`; in exact arithmetic,
   `analog.lpSection_real_transfer`, `analog.hpSection_real_transfer`,
@@ -437,6 +446,10 @@ In brief; the full list is in
   Lean, not proved. No error bound is proved for the computed sections against the exact ones.
   With `|α| > 1` each zero passes the neighboring pole (at `|α| = 1` it lands on it), so the
   poles and zeros no longer interleave (worked out outside Lean, not proved).
+- **Butterworth shelves.** The magnitude of `analog::butterworth_low_shelf_*` is proved in exact
+  arithmetic, not for the stored coefficients, which depend on libm's `pow` and `sin`; that it is
+  close at the frequencies tested is measured, not proved. The magnitudes of the low, high and band
+  shelves made with the transforms are worked out outside Lean, not proved.
 - **Frequency transforms.** No error bound is proved for the sections `analog::lp_to_lp_*`,
   `lp_to_hp_*`, `lp_to_bp_*` and `sections_from_poles_*` compute; the band-pass sections depend
   on computed roots, for which none is proved. Their accuracy in the tests is measured, not

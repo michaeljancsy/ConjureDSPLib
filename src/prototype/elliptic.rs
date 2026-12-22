@@ -597,7 +597,9 @@ mod tests {
             let mut p = [MARK_F64; 1];
             let g = elliptic_f64(1, r, s, &mut p, &mut []);
             let expected = -1.0 / libm::sqrt(eps_sq(r));
-            assert_rel(p[0].re, expected, 4e-15, "pole", (1, r, s));
+            // At 0.01 dB the pole is `-sn/cn` with `cn` near 0.05, which magnifies the rounding of
+            // `y` about 30 times.
+            assert_rel(p[0].re, expected, 1e-14, "pole", (1, r, s));
             assert_eq!((p[0].im, g), (0.0, -p[0].re));
         }
     }

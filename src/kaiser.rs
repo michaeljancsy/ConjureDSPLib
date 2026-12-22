@@ -46,9 +46,10 @@
 //! (measured, not proved). Where it matters, measure the filter's response; if it falls short,
 //! design again with a larger `A`, computing both `β` and `M` from it.
 //!
-//! In `f32`, rounding limits the attenuation: above about 100 dB, use [`low_pass_f64`]. For `A` =
-//! 130, `dw = 0.1` and `wc = 1` (535 taps), the ripple was 8.6 dB above the target with the taps
-//! computed in `f32` and 2.6 dB in `f64` (measured, not proved).
+//! [`window_f32`] and [`low_pass_f32`] compute in `f64` and round each finished value once to
+//! `f32`. For `A` = 130 (535 taps) and 160 (667 taps), `dw = 0.1` and `wc = 1`, the ripple was
+//! 2.6 and 4.0 dB above the target with the `f64` taps, and 2.8 and 13.4 dB with the `f32` ones
+//! (measured, not proved): that deep, use [`low_pass_f64`].
 //!
 //! On real numbers, `β ≥ 0` for every `A` (`kaiser.shape_real_nonneg`). It is continuous at `A =
 //! 21` (`kaiser.shape_real_continuousAt_21`) but not at `A = 50`
@@ -59,7 +60,7 @@
 //!
 //! Proved in Lean (`proofs/ConjureDSPLib/Kaiser/`), under the assumptions in `proofs/README.md`,
 //! libm's `pow`, `sqrt` and `sin` modeled as unknown functions; each `_f64` theorem has an `_f32`
-//! counterpart, with `2^24` in place of `2^53`:
+//! counterpart, except those about the argument of `sqrt`, which `f32` shares with `f64`:
 //!
 //! - **The functions never fail**, for any arguments, and compute exactly the operations their
 //!   documentation gives, each rounded, in that grouping (`kaiser.beta_f64_eq`,
@@ -75,7 +76,8 @@
 //!   ends (`kaiser.sqrtArg_f64_first`, `kaiser.sqrtArg_f64_last`) and exactly 1 at the center of an
 //!   odd length (`kaiser.sqrtArg_f64_center`), for lengths from 2 to `2^53`.
 //! - **The center tap** of an odd length up to `2^53` is exactly `(wc / PI) * w`, `w` the window's
-//!   center entry (`kaiser.low_pass_f64_center`). That entry is exactly 1 if libm's `sqrt` returns
+//!   center entry (`kaiser.low_pass_f64_center`; in `f32`, the product computed in `f64` and then
+//!   rounded). That entry is exactly 1 if libm's `sqrt` returns
 //!   1 for 1 and the computed `I₀(β)` is finite (`kaiser.windowEntry_f64_center`). An even length
 //!   has no center tap.
 //!
@@ -83,10 +85,10 @@
 //!
 //! # Ranges
 //!
-//! Meant for `0 < wc < π`, `0 < dw < π`, a finite `A ≥ 0`, and lengths up to `2^53` (`2^24` in
-//! `f32`). `I₀(β)` overflows for `β` above about 705, `A` above about 6400 dB (in `f32`, 86 and
-//! 790 dB) (measured, not proved), and the window is then not usable. Nothing is checked at run
-//! time; outside these ranges the results may be infinite or NaN.
+//! Meant for `0 < wc < π`, `0 < dw < π`, a finite `A ≥ 0`, and lengths up to `2^53`. `I₀(β)`
+//! overflows for `β` above about 713.9, `A` above about 6480 dB (measured, not proved), and the
+//! window is then not usable. Nothing is checked at run time; outside these ranges the results may
+//! be infinite or NaN.
 //!
 //! # Sources
 //!
@@ -100,8 +102,7 @@
 //!
 //! Call these through the module, as `kaiser::low_pass_f32`.
 
-use crate::special::{bessel_i0_f32, bessel_i0_f64};
-use core::f32::consts::PI as PI_F32;
+use crate::special::bessel_i0_f64;
 use core::f64::consts::PI as PI_F64;
 
 /// Kaiser's shape parameter `β` for a stop-band attenuation of `atten_db` dB, in `f64`:
@@ -243,34 +244,27 @@ pub fn order_f32(atten_db: f32, transition: f32) -> usize {
     }
 }
 
-/// Fills `window` with the Kaiser window of shape `beta` and length `window.len()`, in `f32`.
-///
-/// With `m = window.len() - 1` and `alpha = (m as f32) * 0.5`, entry `i` is
-/// `bessel_i0_f32(beta * libm::sqrtf(t)) / bessel_i0_f32(beta)`, where `t = 1.0 - r * r` and
-/// `r = ((i as f32) - alpha) / alpha`; for a length of 1 the entry is `1.0`
-/// (`kaiser.window_f32_eq`). An empty `window` is left alone.
+/// Fills `window` with the Kaiser window of shape `beta` and length `window.len()`, in `f32`:
+/// each entry is that of [`window_f64`] for the same length and `beta as f64`, computed in `f64`
+/// and then rounded to `f32` (`kaiser.window_f32_eq`). An empty `window` is left alone.
 pub fn window_f32(beta: f32, window: &mut [f32]) {
     let n = window.len();
     if n == 0 {
         return;
     }
-    let alpha = ((n - 1) as f32) * 0.5;
-    let i0_beta = bessel_i0_f32(beta);
+    let beta = beta as f64;
+    let alpha = ((n - 1) as f64) * 0.5;
+    let i0_beta = bessel_i0_f64(beta);
     let mut i = 0;
     while i < n {
-        window[i] = window_at_f32((i as f32) - alpha, alpha, beta, i0_beta);
+        window[i] = window_at_f64((i as f64) - alpha, alpha, beta, i0_beta) as f32;
         i += 1;
     }
 }
 
-/// Fills `kernel` with the taps of a linear-phase low-pass filter, in `f32`: the ideal low-pass of
-/// cutoff `cutoff` radians per sample times the Kaiser window of shape `beta` and length
-/// `kernel.len()`.
-///
-/// With `m = kernel.len() - 1` and `alpha = (m as f32) * 0.5`, tap `i` is `s * w`: `w` is entry `i`
-/// of [`window_f32`]'s window, and, with `d = ((i as f32) - alpha).abs()`, `s` is `cutoff / PI` if
-/// `d == 0.0` and `libm::sinf(cutoff * d) / (PI * d)` otherwise (`kaiser.low_pass_f32_eq`). An
-/// empty `kernel` is left alone.
+/// Fills `kernel` with the taps of a linear-phase low-pass filter, in `f32`: each tap is that of
+/// [`low_pass_f64`] for the same length, `cutoff as f64` and `beta as f64`, computed in `f64` and
+/// then rounded to `f32` (`kaiser.low_pass_f32_eq`). An empty `kernel` is left alone.
 ///
 /// The taps are not scaled to sum to 1: the gain at frequency 0 is only close to 1.
 pub fn low_pass_f32(cutoff: f32, beta: f32, kernel: &mut [f32]) {
@@ -278,41 +272,21 @@ pub fn low_pass_f32(cutoff: f32, beta: f32, kernel: &mut [f32]) {
     if n == 0 {
         return;
     }
-    let alpha = ((n - 1) as f32) * 0.5;
-    let i0_beta = bessel_i0_f32(beta);
+    let (cutoff, beta) = (cutoff as f64, beta as f64);
+    let alpha = ((n - 1) as f64) * 0.5;
+    let i0_beta = bessel_i0_f64(beta);
     let mut i = 0;
     while i < n {
-        let x = (i as f32) - alpha;
-        kernel[i] = ideal_at_f32(x, cutoff) * window_at_f32(x, alpha, beta, i0_beta);
+        let x = (i as f64) - alpha;
+        kernel[i] = (ideal_at_f64(x, cutoff) * window_at_f64(x, alpha, beta, i0_beta)) as f32;
         i += 1;
-    }
-}
-
-/// The Kaiser window `x` samples from its center, `alpha` being half its order and `i0_beta`
-/// `I₀(beta)`.
-fn window_at_f32(x: f32, alpha: f32, beta: f32, i0_beta: f32) -> f32 {
-    if alpha == 0.0 {
-        return 1.0;
-    }
-    let r = x / alpha;
-    let t = 1.0 - r * r;
-    bessel_i0_f32(beta * libm::sqrtf(t)) / i0_beta
-}
-
-/// The ideal low-pass impulse response `x` samples from its center, computed from `|x|` so that it
-/// is the same on both sides.
-fn ideal_at_f32(x: f32, cutoff: f32) -> f32 {
-    let d = x.abs();
-    if d == 0.0 {
-        cutoff / PI_F32
-    } else {
-        libm::sinf(cutoff * d) / (PI_F32 * d)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use core::f32::consts::PI as PI_F32;
 
     const MAX: usize = 1024;
 
@@ -456,7 +430,7 @@ mod tests {
                 let w = window64(n, beta);
                 let v = window32(n, beta as f32);
                 assert_eq!(w[0], 1.0 / bessel_i0_f64(beta));
-                assert_eq!(v[0], 1.0 / bessel_i0_f32(beta as f32));
+                assert_eq!(v[0], (1.0 / bessel_i0_f64(beta as f32 as f64)) as f32);
                 if n % 2 == 1 {
                     assert_eq!(w[n / 2], 1.0);
                     assert_eq!(v[n / 2], 1.0);
@@ -582,19 +556,21 @@ mod tests {
         assert!(short <= 5.5, "{short} dB");
     }
 
-    /// Rounding limits the attenuation of taps computed in `f32`.
+    /// The module documentation's figures: rounding the taps to `f32` limits the attenuation, but
+    /// only far down.
     #[test]
-    fn f32_rounding_limits_the_attenuation() {
-        let (atten_db, dw, wc) = (130.0, 0.1, 1.0);
-        let n = order_f64(atten_db, dw) + 1;
-        assert_eq!(n, 535);
-        assert_eq!(order_f32(atten_db as f32, dw as f32) + 1, n);
-        let h = low_pass64(n, wc, beta_f64(atten_db));
-        let g = low_pass32(n, wc as f32, beta_f32(atten_db as f32)).map(|x| x as f64);
-        let short64 = shortfall(&h[..n], wc, dw, atten_db);
-        let short32 = shortfall(&g[..n], wc, dw, atten_db);
-        assert!((short64 - 2.6).abs() <= 0.05, "f64: {short64} dB");
-        assert!((short32 - 8.6).abs() <= 0.05, "f32: {short32} dB");
+    fn attenuation_of_f32_taps() {
+        let (dw, wc) = (0.1, 1.0);
+        for (atten_db, n, want64, want32) in [(130.0, 535, 2.6, 2.8), (160.0, 667, 4.0, 13.4)] {
+            assert_eq!(order_f64(atten_db, dw) + 1, n);
+            assert_eq!(order_f32(atten_db as f32, dw as f32) + 1, n);
+            let h = low_pass64(n, wc, beta_f64(atten_db));
+            let g = low_pass32(n, wc as f32, beta_f32(atten_db as f32)).map(|x| x as f64);
+            let short64 = shortfall(&h[..n], wc, dw, atten_db);
+            let short32 = shortfall(&g[..n], wc, dw, atten_db);
+            assert!((short64 - want64).abs() <= 0.1, "f64: {short64} dB");
+            assert!((short32 - want32).abs() <= 0.1, "f32: {short32} dB");
+        }
     }
 
     #[test]
@@ -610,11 +586,29 @@ mod tests {
         }
     }
 
+    /// The `f32` window and taps are the `f64` ones for the same arguments, rounded once.
+    #[test]
+    fn f32_results_are_rounded_f64_results() {
+        for n in [1, 2, 38, 201, 1000] {
+            for beta in [0.0f32, 1.3, 5.65326, 13.4] {
+                let (w, v) = (window64(n, beta as f64), window32(n, beta));
+                for wc in [0.2f32, 1.5, 3.0] {
+                    let h = low_pass64(n, wc as f64, beta as f64);
+                    let g = low_pass32(n, wc, beta);
+                    for i in 0..n {
+                        assert_eq!(v[i].to_bits(), (w[i] as f32).to_bits());
+                        assert_eq!(g[i].to_bits(), (h[i] as f32).to_bits());
+                    }
+                }
+            }
+        }
+    }
+
     #[test]
     fn bessel_overflow() {
-        assert!(window64(3, 705.0)[1] == 1.0 && !(window64(3, 706.0)[1] == 1.0));
-        assert!(window32(3, 86.0)[1] == 1.0 && !(window32(3, 87.0)[1] == 1.0));
-        assert!(beta_f64(6400.0) < 705.0 && beta_f64(6420.0) > 706.0);
-        assert!(beta_f32(785.0) < 86.0 && beta_f32(800.0) > 87.0);
+        assert!(window64(3, 713.9)[1] == 1.0 && !(window64(3, 714.0)[1] == 1.0));
+        assert!(window32(3, 713.9)[1] == 1.0 && !(window32(3, 714.0)[1] == 1.0));
+        assert!(beta_f64(6480.0) < 713.9 && beta_f64(6490.0) > 714.0);
+        assert!(beta_f32(6480.0) < 713.9 && beta_f32(6490.0) > 714.0);
     }
 }

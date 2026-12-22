@@ -16374,7 +16374,7 @@ def interp2.process_fma_f32
     odd_count samples 0#usize
 
 /-- [conjure_dsp_lib::kaiser::beta_f64]:
-    Source: 'src/kaiser.rs', lines 112:0-121:1
+    Source: 'src/kaiser.rs', lines 113:0-122:1
     Visibility: public -/
 def kaiser.beta_f64 (atten_db : Float) : Result Float := do
   if atten_db > (Float.ofBits 4632233691727265792)
@@ -16394,7 +16394,7 @@ def kaiser.beta_f64 (atten_db : Float) : Result Float := do
     else ok (Float.ofBits 0)
 
 /-- [conjure_dsp_lib::kaiser::order_f64]:
-    Source: 'src/kaiser.rs', lines 133:0-141:1
+    Source: 'src/kaiser.rs', lines 134:0-142:1
     Visibility: public -/
 def kaiser.order_f64
   (atten_db : Float) (transition : Float) : Result Std.Usize := do
@@ -16412,7 +16412,7 @@ def kaiser.order_f64
   else ok m
 
 /-- [conjure_dsp_lib::special::bessel_i0_f64]: loop body 0:
-    Source: 'src/special.rs', lines 168:4-173:5
+    Source: 'src/special.rs', lines 167:4-172:5
     Visibility: public -/
 @[rust_loop_body]
 def special.bessel_i0_f64_loop.body
@@ -16427,12 +16427,12 @@ def special.bessel_i0_f64_loop.body
     else
       let kf ← lift (UScalar.toFloat k)
       let k1 ← k + 1#usize
-      ok (cont (Float.div (Float.mul t q) (Float.mul kf kf), Float.add s
-        (Float.div (Float.mul t q) (Float.mul kf kf)), k1))
+      ok (cont (Float.mul t (Float.div q (Float.mul kf kf)), Float.add s
+        (Float.mul t (Float.div q (Float.mul kf kf))), k1))
   else ok (done s)
 
 /-- [conjure_dsp_lib::special::bessel_i0_f64]: loop 0:
-    Source: 'src/special.rs', lines 168:4-173:5
+    Source: 'src/special.rs', lines 167:4-172:5
     Visibility: public -/
 @[rust_loop]
 def special.bessel_i0_f64_loop
@@ -16442,7 +16442,7 @@ def special.bessel_i0_f64_loop
     (t, s, k)
 
 /-- [conjure_dsp_lib::special::bessel_i0_f64]:
-    Source: 'src/special.rs', lines 161:0-175:1
+    Source: 'src/special.rs', lines 160:0-174:1
     Visibility: public -/
 @[reducible]
 def special.bessel_i0_f64 (x : Float) : Result Float := do
@@ -16451,7 +16451,7 @@ def special.bessel_i0_f64 (x : Float) : Result Float := do
     (Float.ofBits 4607182418800017408) 1#usize
 
 /-- [conjure_dsp_lib::kaiser::window_at_f64]:
-    Source: 'src/kaiser.rs', lines 190:0-197:1 -/
+    Source: 'src/kaiser.rs', lines 191:0-198:1 -/
 def kaiser.window_at_f64
   (x : Float) (alpha : Float) (beta : Float) (i0_beta : Float) :
   Result Float
@@ -16466,7 +16466,7 @@ def kaiser.window_at_f64
     ok (Float.div fl1 i0_beta)
 
 /-- [conjure_dsp_lib::kaiser::window_f64]: loop body 0:
-    Source: 'src/kaiser.rs', lines 157:4-160:5
+    Source: 'src/kaiser.rs', lines 158:4-161:5
     Visibility: public -/
 @[rust_loop_body]
 def kaiser.window_f64_loop.body
@@ -16484,7 +16484,7 @@ def kaiser.window_f64_loop.body
   else ok (done window)
 
 /-- [conjure_dsp_lib::kaiser::window_f64]: loop 0:
-    Source: 'src/kaiser.rs', lines 157:4-160:5
+    Source: 'src/kaiser.rs', lines 158:4-161:5
     Visibility: public -/
 @[rust_loop]
 def kaiser.window_f64_loop
@@ -16498,7 +16498,7 @@ def kaiser.window_f64_loop
     (window, i)
 
 /-- [conjure_dsp_lib::kaiser::window_f64]:
-    Source: 'src/kaiser.rs', lines 149:0-161:1
+    Source: 'src/kaiser.rs', lines 150:0-162:1
     Visibility: public -/
 def kaiser.window_f64
   (beta : Float) (window : Slice Float) : Result (Slice Float) := do
@@ -16513,7 +16513,7 @@ def kaiser.window_f64
       (Float.ofBits 4602678819172646912)) i0_beta 0#usize
 
 /-- [conjure_dsp_lib::kaiser::ideal_at_f64]:
-    Source: 'src/kaiser.rs', lines 201:0-208:1 -/
+    Source: 'src/kaiser.rs', lines 202:0-209:1 -/
 def kaiser.ideal_at_f64 (x : Float) (cutoff : Float) : Result Float := do
   let d ← lift (core.f64.abs x)
   if d == (Float.ofBits 0)
@@ -16523,7 +16523,7 @@ def kaiser.ideal_at_f64 (x : Float) (cutoff : Float) : Result Float := do
     ok (Float.div fl (Float.mul core.f64.consts.PI d))
 
 /-- [conjure_dsp_lib::kaiser::low_pass_f64]: loop body 0:
-    Source: 'src/kaiser.rs', lines 181:4-185:5
+    Source: 'src/kaiser.rs', lines 182:4-186:5
     Visibility: public -/
 @[rust_loop_body]
 def kaiser.low_pass_f64_loop.body
@@ -16542,7 +16542,7 @@ def kaiser.low_pass_f64_loop.body
   else ok (done kernel)
 
 /-- [conjure_dsp_lib::kaiser::low_pass_f64]: loop 0:
-    Source: 'src/kaiser.rs', lines 181:4-185:5
+    Source: 'src/kaiser.rs', lines 182:4-186:5
     Visibility: public -/
 @[rust_loop]
 def kaiser.low_pass_f64_loop
@@ -16556,7 +16556,7 @@ def kaiser.low_pass_f64_loop
     (kernel, i)
 
 /-- [conjure_dsp_lib::kaiser::low_pass_f64]:
-    Source: 'src/kaiser.rs', lines 173:0-186:1
+    Source: 'src/kaiser.rs', lines 174:0-187:1
     Visibility: public -/
 def kaiser.low_pass_f64
   (cutoff : Float) (beta : Float) (kernel : Slice Float) :
@@ -16573,7 +16573,7 @@ def kaiser.low_pass_f64
       (Float.ofBits 4602678819172646912)) i0_beta 0#usize
 
 /-- [conjure_dsp_lib::kaiser::beta_f32]:
-    Source: 'src/kaiser.rs', lines 215:0-224:1
+    Source: 'src/kaiser.rs', lines 216:0-225:1
     Visibility: public -/
 def kaiser.beta_f32 (atten_db : Float32) : Result Float32 := do
   if atten_db > (Float32.ofBits 1112014848)
@@ -16592,7 +16592,7 @@ def kaiser.beta_f32 (atten_db : Float32) : Result Float32 := do
     else ok (Float32.ofBits 0)
 
 /-- [conjure_dsp_lib::kaiser::order_f32]:
-    Source: 'src/kaiser.rs', lines 236:0-244:1
+    Source: 'src/kaiser.rs', lines 237:0-245:1
     Visibility: public -/
 def kaiser.order_f32
   (atten_db : Float32) (transition : Float32) : Result Std.Usize := do
@@ -16609,96 +16609,41 @@ def kaiser.order_f32
     else ok m
   else ok m
 
-/-- [conjure_dsp_lib::special::bessel_i0_f32]: loop body 0:
-    Source: 'src/special.rs', lines 189:4-194:5
-    Visibility: public -/
-@[rust_loop_body]
-def special.bessel_i0_f32_loop.body
-  (q : Float32) (t : Float32) (s : Float32) (k : Std.Usize) :
-  Result (ControlFlow (Float32 × Float32 × Std.Usize) Float32)
-  := do
-  if k <= 500#usize
-  then
-    if t <= (Float32.mul (Float32.mul (Float32.ofBits 1056964608)
-      core.f32.F32.EPSILON) s)
-    then ok (done s)
-    else
-      let kf ← lift (UScalar.toFloat32 k)
-      let k1 ← k + 1#usize
-      ok (cont (Float32.div (Float32.mul t q) (Float32.mul kf kf), Float32.add
-        s (Float32.div (Float32.mul t q) (Float32.mul kf kf)), k1))
-  else ok (done s)
-
-/-- [conjure_dsp_lib::special::bessel_i0_f32]: loop 0:
-    Source: 'src/special.rs', lines 189:4-194:5
-    Visibility: public -/
-@[rust_loop]
-def special.bessel_i0_f32_loop
-  (q : Float32) (t : Float32) (s : Float32) (k : Std.Usize) :
-  Result Float32
-  := do
-  loop
-    (fun (t1, s1, k1) => special.bessel_i0_f32_loop.body q t1 s1 k1)
-    (t, s, k)
-
-/-- [conjure_dsp_lib::special::bessel_i0_f32]:
-    Source: 'src/special.rs', lines 182:0-196:1
-    Visibility: public -/
-@[reducible]
-def special.bessel_i0_f32 (x : Float32) : Result Float32 := do
-  special.bessel_i0_f32_loop (Float32.mul (Float32.ofBits 1048576000)
-    (Float32.mul x x)) (Float32.ofBits 1065353216) (Float32.ofBits 1065353216)
-    1#usize
-
-/-- [conjure_dsp_lib::kaiser::window_at_f32]:
-    Source: 'src/kaiser.rs', lines 293:0-300:1 -/
-def kaiser.window_at_f32
-  (x : Float32) (alpha : Float32) (beta : Float32) (i0_beta : Float32) :
-  Result Float32
-  := do
-  if alpha == (Float32.ofBits 0)
-  then ok (Float32.ofBits 1065353216)
-  else
-    let fl ←
-      libm.math.sqrt.sqrtf (Float32.sub (Float32.ofBits 1065353216)
-        (Float32.mul (Float32.div x alpha) (Float32.div x alpha)))
-    let fl1 ← special.bessel_i0_f32 (Float32.mul beta fl)
-    ok (Float32.div fl1 i0_beta)
-
 /-- [conjure_dsp_lib::kaiser::window_f32]: loop body 0:
-    Source: 'src/kaiser.rs', lines 260:4-263:5
+    Source: 'src/kaiser.rs', lines 259:4-262:5
     Visibility: public -/
 @[rust_loop_body]
 def kaiser.window_f32_loop.body
-  (beta : Float32) (n : Std.Usize) (alpha : Float32) (i0_beta : Float32)
+  (n : Std.Usize) (beta : Float) (alpha : Float) (i0_beta : Float)
   (window : Slice Float32) (i : Std.Usize) :
   Result (ControlFlow ((Slice Float32) × Std.Usize) (Slice Float32))
   := do
   if i < n
   then
-    let fl ← lift (UScalar.toFloat32 i)
-    let fl1 ← kaiser.window_at_f32 (Float32.sub fl alpha) alpha beta i0_beta
-    let s ← Slice.update window i fl1
+    let fl ← lift (UScalar.toFloat i)
+    let fl1 ← kaiser.window_at_f64 (Float.sub fl alpha) alpha beta i0_beta
+    let fl2 ← lift (Float.castToFloat32 fl1)
+    let s ← Slice.update window i fl2
     let i1 ← i + 1#usize
     ok (cont (s, i1))
   else ok (done window)
 
 /-- [conjure_dsp_lib::kaiser::window_f32]: loop 0:
-    Source: 'src/kaiser.rs', lines 260:4-263:5
+    Source: 'src/kaiser.rs', lines 259:4-262:5
     Visibility: public -/
 @[rust_loop]
 def kaiser.window_f32_loop
-  (beta : Float32) (window : Slice Float32) (n : Std.Usize) (alpha : Float32)
-  (i0_beta : Float32) (i : Std.Usize) :
+  (window : Slice Float32) (n : Std.Usize) (beta : Float) (alpha : Float)
+  (i0_beta : Float) (i : Std.Usize) :
   Result (Slice Float32)
   := do
   loop
-    (fun (window1, i1) => kaiser.window_f32_loop.body beta n alpha i0_beta
+    (fun (window1, i1) => kaiser.window_f32_loop.body n beta alpha i0_beta
       window1 i1)
     (window, i)
 
 /-- [conjure_dsp_lib::kaiser::window_f32]:
-    Source: 'src/kaiser.rs', lines 252:0-264:1
+    Source: 'src/kaiser.rs', lines 250:0-263:1
     Visibility: public -/
 def kaiser.window_f32
   (beta : Float32) (window : Slice Float32) : Result (Slice Float32) := do
@@ -16706,57 +16651,49 @@ def kaiser.window_f32
   if n = 0#usize
   then ok window
   else
+    let beta1 ← lift (Float32.castToFloat beta)
     let i ← n - 1#usize
-    let fl ← lift (UScalar.toFloat32 i)
-    let i0_beta ← special.bessel_i0_f32 beta
-    kaiser.window_f32_loop beta window n (Float32.mul fl
-      (Float32.ofBits 1056964608)) i0_beta 0#usize
-
-/-- [conjure_dsp_lib::kaiser::ideal_at_f32]:
-    Source: 'src/kaiser.rs', lines 304:0-311:1 -/
-def kaiser.ideal_at_f32 (x : Float32) (cutoff : Float32) : Result Float32 := do
-  let d ← lift (core.f32.abs x)
-  if d == (Float32.ofBits 0)
-  then ok (Float32.div cutoff core.f32.consts.PI)
-  else
-    let fl ← libm.math.sinf.sinf (Float32.mul cutoff d)
-    ok (Float32.div fl (Float32.mul core.f32.consts.PI d))
+    let fl ← lift (UScalar.toFloat i)
+    let i0_beta ← special.bessel_i0_f64 beta1
+    kaiser.window_f32_loop window n beta1 (Float.mul fl
+      (Float.ofBits 4602678819172646912)) i0_beta 0#usize
 
 /-- [conjure_dsp_lib::kaiser::low_pass_f32]: loop body 0:
-    Source: 'src/kaiser.rs', lines 284:4-288:5
+    Source: 'src/kaiser.rs', lines 279:4-283:5
     Visibility: public -/
 @[rust_loop_body]
 def kaiser.low_pass_f32_loop.body
-  (cutoff : Float32) (beta : Float32) (n : Std.Usize) (alpha : Float32)
-  (i0_beta : Float32) (kernel : Slice Float32) (i : Std.Usize) :
+  (n : Std.Usize) (cutoff : Float) (beta : Float) (alpha : Float)
+  (i0_beta : Float) (kernel : Slice Float32) (i : Std.Usize) :
   Result (ControlFlow ((Slice Float32) × Std.Usize) (Slice Float32))
   := do
   if i < n
   then
-    let fl ← lift (UScalar.toFloat32 i)
-    let fl1 ← kaiser.ideal_at_f32 (Float32.sub fl alpha) cutoff
-    let fl2 ← kaiser.window_at_f32 (Float32.sub fl alpha) alpha beta i0_beta
-    let s ← Slice.update kernel i (Float32.mul fl1 fl2)
+    let fl ← lift (UScalar.toFloat i)
+    let fl1 ← kaiser.ideal_at_f64 (Float.sub fl alpha) cutoff
+    let fl2 ← kaiser.window_at_f64 (Float.sub fl alpha) alpha beta i0_beta
+    let fl3 ← lift (Float.castToFloat32 (Float.mul fl1 fl2))
+    let s ← Slice.update kernel i fl3
     let i1 ← i + 1#usize
     ok (cont (s, i1))
   else ok (done kernel)
 
 /-- [conjure_dsp_lib::kaiser::low_pass_f32]: loop 0:
-    Source: 'src/kaiser.rs', lines 284:4-288:5
+    Source: 'src/kaiser.rs', lines 279:4-283:5
     Visibility: public -/
 @[rust_loop]
 def kaiser.low_pass_f32_loop
-  (cutoff : Float32) (beta : Float32) (kernel : Slice Float32) (n : Std.Usize)
-  (alpha : Float32) (i0_beta : Float32) (i : Std.Usize) :
+  (kernel : Slice Float32) (n : Std.Usize) (cutoff : Float) (beta : Float)
+  (alpha : Float) (i0_beta : Float) (i : Std.Usize) :
   Result (Slice Float32)
   := do
   loop
-    (fun (kernel1, i1) => kaiser.low_pass_f32_loop.body cutoff beta n alpha
+    (fun (kernel1, i1) => kaiser.low_pass_f32_loop.body n cutoff beta alpha
       i0_beta kernel1 i1)
     (kernel, i)
 
 /-- [conjure_dsp_lib::kaiser::low_pass_f32]:
-    Source: 'src/kaiser.rs', lines 276:0-289:1
+    Source: 'src/kaiser.rs', lines 270:0-284:1
     Visibility: public -/
 def kaiser.low_pass_f32
   (cutoff : Float32) (beta : Float32) (kernel : Slice Float32) :
@@ -16766,11 +16703,13 @@ def kaiser.low_pass_f32
   if n = 0#usize
   then ok kernel
   else
+    let cutoff1 ← lift (Float32.castToFloat cutoff)
+    let beta1 ← lift (Float32.castToFloat beta)
     let i ← n - 1#usize
-    let fl ← lift (UScalar.toFloat32 i)
-    let i0_beta ← special.bessel_i0_f32 beta
-    kaiser.low_pass_f32_loop cutoff beta kernel n (Float32.mul fl
-      (Float32.ofBits 1056964608)) i0_beta 0#usize
+    let fl ← lift (UScalar.toFloat i)
+    let i0_beta ← special.bessel_i0_f64 beta1
+    kaiser.low_pass_f32_loop kernel n cutoff1 beta1 (Float.mul fl
+      (Float.ofBits 4602678819172646912)) i0_beta 0#usize
 
 /-- [conjure_dsp_lib::limiter::{impl core::clone::Clone for conjure_dsp_lib::limiter::ParamsF64}::clone]:
     Source: 'src/limiter.rs', lines 131:9-131:14
@@ -19267,8 +19206,46 @@ def prototype.elliptic.theta_sums_f64
     (Float.ofBits 4607182418800017408) (Float.ofBits 4607182418800017408)
     (Float.ofBits 4607182418800017408) q 1#usize
 
+/-- [conjure_dsp_lib::special::SCALE_DOWN_F64]
+    Source: 'src/special.rs', lines 201:0-201:51 -/
+@[global_simps, irreducible]
+def special.SCALE_DOWN_F64 : Float := (Float.ofBits 1905022642377719808)
+
+/-- [conjure_dsp_lib::special::SCALE_UP_F64]
+    Source: 'src/special.rs', lines 200:0-200:48 -/
+@[global_simps, irreducible]
+def special.SCALE_UP_F64 : Float := (Float.ofBits 7309342195222315008)
+
+/-- [conjure_dsp_lib::special::PRODUCT_MIN_F64]
+    Source: 'src/special.rs', lines 199:0-199:52 -/
+@[global_simps, irreducible]
+def special.PRODUCT_MIN_F64 : Float := (Float.ofBits 103582791429521408)
+
+/-- [conjure_dsp_lib::special::PRODUCT_MAX_F64]
+    Source: 'src/special.rs', lines 198:0-198:52 -/
+@[global_simps, irreducible]
+def special.PRODUCT_MAX_F64 : Float := (Float.ofBits 9110782046170513408)
+
+/-- [conjure_dsp_lib::special::geometric_mean_f64]:
+    Source: 'src/special.rs', lines 212:0-221:1 -/
+def special.geometric_mean_f64 (a : Float) (b : Float) : Result Float := do
+  if (Float.mul a b) > special.PRODUCT_MAX_F64
+  then
+    let fl ←
+      libm.math.sqrt.sqrt (Float.mul (Float.mul a special.SCALE_DOWN_F64)
+        (Float.mul b special.SCALE_DOWN_F64))
+    ok (Float.mul fl special.SCALE_UP_F64)
+  else
+    if (Float.mul a b) < special.PRODUCT_MIN_F64
+    then
+      let fl ←
+        libm.math.sqrt.sqrt (Float.mul (Float.mul a special.SCALE_UP_F64)
+          (Float.mul b special.SCALE_UP_F64))
+      ok (Float.mul fl special.SCALE_DOWN_F64)
+    else libm.math.sqrt.sqrt (Float.mul a b)
+
 /-- [conjure_dsp_lib::special::agm_f64]: loop body 0:
-    Source: 'src/special.rs', lines 212:4-218:5
+    Source: 'src/special.rs', lines 250:4-256:5
     Visibility: public -/
 @[rust_loop_body]
 def special.agm_f64_loop.body
@@ -19280,14 +19257,14 @@ def special.agm_f64_loop.body
     if (Float.sub a b) <= (Float.mul core.f64.F64.EPSILON a)
     then ok (done a)
     else
-      let bn ← libm.math.sqrt.sqrt (Float.mul a b)
+      let bn ← special.geometric_mean_f64 a b
       let i1 ← i + 1#usize
-      ok (cont (Float.mul (Float.ofBits 4602678819172646912) (Float.add a b),
-        bn, i1))
+      ok (cont (Float.add (Float.mul (Float.ofBits 4602678819172646912) a)
+        (Float.mul (Float.ofBits 4602678819172646912) b), bn, i1))
   else ok (done a)
 
 /-- [conjure_dsp_lib::special::agm_f64]: loop 0:
-    Source: 'src/special.rs', lines 212:4-218:5
+    Source: 'src/special.rs', lines 250:4-256:5
     Visibility: public -/
 @[rust_loop]
 def special.agm_f64_loop
@@ -19297,7 +19274,7 @@ def special.agm_f64_loop
     (a, b, i)
 
 /-- [conjure_dsp_lib::special::agm_f64]:
-    Source: 'src/special.rs', lines 204:0-220:1
+    Source: 'src/special.rs', lines 242:0-258:1
     Visibility: public -/
 def special.agm_f64 (a : Float) (b : Float) : Result Float := do
   if a == (Float.ofBits 0)
@@ -19312,7 +19289,7 @@ def special.agm_f64 (a : Float) (b : Float) : Result Float := do
       special.agm_f64_loop a1 b1 0#usize
 
 /-- [conjure_dsp_lib::special::ellipk_kp_f64]:
-    Source: 'src/special.rs', lines 248:0-250:1
+    Source: 'src/special.rs', lines 286:0-288:1
     Visibility: public -/
 def special.ellipk_kp_f64 (kp : Float) : Result Float := do
   let fl ← special.agm_f64 (Float.ofBits 4607182418800017408) kp
@@ -19456,107 +19433,168 @@ def prototype.elliptic.landen_f64
   let fl1 ← libm.math.asinh.asinh fl
   ok (Float.mul f fl1)
 
-/-- [conjure_dsp_lib::special::jacobi::amplitude_f64]: loop body 0:
-    Source: 'src/special/jacobi.rs', lines 83:4-86:5 -/
+/-- [conjure_dsp_lib::special::jacobi::landen_f64]:
+    Source: 'src/special/jacobi.rs', lines 52:0-61:1 -/
+def special.jacobi.landen_f64
+  (v : special.jacobi.SnCnDnF64) (a : Float) (b : Float) (next : Float) :
+  Result special.jacobi.SnCnDnF64
+  := do
+  ok
+    {
+      sn :=
+        (Float.div
+          (Float.mul
+          a
+          v.sn)
+          (Float.add
+          next
+          (Float.mul
+          (Float.mul
+          (Float.ofBits 4602678819172646912)
+          (Float.sub
+          a
+          b))
+          (Float.mul
+          v.sn
+          v.sn)))),
+      cn :=
+        (Float.div
+          (Float.mul
+          next
+          (Float.mul
+          v.cn
+          v.dn))
+          (Float.add
+          next
+          (Float.mul
+          (Float.mul
+          (Float.ofBits 4602678819172646912)
+          (Float.sub
+          a
+          b))
+          (Float.mul
+          v.sn
+          v.sn)))),
+      dn :=
+        (Float.div
+          (Float.add
+          (Float.mul
+          next
+          (Float.mul
+          v.cn
+          v.cn))
+          (Float.mul
+          b
+          (Float.mul
+          v.sn
+          v.sn)))
+          (Float.add
+          (Float.mul
+          next
+          (Float.mul
+          v.cn
+          v.cn))
+          (Float.mul
+          a
+          (Float.mul
+          v.sn
+          v.sn))))
+    }
+
+/-- [conjure_dsp_lib::special::jacobi::descend_f64]: loop body 0:
+    Source: 'src/special/jacobi.rs', lines 67:4-70:5 -/
 @[rust_loop_body]
-def special.jacobi.amplitude_f64_loop.body
-  (a : Array Float 17#usize) (c : Array Float 17#usize) (phi : Float)
-  (n : Std.Usize) :
-  Result (ControlFlow (Float × Std.Usize) Float)
+def special.jacobi.descend_f64_loop.body
+  (a : Array Float 17#usize) (b : Array Float 17#usize)
+  (v : special.jacobi.SnCnDnF64) (n : Std.Usize) :
+  Result (ControlFlow (special.jacobi.SnCnDnF64 × Std.Usize)
+    special.jacobi.SnCnDnF64)
   := do
   if n > 0#usize
   then
-    let fl ← Array.index_usize c n
-    let fl1 ← Array.index_usize a n
-    let fl2 ← libm.math.sin.sin phi
-    let fl3 ← libm.math.asin.asin (Float.mul (Float.div fl fl1) fl2)
-    let n1 ← n - 1#usize
-    ok (cont (Float.mul (Float.ofBits 4602678819172646912) (Float.add phi fl3),
-      n1))
-  else ok (done phi)
+    let i ← n - 1#usize
+    let fl ← Array.index_usize a i
+    let fl1 ← Array.index_usize b i
+    let fl2 ← Array.index_usize a n
+    let v1 ← special.jacobi.landen_f64 v fl fl1 fl2
+    ok (cont (v1, i))
+  else ok (done v)
 
-/-- [conjure_dsp_lib::special::jacobi::amplitude_f64]: loop 0:
-    Source: 'src/special/jacobi.rs', lines 83:4-86:5 -/
+/-- [conjure_dsp_lib::special::jacobi::descend_f64]: loop 0:
+    Source: 'src/special/jacobi.rs', lines 67:4-70:5 -/
 @[rust_loop]
-def special.jacobi.amplitude_f64_loop
-  (a : Array Float 17#usize) (c : Array Float 17#usize) (phi : Float)
-  (n : Std.Usize) :
-  Result Float
+def special.jacobi.descend_f64_loop
+  (a : Array Float 17#usize) (b : Array Float 17#usize)
+  (v : special.jacobi.SnCnDnF64) (n : Std.Usize) :
+  Result special.jacobi.SnCnDnF64
   := do
   loop
-    (fun (phi1, n1) => special.jacobi.amplitude_f64_loop.body a c phi1 n1)
-    (phi, n)
+    (fun (v1, n1) => special.jacobi.descend_f64_loop.body a b v1 n1)
+    (v, n)
 
-/-- [conjure_dsp_lib::special::jacobi::amplitude_f64]:
-    Source: 'src/special/jacobi.rs', lines 80:0-88:1 -/
+/-- [conjure_dsp_lib::special::jacobi::descend_f64]:
+    Source: 'src/special/jacobi.rs', lines 64:0-72:1 -/
 @[reducible]
-def special.jacobi.amplitude_f64
-  (phi : Float) (n : Std.Usize) (a : Array Float 17#usize)
-  (c : Array Float 17#usize) :
-  Result Float
+def special.jacobi.descend_f64
+  (v : special.jacobi.SnCnDnF64) (n : Std.Usize) (a : Array Float 17#usize)
+  (b : Array Float 17#usize) :
+  Result special.jacobi.SnCnDnF64
   := do
-  special.jacobi.amplitude_f64_loop a c phi n
+  special.jacobi.descend_f64_loop a b v n
 
 /-- [conjure_dsp_lib::special::jacobi::scale_f64]: loop body 0:
-    Source: 'src/special/jacobi.rs', lines 40:4-49:5 -/
+    Source: 'src/special/jacobi.rs', lines 38:4-46:5 -/
 @[rust_loop_body]
 def special.jacobi.scale_f64_loop.body
-  (a : Array Float 17#usize) (c : Array Float 17#usize) (an : Float)
-  (cn : Float) (b : Float) (two_n : Float) (n : Std.Usize) :
+  (a : Array Float 17#usize) (b : Array Float 17#usize) (an : Float)
+  (bn : Float) (c : Float) (n : Std.Usize) :
   Result (ControlFlow ((Array Float 17#usize) × (Array Float 17#usize) ×
-    Float × Float × Float × Float × Std.Usize) ((Array Float 17#usize) ×
-    (Array Float 17#usize) × Float × Std.Usize))
+    Float × Float × Float × Std.Usize) (Std.Usize × (Array Float 17#usize)
+    × (Array Float 17#usize)))
   := do
   if n < 16#usize
   then
-    if cn <= (Float.mul (Float.mul (Float.ofBits 4602678819172646912)
+    if c <= (Float.mul (Float.mul (Float.ofBits 4602678819172646912)
       core.f64.F64.EPSILON) an)
-    then ok (done (a, c, two_n, n))
+    then ok (done (n, a, b))
     else
-      let b1 ← libm.math.sqrt.sqrt (Float.mul an b)
+      let a1 ← Array.update b n bn
+      let bn1 ← libm.math.sqrt.sqrt (Float.mul an bn)
       let n1 ← n + 1#usize
-      let a1 ←
-        Array.update a n1 (Float.mul (Float.ofBits 4602678819172646912)
-          (Float.add an b))
       let a2 ←
-        Array.update c n1 (Float.mul (Float.ofBits 4602678819172646912)
-          (Float.sub an b))
-      ok (cont (a1, a2, Float.mul (Float.ofBits 4602678819172646912) (Float.add
-        an b), Float.mul (Float.ofBits 4602678819172646912) (Float.sub an b),
-        b1, Float.mul two_n (Float.ofBits 4611686018427387904), n1))
-  else ok (done (a, c, two_n, n))
+        Array.update a n1 (Float.mul (Float.ofBits 4602678819172646912)
+          (Float.add an bn))
+      ok (cont (a2, a1, Float.mul (Float.ofBits 4602678819172646912) (Float.add
+        an bn), bn1, Float.mul (Float.ofBits 4602678819172646912) (Float.sub an
+        bn), n1))
+  else ok (done (n, a, b))
 
 /-- [conjure_dsp_lib::special::jacobi::scale_f64]: loop 0:
-    Source: 'src/special/jacobi.rs', lines 40:4-49:5 -/
+    Source: 'src/special/jacobi.rs', lines 38:4-46:5 -/
 @[rust_loop]
 def special.jacobi.scale_f64_loop
-  (a : Array Float 17#usize) (c : Array Float 17#usize) (an : Float)
-  (cn : Float) (b : Float) (two_n : Float) (n : Std.Usize) :
-  Result ((Array Float 17#usize) × (Array Float 17#usize) × Float ×
-    Std.Usize)
+  (a : Array Float 17#usize) (b : Array Float 17#usize) (an : Float)
+  (bn : Float) (c : Float) (n : Std.Usize) :
+  Result (Std.Usize × (Array Float 17#usize) × (Array Float 17#usize))
   := do
   loop
-    (fun (a1, c1, an1, cn1, b1, two_n1, n1) =>
-      special.jacobi.scale_f64_loop.body a1 c1 an1 cn1 b1 two_n1 n1)
-    (a, c, an, cn, b, two_n, n)
+    (fun (a1, b1, an1, bn1, c1, n1) => special.jacobi.scale_f64_loop.body a1 b1
+      an1 bn1 c1 n1)
+    (a, b, an, bn, c, n)
 
 /-- [conjure_dsp_lib::special::jacobi::scale_f64]:
-    Source: 'src/special/jacobi.rs', lines 29:0-51:1 -/
+    Source: 'src/special/jacobi.rs', lines 29:0-48:1 -/
 def special.jacobi.scale_f64
   (k : Float) (kp : Float) (a : Array Float 17#usize)
-  (c : Array Float 17#usize) :
-  Result ((Float × Std.Usize) × (Array Float 17#usize) × (Array Float
-    17#usize))
+  (b : Array Float 17#usize) :
+  Result (Std.Usize × (Array Float 17#usize) × (Array Float 17#usize))
   := do
   let a1 ← Array.update a 0#usize (Float.ofBits 4607182418800017408)
-  let a2 ← Array.update c 0#usize k
-  let (a3, c1, two_n, n) ←
-    special.jacobi.scale_f64_loop a1 a2 (Float.ofBits 4607182418800017408) k kp
-      (Float.ofBits 4607182418800017408) 0#usize
-  ok ((two_n, n), a3, c1)
+  special.jacobi.scale_f64_loop a1 b (Float.ofBits 4607182418800017408) kp k
+    0#usize
 
 /-- [conjure_dsp_lib::special::jacobi::jacobi_f64]:
-    Source: 'src/special/jacobi.rs', lines 172:0-190:1
+    Source: 'src/special/jacobi.rs', lines 199:0-218:1
     Visibility: public -/
 def special.jacobi.jacobi_f64
   (u : Float) (k : Float) (kp : Float) : Result special.jacobi.SnCnDnF64 := do
@@ -19572,17 +19610,14 @@ def special.jacobi.jacobi_f64
       }
   else
     let a := Array.repeat 17#usize (Float.ofBits 0)
-    let c := Array.repeat 17#usize (Float.ofBits 0)
-    let ((two_n, n), a1, c1) ← special.jacobi.scale_f64 k kp a c
+    let b := Array.repeat 17#usize (Float.ofBits 0)
+    let (n, a1, b1) ← special.jacobi.scale_f64 k kp a b
     let fl ← Array.index_usize a1 n
-    let phi ←
-      special.jacobi.amplitude_f64 (Float.mul (Float.mul two_n fl) u) n a1 c1
-    let sn ← libm.math.sin.sin phi
-    let cn ← libm.math.cos.cos phi
-    let dn ←
-      libm.math.sqrt.sqrt (Float.add (Float.mul kp kp) (Float.mul (Float.mul k
-        cn) (Float.mul k cn)))
-    ok { sn, cn, dn }
+    let fl1 ← libm.math.sin.sin (Float.mul fl u)
+    let fl2 ← libm.math.cos.cos (Float.mul fl u)
+    special.jacobi.descend_f64
+      { sn := fl1, cn := fl2, dn := (Float.ofBits 4607182418800017408) } n a1
+      b1
 
 /-- [conjure_dsp_lib::prototype::elliptic::elliptic_pair_f64]:
     Source: 'src/prototype/elliptic.rs', lines 108:0-116:1 -/
@@ -19794,8 +19829,47 @@ def prototype.elliptic.theta_sums_f32
     (Float32.ofBits 1065353216) (Float32.ofBits 1065353216)
     (Float32.ofBits 1065353216) q 1#usize
 
+/-- [conjure_dsp_lib::special::SCALE_DOWN_F32]
+    Source: 'src/special.rs', lines 207:0-207:41 -/
+@[global_simps, irreducible]
+def special.SCALE_DOWN_F32 : Float32 := (Float32.ofBits 310378496)
+
+/-- [conjure_dsp_lib::special::SCALE_UP_F32]
+    Source: 'src/special.rs', lines 206:0-206:39 -/
+@[global_simps, irreducible]
+def special.SCALE_UP_F32 : Float32 := (Float32.ofBits 1820327936)
+
+/-- [conjure_dsp_lib::special::PRODUCT_MIN_F32]
+    Source: 'src/special.rs', lines 205:0-205:42 -/
+@[global_simps, irreducible]
+def special.PRODUCT_MIN_F32 : Float32 := (Float32.ofBits 58720256)
+
+/-- [conjure_dsp_lib::special::PRODUCT_MAX_F32]
+    Source: 'src/special.rs', lines 204:0-204:41 -/
+@[global_simps, irreducible]
+def special.PRODUCT_MAX_F32 : Float32 := (Float32.ofBits 2071986176)
+
+/-- [conjure_dsp_lib::special::geometric_mean_f32]:
+    Source: 'src/special.rs', lines 225:0-234:1 -/
+def special.geometric_mean_f32
+  (a : Float32) (b : Float32) : Result Float32 := do
+  if (Float32.mul a b) > special.PRODUCT_MAX_F32
+  then
+    let fl ←
+      libm.math.sqrt.sqrtf (Float32.mul (Float32.mul a special.SCALE_DOWN_F32)
+        (Float32.mul b special.SCALE_DOWN_F32))
+    ok (Float32.mul fl special.SCALE_UP_F32)
+  else
+    if (Float32.mul a b) < special.PRODUCT_MIN_F32
+    then
+      let fl ←
+        libm.math.sqrt.sqrtf (Float32.mul (Float32.mul a special.SCALE_UP_F32)
+          (Float32.mul b special.SCALE_UP_F32))
+      ok (Float32.mul fl special.SCALE_DOWN_F32)
+    else libm.math.sqrt.sqrtf (Float32.mul a b)
+
 /-- [conjure_dsp_lib::special::agm_f32]: loop body 0:
-    Source: 'src/special.rs', lines 234:4-240:5
+    Source: 'src/special.rs', lines 272:4-278:5
     Visibility: public -/
 @[rust_loop_body]
 def special.agm_f32_loop.body
@@ -19807,14 +19881,14 @@ def special.agm_f32_loop.body
     if (Float32.sub a b) <= (Float32.mul core.f32.F32.EPSILON a)
     then ok (done a)
     else
-      let bn ← libm.math.sqrt.sqrtf (Float32.mul a b)
+      let bn ← special.geometric_mean_f32 a b
       let i1 ← i + 1#usize
-      ok (cont (Float32.mul (Float32.ofBits 1056964608) (Float32.add a b), bn,
-        i1))
+      ok (cont (Float32.add (Float32.mul (Float32.ofBits 1056964608) a)
+        (Float32.mul (Float32.ofBits 1056964608) b), bn, i1))
   else ok (done a)
 
 /-- [conjure_dsp_lib::special::agm_f32]: loop 0:
-    Source: 'src/special.rs', lines 234:4-240:5
+    Source: 'src/special.rs', lines 272:4-278:5
     Visibility: public -/
 @[rust_loop]
 def special.agm_f32_loop
@@ -19824,7 +19898,7 @@ def special.agm_f32_loop
     (a, b, i)
 
 /-- [conjure_dsp_lib::special::agm_f32]:
-    Source: 'src/special.rs', lines 226:0-242:1
+    Source: 'src/special.rs', lines 264:0-280:1
     Visibility: public -/
 def special.agm_f32 (a : Float32) (b : Float32) : Result Float32 := do
   if a == (Float32.ofBits 0)
@@ -19839,7 +19913,7 @@ def special.agm_f32 (a : Float32) (b : Float32) : Result Float32 := do
       special.agm_f32_loop a1 b1 0#usize
 
 /-- [conjure_dsp_lib::special::ellipk_kp_f32]:
-    Source: 'src/special.rs', lines 254:0-256:1
+    Source: 'src/special.rs', lines 292:0-294:1
     Visibility: public -/
 def special.ellipk_kp_f32 (kp : Float32) : Result Float32 := do
   let fl ← special.agm_f32 (Float32.ofBits 1065353216) kp
@@ -19983,107 +20057,167 @@ def prototype.elliptic.landen_f32
   let fl1 ← libm.math.asinhf.asinhf fl
   ok (Float32.mul f fl1)
 
-/-- [conjure_dsp_lib::special::jacobi::amplitude_f32]: loop body 0:
-    Source: 'src/special/jacobi.rs', lines 94:4-97:5 -/
+/-- [conjure_dsp_lib::special::jacobi::landen_f32]:
+    Source: 'src/special/jacobi.rs', lines 100:0-109:1 -/
+def special.jacobi.landen_f32
+  (v : special.jacobi.SnCnDnF32) (a : Float32) (b : Float32) (next : Float32) :
+  Result special.jacobi.SnCnDnF32
+  := do
+  ok
+    {
+      sn :=
+        (Float32.div
+          (Float32.mul
+          a
+          v.sn)
+          (Float32.add
+          next
+          (Float32.mul
+          (Float32.mul
+          (Float32.ofBits 1056964608)
+          (Float32.sub
+          a
+          b))
+          (Float32.mul
+          v.sn
+          v.sn)))),
+      cn :=
+        (Float32.div
+          (Float32.mul
+          next
+          (Float32.mul
+          v.cn
+          v.dn))
+          (Float32.add
+          next
+          (Float32.mul
+          (Float32.mul
+          (Float32.ofBits 1056964608)
+          (Float32.sub
+          a
+          b))
+          (Float32.mul
+          v.sn
+          v.sn)))),
+      dn :=
+        (Float32.div
+          (Float32.add
+          (Float32.mul
+          next
+          (Float32.mul
+          v.cn
+          v.cn))
+          (Float32.mul
+          b
+          (Float32.mul
+          v.sn
+          v.sn)))
+          (Float32.add
+          (Float32.mul
+          next
+          (Float32.mul
+          v.cn
+          v.cn))
+          (Float32.mul
+          a
+          (Float32.mul
+          v.sn
+          v.sn))))
+    }
+
+/-- [conjure_dsp_lib::special::jacobi::descend_f32]: loop body 0:
+    Source: 'src/special/jacobi.rs', lines 115:4-118:5 -/
 @[rust_loop_body]
-def special.jacobi.amplitude_f32_loop.body
-  (a : Array Float32 17#usize) (c : Array Float32 17#usize) (phi : Float32)
-  (n : Std.Usize) :
-  Result (ControlFlow (Float32 × Std.Usize) Float32)
+def special.jacobi.descend_f32_loop.body
+  (a : Array Float32 17#usize) (b : Array Float32 17#usize)
+  (v : special.jacobi.SnCnDnF32) (n : Std.Usize) :
+  Result (ControlFlow (special.jacobi.SnCnDnF32 × Std.Usize)
+    special.jacobi.SnCnDnF32)
   := do
   if n > 0#usize
   then
-    let fl ← Array.index_usize c n
-    let fl1 ← Array.index_usize a n
-    let fl2 ← libm.math.sinf.sinf phi
-    let fl3 ← libm.math.asinf.asinf (Float32.mul (Float32.div fl fl1) fl2)
-    let n1 ← n - 1#usize
-    ok (cont (Float32.mul (Float32.ofBits 1056964608) (Float32.add phi fl3),
-      n1))
-  else ok (done phi)
+    let i ← n - 1#usize
+    let fl ← Array.index_usize a i
+    let fl1 ← Array.index_usize b i
+    let fl2 ← Array.index_usize a n
+    let v1 ← special.jacobi.landen_f32 v fl fl1 fl2
+    ok (cont (v1, i))
+  else ok (done v)
 
-/-- [conjure_dsp_lib::special::jacobi::amplitude_f32]: loop 0:
-    Source: 'src/special/jacobi.rs', lines 94:4-97:5 -/
+/-- [conjure_dsp_lib::special::jacobi::descend_f32]: loop 0:
+    Source: 'src/special/jacobi.rs', lines 115:4-118:5 -/
 @[rust_loop]
-def special.jacobi.amplitude_f32_loop
-  (a : Array Float32 17#usize) (c : Array Float32 17#usize) (phi : Float32)
-  (n : Std.Usize) :
-  Result Float32
+def special.jacobi.descend_f32_loop
+  (a : Array Float32 17#usize) (b : Array Float32 17#usize)
+  (v : special.jacobi.SnCnDnF32) (n : Std.Usize) :
+  Result special.jacobi.SnCnDnF32
   := do
   loop
-    (fun (phi1, n1) => special.jacobi.amplitude_f32_loop.body a c phi1 n1)
-    (phi, n)
+    (fun (v1, n1) => special.jacobi.descend_f32_loop.body a b v1 n1)
+    (v, n)
 
-/-- [conjure_dsp_lib::special::jacobi::amplitude_f32]:
-    Source: 'src/special/jacobi.rs', lines 91:0-99:1 -/
+/-- [conjure_dsp_lib::special::jacobi::descend_f32]:
+    Source: 'src/special/jacobi.rs', lines 112:0-120:1 -/
 @[reducible]
-def special.jacobi.amplitude_f32
-  (phi : Float32) (n : Std.Usize) (a : Array Float32 17#usize)
-  (c : Array Float32 17#usize) :
-  Result Float32
+def special.jacobi.descend_f32
+  (v : special.jacobi.SnCnDnF32) (n : Std.Usize) (a : Array Float32 17#usize)
+  (b : Array Float32 17#usize) :
+  Result special.jacobi.SnCnDnF32
   := do
-  special.jacobi.amplitude_f32_loop a c phi n
+  special.jacobi.descend_f32_loop a b v n
 
 /-- [conjure_dsp_lib::special::jacobi::scale_f32]: loop body 0:
-    Source: 'src/special/jacobi.rs', lines 66:4-75:5 -/
+    Source: 'src/special/jacobi.rs', lines 86:4-94:5 -/
 @[rust_loop_body]
 def special.jacobi.scale_f32_loop.body
-  (a : Array Float32 17#usize) (c : Array Float32 17#usize) (an : Float32)
-  (cn : Float32) (b : Float32) (two_n : Float32) (n : Std.Usize) :
+  (a : Array Float32 17#usize) (b : Array Float32 17#usize) (an : Float32)
+  (bn : Float32) (c : Float32) (n : Std.Usize) :
   Result (ControlFlow ((Array Float32 17#usize) × (Array Float32 17#usize) ×
-    Float32 × Float32 × Float32 × Float32 × Std.Usize) ((Array Float32
-    17#usize) × (Array Float32 17#usize) × Float32 × Std.Usize))
+    Float32 × Float32 × Float32 × Std.Usize) (Std.Usize × (Array Float32
+    17#usize) × (Array Float32 17#usize)))
   := do
   if n < 16#usize
   then
-    if cn <= (Float32.mul (Float32.mul (Float32.ofBits 1056964608)
+    if c <= (Float32.mul (Float32.mul (Float32.ofBits 1056964608)
       core.f32.F32.EPSILON) an)
-    then ok (done (a, c, two_n, n))
+    then ok (done (n, a, b))
     else
-      let b1 ← libm.math.sqrt.sqrtf (Float32.mul an b)
+      let a1 ← Array.update b n bn
+      let bn1 ← libm.math.sqrt.sqrtf (Float32.mul an bn)
       let n1 ← n + 1#usize
-      let a1 ←
-        Array.update a n1 (Float32.mul (Float32.ofBits 1056964608) (Float32.add
-          an b))
       let a2 ←
-        Array.update c n1 (Float32.mul (Float32.ofBits 1056964608) (Float32.sub
-          an b))
-      ok (cont (a1, a2, Float32.mul (Float32.ofBits 1056964608) (Float32.add an
-        b), Float32.mul (Float32.ofBits 1056964608) (Float32.sub an b), b1,
-        Float32.mul two_n (Float32.ofBits 1073741824), n1))
-  else ok (done (a, c, two_n, n))
+        Array.update a n1 (Float32.mul (Float32.ofBits 1056964608) (Float32.add
+          an bn))
+      ok (cont (a2, a1, Float32.mul (Float32.ofBits 1056964608) (Float32.add an
+        bn), bn1, Float32.mul (Float32.ofBits 1056964608) (Float32.sub an bn),
+        n1))
+  else ok (done (n, a, b))
 
 /-- [conjure_dsp_lib::special::jacobi::scale_f32]: loop 0:
-    Source: 'src/special/jacobi.rs', lines 66:4-75:5 -/
+    Source: 'src/special/jacobi.rs', lines 86:4-94:5 -/
 @[rust_loop]
 def special.jacobi.scale_f32_loop
-  (a : Array Float32 17#usize) (c : Array Float32 17#usize) (an : Float32)
-  (cn : Float32) (b : Float32) (two_n : Float32) (n : Std.Usize) :
-  Result ((Array Float32 17#usize) × (Array Float32 17#usize) × Float32 ×
-    Std.Usize)
+  (a : Array Float32 17#usize) (b : Array Float32 17#usize) (an : Float32)
+  (bn : Float32) (c : Float32) (n : Std.Usize) :
+  Result (Std.Usize × (Array Float32 17#usize) × (Array Float32 17#usize))
   := do
   loop
-    (fun (a1, c1, an1, cn1, b1, two_n1, n1) =>
-      special.jacobi.scale_f32_loop.body a1 c1 an1 cn1 b1 two_n1 n1)
-    (a, c, an, cn, b, two_n, n)
+    (fun (a1, b1, an1, bn1, c1, n1) => special.jacobi.scale_f32_loop.body a1 b1
+      an1 bn1 c1 n1)
+    (a, b, an, bn, c, n)
 
 /-- [conjure_dsp_lib::special::jacobi::scale_f32]:
-    Source: 'src/special/jacobi.rs', lines 55:0-77:1 -/
+    Source: 'src/special/jacobi.rs', lines 77:0-96:1 -/
 def special.jacobi.scale_f32
   (k : Float32) (kp : Float32) (a : Array Float32 17#usize)
-  (c : Array Float32 17#usize) :
-  Result ((Float32 × Std.Usize) × (Array Float32 17#usize) × (Array Float32
-    17#usize))
+  (b : Array Float32 17#usize) :
+  Result (Std.Usize × (Array Float32 17#usize) × (Array Float32 17#usize))
   := do
   let a1 ← Array.update a 0#usize (Float32.ofBits 1065353216)
-  let a2 ← Array.update c 0#usize k
-  let (a3, c1, two_n, n) ←
-    special.jacobi.scale_f32_loop a1 a2 (Float32.ofBits 1065353216) k kp
-      (Float32.ofBits 1065353216) 0#usize
-  ok ((two_n, n), a3, c1)
+  special.jacobi.scale_f32_loop a1 b (Float32.ofBits 1065353216) kp k 0#usize
 
 /-- [conjure_dsp_lib::special::jacobi::jacobi_f32]:
-    Source: 'src/special/jacobi.rs', lines 195:0-213:1
+    Source: 'src/special/jacobi.rs', lines 223:0-242:1
     Visibility: public -/
 def special.jacobi.jacobi_f32
   (u : Float32) (k : Float32) (kp : Float32) :
@@ -20101,18 +20235,13 @@ def special.jacobi.jacobi_f32
       }
   else
     let a := Array.repeat 17#usize (Float32.ofBits 0)
-    let c := Array.repeat 17#usize (Float32.ofBits 0)
-    let ((two_n, n), a1, c1) ← special.jacobi.scale_f32 k kp a c
+    let b := Array.repeat 17#usize (Float32.ofBits 0)
+    let (n, a1, b1) ← special.jacobi.scale_f32 k kp a b
     let fl ← Array.index_usize a1 n
-    let phi ←
-      special.jacobi.amplitude_f32 (Float32.mul (Float32.mul two_n fl) u) n a1
-        c1
-    let sn ← libm.math.sinf.sinf phi
-    let cn ← libm.math.cosf.cosf phi
-    let dn ←
-      libm.math.sqrt.sqrtf (Float32.add (Float32.mul kp kp) (Float32.mul
-        (Float32.mul k cn) (Float32.mul k cn)))
-    ok { sn, cn, dn }
+    let fl1 ← libm.math.sinf.sinf (Float32.mul fl u)
+    let fl2 ← libm.math.cosf.cosf (Float32.mul fl u)
+    special.jacobi.descend_f32
+      { sn := fl1, cn := fl2, dn := (Float32.ofBits 1065353216) } n a1 b1
 
 /-- [conjure_dsp_lib::prototype::elliptic::elliptic_pair_f32]:
     Source: 'src/prototype/elliptic.rs', lines 271:0-279:1 -/
@@ -20779,8 +20908,49 @@ def special.jacobi.SnCnDnF32.Insts.CoreCmpPartialEqSnCnDnF32 :
   eq := special.jacobi.SnCnDnF32.Insts.CoreCmpPartialEqSnCnDnF32.eq
 }
 
+/-- [conjure_dsp_lib::special::bessel_i0_f32]: loop body 0:
+    Source: 'src/special.rs', lines 188:4-193:5
+    Visibility: public -/
+@[rust_loop_body]
+def special.bessel_i0_f32_loop.body
+  (q : Float32) (t : Float32) (s : Float32) (k : Std.Usize) :
+  Result (ControlFlow (Float32 × Float32 × Std.Usize) Float32)
+  := do
+  if k <= 500#usize
+  then
+    if t <= (Float32.mul (Float32.mul (Float32.ofBits 1056964608)
+      core.f32.F32.EPSILON) s)
+    then ok (done s)
+    else
+      let kf ← lift (UScalar.toFloat32 k)
+      let k1 ← k + 1#usize
+      ok (cont (Float32.mul t (Float32.div q (Float32.mul kf kf)), Float32.add
+        s (Float32.mul t (Float32.div q (Float32.mul kf kf))), k1))
+  else ok (done s)
+
+/-- [conjure_dsp_lib::special::bessel_i0_f32]: loop 0:
+    Source: 'src/special.rs', lines 188:4-193:5
+    Visibility: public -/
+@[rust_loop]
+def special.bessel_i0_f32_loop
+  (q : Float32) (t : Float32) (s : Float32) (k : Std.Usize) :
+  Result Float32
+  := do
+  loop
+    (fun (t1, s1, k1) => special.bessel_i0_f32_loop.body q t1 s1 k1)
+    (t, s, k)
+
+/-- [conjure_dsp_lib::special::bessel_i0_f32]:
+    Source: 'src/special.rs', lines 181:0-195:1
+    Visibility: public -/
+@[reducible]
+def special.bessel_i0_f32 (x : Float32) : Result Float32 := do
+  special.bessel_i0_f32_loop (Float32.mul (Float32.ofBits 1048576000)
+    (Float32.mul x x)) (Float32.ofBits 1065353216) (Float32.ofBits 1065353216)
+    1#usize
+
 /-- [conjure_dsp_lib::special::ellipk_f64]:
-    Source: 'src/special.rs', lines 261:0-263:1
+    Source: 'src/special.rs', lines 299:0-301:1
     Visibility: public -/
 def special.ellipk_f64 (k : Float) : Result Float := do
   let fl ←
@@ -20790,7 +20960,7 @@ def special.ellipk_f64 (k : Float) : Result Float := do
   special.ellipk_kp_f64 fl
 
 /-- [conjure_dsp_lib::special::ellipk_f32]:
-    Source: 'src/special.rs', lines 267:0-269:1
+    Source: 'src/special.rs', lines 305:0-307:1
     Visibility: public -/
 def special.ellipk_f32 (k : Float32) : Result Float32 := do
   let fl ←

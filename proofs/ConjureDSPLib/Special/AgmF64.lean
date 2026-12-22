@@ -3,6 +3,7 @@ module
 public import ConjureDSPLib.Code.Funs
 public import ConjureDSPLib.Special.Agm
 public import ConjureDSPLib.Complex.RootsF64
+public import ConjureDSPLib.Limiter.OpsF64
 public import ConjureDSPLib.MidSide.BridgeF64
 
 /-!
@@ -43,12 +44,49 @@ def AgmStops_f64 (a b : Float) : Prop := a - b ≤ core.f64.F64.EPSILON * a
 
 instance (a b : Float) : Decidable (AgmStops_f64 a b) := by unfold AgmStops_f64; infer_instance
 
+/-- Above this product, exactly `2^1000`, the code scales both numbers down first. -/
+def productMax_f64 : Float := Float.ofBits 9110782046170513408
+
+/-- Below this product, exactly `2^(-1000)`, the code scales both numbers up first. -/
+def productMin_f64 : Float := Float.ofBits 103582791429521408
+
+/-- Exactly `2^600`. -/
+def scaleUp_f64 : Float := Float.ofBits 7309342195222315008
+
+/-- Exactly `2^(-600)`. -/
+def scaleDown_f64 : Float := Float.ofBits 1905022642377719808
+
+/-- **What the code computes for `√(a·b)`**, in binary64: `sqrt(a·b)`, except that when the product
+is above `2^1000` or below `2^(-1000)` both numbers are first multiplied by `2^(∓600)` and the root
+by `2^(±600)`. -/
+def geometricMean_f64 (a b : Float) : Float :=
+  if productMax_f64 < a * b then
+    libm.sqrtModel_f64 (a * scaleDown_f64 * (b * scaleDown_f64)) * scaleUp_f64
+  else if a * b < productMin_f64 then
+    libm.sqrtModel_f64 (a * scaleUp_f64 * (b * scaleUp_f64)) * scaleDown_f64
+  else libm.sqrtModel_f64 (a * b)
+
+/-- The two numbers can be swapped. -/
+theorem geometricMean_f64_comm (a b : Float) : geometricMean_f64 a b = geometricMean_f64 b a := by
+  unfold geometricMean_f64
+  rw [complex.mul_comm_f64 a b, complex.mul_comm_f64 (a * scaleDown_f64),
+    complex.mul_comm_f64 (a * scaleUp_f64)]
+
+/-- The translated code computes `geometricMean_f64`, and never fails. -/
+theorem geometric_mean_f64_eq (a b : Float) :
+    special.geometric_mean_f64 a b = ok (geometricMean_f64 a b) := by
+  unfold special.geometric_mean_f64 special.PRODUCT_MAX_F64 special.PRODUCT_MIN_F64
+    special.SCALE_UP_F64 special.SCALE_DOWN_F64 geometricMean_f64
+  simp only [libm.math.sqrt.sqrt, bind_ok]
+  change (if productMax_f64 < a * b then _ else if a * b < productMin_f64 then _ else _) = _
+  split_ifs <;> rfl
+
 /-- **The loop as the code runs it**, in binary64, from step `i`: stop and return `a` when
-`i ≥ 32` or `a - b ≤ ε·a`; otherwise go on with `0.5·(a + b)` and `sqrt(a·b)`. -/
+`i ≥ 32` or `a - b ≤ ε·a`; otherwise go on with `0.5·a + 0.5·b` and `geometricMean_f64 a b`. -/
 def agmLoop_f64 (a b : Float) (i : ℕ) : Float :=
   if i < 32 then
     if AgmStops_f64 a b then a
-    else agmLoop_f64 (half_f64 * (a + b)) (libm.sqrtModel_f64 (a * b)) (i + 1)
+    else agmLoop_f64 (half_f64 * a + half_f64 * b) (geometricMean_f64 a b) (i + 1)
   else a
 termination_by 32 - i
 
@@ -74,7 +112,7 @@ theorem agm_f64_loop_eq (a b : Float) (i : Std.Usize) (hi : i.val ≤ 32) :
       (fun x => x.2.2.val ≤ 32 ∧ agmLoop_f64 x.1 x.2.1 x.2.2.val = agmLoop_f64 a b i.val)
     · rintro ⟨a1, b1, i1⟩ ⟨hi1, hinv⟩
       simp only at hi1 hinv
-      simp only [special.agm_f64_loop.body, libm.math.sqrt.sqrt]
+      simp only [special.agm_f64_loop.body, geometric_mean_f64_eq]
       step*
       · -- The test passed: the loop returns `a`.
         rename_i h32 hstop
@@ -122,9 +160,9 @@ theorem ellipk_f64_eq (k : Float) : special.ellipk_f64 k = ok (ellipkVal_f64 k) 
 
 /-! ## The sequence of pairs -/
 
-/-- One computed step: `(0.5·(a + b), sqrt(a·b))` in binary64. -/
+/-- One computed step: `(0.5·a + 0.5·b, geometricMean_f64 a b)` in binary64. -/
 def agmStep_f64 (p : Float × Float) : Float × Float :=
-  (half_f64 * (p.1 + p.2), libm.sqrtModel_f64 (p.1 * p.2))
+  (half_f64 * p.1 + half_f64 * p.2, geometricMean_f64 p.1 p.2)
 
 /-- The pair after `n` computed steps. -/
 def agmSeq_f64 (p : Float × Float) : ℕ → Float × Float
@@ -202,7 +240,7 @@ theorem agmLoop_f64_comm (a b : Float) (h1 : ¬ AgmStops_f64 a b) (h2 : ¬ AgmSt
     agmLoop_f64 a b 0 = agmLoop_f64 b a 0 := by
   rw [agmLoop_f64, agmLoop_f64.eq_1 b a]
   simp only [h1, h2, ↓reduceIte, show 0 < 32 by norm_num]
-  rw [complex.add_comm_f64 a b, complex.mul_comm_f64 a b]
+  rw [complex.add_comm_f64 (half_f64 * a) (half_f64 * b), geometricMean_f64_comm a b]
 
 theorem agmVal_f64_comm (a b : Float) : agmVal_f64 a b = agmVal_f64 b a := by
   unfold agmVal_f64
@@ -352,89 +390,501 @@ theorem abs_roundAt_sub_le_f64 {z : ℝ} (hz : 2 ^ (-1022 : ℤ) ≤ |z|) :
     (t := z) (by rw [hmin]; exact hz)).bound
   rwa [add_zero] at h
 
-/-- **One computed step in range.** For finite `x`, `y` of positive values `X`, `Y`, both at most
-`17/16·2^511`, with `X·Y ≥ 2⁻¹⁰²²`: `0.5·(x + y)` and `sqrt(x·y)` are finite, with values within
-`(1 ± u)²` of `(X + Y)/2` and `√(X·Y)`. -/
-theorem agmStep_f64_approx (hsqrt : complex.SqrtRounded_f64) (x y : Float)
+-- The constants below are powers of 2; let `norm_num` evaluate them.
+set_option exponentiation.threshold 2100
+
+/-- A finite number of value above 0 is `m·2^e` with whole numbers `m < 2^53` and `e ≥ -1074`. -/
+theorem exists_mant_f64 (x : Float) (hx : x.isFinite = true) (hx0 : 0 < real_f64 x) :
+    ∃ (m : ℕ) (e : ℤ), m < 2 ^ 53 ∧ -1074 ≤ e ∧ real_f64 x = m * 2 ^ e := by
+  have hc := unpack_canonical Float.Model.Format.binary64 x.toModel.toBits.toBitVec hx
+  rw [real_f64_eq_unpack] at hx0 ⊢
+  change Canonical 52 (-1074) x.toModel.unpack at hc
+  cases hu : x.toModel.unpack with
+  | zero s => rw [hu, Model.unpackedToReal_zero] at hx0; exact absurd hx0 (lt_irrefl _)
+  | notANumber => rw [hu] at hc; exact absurd hc (by simp [Canonical])
+  | infinity s => rw [hu] at hc; exact absurd hc (by simp [Canonical])
+  | finite s m e hm =>
+    rw [hu] at hx0 hc
+    cases s with
+    | negative => exact absurd hx0 (not_lt.mpr (unpackedToReal_finite_neg m e hm).le)
+    | positive => exact ⟨m, e, hc.1, hc.2.1, by rw [unpackedToReal_finite_pos]⟩
+
+/-- The smallest positive value is `2^(-1074)`. -/
+theorem minPos_le_f64 (x : Float) (hx : x.isFinite = true) (hx0 : 0 < real_f64 x) :
+    2 ^ (-1074 : ℤ) ≤ real_f64 x := by
+  obtain ⟨m, e, -, he, hX⟩ := exists_mant_f64 x hx hx0
+  rw [hX] at hx0 ⊢
+  have hp : (0 : ℝ) < 2 ^ e := by positivity
+  have hm : 0 < (m : ℝ) := pos_of_mul_pos_left hx0 hp.le
+  have hm1 : (1 : ℝ) ≤ m := by exact_mod_cast (show 0 < m by exact_mod_cast hm)
+  calc (2 : ℝ) ^ (-1074 : ℤ) ≤ 2 ^ e := zpow_le_zpow_right₀ (by norm_num) he
+    _ ≤ m * 2 ^ e := le_mul_of_one_le_left hp.le hm1
+
+/-- **Multiplying by a power of two is exact**, when the result is at least the smallest normal
+number `2^(-1022)` and at most the largest finite one. -/
+theorem mul_two_zpow_f64 (x c : Float) (k : ℤ) (hx : x.isFinite = true) (hx0 : 0 < real_f64 x)
+    (hc : c.isFinite = true) (hck : real_f64 c = 2 ^ k) (h1 : 2 ^ (-1022 : ℤ) ≤ real_f64 x * 2 ^ k)
+    (h2 : real_f64 x * 2 ^ k ≤ maxFinite_f64) :
+    (x * c).isFinite = true ∧ real_f64 (x * c) = real_f64 x * 2 ^ k := by
+  have hpos : 0 < real_f64 x * 2 ^ k := by positivity
+  have hf : (x * c).isFinite = true := by
+    apply isFinite_mul_f64 _ _ hx hc
+    rw [hck, abs_of_pos hpos]; exact h2
+  refine ⟨hf, ?_⟩
+  obtain ⟨m, e, hm, he, hX⟩ := exists_mant_f64 x hx hx0
+  have hm' : (m : ℝ) < 2 ^ 53 := by exact_mod_cast hm
+  have hz : real_f64 x * 2 ^ k = ((m : ℤ) : ℝ) * 2 ^ (e + k) := by
+    rw [hX, zpow_add₀ (by norm_num)]; push_cast; ring
+  have hek : -1074 ≤ e + k := by
+    by_contra hcon
+    have h3 : (2 : ℝ) ^ (e + k) ≤ 2 ^ (-1075 : ℤ) :=
+      zpow_le_zpow_right₀ (by norm_num) (by omega)
+    have h4 : real_f64 x * 2 ^ k < 2 ^ 53 * 2 ^ (-1075 : ℤ) := by
+      rw [hz, Int.cast_natCast]
+      exact mul_lt_mul hm' h3 (by positivity) (by positivity)
+    have h5 : (2 : ℝ) ^ 53 * 2 ^ (-1075 : ℤ) = 2 ^ (-1022 : ℤ) := by
+      rw [← zpow_natCast, ← zpow_add₀ (by norm_num)]; norm_num
+    linarith
+  rw [real_mul_f64 _ _ hx hc hf, hck, hz]
+  exact Model.roundAt_of_genericFormat _ (mid_side.genericFormat_int_mul_zpow
+    FloatFormat.binary64 m (e + k) (by rw [Nat.abs_cast]; exact_mod_cast hm.le) hek)
+
+/-- Half of a finite number above 0 is finite, and off by at most `2^(-1075)`: exact, or rounded
+once below the normal range. -/
+theorem half_mul_f64 (x : Float) (hx : x.isFinite = true) (hx0 : 0 < real_f64 x) :
+    (half_f64 * x).isFinite = true ∧
+      |real_f64 (half_f64 * x) - real_f64 x / 2| ≤ 2 ^ (-1075 : ℤ) := by
+  have hhf := mid_side.half_isFinite_f64
+  have hh := mid_side.real_f64_half
+  have hmx := abs_real_le_maxFinite_f64 x hx
+  rw [abs_of_pos hx0] at hmx
+  have hf : (half_f64 * x).isFinite = true := by
+    apply isFinite_mul_f64 _ _ hhf hx
+    rw [hh, abs_of_pos (by linarith)]; linarith
+  refine ⟨hf, ?_⟩
+  rw [real_mul_f64 _ _ hhf hx hf, hh]
+  obtain ⟨m, e, hm, he, hX⟩ := exists_mant_f64 x hx hx0
+  have hq : (0 : ℝ) < 2 ^ (-1075 : ℤ) := by positivity
+  have hfmt : ∀ (j : ℕ) (f : ℤ), j ≤ 2 ^ 53 → -1074 ≤ f →
+      Model.roundAt FloatFormat.binary64 ((j : ℝ) * 2 ^ f) = (j : ℝ) * 2 ^ f := by
+    intro j f hj hf'
+    have := Model.roundAt_of_genericFormat _ (mid_side.genericFormat_int_mul_zpow
+      FloatFormat.binary64 (j : ℤ) f (by rw [Nat.abs_cast]; exact_mod_cast hj) hf')
+    rwa [Int.cast_natCast] at this
+  rcases he.eq_or_lt with rfl | he'
+  · -- A multiple of the smallest positive number: between two neighbouring multiples.
+    have e1 : (2 : ℝ) ^ (-1074 : ℤ) = 2 * 2 ^ (-1075 : ℤ) := by
+      rw [show (-1074 : ℤ) = -1075 + 1 by norm_num, zpow_add_one₀ (by norm_num)]; ring
+    have r1 := hfmt (m / 2) (-1074) (by omega) le_rfl
+    have r2 := hfmt ((m + 1) / 2) (-1074) (by omega) le_rfl
+    have hs : ((m / 2 : ℕ) : ℝ) + (((m + 1) / 2 : ℕ) : ℝ) = m := by
+      exact_mod_cast (by omega : m / 2 + (m + 1) / 2 = m)
+    have hd : (((m + 1) / 2 : ℕ) : ℝ) ≤ ((m / 2 : ℕ) : ℝ) + 1 := by
+      exact_mod_cast (by omega : (m + 1) / 2 ≤ m / 2 + 1)
+    have hd0 : ((m / 2 : ℕ) : ℝ) ≤ (((m + 1) / 2 : ℕ) : ℝ) := by
+      exact_mod_cast (by omega : m / 2 ≤ (m + 1) / 2)
+    rw [e1] at r1 r2 hX
+    generalize (2 : ℝ) ^ (-1075 : ℤ) = q at *
+    generalize ((m / 2 : ℕ) : ℝ) = a at *
+    generalize (((m + 1) / 2 : ℕ) : ℝ) = b at *
+    have hmq : (m : ℝ) * q = a * q + b * q := by rw [← hs]; ring
+    have k1 : b * q ≤ a * q + q := by nlinarith
+    have k2 : a * q ≤ b * q := mul_le_mul_of_nonneg_right hd0 hq.le
+    have hz : 1 / 2 * real_f64 x = m * q := by rw [hX]; ring
+    have m1 := Model.roundAt_mono FloatFormat.binary64
+      (show a * (2 * q) ≤ 1 / 2 * real_f64 x by linarith)
+    have m2 := Model.roundAt_mono FloatFormat.binary64
+      (show 1 / 2 * real_f64 x ≤ b * (2 * q) by linarith)
+    rw [r1] at m1
+    rw [r2] at m2
+    rw [abs_le]; constructor <;> linarith
+  · -- Otherwise the half is exact.
+    have hz : 1 / 2 * real_f64 x = (m : ℝ) * 2 ^ (e - 1) := by
+      rw [hX, zpow_sub_one₀ (by norm_num)]; ring
+    rw [hz, hfmt m (e - 1) hm.le (by omega), ← hz,
+      show 1 / 2 * real_f64 x - real_f64 x / 2 = 0 by ring, abs_zero]
+    exact hq.le
+
+/-- **The computed arithmetic mean.** For finite `x`, `y` of positive values `X`, `Y` at most
+`17/16·2^1023`, with a mean of at least `2^(-1021)`: `0.5·x + 0.5·y` is finite and within `(1 ± u)²`
+of `(X + Y)/2`. -/
+theorem halfSum_f64_approx (x y : Float) (hx : x.isFinite = true) (hy : y.isFinite = true)
+    (hx0 : 0 < real_f64 x) (hy0 : 0 < real_f64 y) (hxX : real_f64 x ≤ 17 / 16 * 2 ^ 1023)
+    (hyX : real_f64 y ≤ 17 / 16 * 2 ^ 1023) (hS : 2 ^ (-1021 : ℤ) ≤ (real_f64 x + real_f64 y) / 2) :
+    (half_f64 * x + half_f64 * y).isFinite = true ∧
+      Approx unitRoundoff_f64 (real_f64 (half_f64 * x + half_f64 * y))
+        ((real_f64 x + real_f64 y) / 2) 2 := by
+  obtain ⟨hu, -, hu1⟩ := agm_unitRoundoff_f64
+  have hu' : unitRoundoff_f64 ≤ 1 / 16000000 := hu1.trans (by norm_num)
+  have hmax := maxFinite_f64_ge_mul
+  have hX0 : (0 : ℝ) < 2 ^ 1023 := by positivity
+  obtain ⟨f1, e1⟩ := half_mul_f64 x hx hx0
+  obtain ⟨f2, e2⟩ := half_mul_f64 y hy hy0
+  have hη : (2 : ℝ) ^ (-1075 : ℤ) + 2 ^ (-1075 : ℤ) = unitRoundoff_f64 * 2 ^ (-1021 : ℤ) := by
+    rw [unitRoundoff_f64_eq, ← two_mul, ← zpow_one_add₀ (by norm_num), ← zpow_add₀ (by norm_num)]
+    norm_num
+  have hm2 : (2 : ℝ) ^ (-1021 : ℤ) = 2 * 2 ^ (-1022 : ℤ) := by
+    rw [show (-1021 : ℤ) = -1022 + 1 by norm_num, zpow_add_one₀ (by norm_num)]; ring
+  have hm0 : (0 : ℝ) < 2 ^ (-1022 : ℤ) := by positivity
+  have hrnd : ∀ z : ℝ, 2 ^ (-1022 : ℤ) ≤ |z| → _ := fun z hz => abs_roundAt_sub_le_f64 hz
+  rw [hm2] at hS hη
+  clear hm2
+  generalize (2 : ℝ) ^ (-1022 : ℤ) = q at *
+  generalize (2 : ℝ) ^ (-1075 : ℤ) = η at *
+  generalize (2 : ℝ) ^ 1023 = C at *
+  set a := real_f64 (half_f64 * x)
+  set b := real_f64 (half_f64 * y)
+  set M := (real_f64 x + real_f64 y) / 2 with hM
+  have hM0 : 0 < M := by linarith
+  have ht : |a + b - M| ≤ unitRoundoff_f64 * |M| := by
+    rw [abs_of_pos hM0]
+    have h1 := abs_le.mp e1
+    have h2 := abs_le.mp e2
+    have h3 := mul_le_mul_of_nonneg_left hS hu
+    rw [abs_le]; constructor <;> linarith [h1.1, h1.2, h2.1, h2.2]
+  have a1 := approx_round hM0.le ht
+  obtain ⟨b1, b2⟩ := a1
+  rw [pow_one] at b1 b2
+  have hl : 1 / 2 * M ≤ (1 - unitRoundoff_f64) * M :=
+    mul_le_mul_of_nonneg_right (by linarith) hM0.le
+  have hr : (1 + unitRoundoff_f64) * M ≤ 17 / 16 * M :=
+    mul_le_mul_of_nonneg_right (by linarith) hM0.le
+  have hab : 0 < a + b := by linarith
+  have hf : (half_f64 * x + half_f64 * y).isFinite = true := by
+    apply isFinite_add_f64 _ _ f1 f2
+    rw [abs_of_pos hab]; linarith
+  have h := hrnd (a + b) (by rw [abs_of_pos hab]; linarith)
+  rw [← real_add_f64 _ _ f1 f2 hf] at h
+  exact ⟨hf, approx_trans hu (by linarith) (approx_round hab.le h) (approx_round hM0.le ht)⟩
+
+/-- `sqrt(x·y)` for finite `x`, `y` of positive values `X`, `Y`, with `X·Y` in the normal range:
+finite and within `(1 ± u)²` of `√(X·Y)`. -/
+theorem sqrt_mul_f64_approx (hsqrt : complex.SqrtRounded_f64) (x y : Float)
     (hx : x.isFinite = true) (hy : y.isFinite = true) (hx0 : 0 < real_f64 x)
-    (hy0 : 0 < real_f64 y) (hxX : real_f64 x ≤ 17 / 16 * 2 ^ 511)
-    (hyX : real_f64 y ≤ 17 / 16 * 2 ^ 511) (hP : 2 ^ (-1022 : ℤ) ≤ real_f64 x * real_f64 y) :
-    (half_f64 * (x + y)).isFinite = true ∧ (libm.sqrtModel_f64 (x * y)).isFinite = true ∧
-      Approx unitRoundoff_f64 (real_f64 (half_f64 * (x + y))) ((real_f64 x + real_f64 y) / 2) 2 ∧
+    (hy0 : 0 < real_f64 y) (h1 : 2 ^ (-1022 : ℤ) ≤ real_f64 x * real_f64 y)
+    (h2 : real_f64 x * real_f64 y ≤ maxFinite_f64) :
+    (libm.sqrtModel_f64 (x * y)).isFinite = true ∧
       Approx unitRoundoff_f64 (real_f64 (libm.sqrtModel_f64 (x * y)))
         √(real_f64 x * real_f64 y) 2 := by
   obtain ⟨hu, -, hu1⟩ := agm_unitRoundoff_f64
-  have hu2 : unitRoundoff_f64 ≤ 1 / 16 := unitRoundoff_f64_le
-  have hmax := maxFinite_f64_ge
-  have e511 : (2 : ℝ) ^ 1022 = 2 ^ 511 * 2 ^ 511 := by rw [← pow_add]
-  have e1020 : (2 : ℝ) ^ 1022 = 4 * 2 ^ 1020 := by rw [pow_add 2 2 1020]; norm_num
-  have hBC : (2 : ℝ) ^ 511 * 2 ^ 511 = 4 * 2 ^ 1020 := e511.symm.trans e1020
-  clear e511 e1020
-  have h1 : (2 : ℝ) ≤ 2 ^ 511 := le_self_pow₀ (by norm_num) (by norm_num)
-  have hrnd : ∀ z : ℝ, 2 ^ (-1022 : ℤ) ≤ |z| → _ := fun z hz => abs_roundAt_sub_le_f64 hz
+  have hu' : unitRoundoff_f64 ≤ 1 / 16000000 := hu1.trans (by norm_num)
+  have hu1' : unitRoundoff_f64 ≤ 1 := by linarith
+  have hxy : 0 < real_f64 x * real_f64 y := mul_pos hx0 hy0
   have hm0 : (0 : ℝ) < 2 ^ (-1022 : ℤ) := by positivity
   have hm1 : (2 : ℝ) ^ (-1022 : ℤ) ≤ 1 / 16 := by
     calc (2 : ℝ) ^ (-1022 : ℤ) ≤ 2 ^ (-4 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by norm_num)
       _ = 1 / 16 := by norm_num
-  set X := real_f64 x
-  set Y := real_f64 y
-  set u := unitRoundoff_f64
-  generalize (2 : ℝ) ^ 511 = B at *
-  generalize (2 : ℝ) ^ 1020 = C at *
-  generalize (2 : ℝ) ^ (-1022 : ℤ) = m at *
-  have hXY : X * Y ≤ 17 / 16 * B * (17 / 16 * B) := mul_le_mul hxX hyX hy0.le (by linarith)
-  -- The sum is at least `4·m`: otherwise `X·Y < 4·m² ≤ m`.
-  have hSm : 4 * m ≤ X + Y := by
-    by_contra h
-    push Not at h
-    nlinarith [sq_nonneg (X - Y)]
-  have hsf : (x + y).isFinite = true := by
-    apply isFinite_add_f64 _ _ hx hy
-    rw [abs_of_pos (add_pos hx0 hy0)]; nlinarith
-  have hs := hrnd (X + Y) (by rw [abs_of_pos (by linarith)]; linarith)
-  rw [← real_add_f64 _ _ hx hy hsf] at hs
-  obtain ⟨hs1, hs2⟩ := approx_round (by linarith) hs
-  rw [pow_one] at hs1 hs2
-  -- The half of the sum.
-  have hhf := mid_side.half_isFinite_f64
-  have hh := mid_side.real_f64_half
-  have hs3 : 2 * m ≤ real_f64 (x + y) := by nlinarith
-  have hs4 : real_f64 (x + y) ≤ 17 / 8 * (X + Y) := by nlinarith
-  have hxf : (half_f64 * (x + y)).isFinite = true := by
-    apply isFinite_mul_f64 _ _ hhf hsf
-    rw [hh, abs_of_pos (by linarith)]
-    have := abs_real_le_maxFinite_f64 _ hsf
-    linarith [le_abs_self (real_f64 (x + y))]
-  have hx' := hrnd (real_f64 half_f64 * real_f64 (x + y))
-    (by rw [hh, abs_of_pos (by linarith)]; linarith)
-  rw [← real_mul_f64 _ _ hhf hsf hxf, hh] at hx'
-  -- The product.
   have hpf : (x * y).isFinite = true := by
     apply isFinite_mul_f64 _ _ hx hy
-    rw [abs_of_pos (mul_pos hx0 hy0)]; nlinarith
-  have hp := hrnd (X * Y) (by rw [abs_of_pos (mul_pos hx0 hy0)]; exact hP)
+    rw [abs_of_pos hxy]; exact h2
+  have hp := abs_roundAt_sub_le_f64 (z := real_f64 x * real_f64 y)
+    (by rw [abs_of_pos hxy]; exact h1)
   rw [← real_mul_f64 _ _ hx hy hpf] at hp
-  obtain ⟨hp1, -⟩ := approx_round (mul_pos hx0 hy0).le hp
+  have hpa := approx_round hxy.le hp
+  have hp1 := hpa.1
   rw [pow_one] at hp1
-  -- Its square root.
-  have hp0 : m / 2 ≤ real_f64 (x * y) := by nlinarith
+  have hrnd : ∀ z : ℝ, 2 ^ (-1022 : ℤ) ≤ |z| → _ := fun z hz => abs_roundAt_sub_le_f64 hz
+  generalize (2 : ℝ) ^ (-1022 : ℤ) = q at *
+  have hp0 : q / 2 ≤ real_f64 (x * y) := by
+    have := mul_le_mul_of_nonneg_right (show 1 / 2 ≤ 1 - unitRoundoff_f64 by linarith) hxy.le
+    linarith
   obtain ⟨hyf, hyv⟩ := hsqrt (x * y) hpf (by linarith)
-  have hsq : m ≤ √(real_f64 (x * y)) := Real.le_sqrt_of_sq_le (by nlinarith)
-  have hy' := hrnd √(real_f64 (x * y))
-    (by rw [abs_of_nonneg (Real.sqrt_nonneg _)]; exact hsq)
+  have hsq : q ≤ √(real_f64 (x * y)) := Real.le_sqrt_of_sq_le (by nlinarith)
+  have hy' := hrnd √(real_f64 (x * y)) (by rw [abs_of_nonneg (Real.sqrt_nonneg _)]; exact hsq)
   rw [← hyv] at hy'
-  exact ⟨hxf, hyf, agm_step_approx hu (by linarith) hx0 hy0 hs hx' hp hy'⟩
+  exact ⟨hyf, approx_trans hu hu1' (approx_round (Real.sqrt_nonneg _) hy')
+    (approx_sqrt hu hu1' (approx_mono (n' := 2 * 1) hu hu1' hxy.le (by norm_num) hpa))⟩
+
+/-- The same through a scaling by `2^k`: with `c = 2^k` and `d = 2^(-k)`, `sqrt((x·c)·(y·c))·d` is
+finite and within `(1 ± u)²` of `√(X·Y)`, when every number it forms is in the normal range. -/
+theorem scaled_sqrt_f64_approx (hsqrt : complex.SqrtRounded_f64) (x y c d : Float) (k : ℤ)
+    (hx : x.isFinite = true) (hy : y.isFinite = true) (hx0 : 0 < real_f64 x)
+    (hy0 : 0 < real_f64 y) (hcf : c.isFinite = true) (hc : real_f64 c = 2 ^ k)
+    (hdf : d.isFinite = true) (hd : real_f64 d = 2 ^ (-k))
+    (x1 : 2 ^ (-1022 : ℤ) ≤ real_f64 x * 2 ^ k) (x2 : real_f64 x * 2 ^ k ≤ maxFinite_f64)
+    (y1 : 2 ^ (-1022 : ℤ) ≤ real_f64 y * 2 ^ k) (y2 : real_f64 y * 2 ^ k ≤ maxFinite_f64)
+    (p1 : 2 ^ (-1022 : ℤ) ≤ real_f64 x * 2 ^ k * (real_f64 y * 2 ^ k))
+    (p2 : real_f64 x * 2 ^ k * (real_f64 y * 2 ^ k) ≤ maxFinite_f64)
+    (g1 : 2 ^ (-1021 : ℤ) ≤ √(real_f64 x * real_f64 y))
+    (g2 : √(real_f64 x * real_f64 y) ≤ 17 / 16 * 2 ^ 1023) :
+    (libm.sqrtModel_f64 (x * c * (y * c)) * d).isFinite = true ∧
+      Approx unitRoundoff_f64 (real_f64 (libm.sqrtModel_f64 (x * c * (y * c)) * d))
+        √(real_f64 x * real_f64 y) 2 := by
+  obtain ⟨hu, -, hu1⟩ := agm_unitRoundoff_f64
+  have hu' : unitRoundoff_f64 ≤ 1 / 16000000 := hu1.trans (by norm_num)
+  have hmax := maxFinite_f64_ge_mul
+  have hk : (0 : ℝ) < 2 ^ k := by positivity
+  have hk' : (0 : ℝ) < 2 ^ (-k) := by positivity
+  have hkk : (2 : ℝ) ^ k * 2 ^ (-k) = 1 := by rw [← zpow_add₀ (by norm_num)]; simp
+  obtain ⟨xf, xe⟩ := mul_two_zpow_f64 x c k hx hx0 hcf hc x1 x2
+  obtain ⟨yf, ye⟩ := mul_two_zpow_f64 y c k hy hy0 hcf hc y1 y2
+  obtain ⟨sf, sa⟩ := sqrt_mul_f64_approx hsqrt (x * c) (y * c) xf yf (by rw [xe]; positivity)
+    (by rw [ye]; positivity) (by rw [xe, ye]; exact p1) (by rw [xe, ye]; exact p2)
+  rw [xe, ye, show real_f64 x * 2 ^ k * (real_f64 y * 2 ^ k) =
+    (2 ^ k) ^ 2 * (real_f64 x * real_f64 y) by ring, Real.sqrt_mul (by positivity),
+    Real.sqrt_sq hk.le] at sa
+  have hm2 : (2 : ℝ) ^ (-1021 : ℤ) = 2 * 2 ^ (-1022 : ℤ) := by
+    rw [show (-1021 : ℤ) = -1022 + 1 by norm_num, zpow_add_one₀ (by norm_num)]; ring
+  have hm0 : (0 : ℝ) < 2 ^ (-1022 : ℤ) := by positivity
+  set g := √(real_f64 x * real_f64 y)
+  have hg0 : 0 < g := by linarith
+  have va : Approx unitRoundoff_f64 (real_f64 (libm.sqrtModel_f64 (x * c * (y * c))) * 2 ^ (-k))
+      g 2 := by
+    constructor
+    · calc (1 - unitRoundoff_f64) ^ 2 * g
+          = (1 - unitRoundoff_f64) ^ 2 * (2 ^ k * g) * 2 ^ (-k) := by
+            linear_combination (-((1 - unitRoundoff_f64) ^ 2 * g)) * hkk
+        _ ≤ _ := mul_le_mul_of_nonneg_right sa.1 hk'.le
+    · calc _ ≤ (1 + unitRoundoff_f64) ^ 2 * (2 ^ k * g) * 2 ^ (-k) :=
+            mul_le_mul_of_nonneg_right sa.2 hk'.le
+        _ = _ := by linear_combination ((1 + unitRoundoff_f64) ^ 2 * g) * hkk
+  have hl : 1 / 2 * g ≤ (1 - unitRoundoff_f64) ^ 2 * g :=
+    mul_le_mul_of_nonneg_right (by nlinarith) hg0.le
+  have hr : (1 + unitRoundoff_f64) ^ 2 * g ≤ 17 / 16 * g :=
+    mul_le_mul_of_nonneg_right (by nlinarith) hg0.le
+  have hv0 : 0 < real_f64 (libm.sqrtModel_f64 (x * c * (y * c))) := by
+    refine lt_of_lt_of_le ?_ sa.1
+    have : 0 < 1 - unitRoundoff_f64 := by linarith
+    positivity
+  have hX0 : (0 : ℝ) < 2 ^ 1023 := by positivity
+  obtain ⟨wf, we⟩ := mul_two_zpow_f64 _ d (-k) sf hv0 hdf hd (by linarith [va.1])
+    (by linarith [va.2])
+  exact ⟨wf, by rw [we]; exact va⟩
+
+theorem productMax_f64_isFinite : productMax_f64.isFinite = true := by decide
+theorem productMin_f64_isFinite : productMin_f64.isFinite = true := by decide
+theorem scaleUp_f64_isFinite : scaleUp_f64.isFinite = true := by decide
+theorem scaleDown_f64_isFinite : scaleDown_f64.isFinite = true := by decide
+
+/-- The limits and scales are exact powers of two. -/
+theorem real_productMax_f64 : real_f64 productMax_f64 = 2 ^ (1000 : ℤ) := by
+  unfold productMax_f64
+  rw [real_f64_of_unpack (m := 2 ^ 52) (e := 1000 - 52) (h := by norm_num) rfl]
+  rw [Nat.cast_pow, Nat.cast_ofNat, ← zpow_natCast, ← zpow_add₀ (by norm_num)]; norm_num
+
+theorem real_productMin_f64 : real_f64 productMin_f64 = 2 ^ (-1000 : ℤ) := by
+  unfold productMin_f64
+  rw [real_f64_of_unpack (m := 2 ^ 52) (e := -1000 - 52) (h := by norm_num) rfl]
+  rw [Nat.cast_pow, Nat.cast_ofNat, ← zpow_natCast, ← zpow_add₀ (by norm_num)]; norm_num
+
+theorem real_scaleUp_f64 : real_f64 scaleUp_f64 = 2 ^ (600 : ℤ) := by
+  unfold scaleUp_f64
+  rw [real_f64_of_unpack (m := 2 ^ 52) (e := 600 - 52) (h := by norm_num) rfl]
+  rw [Nat.cast_pow, Nat.cast_ofNat, ← zpow_natCast, ← zpow_add₀ (by norm_num)]; norm_num
+
+theorem real_scaleDown_f64 : real_f64 scaleDown_f64 = 2 ^ (-600 : ℤ) := by
+  unfold scaleDown_f64
+  rw [real_f64_of_unpack (m := 2 ^ 52) (e := -600 - 52) (h := by norm_num) rfl]
+  rw [Nat.cast_pow, Nat.cast_ofNat, ← zpow_natCast, ← zpow_add₀ (by norm_num)]; norm_num
+
+/-- **The computed geometric mean.** For finite `x`, `y` of positive values `X`, `Y` at most
+`17/16·2^1023`, with `X·Y ≥ 2^(-2042)`: `geometricMean_f64 x y` is finite and within `(1 ± u)²` of
+`√(X·Y)`, also where `X·Y` itself is past the largest finite number or below the smallest. -/
+theorem geometricMean_f64_approx (hsqrt : complex.SqrtRounded_f64) (x y : Float)
+    (hx : x.isFinite = true) (hy : y.isFinite = true) (hx0 : 0 < real_f64 x)
+    (hy0 : 0 < real_f64 y) (hxX : real_f64 x ≤ 17 / 16 * 2 ^ 1023)
+    (hyX : real_f64 y ≤ 17 / 16 * 2 ^ 1023) (hP : 2 ^ (-2042 : ℤ) ≤ real_f64 x * real_f64 y) :
+    (geometricMean_f64 x y).isFinite = true ∧
+      Approx unitRoundoff_f64 (real_f64 (geometricMean_f64 x y)) √(real_f64 x * real_f64 y) 2 := by
+  obtain ⟨hu, -, hu1⟩ := agm_unitRoundoff_f64
+  have hu' : unitRoundoff_f64 ≤ 1 / 16000000 := hu1.trans (by norm_num)
+  have hmax := maxFinite_f64_ge_mul
+  -- `w a` is `2^a`, kept as a name so that the arithmetic below never evaluates it.
+  obtain ⟨w, hw⟩ : ∃ w : ℤ → ℝ, ∀ a, w a = 2 ^ a := ⟨_, fun _ => rfl⟩
+  have hXz : (2 : ℝ) ^ 1023 = w 1023 := by rw [hw]; exact (zpow_natCast (2 : ℝ) 1023).symm
+  have z : ∀ a b : ℤ, a ≤ b → w a ≤ w b := fun a b h => by
+    rw [hw, hw]; exact zpow_le_zpow_right₀ (by norm_num) h
+  have za : ∀ a b : ℤ, w (a + b) = w a * w b := fun a b => by
+    rw [hw, hw, hw]; exact zpow_add₀ (by norm_num) a b
+  have zs : ∀ a : ℤ, w (a - 1) = w a / 2 := fun a => by
+    rw [hw, hw, zpow_sub_one₀ (by norm_num)]; ring
+  have w0 : w 0 = 1 := by rw [hw, zpow_zero]
+  have w1 : w 1 = 2 := by rw [hw, zpow_one]
+  have w2 : w 2 = 4 := by rw [hw]; norm_num
+  have w4 : w 4 = 16 := by rw [hw]; norm_num
+  have zp : ∀ a : ℤ, 0 < w a := fun a => by rw [hw]; positivity
+  have hxy : 0 < real_f64 x * real_f64 y := mul_pos hx0 hy0
+  have hη := underflowErr_f64_eq
+  have g1 : (2 : ℝ) ^ (-1021 : ℤ) ≤ √(real_f64 x * real_f64 y) := by
+    apply Real.le_sqrt_of_sq_le
+    rw [sq, ← zpow_add₀ (by norm_num)]; exact hP
+  have g2 : √(real_f64 x * real_f64 y) ≤ 17 / 16 * 2 ^ 1023 := by
+    rw [Real.sqrt_le_left (by positivity), sq]
+    exact mul_le_mul hxX hyX hy0.le (by positivity)
+  -- The product: finite or `+∞`, and close to `X·Y` when finite.
+  have hfi : limiter.IsInf_f64 (x * y) ∨ (x * y).isFinite = true :=
+    (limiter.mul_nonNeg_f64 hx hx0 (Or.inr ⟨hy, hy0.le⟩)).imp id fun h => h.1
+  have herr : (x * y).isFinite = true →
+      15 / 16 * (real_f64 x * real_f64 y) - w (-1075) ≤ real_f64 (x * y) ∧
+        real_f64 (x * y) ≤ 17 / 16 * (real_f64 x * real_f64 y) + w (-1075) := by
+    intro hf
+    have h := abs_real_mul_sub_le_f64 _ _ hx hy hf
+    rw [abs_of_pos hxy, hη, ← hw] at h
+    have h' := abs_le.mp h
+    have := mul_le_mul_of_nonneg_right (show unitRoundoff_f64 ≤ 1 / 16 by linarith) hxy.le
+    constructor <;> linarith [h'.1, h'.2]
+  have hx1 := minPos_le_f64 x hx hx0
+  have hy1 := minPos_le_f64 y hy hy0
+  rw [← hw] at hx1 hy1 hP
+  set X := real_f64 x
+  set Y := real_f64 y
+  rw [hXz] at hxX hyX hmax
+  have hXn : (17 : ℝ) / 16 * w (1023) ≤ w (1024) := by
+    rw [show (1024 : ℤ) = 1023 + 1 by norm_num, za, w1]; linarith [zp 1023]
+  have hX' := hxX.trans hXn
+  have hY' := hyX.trans hXn
+  unfold geometricMean_f64
+  split_ifs with h1 h2
+  · -- Above `2^1000`, `+∞` included: `X·Y ≥ 2^999`.
+    have hA : w (999) ≤ X * Y := by
+      by_contra hcon
+      push Not at hcon
+      have hf : (x * y).isFinite = true := by
+        apply isFinite_mul_f64 _ _ hx hy
+        rw [abs_of_pos hxy]
+        linarith [z 999 1023 (by norm_num), zp 1023]
+      have h3 := (lt_iff_real_f64 _ _ productMax_f64_isFinite hf).mp h1
+      rw [real_productMax_f64, ← hw, show (1000 : ℤ) = 999 + 1 by norm_num, za, w1] at h3
+      have h5 : w (-1075) ≤ w 999 / 2 := by rw [← zs]; exact z _ _ (by norm_num)
+      linarith [(herr hf).2]
+    -- So neither number is below `2^999/2^1024`.
+    have hlow : ∀ s t : ℝ, 0 < s → t ≤ w (1024) → w (999) ≤ s * t →
+        w (-1022) ≤ s * w (-600) := by
+      intro s t hs ht hst
+      have h4 : w (999) ≤ s * w (1024) :=
+        hst.trans (mul_le_mul_of_nonneg_left ht hs.le)
+      refine le_of_mul_le_mul_right ?_ (zp 1024)
+      calc w (-1022) * w (1024) = w (-1022 + 1024) := (za _ _).symm
+        _ ≤ w (999 + -600) := z _ _ (by norm_num)
+        _ = w (999) * w (-600) := za _ _
+        _ ≤ s * w (1024) * w (-600) := mul_le_mul_of_nonneg_right h4 (zp _).le
+        _ = _ := by ring
+    have hK1 : w (-600) ≤ 1 := by
+      have := z (-600) 0 (by norm_num); rwa [w0] at this
+    have hxm := le_trans (le_abs_self _) (abs_real_le_maxFinite_f64 x hx)
+    have hym := le_trans (le_abs_self _) (abs_real_le_maxFinite_f64 y hy)
+    have hsc : X * w (-600) * (Y * w (-600)) =
+        X * Y * (w (-600) * w (-600)) := by ring
+    refine scaled_sqrt_f64_approx hsqrt x y _ _ (-600) hx hy hx0 hy0 scaleDown_f64_isFinite
+      real_scaleDown_f64 scaleUp_f64_isFinite (by rw [real_scaleUp_f64]; norm_num)
+      (by rw [← hw, ← hw]; exact hlow X Y hx0 hY' hA)
+      (by rw [← hw]; exact (mul_le_of_le_one_right hx0.le hK1).trans hxm)
+      (by rw [← hw, ← hw]; exact hlow Y X hy0 hX' (by rwa [mul_comm]))
+      (by rw [← hw]; exact (mul_le_of_le_one_right hy0.le hK1).trans hym)
+      ?_ ?_ g1 g2
+    · rw [← hw, ← hw, hsc]
+      calc w (-1022) ≤ w (999 + (-600 + -600)) := z _ _ (by norm_num)
+        _ = w (999) * (w (-600) * w (-600)) := by rw [za, za]
+        _ ≤ _ := mul_le_mul_of_nonneg_right hA (mul_pos (zp _) (zp _)).le
+    · rw [← hw, hsc]
+      calc X * Y * (w (-600) * w (-600))
+          ≤ w (1024) * w (1024) * (w (-600) * w (-600)) :=
+            mul_le_mul_of_nonneg_right (mul_le_mul hX' hY' hy0.le (zp _).le)
+              (mul_pos (zp _) (zp _)).le
+        _ = w (1024 + 1024 + (-600 + -600)) := by rw [za, za, za]
+        _ ≤ w (1023) := z _ _ (by norm_num)
+        _ ≤ _ := by linarith [zp 1023]
+  · -- Below `2^(-1000)`: `X·Y ≤ 2^(-999)`.
+    have hf : (x * y).isFinite = true :=
+      hfi.resolve_left fun h => limiter.not_inf_lt_f64 h h2
+    have hA : X * Y ≤ w (-999) := by
+      by_contra hcon
+      push Not at hcon
+      have h3 := (lt_iff_real_f64 _ _ hf productMin_f64_isFinite).mp h2
+      rw [real_productMin_f64, ← hw] at h3
+      rw [show (-999 : ℤ) = -1000 + 1 by norm_num, za, w1] at hcon
+      have h5 : w (-1075) ≤ w (-1000) / 2 := by rw [← zs]; exact z _ _ (by norm_num)
+      linarith [(herr hf).1]
+    -- Neither number is above `2^(-999)/2^(-1074)`.
+    have hup : ∀ s t : ℝ, 0 < t → w (-1074) ≤ s → s * t ≤ w (-999) →
+        t * w (600) ≤ maxFinite_f64 := by
+      intro s t ht hs hst
+      have h4 : w (-1074) * t ≤ w (-999) :=
+        (mul_le_mul_of_nonneg_right hs ht.le).trans hst
+      have h5 : t * w (600) ≤ w (1023) := by
+        refine le_of_mul_le_mul_left ?_ (zp (-1074))
+        calc w (-1074) * (t * w (600))
+            = w (-1074) * t * w (600) := by ring
+          _ ≤ w (-999) * w (600) := mul_le_mul_of_nonneg_right h4 (zp _).le
+          _ = w (-999 + 600) := (za _ _).symm
+          _ ≤ w (-1074 + 1023) := z _ _ (by norm_num)
+          _ = _ := za _ _
+      linarith [zp 1023]
+    have hlow : ∀ s : ℝ, w (-1074) ≤ s →
+        w (-1022) ≤ s * w (600) := by
+      intro s hs
+      calc w (-1022) ≤ w (-1074 + 600) := z _ _ (by norm_num)
+        _ = w (-1074) * w (600) := za _ _
+        _ ≤ _ := mul_le_mul_of_nonneg_right hs (zp _).le
+    have hsc : X * w (600) * (Y * w (600)) =
+        X * Y * (w (600) * w (600)) := by ring
+    refine scaled_sqrt_f64_approx hsqrt x y _ _ 600 hx hy hx0 hy0 scaleUp_f64_isFinite
+      real_scaleUp_f64 scaleDown_f64_isFinite real_scaleDown_f64
+      (by rw [← hw, ← hw]; exact hlow X hx1)
+      (by rw [← hw]; exact hup Y X hx0 hy1 (by rwa [mul_comm]))
+      (by rw [← hw, ← hw]; exact hlow Y hy1) (by rw [← hw]; exact hup X Y hy0 hx1 hA)
+      ?_ ?_ g1 g2
+    · rw [← hw, ← hw, hsc]
+      calc w (-1022) ≤ w (-2042 + (600 + 600)) := z _ _ (by norm_num)
+        _ = w (-2042) * (w (600) * w (600)) := by rw [za, za]
+        _ ≤ _ := mul_le_mul_of_nonneg_right hP (mul_pos (zp _) (zp _)).le
+    · rw [← hw, hsc]
+      calc X * Y * (w (600) * w (600))
+          ≤ w (-999) * (w (600) * w (600)) :=
+            mul_le_mul_of_nonneg_right hA (mul_pos (zp _) (zp _)).le
+        _ = w (-999 + (600 + 600)) := by rw [za, za]
+        _ ≤ w (1023) := z _ _ (by norm_num)
+        _ ≤ _ := by linarith [zp 1023]
+  · -- In between, `X·Y` is in the normal range.
+    have hf : (x * y).isFinite = true :=
+      hfi.resolve_left fun h => h1 (limiter.lt_inf_f64 productMax_f64_isFinite h)
+    rw [lt_iff_real_f64 _ _ productMax_f64_isFinite hf, real_productMax_f64, ← hw, not_lt] at h1
+    rw [lt_iff_real_f64 _ _ hf productMin_f64_isFinite, real_productMin_f64, ← hw, not_lt] at h2
+    refine sqrt_mul_f64_approx hsqrt x y hx hy hx0 hy0 ?_ ?_
+    · by_contra hcon
+      rw [← hw, not_le] at hcon
+      have h4 := z (-1022 + 2) (-1000) (by norm_num)
+      rw [za, w2] at h4
+      linarith [(herr hf).2, z (-1075) (-1022) (by norm_num), zp (-1022)]
+    · by_contra hcon
+      push Not at hcon
+      have h4 := z 1000 (1023 - 1) (by norm_num)
+      rw [zs] at h4
+      linarith [(herr hf).1, z (-1075) 0 (by norm_num), z 4 1023 (by norm_num), zp 1023]
+
+/-- **One computed step in range.** For finite `x`, `y` of positive values `X`, `Y`, both at most
+`17/16·2^1023`, with `X·Y ≥ 2^(-2042)`: `0.5·x + 0.5·y` and `geometricMean_f64 x y` are finite, with
+values within `(1 ± u)²` of `(X + Y)/2` and `√(X·Y)`. -/
+theorem agmStep_f64_approx (hsqrt : complex.SqrtRounded_f64) (x y : Float)
+    (hx : x.isFinite = true) (hy : y.isFinite = true) (hx0 : 0 < real_f64 x)
+    (hy0 : 0 < real_f64 y) (hxX : real_f64 x ≤ 17 / 16 * 2 ^ 1023)
+    (hyX : real_f64 y ≤ 17 / 16 * 2 ^ 1023) (hP : 2 ^ (-2042 : ℤ) ≤ real_f64 x * real_f64 y) :
+    (half_f64 * x + half_f64 * y).isFinite = true ∧ (geometricMean_f64 x y).isFinite = true ∧
+      Approx unitRoundoff_f64 (real_f64 (half_f64 * x + half_f64 * y))
+        ((real_f64 x + real_f64 y) / 2) 2 ∧
+      Approx unitRoundoff_f64 (real_f64 (geometricMean_f64 x y)) √(real_f64 x * real_f64 y) 2 := by
+  have hS : 2 ^ (-1021 : ℤ) ≤ (real_f64 x + real_f64 y) / 2 := by
+    refine le_of_sq_le_sq ?_ (by positivity)
+    have e : ((2 : ℝ) ^ (-1021 : ℤ)) ^ 2 = 2 ^ (-2042 : ℤ) := by
+      rw [sq, ← zpow_add₀ (by norm_num)]; norm_num
+    rw [e]
+    generalize (2 : ℝ) ^ (-2042 : ℤ) = r at *
+    nlinarith [sq_nonneg (real_f64 x - real_f64 y)]
+  obtain ⟨h1, h2⟩ := halfSum_f64_approx x y hx hy hx0 hy0 hxX hyX hS
+  obtain ⟨h3, h4⟩ := geometricMean_f64_approx hsqrt x y hx hy hx0 hy0 hxX hyX hP
+  exact ⟨h1, h3, h2, h4⟩
+
 
 /-! ## The error bound of the mean -/
 
-/-- **The first 32 pairs.** From finite `x`, `y` of values `0 < Y ≤ X ≤ 2^511` with
-`X·Y ≥ 2⁻¹⁰²¹`: every pair up to 32 is finite and satisfies the invariant `AgmInv`. -/
+/-- **The first 32 pairs.** From finite `x`, `y` of values `0 < Y ≤ X ≤ 2^1023` with
+`X·Y ≥ 2⁻²⁰⁴¹`: every pair up to 32 is finite and satisfies the invariant `AgmInv`. -/
 theorem agmSeq_f64_inv (hsqrt : complex.SqrtRounded_f64) (x y : Float)
     (hx : x.isFinite = true) (hy : y.isFinite = true) (hy0 : 0 < real_f64 y)
-    (hyx : real_f64 y ≤ real_f64 x) (hX : real_f64 x ≤ 2 ^ 511)
-    (hP : 2 ^ (-1021 : ℤ) ≤ real_f64 x * real_f64 y) (n : ℕ) (hn : n ≤ 32) :
+    (hyx : real_f64 y ≤ real_f64 x) (hX : real_f64 x ≤ 2 ^ 1023)
+    (hP : 2 ^ (-2041 : ℤ) ≤ real_f64 x * real_f64 y) (n : ℕ) (hn : n ≤ 32) :
     (agmSeq_f64 (x, y) n).1.isFinite = true ∧ (agmSeq_f64 (x, y) n).2.isFinite = true ∧
-      AgmInv unitRoundoff_f64 (agm_real (real_f64 x) (real_f64 y)) (2 ^ 511) (2 ^ (-1021 : ℤ)) n
+      AgmInv unitRoundoff_f64 (agm_real (real_f64 x) (real_f64 y)) (2 ^ 1023) (2 ^ (-2041 : ℤ)) n
         (real_f64 (agmSeq_f64 (x, y) n).1) (real_f64 (agmSeq_f64 (x, y) n).2) := by
   obtain ⟨hu, -, hu1⟩ := agm_unitRoundoff_f64
   induction n with
@@ -442,8 +892,8 @@ theorem agmSeq_f64_inv (hsqrt : complex.SqrtRounded_f64) (x y : Float)
   | succ n ih =>
     obtain ⟨h1, h2, h3⟩ := ih (by omega)
     obtain ⟨r1, r2, r3⟩ := agmInv_range hu hu1 (by omega) (by positivity) (by positivity) h3
-    have e : (2 : ℝ) ^ (-1021 : ℤ) / 2 = 2 ^ (-1022 : ℤ) := by
-      rw [show (-1021 : ℤ) = -1022 + 1 by norm_num, zpow_add_one₀ (by norm_num)]; ring
+    have e : (2 : ℝ) ^ (-2041 : ℤ) / 2 = 2 ^ (-2042 : ℤ) := by
+      rw [show (-2041 : ℤ) = -2042 + 1 by norm_num, zpow_add_one₀ (by norm_num)]; ring
     rw [e] at r3
     obtain ⟨s1, s2, s3, s4⟩ := agmStep_f64_approx hsqrt _ _ h1 h2 h3.fst_pos h3.snd_pos r1 r2 r3
     exact ⟨s1, s2, agmInv_succ hu unitRoundoff_f64_le h3 s3 s4⟩
@@ -483,12 +933,12 @@ theorem le_of_agmStops_f64 (x y : Float) (hx : x.isFinite = true) (hy : y.isFini
   nlinarith [mul_nonneg hu hx00.le, mul_nonneg hu hy0.le]
 
 /-- **The first number of the last pair** is within `(1 ± u)^(2m+6)` of `M(X, Y)`: from finite
-`x`, `y` of values `0 < Y ≤ X ≤ 2^511` with `X·Y ≥ 2⁻¹⁰²¹`, for any `m ≤ 32` at which the loop
+`x`, `y` of values `0 < Y ≤ X ≤ 2^1023` with `X·Y ≥ 2⁻²⁰⁴¹`, for any `m ≤ 32` at which the loop
 ends. -/
 theorem agmSeq_f64_approx (hsqrt : complex.SqrtRounded_f64) (x y : Float)
     (hx : x.isFinite = true) (hy : y.isFinite = true) (hy0 : 0 < real_f64 y)
-    (hyx : real_f64 y ≤ real_f64 x) (hX : real_f64 x ≤ 2 ^ 511)
-    (hP : 2 ^ (-1021 : ℤ) ≤ real_f64 x * real_f64 y) (m : ℕ) (hm : m ≤ 32)
+    (hyx : real_f64 y ≤ real_f64 x) (hX : real_f64 x ≤ 2 ^ 1023)
+    (hP : 2 ^ (-2041 : ℤ) ≤ real_f64 x * real_f64 y) (m : ℕ) (hm : m ≤ 32)
     (hend : AgmEnds_f64 (x, y) m) :
     (agmSeq_f64 (x, y) m).1.isFinite = true ∧
       Approx unitRoundoff_f64 (real_f64 (agmSeq_f64 (x, y) m).1)
@@ -498,8 +948,8 @@ theorem agmSeq_f64_approx (hsqrt : complex.SqrtRounded_f64) (x y : Float)
   have hinv := agmSeq_f64_inv hsqrt x y hx hy hy0 hyx hX hP
   have hrange : ∀ n ≤ 32, _ := fun n hn =>
     agmInv_range hu hu1 hn (by positivity) (by positivity) (hinv n hn).2.2
-  have e : (2 : ℝ) ^ (-1021 : ℤ) / 2 = 2 ^ (-1022 : ℤ) := by
-    rw [show (-1021 : ℤ) = -1022 + 1 by norm_num, zpow_add_one₀ (by norm_num)]; ring
+  have e : (2 : ℝ) ^ (-2041 : ℤ) / 2 = 2 ^ (-2042 : ℤ) := by
+    rw [show (-2041 : ℤ) = -2042 + 1 by norm_num, zpow_add_one₀ (by norm_num)]; ring
   obtain ⟨h1, h2, h3⟩ := hinv m hm
   -- The last pair is within the factor `1 + 6u`.
   have hnear : Near (1 + 6 * unitRoundoff_f64) (real_f64 (agmSeq_f64 (x, y) m).1)
@@ -509,20 +959,20 @@ theorem agmSeq_f64_approx (hsqrt : complex.SqrtRounded_f64) (x y : Float)
       refine near_thirty_two hu0 hu1 (fun n => real_f64 (agmSeq_f64 (x, y) n).1)
         (fun n => real_f64 (agmSeq_f64 (x, y) n).2)
         (fun n hn => ⟨(hinv n hn).2.2.fst_pos, (hinv n hn).2.2.snd_pos⟩) ?_ (fun n hn => ?_)
-      · -- At the start: `X² ≤ 2^1022 ≤ 2^2049·X·Y`.
+      · -- At the start: `X² ≤ 2^2046 ≤ 2^4097·X·Y`.
         have hx0 : 0 < real_f64 x := hy0.trans_le hyx
-        have hR : (1 : ℝ) ≤ 2 * 2 ^ 2 ^ 11 :=
+        have hR : (1 : ℝ) ≤ 2 * 2 ^ 2 ^ 12 :=
           one_le_mul_of_one_le_of_one_le one_le_two (one_le_pow₀ one_le_two)
-        have hR2 : (2 : ℝ) ^ 511 * 2 ^ 511 ≤ 2 * 2 ^ 2 ^ 11 * 2 ^ (-1021 : ℤ) := by
-          rw [← pow_add, ← zpow_natCast, ← zpow_natCast (2 : ℝ) (2 ^ 11),
+        have hR2 : (2 : ℝ) ^ 1023 * 2 ^ 1023 ≤ 2 * 2 ^ 2 ^ 12 * 2 ^ (-2041 : ℤ) := by
+          rw [← pow_add, ← zpow_natCast, ← zpow_natCast (2 : ℝ) (2 ^ 12),
             ← zpow_one_add₀ (by norm_num), ← zpow_add₀ (by norm_num)]
           exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
         refine ⟨?_, hyx.trans (le_mul_of_one_le_left hx0.le hR)⟩
-        change real_f64 x ≤ 2 * 2 ^ 2 ^ 11 * real_f64 y
-        have hXX := mul_le_mul hX hX hx0.le (by positivity : (0 : ℝ) ≤ 2 ^ 511)
+        change real_f64 x ≤ 2 * 2 ^ 2 ^ 12 * real_f64 y
+        have hXX := mul_le_mul hX hX hx0.le (by positivity : (0 : ℝ) ≤ 2 ^ 1023)
         have hPP := mul_le_mul_of_nonneg_left hP (zero_le_one.trans hR)
         refine le_of_mul_le_mul_left ?_ hx0
-        calc real_f64 x * real_f64 x ≤ 2 * 2 ^ 2 ^ 11 * (real_f64 x * real_f64 y) :=
+        calc real_f64 x * real_f64 x ≤ 2 * 2 ^ 2 ^ 12 * (real_f64 x * real_f64 y) :=
               hXX.trans (hR2.trans hPP)
           _ = _ := mul_left_comm _ _ _
       · obtain ⟨g1, g2, g3⟩ := hinv n (by omega)
@@ -530,22 +980,24 @@ theorem agmSeq_f64_approx (hsqrt : complex.SqrtRounded_f64) (x y : Float)
         rw [e] at r3
         exact (agmStep_f64_approx hsqrt _ _ g1 g2 g3.fst_pos g3.snd_pos r1 r2 r3).2.2
     · refine ⟨le_of_agmStops_f64 _ _ h1 h2 ?_ h3.snd_pos hstop, h3.snd_le_fst.trans ?_⟩
-      · -- `x² ≥ x·y/(1 + 5u) ≥ 2⁻¹⁰²³`, so `x ≥ 2⁻¹⁰²²`.
+      · -- `x² ≥ x·y/(1 + 5u) ≥ 2^(-2043)`, so `x ≥ 2^(-1022)`.
         obtain ⟨-, -, r3⟩ := hrange m hm
         rw [e] at r3
-        have hm1 : (2 : ℝ) ^ (-1022 : ℤ) ≤ 1 / 16 := by
-          calc (2 : ℝ) ^ (-1022 : ℤ) ≤ 2 ^ (-4 : ℤ) :=
-                zpow_le_zpow_right₀ (by norm_num) (by norm_num)
-            _ = 1 / 16 := by norm_num
+        have hm1 : (2 : ℝ) ^ (-1022 : ℤ) * 2 ^ (-1022 : ℤ) = 2 ^ (-2042 : ℤ) / 4 := by
+          rw [← zpow_add₀ (by norm_num), show (-1022 + -1022 : ℤ) = -2042 + -2 by norm_num,
+            zpow_add₀ (by norm_num)]
+          norm_num
         have hp := h3.fst_pos
         have h5 := h3.snd_le_fst
         have hm0 : (0 : ℝ) < 2 ^ (-1022 : ℤ) := by positivity
+        have hpr : (0 : ℝ) < 2 ^ (-2042 : ℤ) := by positivity
         generalize (2 : ℝ) ^ (-1022 : ℤ) = q at *
+        generalize (2 : ℝ) ^ (-2042 : ℤ) = r at *
         by_contra hlt
         push Not at hlt
         have a1 := mul_le_mul_of_nonneg_left h5 hp.le
         have a2 := mul_le_mul hlt.le hlt.le hp.le hm0.le
-        have a3 := mul_le_mul_of_nonneg_left hm1 hm0.le
+        rw [hm1] at a2
         nlinarith [mul_nonneg hp.le hp.le]
       · exact mul_le_mul_of_nonneg_right (by linarith) h3.fst_pos.le
   have h6 := approx_of_near hu hu16 h3.fst_pos hnear
@@ -556,8 +1008,8 @@ theorem agmSeq_f64_approx (hsqrt : complex.SqrtRounded_f64) (x y : Float)
 of steps. -/
 theorem agmVal_f64_approx (hsqrt : complex.SqrtRounded_f64) (a b : Float)
     (ha : a.isFinite = true) (hb : b.isFinite = true) (ha0 : 0 < real_f64 a)
-    (hb0 : 0 < real_f64 b) (hA : real_f64 a ≤ 2 ^ 511) (hB : real_f64 b ≤ 2 ^ 511)
-    (hP : 2 ^ (-1021 : ℤ) ≤ real_f64 a * real_f64 b) :
+    (hb0 : 0 < real_f64 b) (hA : real_f64 a ≤ 2 ^ 1023) (hB : real_f64 b ≤ 2 ^ 1023)
+    (hP : 2 ^ (-2041 : ℤ) ≤ real_f64 a * real_f64 b) :
     (agmVal_f64 a b).isFinite = true ∧
       Approx unitRoundoff_f64 (real_f64 (agmVal_f64 a b)) (agm_real (real_f64 a) (real_f64 b))
         (2 * agmSteps_f64 a b + 6) := by
@@ -572,14 +1024,14 @@ theorem agmVal_f64_approx (hsqrt : complex.SqrtRounded_f64) (a b : Float)
     exact agmSeq_f64_approx hsqrt b a hb ha ha0 (hlt.mp h).le hB (by rwa [mul_comm]) n hn hend
   · exact agmSeq_f64_approx hsqrt a b ha hb hb0 (not_lt.mp (hlt.not.mp h)) hA hP n hn hend
 
-/-- **The error bound of `agm_f64`.** For finite `a`, `b` of values `A`, `B` in `(0, 2^511]` with
-`A·B ≥ 2⁻¹⁰²¹`, if libm's `sqrt` is correctly rounded (`complex.SqrtRounded_f64`): `agm_f64`
+/-- **The error bound of `agm_f64`.** For finite `a`, `b` of values `A`, `B` in `(0, 2^1023]` with
+`A·B ≥ 2⁻²⁰⁴¹`, if libm's `sqrt` is correctly rounded (`complex.SqrtRounded_f64`): `agm_f64`
 returns a finite number, after `n = agmSteps_f64 a b ≤ 32` steps, within
 `((1 + u)^(2n+6) - 1)·M(A, B)` of `M(A, B)`, with `u = 2⁻⁵³`. -/
 theorem agm_f64_error (hsqrt : complex.SqrtRounded_f64) (a b : Float)
     (ha : a.isFinite = true) (hb : b.isFinite = true) (ha0 : 0 < real_f64 a)
-    (hb0 : 0 < real_f64 b) (hA : real_f64 a ≤ 2 ^ 511) (hB : real_f64 b ≤ 2 ^ 511)
-    (hP : 2 ^ (-1021 : ℤ) ≤ real_f64 a * real_f64 b) :
+    (hb0 : 0 < real_f64 b) (hA : real_f64 a ≤ 2 ^ 1023) (hB : real_f64 b ≤ 2 ^ 1023)
+    (hP : 2 ^ (-2041 : ℤ) ≤ real_f64 a * real_f64 b) :
     (agmVal_f64 a b).isFinite = true ∧ agmSteps_f64 a b ≤ 32 ∧
       |real_f64 (agmVal_f64 a b) - agm_real (real_f64 a) (real_f64 b)| ≤
         ((1 + 2 ^ (-53 : ℤ)) ^ (2 * agmSteps_f64 a b + 6) - 1) *
@@ -615,10 +1067,10 @@ theorem approx_fracPi2_f64 :
   constructor <;> rw [pow_one] <;> norm_num at h1 h2 ⊢ <;> linarith
 
 /-- A quotient `FRAC_PI_2 / g`, for a finite `g` of value within `(1 ± u)^m` of `G`,
-`2 ≤ m ≤ 80`, `2⁻¹⁰²¹ ≤ G ≤ 2^512`: finite, and within `((1 + u)²/(1 - u)^m - 1)·π/(2G)` of
-`π/(2G)`. -/
+`2 ≤ m ≤ 80`, `2^(-1021) ≤ G ≤ 5/4·2^1022`: finite, and within `((1 + u)²/(1 - u)^m - 1)·π/(2G)`
+of `π/(2G)`. -/
 theorem fracPi2_div_f64 (g : Float) (hg : g.isFinite = true) (G : ℝ) (m : ℕ) (hm : 2 ≤ m)
-    (hm80 : m ≤ 80) (hG : 2 ^ (-1021 : ℤ) ≤ G) (hG' : G ≤ 2 ^ 512)
+    (hm80 : m ≤ 80) (hG : 2 ^ (-1021 : ℤ) ≤ G) (hG' : G ≤ 5 / 4 * 2 ^ 1022)
     (h : Approx unitRoundoff_f64 (real_f64 g) G m) :
     (core.f64.consts.FRAC_PI_2 / g).isFinite = true ∧
       |real_f64 (core.f64.consts.FRAC_PI_2 / g) - Real.pi / (2 * G)| ≤
@@ -639,8 +1091,8 @@ theorem fracPi2_div_f64 (g : Float) (hg : g.isFinite = true) (G : ℝ) (m : ℕ)
     rw [div_le_iff₀ (by linarith)]; linarith
   have hg0 : 0 < real_f64 g := by linarith
   have hc := approx_fracPi2_f64
-  have hc1 : 1 ≤ real_f64 core.f64.consts.FRAC_PI_2 := by
-    have := hc.1; rw [pow_one] at this; nlinarith [Real.pi_gt_three]
+  have hc1 : 3 / 2 ≤ real_f64 core.f64.consts.FRAC_PI_2 := by
+    have := hc.1; rw [pow_one] at this; nlinarith [Real.pi_gt_d2]
   have hc2 : real_f64 core.f64.consts.FRAC_PI_2 ≤ 17 / 10 := by
     have := hc.2; rw [pow_one] at this; nlinarith [Real.pi_lt_d2]
   have hq0 := div_pos (by linarith : 0 < real_f64 core.f64.consts.FRAC_PI_2) hg0
@@ -659,51 +1111,63 @@ theorem fracPi2_div_f64 (g : Float) (hg : g.isFinite = true) (G : ℝ) (m : ℕ)
       hC.le]
   have hr := abs_roundAt_sub_le_f64 (z := real_f64 core.f64.consts.FRAC_PI_2 / real_f64 g) (by
     rw [abs_of_pos hq0, le_div_iff₀ hg0]
-    have e : (2 : ℝ) ^ (-1022 : ℤ) * 2 ^ 512 ≤ 1 / 2 := by
-      rw [← zpow_natCast, ← zpow_add₀ (by norm_num)]
-      calc (2 : ℝ) ^ (-1022 + ((512 : ℕ) : ℤ)) ≤ 2 ^ (-1 : ℤ) :=
-            zpow_le_zpow_right₀ (by norm_num) (by norm_num)
-        _ = 1 / 2 := by norm_num
+    have e : (2 : ℝ) ^ (-1022 : ℤ) * 2 ^ 1022 = 1 := by
+      rw [← zpow_natCast, ← zpow_add₀ (by norm_num)]; norm_num
     have hq : (0 : ℝ) < 2 ^ (-1022 : ℤ) := by positivity
     generalize (2 : ℝ) ^ (-1022 : ℤ) = q at *
-    generalize (2 : ℝ) ^ 512 = C at *
-    nlinarith [mul_le_mul_of_nonneg_left (hg2.trans (show 17 / 16 * G ≤ 17 / 16 * C by linarith))
-      hq.le])
+    generalize (2 : ℝ) ^ 1022 = C at *
+    -- `(17/16)·(5/4) ≤ 3/2`.
+    have h1 := mul_le_mul_of_nonneg_left
+      (hg2.trans (show 17 / 16 * G ≤ 17 / 16 * (5 / 4 * C) by linarith)) hq.le
+    linarith [show q * (17 / 16 * (5 / 4 * C)) = 85 / 64 * (q * C) by ring])
   rw [← real_div_f64 _ _ isFinite_fracPi2_f64 hg hqf] at hr
   have hfin := abs_div_sub_le hu (by linarith) (by positivity) hG0 hm hc h hr
   rw [div_div, unitRoundoff_f64_eq] at hfin
   exact ⟨hqf, hfin⟩
 
-/-- `M(1, kp)` for `2⁻¹⁰²¹ ≤ kp ≤ 2^511` is in the same range. -/
-theorem agm_one_range_f64 {x : ℝ} (h1 : 2 ^ (-1021 : ℤ) ≤ x) (h2 : x ≤ 2 ^ 511) :
-    2 ^ (-1021 : ℤ) ≤ agm_real 1 x ∧ agm_real 1 x ≤ 2 ^ 512 := by
-  have h3 : (2 : ℝ) ^ (-1021 : ℤ) ≤ 1 := zpow_le_one_of_nonpos₀ (by norm_num) (by norm_num)
-  have h4 : (1 : ℝ) ≤ 2 ^ 512 := one_le_pow₀ (by norm_num)
-  have h5 : (2 : ℝ) ^ 511 ≤ 2 ^ 512 := pow_le_pow_right₀ (by norm_num) (by norm_num)
+/-- `M(1, x)` for `2^(-1074) ≤ x ≤ 2^1023`, which every finite `x` above 0 up to `2^1023` satisfies:
+at least `√x` and at most `(1 + x)/2`. -/
+theorem agm_one_range_f64 {x : ℝ} (h1 : 2 ^ (-1074 : ℤ) ≤ x) (h2 : x ≤ 2 ^ 1023) :
+    2 ^ (-1021 : ℤ) ≤ agm_real 1 x ∧ agm_real 1 x ≤ 5 / 4 * 2 ^ 1022 := by
+  have hx : 0 < x := lt_of_lt_of_le (by positivity) h1
+  have hg : √(1 * x) ≤ (1 + x) / 2 := by
+    rw [Real.sqrt_le_left (by linarith)]; nlinarith [sq_nonneg (1 - x)]
+  rw [← agm_real_step zero_le_one hx.le]
   constructor
-  · rw [← agm_real_self (show (0 : ℝ) ≤ 2 ^ (-1021 : ℤ) by positivity)]
-    exact agm_real_mono h3 h1
-  · rw [← agm_real_self (show (0 : ℝ) ≤ 2 ^ 512 by positivity)]
-    exact agm_real_mono h4 (h2.trans h5)
+  · have h3 : (2 : ℝ) ^ (-1021 : ℤ) ≤ √(1 * x) := by
+      apply Real.le_sqrt_of_sq_le
+      rw [one_mul, sq, ← zpow_add₀ (by norm_num)]
+      exact (zpow_le_zpow_right₀ (by norm_num) (by norm_num)).trans h1
+    rw [← agm_real_self (show (0 : ℝ) ≤ 2 ^ (-1021 : ℤ) by positivity)]
+    exact agm_real_mono (h3.trans hg) h3
+  · have h4 : (1 + x) / 2 ≤ 5 / 4 * 2 ^ 1022 := by
+      have e : (2 : ℝ) ^ 1023 = 2 * 2 ^ 1022 := by
+        rw [show (1023 : ℕ) = 1022 + 1 by norm_num, pow_succ]; ring
+      have h5 : (2 : ℝ) ≤ 2 ^ 1022 := le_self_pow₀ (by norm_num) (by norm_num)
+      rw [e] at h2; linarith
+    rw [← agm_real_self (show (0 : ℝ) ≤ 5 / 4 * 2 ^ 1022 by positivity)]
+    exact agm_real_mono h4 (hg.trans h4)
 
 /-- **The error bound of `ellipk_kp_f64`.** For a finite `kp` of value `k'` with
-`2⁻¹⁰²¹ ≤ k' ≤ 2^511`, if libm's `sqrt` is correctly rounded (`complex.SqrtRounded_f64`):
+`0 < k' ≤ 2^1023`, if libm's `sqrt` is correctly rounded (`complex.SqrtRounded_f64`):
 `ellipk_kp_f64` returns a finite number within `((1 + u)²/(1 - u)^(2n+6) - 1)·K` of
 `K = π/(2·M(1, k'))`, with `n = agmSteps_f64 1 kp ≤ 32` and `u = 2⁻⁵³`. -/
 theorem ellipk_kp_f64_error (hsqrt : complex.SqrtRounded_f64) (kp : Float)
-    (hk : kp.isFinite = true) (hk0 : 2 ^ (-1021 : ℤ) ≤ real_f64 kp)
-    (hk1 : real_f64 kp ≤ 2 ^ 511) :
+    (hk : kp.isFinite = true) (hk0 : 0 < real_f64 kp)
+    (hk1 : real_f64 kp ≤ 2 ^ 1023) :
     (ellipkKpVal_f64 kp).isFinite = true ∧ agmSteps_f64 one_f64 kp ≤ 32 ∧
       |real_f64 (ellipkKpVal_f64 kp) - Real.pi / (2 * agm_real 1 (real_f64 kp))| ≤
         ((1 + 2 ^ (-53 : ℤ)) ^ 2 / (1 - 2 ^ (-53 : ℤ)) ^ (2 * agmSteps_f64 one_f64 kp + 6) - 1) *
           (Real.pi / (2 * agm_real 1 (real_f64 kp))) := by
   have hn := agmSteps_f64_le one_f64 kp
+  have hk2 := minPos_le_f64 kp hk hk0
   obtain ⟨hf, h⟩ := agmVal_f64_approx hsqrt one_f64 kp complex.one_isFinite_f64 hk
-    (by rw [complex.real_f64_one]; norm_num) (lt_of_lt_of_le (by positivity) hk0)
+    (by rw [complex.real_f64_one]; norm_num) hk0
     (by rw [complex.real_f64_one]; exact one_le_pow₀ (by norm_num)) hk1
-    (by rw [complex.real_f64_one, one_mul]; exact hk0)
+    (by rw [complex.real_f64_one, one_mul]
+        exact (zpow_le_zpow_right₀ (by norm_num) (by norm_num)).trans hk2)
   rw [complex.real_f64_one] at h
-  obtain ⟨r1, r2⟩ := agm_one_range_f64 hk0 hk1
+  obtain ⟨r1, r2⟩ := agm_one_range_f64 hk2 hk1
   obtain ⟨h1, h2⟩ := fracPi2_div_f64 _ hf _ _ (by omega) (by omega) r1 r2 h
   exact ⟨h1, hn, h2⟩
 
@@ -882,7 +1346,7 @@ theorem ellipk_f64_error (hsqrt : complex.SqrtRounded_f64) (k : Float)
     calc (2 : ℝ) ^ (-1021 : ℤ) ≤ 2 ^ (-28 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by norm_num)
       _ = _ := by norm_num
   have hS0 := Real.sqrt_nonneg (1 - real_f64 k ^ 2)
-  have hq2 : (2 : ℝ) ≤ 2 ^ 511 := le_self_pow₀ (by norm_num) (by norm_num)
+  have hq2 : (2 : ℝ) ≤ 2 ^ 1023 := le_self_pow₀ (by norm_num) (by norm_num)
   set S := √(1 - real_f64 k ^ 2)
   have hl : 1 / 2 ≤ (1 - unitRoundoff_f64) ^ 3 := by
     have := one_sub_pow_ge (show unitRoundoff_f64 ≤ 2 by linarith) 3
@@ -899,13 +1363,15 @@ theorem ellipk_f64_error (hsqrt : complex.SqrtRounded_f64) (k : Float)
   obtain ⟨hf, h⟩ := agmVal_f64_approx hsqrt one_f64 kp complex.one_isFinite_f64 hcf
     (by rw [complex.real_f64_one]; norm_num) (lt_of_lt_of_le (by positivity) hkp0)
     (by rw [complex.real_f64_one]; exact one_le_pow₀ (by norm_num)) (hkp2.trans hq2)
-    (by rw [complex.real_f64_one, one_mul]; exact hkp0)
+    (by rw [complex.real_f64_one, one_mul]
+        exact (zpow_le_zpow_right₀ (by norm_num) (by norm_num)).trans hkp0)
   rw [complex.real_f64_one] at h
   have h1 : Approx unitRoundoff_f64 1 1 3 := approx_mono hu hu1' (by norm_num) (Nat.zero_le _)
     (approx_refl _ _)
   have h' := approx_trans hu hu1' h (approx_agm_real hu hu1' h1 hc)
   obtain ⟨r1, r2⟩ := agm_one_range_f64
-    (hq1.trans ((half_le_self hq0.le).trans hc0)) (hS1.trans (one_le_pow₀ (by norm_num)))
+    ((zpow_le_zpow_right₀ (by norm_num) (by norm_num)).trans hc0)
+    (hS1.trans (one_le_pow₀ (by norm_num)))
   obtain ⟨h2, h3⟩ := fracPi2_div_f64 _ hf _ _ (by omega) (by omega) r1 r2 h'
   exact ⟨h2, hn, h3⟩
 

@@ -23,7 +23,7 @@ About `bessel_i0_f64` from `src/special.rs`, as Aeneas translated it (into
 2. Exact facts in binary64, for every `x`: `bessel_i0_f64_zero` and `bessel_i0_f64_negZero`
    (the result for `±0.0` is exactly `1.0`), `bessel_i0_f64_neg` (the results for `-x` and `x`
    are the same float), and `one_le_real_i0_f64` (a finite result is at least 1).
-3. `i0_f64_error`: for a finite `x` of value `X` with `|X| ≤ 700`, the result is finite, the loop
+3. `i0_f64_error`: for a finite `x` of value `X` with `|X| ≤ 713`, the result is finite, the loop
    stops at term `m = i0Last_f64 x ≤ 499`, and the result is within `i0Bound u tol m · I₀(X)` of
    `I₀(X)` (`besselI0_real`, the series as a `tsum`), with `u = 2⁻⁵³ + 2⁻⁷⁵` and
    `tol = 2⁻⁵³`. `i0_f64_error_le`: that bound is at most `3.1·10⁻¹³` for every `m ≤ 499`.
@@ -49,8 +49,9 @@ def i0Tol_f64 : Float := Float.ofBits 4602678819172646912 * core.f64.F64.EPSILON
 /-- `q = 0.25 * (x * x)` in binary64. -/
 def i0Q_f64 (x : Float) : Float := Float.ofBits 4598175219545276416 * (x * x)
 
-/-- One step of the loop: `(t * q) / (kf * kf)` with `kf = k as f64`. -/
-def i0Step_f64 (q t : Float) (k : ℕ) : Float := (t * q) / (castNat_f64 k * castNat_f64 k)
+/-- One step of the loop: `t * (q / (kf * kf))` with `kf = k as f64`. -/
+def i0Step_f64 (q t : Float) (k : ℕ) : Float :=
+  t * (q / (castNat_f64 k * castNat_f64 k))
 
 /-- **The loop as the code runs it**, in binary64: with term `t`, sum `s` and index `k`, stop and
 return `s` when `k > 500` or `t ≤ tol·s`; otherwise compute the next term and add it. -/
@@ -102,7 +103,7 @@ theorem bessel_i0_f64_loop_eq (q t s : Float) (k : Std.Usize) (hk : k.val ≤ 50
 theorem bessel_i0_f64_eq (x : Float) : special.bessel_i0_f64 x = ok (i0_f64 x) :=
   bessel_i0_f64_loop_eq _ _ _ 1#usize (by simp)
 
-/-- Term `k` as the code computes it: `t₀ = 1`, `t_(k+1) = (t_k·q)/((k+1)·(k+1))`. -/
+/-- Term `k` as the code computes it: `t₀ = 1`, `t_(k+1) = t_k·(q/((k+1)·(k+1)))`. -/
 def i0Term_f64 (q : Float) : ℕ → Float
   | 0 => i0One_f64
   | k + 1 => i0Step_f64 q (i0Term_f64 q k) (k + 1)
@@ -278,11 +279,11 @@ theorem one_le_real_i0_f64 (x : Float) (h : (i0_f64 x).isFinite = true) :
       refine ⟨h2.1, fun hj1 => ?_⟩
       obtain ⟨j', rfl⟩ : ∃ j', j = j' + 1 := ⟨j - 1, by omega⟩
       have h3 : (i0Step_f64 q (i0Term_f64 q (j' + 1)) (j' + 2)).isFinite = true := h2.2
-      exact (analog.isFinite_of_mul_f64 _ _ (complex.isFinite_of_div_f64 _ _ h3)).1
+      exact (analog.isFinite_of_mul_f64 _ _ h3).1
   -- So `q` is finite, and so is `x * x`; the value of `q` is at least 0.
   have hs1 : (i0Step_f64 q i0One_f64 1).isFinite = true := (hfin 1 hm1).2 le_rfl
   have hqf : q.isFinite = true :=
-    (analog.isFinite_of_mul_f64 _ _ (complex.isFinite_of_div_f64 _ _ hs1)).2
+    complex.isFinite_of_div_f64 _ _ (analog.isFinite_of_mul_f64 _ _ hs1).2
   have hpf := (analog.isFinite_of_mul_f64 _ _ hqf).2
   have hxf := (analog.isFinite_of_mul_f64 _ _ hpf).1
   have hq0 : 0 ≤ real_f64 q := by
@@ -297,14 +298,13 @@ theorem one_le_real_i0_f64 (x : Float) (h : (i0_f64 x).isFinite = true) :
     | zero => rw [show i0Term_f64 q 0 = i0One_f64 from rfl, real_i0One_f64]; norm_num
     | succ j ih =>
       have htf : (i0Step_f64 q (i0Term_f64 q j) (j + 1)).isFinite = true := (hfin _ hj).2 (by omega)
-      have hmf := complex.isFinite_of_div_f64 _ _ htf
+      obtain ⟨htj, hwf⟩ := analog.isFinite_of_mul_f64 _ _ htf
       have hkk := kk_f64 (j + 1) (by omega)
-      have htj := (analog.isFinite_of_mul_f64 _ _ hmf).1
       show 0 ≤ real_f64 (i0Step_f64 q (i0Term_f64 q j) (j + 1))
       unfold i0Step_f64
-      rw [real_div_f64 _ _ hmf hkk.1 htf, real_mul_f64 _ _ htj hqf hmf, hkk.2]
-      exact roundAt_nonneg_f64 (div_nonneg (roundAt_nonneg_f64 (mul_nonneg (ih (by omega)) hq0))
-        (by positivity))
+      rw [real_mul_f64 _ _ htj hwf htf, real_div_f64 _ _ hqf hkk.1 hwf, hkk.2]
+      exact roundAt_nonneg_f64 (mul_nonneg (ih (by omega)) (roundAt_nonneg_f64
+        (div_nonneg hq0 (by positivity))))
   -- The sums never go down.
   have hsum : ∀ j ≤ m, 1 ≤ real_f64 (i0Sum_f64 q j) := by
     intro j hj
@@ -372,43 +372,57 @@ theorem approx_f64_bounds {a A : ℝ} {n : ℕ} (hn : n ≤ 2600) (hA : 0 ≤ A)
   · calc a ≤ (1 + i0U_f64) ^ n * A := h.2
       _ ≤ 2 * A := mul_le_mul_of_nonneg_right h1 hA
 
-/-- `e^700 ≤ 2^1010`, from `e < 2.7182818286`. -/
-theorem exp_700_le : Real.exp 700 ≤ 2 ^ 1010 := by
+/-- **`I₀(X) ≤ 1.1·2^1023` for `|X| ≤ 713`**, just over half the largest finite value: from
+`besselI0_real_le_mul_exp` at `Y = 356.5`, squared, with `e < 2.7182818286`. -/
+theorem besselI0_real_le_f64 {X : ℝ} (hX : |X| ≤ 713) :
+    besselI0_real X ≤ 11 / 10 * 2 ^ 1023 := by
+  have h := besselI0_real_le_mul_exp (x := X) (Y := 713 / 2) (K := 356) (by linarith)
+    (by norm_num) (by norm_num)
+  refine h.trans ?_
   have he : Real.exp 1 ≤ 27182818286 / 10 ^ 10 := by
     have := Real.exp_one_lt_d9; norm_num at this ⊢; linarith
-  have hn : ((27182818286 : ℕ) : ℝ) ^ 700 ≤ (2 : ℝ) ^ 1010 * ((10 ^ 10 : ℕ) : ℝ) ^ 700 := by
-    have h : (27182818286 : ℕ) ^ 700 ≤ 2 ^ 1010 * (10 ^ 10) ^ 700 := by decide +kernel
+  have hsq : Real.exp (713 / 2) ^ 2 ≤ (27182818286 / 10 ^ 10) ^ 713 := by
+    rw [← Real.exp_nat_mul]
+    calc Real.exp (((2 : ℕ) : ℝ) * (713 / 2)) = Real.exp 1 ^ 713 := by
+          rw [← Real.exp_nat_mul]; norm_num
+      _ ≤ _ := pow_le_pow_left₀ (Real.exp_pos 1).le he 713
+  have hn : (713 ^ 356) ^ 2 * 27182818286 ^ 713 * 100 ≤
+      121 * (2 ^ 1023) ^ 2 * (2 ^ 356 * ((356 ! : ℕ) : ℝ)) ^ 2 * (10 ^ 10) ^ 713 := by
+    have h : (713 ^ 356) ^ 2 * 27182818286 ^ 713 * 100 ≤
+        121 * (2 ^ 1023) ^ 2 * (2 ^ 356 * 356 !) ^ 2 * (10 ^ 10) ^ 713 := by decide +kernel
     exact_mod_cast h
-  calc Real.exp 700 = Real.exp 1 ^ 700 := by rw [← Real.exp_nat_mul]; norm_num
-    _ ≤ (27182818286 / 10 ^ 10) ^ 700 := pow_le_pow_left₀ (Real.exp_pos 1).le he 700
-    _ = ((27182818286 : ℕ) : ℝ) ^ 700 / ((10 ^ 10 : ℕ) : ℝ) ^ 700 := by rw [div_pow]; norm_num
-    _ ≤ 2 ^ 1010 := by rw [div_le_iff₀ (by positivity)]; exact hn
+  have hF : (0 : ℝ) < ((356 ! : ℕ) : ℝ) := by positivity
+  refine le_of_sq_le_sq ?_ (by positivity)
+  generalize ((356 ! : ℕ) : ℝ) = F at *
+  rw [mul_pow]
+  calc ((713 / 2) ^ 356 / F) ^ 2 * Real.exp (713 / 2) ^ 2
+      ≤ ((713 / 2) ^ 356 / F) ^ 2 * (27182818286 / 10 ^ 10) ^ 713 := by gcongr
+    _ = (713 ^ 356) ^ 2 * 27182818286 ^ 713 / ((2 ^ 356 * F) ^ 2 * (10 ^ 10) ^ 713) := by
+        simp only [div_pow, mul_pow]; field_simp
+    _ ≤ 121 * (2 ^ 1023) ^ 2 / 100 := by
+        rw [div_le_div_iff₀ (by positivity) (by norm_num)]
+        calc _ ≤ _ := hn
+          _ = _ := by ring
+    _ = (11 / 10 * 2 ^ 1023) ^ 2 := by ring
 
-/-- `e^|X| ≤ 2^1010` for `|X| ≤ 700`. -/
-theorem exp_abs_le_f64 {X : ℝ} (hX : |X| ≤ 700) : Real.exp |X| ≤ 2 ^ 1010 :=
-  (Real.exp_le_exp.mpr hX).trans exp_700_le
+/-- `1.9·2^1023` is below the largest finite value. -/
+theorem maxFinite_f64_ge_mul : 19 / 10 * (2 : ℝ) ^ 1023 ≤ maxFinite_f64 := by
+  rw [maxFinite_f64_eq]; norm_num
 
-/-- The largest product the loop forms, `q·t_(k-1) = k²·t_k`, and the largest sum are far below
-the largest finite binary64 value: `(|X|/2 + 1)·e^|X|/(2π) ≤ 59·2^1010` and `I₀(X) ≤ 2^1010`
-for `|X| ≤ 700`; the largest finite value is at least `8192·2^1010`. -/
-theorem peak_le_f64 {X : ℝ} (hX : |X| ≤ 700) :
-    (|X| / 2 + 1) * Real.exp |X| / (2 * Real.pi) ≤ 59 * 2 ^ 1010 := by
-  have hpi := Real.pi_gt_three
-  have he := exp_abs_le_f64 hX
-  have he0 := Real.exp_pos |X|
-  have h1 : |X| / 2 + 1 ≤ 351 := by linarith
-  rw [div_le_iff₀ (by positivity)]
-  have hP : (0 : ℝ) < 2 ^ 1010 := by positivity
-  generalize (2 : ℝ) ^ 1010 = P at *
-  calc (|X| / 2 + 1) * Real.exp |X| ≤ 351 * P :=
-        mul_le_mul h1 he he0.le (by norm_num)
-    _ ≤ 59 * P * (2 * Real.pi) := by nlinarith
+/-- `(1 + u)^n ≤ 1.001` for `n ≤ 2600`. -/
+theorem i0U_f64_pow_le (n : ℕ) (hn : n ≤ 2600) : (1 + i0U_f64) ^ n ≤ 1001 / 1000 := by
+  have hnr : (n : ℝ) ≤ 2600 := by exact_mod_cast hn
+  have hu := i0U_f64_nonneg
+  have hnu : (n : ℝ) * i0U_f64 ≤ 2600 * i0U_f64 := by gcongr
+  have h26 : 2600 * i0U_f64 ≤ 1 / 5000 := by unfold i0U_f64; norm_num
+  refine (one_add_pow_le hu n (by linarith)).trans ?_
+  rw [div_le_iff₀ (by linarith)]; linarith
 
-/-- **One step of the loop, before it stops**, for `|X| ≤ 700` and `Q = X²/4 ≥ 2⁻⁸⁹²`: if term
+/-- **One step of the loop, before it stops**, for `|X| ≤ 713` and `Q = X²/4 ≥ 2⁻⁸⁹²`: if term
 `j < 499` and sum `j` are finite and within `(1 ± u)^(4j)` and `(1 ± u)^(5j)` of the exact ones,
 and the test fails at `j`, then term and sum `j + 1` are finite and within `(1 ± u)^(4(j+1))`
 and `(1 ± u)^(5(j+1))`. -/
-theorem i0_f64_step (q : Float) (X : ℝ) (j : ℕ) (hj : j < 499) (hX : |X| ≤ 700)
+theorem i0_f64_step (q : Float) (X : ℝ) (j : ℕ) (hj : j < 499) (hX : |X| ≤ 713)
     (hQ0 : (2 : ℝ) ^ (-892 : ℤ) ≤ X ^ 2 / 4) (hqf : q.isFinite = true)
     (hqa : Approx i0U_f64 (real_f64 q) (X ^ 2 / 4) 2)
     (htf : (i0Term_f64 q j).isFinite = true) (hsf : (i0Sum_f64 q j).isFinite = true)
@@ -437,11 +451,9 @@ theorem i0_f64_step (q : Float) (X : ℝ) (j : ℕ) (hj : j < 499) (hX : |X| ≤
     rwa [i0Term_real_zero] at this
   have hSI : ∑ k ∈ Finset.range (j + 1 + 1), i0Term_real Q k ≤ besselI0_real X := by
     rw [hQdef]; exact sum_le_besselI0_real X (j + 1 + 1)
-  have hIe : besselI0_real X ≤ 2 ^ 1010 := (besselI0_real_le_exp X).trans (exp_abs_le_f64 hX)
-  have hmax : (8192 : ℝ) * 2 ^ 1010 ≤ maxFinite_f64 := by
-    have h := maxFinite_f64_ge
-    rw [show (1020 : ℕ) = 10 + 1010 by norm_num, pow_add] at h; linarith
-  have hP : (0 : ℝ) < 2 ^ 1010 := by positivity
+  have hIe := besselI0_real_le_f64 hX
+  have hmax := maxFinite_f64_ge_mul
+  have hP : (0 : ℝ) < 2 ^ 1023 := by positivity
   obtain ⟨hq1, hq2⟩ := approx_f64_bounds (by norm_num) hQ hqa
   obtain ⟨ht1, ht2⟩ := approx_f64_bounds (by omega) hT0 hta
   obtain ⟨hs1, hs2⟩ := approx_f64_bounds (by omega) hS0 hsa
@@ -457,8 +469,8 @@ theorem i0_f64_step (q : Float) (X : ℝ) (j : ℕ) (hj : j < 499) (hX : |X| ≤
   have hcf : (i0Tol_f64 * s).isFinite = true := by
     apply isFinite_mul_f64 _ _ htol hsf
     rw [real_i0Tol_f64, abs_mul, abs_of_pos h53, abs_of_nonneg hs0]
-    have : 2 ^ (-53 : ℤ) * real_f64 s ≤ real_f64 s := mul_le_of_le_one_left hs0 h53'
-    linarith
+    exact (mul_le_of_le_one_left hs0 h53').trans
+      (abs_le.mp (abs_real_le_maxFinite_f64 _ hsf)).2
   have hc := abs_real_mul_sub_le_f64 _ _ htol hsf hcf
   rw [real_i0Tol_f64, abs_mul, abs_of_pos h53, abs_of_nonneg hs0, hu0, hη] at hc
   have hc0 : 0 ≤ real_f64 (i0Tol_f64 * s) := by
@@ -476,35 +488,8 @@ theorem i0_f64_step (q : Float) (X : ℝ) (j : ℕ) (hj : j < 499) (hX : |X| ≤
     have e4 : (0 : ℝ) < 2 ^ (-53 : ℤ) := by positivity
     simp only [zpow_neg, zpow_ofNat] at *
     linarith
-  -- The product `t·q`.
-  have hz1 : (2 : ℝ) ^ (-949 : ℤ) ≤ real_f64 t * real_f64 q := by
-    have e1 : (2 : ℝ) ^ (-949 : ℤ) = 2 ^ (-56 : ℤ) * (2 ^ (-892 : ℤ) / 2) := by
-      rw [show (-949 : ℤ) = -56 + (-892 + -1) by norm_num, zpow_add₀ (by norm_num),
-        zpow_add₀ (by norm_num)]; norm_num
-    rw [e1]
-    have hq3 : 2 ^ (-892 : ℤ) / 2 ≤ real_f64 q := by
-      simp only [zpow_neg, zpow_ofNat] at *; linarith
-    exact mul_le_mul (hcl.trans hgt.le) hq3 (by positivity) ht0
+  -- The quotient `w = q/(j + 1)²`, by an exact number.
   have hkk := kk_f64 (j + 1) (by omega)
-  have hTQ : i0Term_real Q j * Q = ((j + 1 : ℕ) : ℝ) ^ 2 * i0Term_real Q (j + 1) := by
-    rw [i0Term_real_succ]; field_simp
-  have hpeak := sq_mul_i0Term_real_le X (j + 1) (by omega)
-  rw [← hQdef, ← hTQ] at hpeak
-  have hpk := peak_le_f64 hX
-  have hz1u : real_f64 t * real_f64 q ≤ 4 * (59 * 2 ^ 1010) := by
-    calc real_f64 t * real_f64 q ≤ (2 * i0Term_real Q j) * (2 * Q) :=
-          mul_le_mul ht2 hq2 (by linarith) (by linarith)
-      _ = 4 * (i0Term_real Q j * Q) := by ring
-      _ ≤ 4 * (59 * 2 ^ 1010) := by linarith
-  have hmf : (t * q).isFinite = true := by
-    apply isFinite_mul_f64 _ _ htf hqf
-    rw [abs_of_nonneg (by positivity)]; linarith
-  have h949 : (2 : ℝ) ^ (-1000 : ℤ) ≤ 2 ^ (-949 : ℤ) :=
-    zpow_le_zpow_right₀ (by norm_num) (by norm_num)
-  have hme := rel_err_f64 (by rw [abs_of_nonneg (by positivity)]; linarith [hz1])
-    (abs_real_mul_sub_le_f64 _ _ htf hqf hmf)
-  have hma := approx_mul hu hu1.le hT0 hQ hta hqa hme
-  -- The quotient by `(j + 1)²`, exact.
   have hk2 : (1 : ℝ) ≤ ((j + 1 : ℕ) : ℝ) ^ 2 := by
     have : (1 : ℝ) ≤ ((j + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos j
     nlinarith
@@ -512,44 +497,79 @@ theorem i0_f64_step (q : Float) (X : ℝ) (j : ℕ) (hj : j < 499) (hX : |X| ≤
     have : ((j + 1 : ℕ) : ℝ) ≤ 500 := by exact_mod_cast (by omega : j + 1 ≤ 500)
     have h0 : (0 : ℝ) ≤ ((j + 1 : ℕ) : ℝ) := Nat.cast_nonneg _
     nlinarith
-  have hm0 : 0 ≤ real_f64 (t * q) := by
-    rw [real_mul_f64 _ _ htf hqf hmf]; exact roundAt_nonneg_f64 (by positivity)
-  have hdf : (i0Term_f64 q (j + 1)).isFinite = true := by
-    show ((t * q) / (castNat_f64 (j + 1) * castNat_f64 (j + 1))).isFinite = true
-    apply isFinite_div_f64 _ _ hmf hkk.1 (by rw [hkk.2]; positivity)
+  have hq0 : 0 ≤ real_f64 q := by linarith
+  have hq3 : (2 : ℝ) ^ (-893 : ℤ) ≤ real_f64 q := by
+    have e1 : (2 : ℝ) ^ (-893 : ℤ) = 2 ^ (-892 : ℤ) / 2 := by
+      rw [show (-893 : ℤ) = -892 + -1 by norm_num, zpow_add₀ (by norm_num)]; norm_num
+    rw [e1]
+    simp only [zpow_neg, zpow_ofNat] at *; linarith
+  set w := q / (castNat_f64 (j + 1) * castNat_f64 (j + 1)) with hw
+  have hwf : w.isFinite = true := by
+    apply isFinite_div_f64 _ _ hqf hkk.1 (by rw [hkk.2]; positivity)
     rw [hkk.2, abs_div, abs_of_pos (show (0 : ℝ) < ((j + 1 : ℕ) : ℝ) ^ 2 by positivity)]
-    exact (div_le_self (abs_nonneg _) hk2).trans (abs_real_le_maxFinite_f64 _ hmf)
-  have hml : (2 : ℝ) ^ (-950 : ℤ) ≤ real_f64 (t * q) := by
-    have := (abs_le.mp hme).1
+    exact (div_le_self (abs_nonneg _) hk2).trans (abs_real_le_maxFinite_f64 _ hqf)
+  have hz1 : (2 : ℝ) ^ (-911 : ℤ) ≤ real_f64 q / ((j + 1 : ℕ) : ℝ) ^ 2 := by
+    rw [le_div_iff₀ (by positivity)]
+    calc (2 : ℝ) ^ (-911 : ℤ) * ((j + 1 : ℕ) : ℝ) ^ 2 ≤ 2 ^ (-911 : ℤ) * 2 ^ 18 :=
+          mul_le_mul_of_nonneg_left hk2u (by positivity)
+      _ = 2 ^ (-893 : ℤ) := by
+          rw [← zpow_natCast, ← zpow_add₀ (by norm_num)]; norm_num
+      _ ≤ _ := hq3
+  have hwe := abs_real_div_sub_le_f64 _ _ hqf hkk.1 hwf
+  rw [hkk.2] at hwe
+  have hwe' := rel_err_f64 (by
+      rw [abs_of_nonneg (by positivity)]
+      exact le_trans (zpow_le_zpow_right₀ (by norm_num) (by norm_num)) hz1) hwe
+  have hwa := approx_div hu hu1.le hQ (by positivity) hqa hwe'
+  have hw0 : 0 ≤ real_f64 w := approx_nonneg hu1.le (by positivity) hwa
+  have hwl : (2 : ℝ) ^ (-912 : ℤ) ≤ real_f64 w := by
+    have := (abs_le.mp hwe').1
     rw [abs_of_nonneg (by positivity)] at this
-    have e1 : (2 : ℝ) ^ (-950 : ℤ) = 2 ^ (-949 : ℤ) / 2 := by
-      rw [show (-950 : ℤ) = -949 + -1 by norm_num, zpow_add₀ (by norm_num)]; norm_num
+    have e1 : (2 : ℝ) ^ (-912 : ℤ) = 2 ^ (-911 : ℤ) / 2 := by
+      rw [show (-912 : ℤ) = -911 + -1 by norm_num, zpow_add₀ (by norm_num)]; norm_num
     have hu2 : i0U_f64 ≤ 1 / 2 := by unfold i0U_f64; norm_num
-    have h2 : i0U_f64 * (real_f64 t * real_f64 q) ≤ 1 / 2 * (real_f64 t * real_f64 q) :=
+    have h2 : i0U_f64 * (real_f64 q / ((j + 1 : ℕ) : ℝ) ^ 2) ≤
+        1 / 2 * (real_f64 q / ((j + 1 : ℕ) : ℝ) ^ 2) :=
       mul_le_mul_of_nonneg_right hu2 (by positivity)
-    simp only [zpow_neg, zpow_ofNat] at *
+    rw [e1]
     linarith
-  have hde := abs_real_div_sub_le_f64 _ _ hmf hkk.1 hdf
-  rw [hkk.2] at hde
-  have hde' := rel_err_f64 (by
-      rw [abs_div, abs_of_nonneg hm0, abs_of_pos (by positivity), le_div_iff₀ (by positivity)]
-      have e1 : (2 : ℝ) ^ (-1000 : ℤ) * 2 ^ 18 ≤ 2 ^ (-950 : ℤ) := by
-        rw [← zpow_natCast, ← zpow_add₀ (by norm_num)]
-        exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
-      calc (2 : ℝ) ^ (-1000 : ℤ) * ((j + 1 : ℕ) : ℝ) ^ 2 ≤ 2 ^ (-1000 : ℤ) * 2 ^ 18 :=
-            mul_le_mul_of_nonneg_left hk2u (by positivity)
-        _ ≤ _ := e1.trans hml) hde
-  have hta' := approx_div hu hu1.le (mul_nonneg hT0 hQ) (by positivity) hma hde'
-  rw [hTQ, mul_div_cancel_left₀ _ (by positivity)] at hta'
-  have hta'' : Approx i0U_f64 (real_f64 (i0Term_f64 q (j + 1))) (i0Term_real Q (j + 1))
-      (4 * (j + 1)) := by
-    rw [show 4 * (j + 1) = 4 * j + 2 + 1 + 1 by ring]; exact hta'
-  -- The sum.
+  -- The product `t·w`.
+  have hT1 : i0Term_real Q j * (Q / ((j + 1 : ℕ) : ℝ) ^ 2) = i0Term_real Q (j + 1) := by
+    rw [i0Term_real_succ]; ring
   have hT10 := i0Term_real_nonneg hQ (j + 1)
-  obtain ⟨ht'1, ht'2⟩ := approx_f64_bounds (by omega) hT10 hta''
   have hsum_eq : ∑ k ∈ Finset.range (j + 1 + 1), i0Term_real Q k =
       ∑ k ∈ Finset.range (j + 1), i0Term_real Q k + i0Term_real Q (j + 1) :=
     Finset.sum_range_succ _ _
+  have hz2 : (2 : ℝ) ^ (-968 : ℤ) ≤ real_f64 t * real_f64 w := by
+    rw [show (-968 : ℤ) = -56 + -912 by norm_num, zpow_add₀ (by norm_num)]
+    exact mul_le_mul (hcl.trans hgt.le) hwl (by positivity) ht0
+  have hz2u : real_f64 t * real_f64 w ≤ 1001 / 1000 * i0Term_real Q (j + 1) := by
+    calc real_f64 t * real_f64 w
+        ≤ ((1 + i0U_f64) ^ (4 * j) * i0Term_real Q j) *
+            ((1 + i0U_f64) ^ (2 + 1) * (Q / ((j + 1 : ℕ) : ℝ) ^ 2)) :=
+          mul_le_mul hta.2 hwa.2 hw0 (by positivity)
+      _ = (1 + i0U_f64) ^ (4 * j + 3) * i0Term_real Q (j + 1) := by rw [← hT1]; ring
+      _ ≤ _ := mul_le_mul_of_nonneg_right (i0U_f64_pow_le _ (by omega)) hT10
+  have hdf : (i0Term_f64 q (j + 1)).isFinite = true := by
+    show (t * w).isFinite = true
+    apply isFinite_mul_f64 _ _ htf hwf
+    rw [abs_of_nonneg (by positivity)]
+    linarith
+  have hme := rel_err_f64 (by
+      rw [abs_of_nonneg (by positivity)]
+      exact le_trans (zpow_le_zpow_right₀ (by norm_num) (by norm_num)) hz2)
+    (abs_real_mul_sub_le_f64 _ _ htf hwf hdf)
+  have hta'' : Approx i0U_f64 (real_f64 (i0Term_f64 q (j + 1))) (i0Term_real Q (j + 1))
+      (4 * (j + 1)) := by
+    have := approx_mul hu hu1.le hT0 (by positivity) hta hwa hme
+    rw [hT1] at this
+    rw [show 4 * (j + 1) = 4 * j + (2 + 1) + 1 by ring]; exact this
+  -- The sum.
+  have ht'1 : 0 ≤ real_f64 (i0Term_f64 q (j + 1)) := approx_nonneg hu1.le hT10 hta''
+  have hts : real_f64 s + real_f64 (i0Term_f64 q (j + 1)) ≤ 1001 / 1000 * besselI0_real X := by
+    have h1 := hsa.2.trans (mul_le_mul_of_nonneg_right (i0U_f64_pow_le _ (by omega)) hS0)
+    have h2 := hta''.2.trans (mul_le_mul_of_nonneg_right (i0U_f64_pow_le _ (by omega)) hT10)
+    linarith
   have haf : (i0Sum_f64 q (j + 1)).isFinite = true := by
     show (s + i0Term_f64 q (j + 1)).isFinite = true
     apply isFinite_add_f64 _ _ hsf hdf
@@ -564,19 +584,17 @@ theorem i0_f64_step (q : Float) (X : ℝ) (j : ℕ) (hj : j < 499) (hX : |X| ≤
   rw [← hsum_eq] at hsa'
   exact ⟨hdf, haf, hta'', hsa'⟩
 
-/-- `q = 0.25·(x·x)` for a finite `x` of value `X` with `2⁻⁸⁹⁰ ≤ X² ≤ 700²`: finite, and within
+/-- `q = 0.25·(x·x)` for a finite `x` of value `X` with `2⁻⁸⁹⁰ ≤ X² ≤ 713²`: finite, and within
 `(1 ± u)²` of `X²/4`. -/
-theorem i0Q_f64_approx (x : Float) (hx : x.isFinite = true) (hX : |real_f64 x| ≤ 700)
+theorem i0Q_f64_approx (x : Float) (hx : x.isFinite = true) (hX : |real_f64 x| ≤ 713)
     (hX0 : (2 : ℝ) ^ (-890 : ℤ) ≤ real_f64 x ^ 2) :
     (i0Q_f64 x).isFinite = true ∧ Approx i0U_f64 (real_f64 (i0Q_f64 x)) (real_f64 x ^ 2 / 4) 2 := by
   set X := real_f64 x
   have hu := i0U_f64_nonneg
   have hu1 := i0U_f64_lt_one
-  have hmax : (8192 : ℝ) * 2 ^ 1010 ≤ maxFinite_f64 := by
-    have h := maxFinite_f64_ge
-    rw [show (1020 : ℕ) = 10 + 1010 by norm_num, pow_add] at h; linarith
+  have hmax := maxFinite_f64_ge_mul
   have hXX : X * X = X ^ 2 := by ring
-  have hX2 : X ^ 2 ≤ 490000 := by
+  have hX2 : X ^ 2 ≤ 508369 := by
     have := sq_abs X; nlinarith [abs_nonneg X]
   have hpf : (x * x).isFinite = true := by
     apply isFinite_mul_f64 _ _ hx hx
@@ -606,15 +624,15 @@ theorem i0Q_f64_approx (x : Float) (hx : x.isFinite = true) (hX : |real_f64 x| �
   rw [show X ^ 2 / 4 = 1 / 4 * X ^ 2 by ring]
   exact hqa
 
-/-- **Far past the peak, the terms are negligible**: for `0 ≤ Q ≤ 123000`, term 499 is at most
+/-- **Far past the peak, the terms are negligible**: for `0 ≤ Q ≤ 127093`, term 499 is at most
 `10⁻²⁰` times the sum of terms 0 to 499. -/
-theorem i0Term_real_499_le {Q : ℝ} (hQ : 0 ≤ Q) (hQu : Q ≤ 123000) :
+theorem i0Term_real_499_le {Q : ℝ} (hQ : 0 ≤ Q) (hQu : Q ≤ 127093) :
     i0Term_real Q 499 ≤ (∑ k ∈ Finset.range 500, i0Term_real Q k) / 10 ^ 20 := by
   have h := i0Term_real_le_of_ratio hQ hQu 350 149
-  have hn : (123000 : ℝ) ^ 149 * ((350 ! : ℕ) : ℝ) ^ 2 * 10 ^ 20 ≤ ((499 ! : ℕ) : ℝ) ^ 2 := by
-    have h' : (123000 : ℕ) ^ 149 * (350 !) ^ 2 * 10 ^ 20 ≤ (499 !) ^ 2 := by decide +kernel
+  have hn : (127093 : ℝ) ^ 149 * ((350 ! : ℕ) : ℝ) ^ 2 * 10 ^ 20 ≤ ((499 ! : ℕ) : ℝ) ^ 2 := by
+    have h' : (127093 : ℕ) ^ 149 * (350 !) ^ 2 * 10 ^ 20 ≤ (499 !) ^ 2 := by decide +kernel
     exact_mod_cast h'
-  have hf : (123000 : ℝ) ^ 149 * ((350 ! : ℕ) : ℝ) ^ 2 / (((350 + 149) ! : ℕ) : ℝ) ^ 2 ≤
+  have hf : (127093 : ℝ) ^ 149 * ((350 ! : ℕ) : ℝ) ^ 2 / (((350 + 149) ! : ℕ) : ℝ) ^ 2 ≤
       1 / 10 ^ 20 := by
     rw [div_le_div_iff₀ (by positivity) (by positivity), one_mul]
     exact hn
@@ -636,9 +654,7 @@ theorem i0_f64_small (x : Float) (hx : x.isFinite = true)
         i0Bound i0U_f64 (2 ^ (-53 : ℤ)) 1 * besselI0_real (real_f64 x) := by
   set X := real_f64 x
   set q := i0Q_f64 x
-  have hmax : (8192 : ℝ) * 2 ^ 1010 ≤ maxFinite_f64 := by
-    have h := maxFinite_f64_ge
-    rw [show (1020 : ℕ) = 10 + 1010 by norm_num, pow_add] at h; linarith
+  have hmax := maxFinite_f64_ge_mul
   have hη := underflowErr_f64_eq
   have hu0 := unitRoundoff_f64_eq
   have hXX : X * X = X ^ 2 := by ring
@@ -671,31 +687,31 @@ theorem i0_f64_small (x : Float) (hx : x.isFinite = true)
   have hq1 : real_f64 q ≤ 2 ^ (-888 : ℤ) := by
     have := (abs_le.mp hqe).2
     simp only [zpow_neg, zpow_ofNat] at *; nlinarith
-  -- Term 1: `(1·q)/(1·1)`.
+  -- Term 1: `1·(q/(1·1))`.
   have hof := isFinite_i0One_f64
-  have h1q : (i0One_f64 * q).isFinite = true := by
-    apply isFinite_mul_f64 _ _ hof hqf
-    rw [real_i0One_f64, one_mul, abs_of_nonneg hq0]
-    simp only [zpow_neg, zpow_ofNat] at *; linarith
-  have h1qe := abs_real_mul_sub_le_f64 _ _ hof hqf h1q
-  rw [real_i0One_f64, one_mul, abs_of_nonneg hq0] at h1qe
-  have h1q0 : 0 ≤ real_f64 (i0One_f64 * q) := by
-    rw [real_mul_f64 _ _ hof hqf h1q, real_i0One_f64, one_mul]; exact roundAt_nonneg_f64 hq0
-  have h1q1 : real_f64 (i0One_f64 * q) ≤ 2 ^ (-887 : ℤ) := by
-    have := (abs_le.mp h1qe).2
-    simp only [zpow_neg, zpow_ofNat] at *; nlinarith
   have hkk := kk_f64 1 (by norm_num)
   simp only [Nat.cast_one, one_pow] at hkk
+  set w := q / (castNat_f64 1 * castNat_f64 1) with hw
+  have hwf : w.isFinite = true := by
+    apply isFinite_div_f64 _ _ hqf hkk.1 (by rw [hkk.2]; norm_num)
+    rw [hkk.2, div_one]; exact abs_real_le_maxFinite_f64 _ hqf
+  have hwe := abs_real_div_sub_le_f64 _ _ hqf hkk.1 hwf
+  rw [hkk.2, div_one, abs_of_nonneg hq0] at hwe
+  have hw0 : 0 ≤ real_f64 w := by
+    rw [real_div_f64 _ _ hqf hkk.1 hwf, hkk.2, div_one]; exact roundAt_nonneg_f64 hq0
+  have hw1 : real_f64 w ≤ 2 ^ (-887 : ℤ) := by
+    have := (abs_le.mp hwe).2
+    simp only [zpow_neg, zpow_ofNat] at *; nlinarith
   have htf : (i0Term_f64 q 1).isFinite = true := by
-    show ((i0One_f64 * q) / (castNat_f64 1 * castNat_f64 1)).isFinite = true
-    apply isFinite_div_f64 _ _ h1q hkk.1 (by rw [hkk.2]; norm_num)
-    rw [hkk.2, div_one]; exact abs_real_le_maxFinite_f64 _ h1q
-  have hte := abs_real_div_sub_le_f64 _ _ h1q hkk.1 htf
-  rw [hkk.2, div_one, abs_of_nonneg h1q0] at hte
+    show (i0One_f64 * w).isFinite = true
+    apply isFinite_mul_f64 _ _ hof hwf
+    rw [real_i0One_f64, one_mul]; exact abs_real_le_maxFinite_f64 _ hwf
+  have hte := abs_real_mul_sub_le_f64 _ _ hof hwf htf
+  rw [real_i0One_f64, one_mul, abs_of_nonneg hw0] at hte
   change |real_f64 (i0Term_f64 q 1) - _| ≤ _ at hte
   have ht0 : 0 ≤ real_f64 (i0Term_f64 q 1) := by
-    show 0 ≤ real_f64 ((i0One_f64 * q) / (castNat_f64 1 * castNat_f64 1))
-    rw [real_div_f64 _ _ h1q hkk.1 htf, hkk.2, div_one]; exact roundAt_nonneg_f64 h1q0
+    show 0 ≤ real_f64 (i0One_f64 * w)
+    rw [real_mul_f64 _ _ hof hwf htf, real_i0One_f64, one_mul]; exact roundAt_nonneg_f64 hw0
   have ht1 : real_f64 (i0Term_f64 q 1) ≤ 2 ^ (-886 : ℤ) := by
     have := (abs_le.mp hte).2
     simp only [zpow_neg, zpow_ofNat] at *; nlinarith
@@ -758,22 +774,20 @@ theorem i0_f64_small (x : Float) (hx : x.isFinite = true)
       _ ≤ i0Bound i0U_f64 (2 ^ (-53 : ℤ)) 1 := h5.trans hB
       _ ≤ i0Bound i0U_f64 (2 ^ (-53 : ℤ)) 1 * besselI0_real X := le_mul_of_one_le_right hB0 hI1
 
-/-- The threshold `tol·s` for a finite sum `s` with `1/2 ≤ s ≤ 2^1011`: finite, at least
+/-- The threshold `tol·s` for a finite sum `s` with `s ≥ 1/2`: finite, at least
 `2⁻⁵⁴·s` and at most `(1 + u)·2⁻⁵³·s`. -/
-theorem i0Tol_mul_f64 (s : Float) (hsf : s.isFinite = true) (hs1 : 1 / 2 ≤ real_f64 s)
-    (hs2 : real_f64 s ≤ 2 ^ 1011) :
+theorem i0Tol_mul_f64 (s : Float) (hsf : s.isFinite = true) (hs1 : 1 / 2 ≤ real_f64 s) :
     (i0Tol_f64 * s).isFinite = true ∧ 2 ^ (-54 : ℤ) * real_f64 s ≤ real_f64 (i0Tol_f64 * s) ∧
       real_f64 (i0Tol_f64 * s) ≤ (1 + i0U_f64) * 2 ^ (-53 : ℤ) * real_f64 s := by
   have htol := isFinite_i0Tol_f64
-  have hmax : (8192 : ℝ) * 2 ^ 1010 ≤ maxFinite_f64 := by
-    have h := maxFinite_f64_ge
-    rw [show (1020 : ℕ) = 10 + 1010 by norm_num, pow_add] at h; linarith
+  have hmax := maxFinite_f64_ge_mul
   have hs0 : 0 ≤ real_f64 s := by linarith
   have h53 : (0 : ℝ) < 2 ^ (-53 : ℤ) := by positivity
+  have hs2 := (abs_le.mp (abs_real_le_maxFinite_f64 _ hsf)).2
   have hcf : (i0Tol_f64 * s).isFinite = true := by
     apply isFinite_mul_f64 _ _ htol hsf
     rw [real_i0Tol_f64, abs_mul, abs_of_pos h53, abs_of_nonneg hs0]
-    simp only [zpow_neg, zpow_ofNat] at *; nlinarith
+    exact (mul_le_of_le_one_left hs0 (by norm_num)).trans hs2
   have hc := abs_real_mul_sub_le_f64 _ _ htol hsf hcf
   rw [real_i0Tol_f64, abs_mul, abs_of_pos h53, abs_of_nonneg hs0, unitRoundoff_f64_eq,
     underflowErr_f64_eq] at hc
@@ -782,11 +796,11 @@ theorem i0Tol_mul_f64 (s : Float) (hsf : s.isFinite = true) (hs1 : 1 / 2 ≤ rea
   · simp only [zpow_neg, zpow_ofNat] at *; nlinarith
   · unfold i0U_f64; simp only [zpow_neg, zpow_ofNat] at *; nlinarith
 
-/-- **The error bound in binary64.** For a finite `x` of value `X` with `|X| ≤ 700`:
+/-- **The error bound in binary64.** For a finite `x` of value `X` with `|X| ≤ 713`:
 `bessel_i0_f64` returns a finite number, the loop stops at a term `m = i0Last_f64 x ≤ 499`, and
 the result is within `i0Bound u tol m · I₀(X)` of `I₀(X)` (`besselI0_real`), with
 `u = 2⁻⁵³ + 2⁻⁷⁵` (`i0U_f64`) and `tol = 2⁻⁵³`. -/
-theorem i0_f64_error (x : Float) (hx : x.isFinite = true) (h700 : |real_f64 x| ≤ 700) :
+theorem i0_f64_error (x : Float) (hx : x.isFinite = true) (h713 : |real_f64 x| ≤ 713) :
     (i0_f64 x).isFinite = true ∧ i0Last_f64 x ≤ 499 ∧
       |real_f64 (i0_f64 x) - besselI0_real (real_f64 x)| ≤
         i0Bound i0U_f64 (2 ^ (-53 : ℤ)) (i0Last_f64 x) * besselI0_real (real_f64 x) := by
@@ -794,7 +808,7 @@ theorem i0_f64_error (x : Float) (hx : x.isFinite = true) (h700 : |real_f64 x| �
   · obtain ⟨hm, hf, he⟩ := i0_f64_small x hx hsmall
     exact ⟨hf, by omega, by rw [hm]; exact he⟩
   push Not at hsmall
-  obtain ⟨hqf, hqa⟩ := i0Q_f64_approx x hx h700 hsmall
+  obtain ⟨hqf, hqa⟩ := i0Q_f64_approx x hx h713 hsmall
   set X := real_f64 x
   set q := i0Q_f64 x
   set m := i0Last_f64 x
@@ -803,9 +817,8 @@ theorem i0_f64_error (x : Float) (hx : x.isFinite = true) (h700 : |real_f64 x| �
   have hQ0 : (2 : ℝ) ^ (-892 : ℤ) ≤ X ^ 2 / 4 := by
     simp only [zpow_neg, zpow_ofNat] at *; linarith
   have hQ : 0 ≤ X ^ 2 / 4 := by positivity
-  have hX2 : X ^ 2 / 4 ≤ 123000 := by
+  have hX2 : X ^ 2 / 4 ≤ 127093 := by
     have := sq_abs X; nlinarith [abs_nonneg X]
-  have hIe : besselI0_real X ≤ 2 ^ 1010 := (besselI0_real_le_exp X).trans (exp_abs_le_f64 h700)
   -- The invariant, up to term `min m 499`.
   have hP : ∀ j, j ≤ 499 → j ≤ m → (i0Term_f64 q j).isFinite = true ∧
       (i0Sum_f64 q j).isFinite = true ∧
@@ -826,10 +839,9 @@ theorem i0_f64_error (x : Float) (hx : x.isFinite = true) (h700 : |real_f64 x| �
       obtain ⟨h1, h2, h3, h4⟩ := ih (by omega) (by omega)
       have hns := not_i0Stops_f64_of_lt x (show j < m by omega)
       simp only [i0Stops_f64, not_or] at hns
-      exact i0_f64_step q X j (by omega) h700 hQ0 hqf hqa h1 h2 h3 h4 hns.2
+      exact i0_f64_step q X j (by omega) h713 hQ0 hqf hqa h1 h2 h3 h4 hns.2
   -- Bounds on a sum `j ≤ 499`.
   have hsb : ∀ j, j ≤ 499 → j ≤ m → 1 / 2 ≤ real_f64 (i0Sum_f64 q j) ∧
-      real_f64 (i0Sum_f64 q j) ≤ 2 ^ 1011 ∧
       (∑ k ∈ Finset.range (j + 1), i0Term_real (X ^ 2 / 4) k) / 2 ≤ real_f64 (i0Sum_f64 q j) := by
     intro j hj hjm
     have hS0 : 0 ≤ ∑ k ∈ Finset.range (j + 1), i0Term_real (X ^ 2 / 4) k :=
@@ -838,19 +850,16 @@ theorem i0_f64_error (x : Float) (hx : x.isFinite = true) (h700 : |real_f64 x| �
       have := Finset.single_le_sum (f := i0Term_real (X ^ 2 / 4))
         (fun k _ => i0Term_real_nonneg hQ k) (Finset.mem_range.mpr (Nat.succ_pos j))
       rwa [i0Term_real_zero] at this
-    have hSI := sum_le_besselI0_real X (j + 1)
     obtain ⟨b1, b2⟩ := approx_f64_bounds (by omega) hS0 (hP j hj hjm).2.2.2
-    refine ⟨by linarith, ?_, b1⟩
-    have : (2 : ℝ) ^ 1011 = 2 * 2 ^ 1010 := by rw [pow_succ]; ring
-    linarith
+    exact ⟨by linarith, b1⟩
   -- The loop stops by term 499.
   have hm499 : m ≤ 499 := by
     by_contra hcon
     obtain ⟨h1, h2, h3, h4⟩ := hP 499 le_rfl (by omega)
-    obtain ⟨b1, b2, b3⟩ := hsb 499 le_rfl (by omega)
+    obtain ⟨b1, b3⟩ := hsb 499 le_rfl (by omega)
     have hns := not_i0Stops_f64_of_lt x (show 499 < m by omega)
     simp only [i0Stops_f64, not_or] at hns
-    obtain ⟨hcf, hcl, -⟩ := i0Tol_mul_f64 _ h2 b1 b2
+    obtain ⟨hcf, hcl, -⟩ := i0Tol_mul_f64 _ h2 b1
     have hT0 := i0Term_real_nonneg hQ 499
     obtain ⟨-, ht2⟩ := approx_f64_bounds (by norm_num) hT0 h3
     have hgt : real_f64 (i0Tol_f64 * i0Sum_f64 q 499) < real_f64 (i0Term_f64 q 499) := by
@@ -870,8 +879,8 @@ theorem i0_f64_error (x : Float) (hx : x.isFinite = true) (h700 : |real_f64 x| �
     nlinarith
   -- At term `m` the test holds.
   obtain ⟨htf, hsf, hta, hsa⟩ := hP m hm499 le_rfl
-  obtain ⟨b1, b2, -⟩ := hsb m hm499 le_rfl
-  obtain ⟨hcf, hcl, hcu⟩ := i0Tol_mul_f64 _ hsf b1 b2
+  obtain ⟨b1, -⟩ := hsb m hm499 le_rfl
+  obtain ⟨hcf, hcl, hcu⟩ := i0Tol_mul_f64 _ hsf b1
   have hstop : i0Term_f64 q m ≤ i0Tol_f64 * i0Sum_f64 q m := by
     rcases i0Stops_f64_last x with h | h
     · omega

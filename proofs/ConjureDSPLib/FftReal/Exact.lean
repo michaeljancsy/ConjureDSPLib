@@ -39,6 +39,10 @@ def ExactTable (trig : ℕ → ℝ) (bits : ℕ) : Prop :=
   ∀ l i, 3 ≤ l → l < bits → i < 2 ^ (l - 1) →
     trig (2 ^ (l - 1) - 4 + i) = Real.cos (i * Real.pi / 2 ^ l)
 
+/-- A table for a size serves every smaller one. -/
+theorem ExactTable.mono {trig : ℕ → ℝ} {m n : ℕ} (h : ExactTable trig n) (hm : m ≤ n) :
+    ExactTable trig m := fun l i h1 h2 h3 => h l i h1 (by omega) h3
+
 theorem ExactTable.level_eq {trig : ℕ → ℝ} {bits : ℕ} (ht : ExactTable trig bits) {j i : ℕ}
     (hj : j + 3 < bits) (hi : i < 2 ^ (j + 2)) :
     level trig (2 ^ (j + 2)) i = Real.cos (i * Real.pi / 2 ^ (j + 3)) :=
@@ -648,6 +652,33 @@ theorem inverse_real_dft (bits : ℕ) (trig x : ℕ → ℝ) (ht : ExactTable tr
   intro k hk
   rw [← inverse_congr _ _ _ _ (forward_real_eq_dft bits trig x ht) k hk]
   exact inverse_real_forward bits trig x ht k hk
+
+/-! ## Linearity -/
+
+/-- The DFT of a sum, in FFTReal's layout. -/
+theorem dftLayout_real_add (K : ℕ) (x y : ℕ → ℝ) (k : ℕ) :
+    dftLayout_real K x k + dftLayout_real K y k = dftLayout_real K (fun q => x q + y q) k := by
+  rw [dftLayout_eq, dftLayout_eq, dftLayout_eq]
+  split_ifs
+  · rw [cosSum, cosSum, cosSum, ← sum_add_distrib]
+    exact sum_congr rfl fun p _ => by ring
+  · rw [sinSum, sinSum, sinSum, ← sum_add_distrib]
+    exact sum_congr rfl fun p _ => by ring
+
+/-- The DFT of a multiple, in FFTReal's layout. -/
+theorem dftLayout_real_mul (K : ℕ) (x : ℕ → ℝ) (a : ℝ) (k : ℕ) :
+    dftLayout_real K x k * a = dftLayout_real K (fun q => x q * a) k := by
+  rw [dftLayout_eq, dftLayout_eq]
+  split_ifs
+  · rw [cosSum, cosSum, sum_mul]
+    exact sum_congr rfl fun p _ => by ring
+  · rw [sinSum, sinSum, sum_mul]
+    exact sum_congr rfl fun p _ => by ring
+
+/-- The DFT of zeros, in FFTReal's layout. -/
+theorem dftLayout_real_zero (K k : ℕ) : dftLayout_real K (fun _ => 0) k = 0 := by
+  rw [dftLayout_eq]
+  split_ifs <;> simp [cosSum, sinSum]
 
 end conjure_dsp_lib.fft_real
 

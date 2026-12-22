@@ -112,8 +112,9 @@
 //!   (`fft_real.inverse_real_dft`), and the forward transform of the inverse of any `f` is `n·f`
 //!   (`fft_real.forward_real_inverse`).
 //! - **Rescaling by a power of two is exact.** For a slice of `n = 2^bits` elements,
-//!   `bits ≤ 30`, [`rescale_f64`] divides a finite element by `n` with no rounding when the result
-//!   is 0 or at least `2^-1022` in size (`2^-126` in `f32`) (`fft_real.rescale_f64_exact`).
+//!   `bits ≤ 30`, [`rescale_f64`] divides a finite element by `n` with no rounding when the exact
+//!   quotient is 0 or at least `2^-1022` in size (`2^-126` in `f32`)
+//!   (`fft_real.rescale_f64_exact`).
 //! - **Negation.** For valid sizes, negating every input negates every output, except that a zero
 //!   may have either sign and that a NaN is only known to stay a NaN (`fft_real.forward_f64_neg`,
 //!   `fft_real.inverse_f64_neg`).

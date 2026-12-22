@@ -1,6 +1,21 @@
 // This file is a port of the coefficient designer and of the portable (FPU) resamplers of HIIR 1.50
-// by Laurent de Soras (http://ldesoras.free.fr/prod.html#src_hiir), distributed under the
-// Do What The Fuck You Want To Public License, Version 2.
+// by Laurent de Soras (https://ldesoras.fr/prod.html#src_hiir), distributed under the following
+// license.
+//
+//             DO WHAT THE FUCK YOU WANT TO PUBLIC LICENSE
+//                     Version 2, December 2004
+//
+//  Copyright (C) 2004 Sam Hocevar <sam@hocevar.net>
+//
+//  Everyone is permitted to copy and distribute verbatim or modified
+//  copies of this license document, and changing it is allowed as long
+//  as the name is changed.
+//
+//             DO WHAT THE FUCK YOU WANT TO PUBLIC LICENSE
+//    TERMS AND CONDITIONS FOR COPYING, DISTRIBUTION AND MODIFICATION
+//
+//   0. You just DO WHAT THE FUCK YOU WANT TO.
+//
 
 //! Half-band low-pass filter for doubling or halving the sample rate, as two chains of
 //! first-order all-pass cells that run at the lower rate.
@@ -16,7 +31,7 @@
 //!
 //! This is a port of the coefficient designer (`PolyphaseIir2Designer`) and the portable resamplers
 //! (`StageProcTpl`, `Upsampler2xTpl`, `Downsampler2xTpl`, the `Fpu` versions) of HIIR 1.50 by
-//! Laurent de Soras (<http://ldesoras.free.fr/prod.html#src_hiir>), under the Do What The Fuck You
+//! Laurent de Soras (<https://ldesoras.fr/prod.html#src_hiir>), under the Do What The Fuck You
 //! Want To Public License, Version 2. HIIR cites R. A. Valenzuela and A. G. Constantinides,
 //! "Digital signal processing schemes for efficient interpolation and decimation", *IEE Proceedings
 //! G*, vol. 130, no. 6, pp. 225–235, December 1983, <https://doi.org/10.1049/ip-g-1.1983.0044>.
@@ -25,7 +40,7 @@
 //! use conjure_dsp_lib::halfband;
 //!
 //! let mut coeffs = [0.0; 8];
-//! halfband::design_for_count_f64(0.04, &mut coeffs); // about 102 dB of stop-band attenuation
+//! halfband::design_for_count_f64(0.04, &mut coeffs); // about 99 dB of stop-band attenuation
 //!
 //! // One pair of state arrays per filter and per channel; zero is silence.
 //! let (mut up_x1, mut up_y1) = ([0.0; 8], [0.0; 8]);
@@ -89,6 +104,9 @@
 //! the bound are in `proofs/README.md`). Each cell can amplify the error of its input by up to
 //! `1 + 2·|a|`, so the bound is loose for long chains.
 //!
+//! **Phase.** The delay varies with frequency. To double the rate with the same delay at every
+//! frequency (linear phase), use [`interp2`](crate::interp2) with a symmetric filter.
+//!
 //! With the `std` feature, the `_fma_` versions compute each cell as
 //! `t = coeffs[i].mul_add(s - y1[i], x1[i])`, one fused multiply-add
 //! (`halfband.upsample_fma_f64_spec` and the others). No error bound is stated for them.
@@ -122,9 +140,31 @@
 //! the coefficients give the stated attenuation and transition, and that they lie in `[0, 1)`, is
 //! measured, not proved. For `tb` of 0.01, 0.0343747, 0.1 and 0.3 and up to 8 coefficients, the
 //! stop band, from `fs·(1/4 + tb/2)` to `fs/2`, stays below `-attenuation_f64(count, tb)` dB within
-//! `1e-3` dB plus `2e-14` in magnitude, at 2000 frequencies (measured, not proved). Many
-//! coefficients with a very narrow transition fall short: with 24 at `tb = 0.001`, the attenuation
-//! at the edge of the stop band is 99 dB, where [`attenuation_f64`] gives 141 dB (measured, not
+//! `1e-3` dB plus `2e-14` in magnitude, at 2000 frequencies (measured, not proved).
+//!
+//! # Limits of the design
+//!
+//! With a narrow transition and many coefficients the filter falls short of the designed
+//! attenuation, [`attenuation_f64`]. The cause is that the series for `q` is cut off after its
+//! fourth term, as in HIIR: 24 coefficients at `tb = 0.001` reach 98.98 dB, and the same design
+//! with an accurate `q` reaches the designed 140.87 dB (measured, not proved). With 1 to 40
+//! coefficients the highest attenuation reached is the one below, so more coefficients do not help;
+//! a wider transition does (measured, not proved):
+//!
+//! | `tb` | lowest designed attenuation missed by more than 0.1 dB | highest attenuation reached |
+//! |---|---|---|
+//! | 0.0001 | 28.0 dB | 54.0 dB |
+//! | 0.001 | 68.9 dB | 99.6 dB |
+//! | 0.003 | 103.8 dB | 134.8 dB |
+//! | 0.01 | 157.6 dB | 192.2 dB |
+//!
+//! So [`coeff_count_f64`] and [`design_f64`] can return a count that does not reach the attenuation
+//! asked for: for 100 dB at `tb = 0.001` they return 18 coefficients, which reach 97.0 dB
+//! (measured, not proved).
+//!
+//! In `f32`, rounding the coefficients also limits the attenuation: 8 coefficients at `tb = 0.01`
+//! reach 69.1 dB of the designed 69.2, 12 at 0.0343747 reach 133.2 of 142.4, and 24 at 0.01 reach
+//! 123.7 of 210.7 (the response computed in `f64` from the rounded coefficients; measured, not
 //! proved).
 //!
 //! Call these through the module, as `halfband::upsample_f32`.
@@ -230,26 +270,28 @@ fn coeff_f64(index: usize, k: f64, q: f64, n: f64) -> f64 {
     (1.0 - x) / (1.0 + x)
 }
 
-/// The number of coefficients for a stop-band attenuation of at least `attenuation_db` with a
-/// transition band of width `transition` (a fraction of the higher sample rate); at least 1.
+/// The number of coefficients designed for a stop-band attenuation of at least `attenuation_db`
+/// with a transition band of width `transition` (a fraction of the higher sample rate); at least 1.
 ///
 /// With `q` the nome of the [module documentation](self#design), `p = libm::pow(10.0,
-/// -attenuation_db / 10.0)` and `r = p / (1.0 - p)`, the order is
-/// `libm::ceil(libm::log(r * r / 16.0) / libm::log(q)) as usize` (Rust's conversion: a negative
-/// number or a NaN gives 0, and one too large `usize::MAX`), and the count is that order divided by
-/// 2, rounded down, or 1 if that is 0 (`halfband.coeff_count_f64_eq`). For an attenuation so small
-/// that HIIR's count comes out negative, this returns 1.
+/// -attenuation_db / 10.0)` and `r = p / (1.0 - p)`, the order is `libm::ceil(libm::log(r * r /
+/// 16.0) / libm::log(q)) as usize` (Rust's conversion: a negative number or a NaN gives 0, and one
+/// too large `usize::MAX`), and the count is that order divided by 2, rounded down, or 1 if that is
+/// 0 (`halfband.coeff_count_f64_eq`). For an attenuation so small that HIIR's count comes out
+/// negative, this returns 1. With a narrow transition the filter can fall short of the attenuation:
+/// see [Limits of the design](self#limits-of-the-design).
 pub fn coeff_count_f64(attenuation_db: f64, transition: f64) -> usize {
     let (_, q) = transition_params_f64(transition);
     count_from_nome_f64(attenuation_db, q)
 }
 
-/// The stop-band attenuation in dB of a filter of `coeff_count` coefficients with a transition band
-/// of width `transition` (a fraction of the higher sample rate).
+/// The designed stop-band attenuation in dB of a filter of `coeff_count` coefficients with a
+/// transition band of width `transition` (a fraction of the higher sample rate).
 ///
 /// With `q` the nome of the [module documentation](self#design), `n = 2.0 * (coeff_count as f64) +
 /// 1.0` and `r = 4.0 * libm::exp(n * 0.5 * libm::log(q))`, returns `-10.0 * libm::log10(r / (1.0 +
-/// r))` (`halfband.attenuation_f64_eq`).
+/// r))` (`halfband.attenuation_f64_eq`). With a narrow transition and many coefficients the filter
+/// does not reach it: see [Limits of the design](self#limits-of-the-design).
 pub fn attenuation_f64(coeff_count: usize, transition: f64) -> f64 {
     let (_, q) = transition_params_f64(transition);
     let n = 2.0 * coeff_count as f64 + 1.0;
@@ -268,12 +310,13 @@ fn fill_f64(coeffs: &mut [f64], filled: usize, count: usize, k: f64, q: f64) {
     }
 }
 
-/// Designs a filter for a stop-band attenuation of at least `attenuation_db` and a transition band
-/// of width `transition` (a fraction of the higher sample rate): returns the number of coefficients
-/// it needs, `count = coeff_count_f64(attenuation_db, transition)`, and writes the first
-/// `min(count, coeffs.len())` of them, leaving the rest of `coeffs` unchanged
-/// (`halfband.design_f64_spec`). When the result is more than `coeffs.len()`, the coefficients
-/// written are not a complete filter.
+/// Designs a filter for a stop-band attenuation of `attenuation_db` and a transition band of width
+/// `transition` (a fraction of the higher sample rate): returns the number of coefficients it
+/// needs, `count = coeff_count_f64(attenuation_db, transition)`, and writes the first `min(count,
+/// coeffs.len())` of them, leaving the rest of `coeffs` unchanged (`halfband.design_f64_spec`).
+/// When the result is more than `coeffs.len()`, the coefficients written are not a complete filter.
+/// With a narrow transition the filter can fall short of the attenuation: see [Limits of the
+/// design](self#limits-of-the-design).
 ///
 /// Coefficient `i` is computed as the [module documentation](self#design) says, with the order of a
 /// filter of `count` coefficients, `n = 2.0 * (count as f64) + 1.0`. Each product and quotient
@@ -293,8 +336,10 @@ pub fn design_f64(attenuation_db: f64, transition: f64, coeffs: &mut [f64]) -> u
 
 /// Designs a filter of `coeffs.len()` coefficients with a transition band of width `transition` (a
 /// fraction of the higher sample rate), and fills `coeffs` with them
-/// (`halfband.design_for_count_f64_spec`). Its attenuation is
-/// `attenuation_f64(coeffs.len(), transition)`. The coefficients are computed as in [`design_f64`].
+/// (`halfband.design_for_count_f64_spec`). Its designed attenuation is
+/// `attenuation_f64(coeffs.len(), transition)`. The coefficients are computed as in [`design_f64`],
+/// and the filter can fall short of that attenuation in the same way: see [Limits of the
+/// design](self#limits-of-the-design).
 pub fn design_for_count_f64(transition: f64, coeffs: &mut [f64]) {
     let (k, q) = transition_params_f64(transition);
     let count = coeffs.len();
@@ -369,6 +414,9 @@ fn run_cells_f64(coeffs: &[f64], x1: &mut [f64], y1: &mut [f64], p0: f64, p1: f6
 /// Upsamples one sample, in `f64`: returns the two output samples `(p0, p1)`, in that order, both
 /// paths starting from `u` (`halfband.upsample_step_f64_spec`). See the
 /// [module documentation](self#processing) for the cells and the state.
+///
+/// With two or more finite coefficients, a NaN or infinite input leaves NaN in the state, from the
+/// next sample at the latest, until it is reset (follows from IEEE 754 rounding, not proved).
 #[inline]
 pub fn upsample_step_f64(coeffs: &[f64], x1: &mut [f64], y1: &mut [f64], u: f64) -> (f64, f64) {
     run_cells_f64(coeffs, x1, y1, u, u)
@@ -377,6 +425,9 @@ pub fn upsample_step_f64(coeffs: &[f64], x1: &mut [f64], y1: &mut [f64], u: f64)
 /// Downsamples one pair of samples, `u0` then `u1`, in `f64`: returns `0.5 * (p0 + p1)`, with `p0`
 /// started from `u1` and `p1` from `u0` (`halfband.downsample_step_f64_spec`). See the
 /// [module documentation](self#processing) for the cells and the state.
+///
+/// With two or more finite coefficients, a NaN or infinite input leaves NaN in the state, from the
+/// next sample at the latest, until it is reset (follows from IEEE 754 rounding, not proved).
 #[inline]
 pub fn downsample_step_f64(
     coeffs: &[f64],
@@ -394,6 +445,9 @@ pub fn downsample_step_f64(
 /// from `u0` (`halfband.downsample_split_step_f64_spec`). `low` is the result of
 /// [`downsample_step_f64`] (`halfband.half_mul_comm_f64`). See the [module
 /// documentation](self#processing) for the cells and the state.
+///
+/// With two or more finite coefficients, a NaN or infinite input leaves NaN in the state, from the
+/// next sample at the latest, until it is reset (follows from IEEE 754 rounding, not proved).
 #[inline]
 pub fn downsample_split_step_f64(
     coeffs: &[f64],
@@ -412,6 +466,9 @@ pub fn downsample_split_step_f64(
 /// writes the two samples of [`upsample_step_f64`] for `input[i]` to `output[2 * i]` and
 /// `output[2 * i + 1]`, and leaves the rest of `output` unchanged (`halfband.upsample_f64_spec`).
 /// The state carries over from block to block.
+///
+/// With two or more finite coefficients, a NaN or infinite input leaves NaN in the state, from the
+/// next sample at the latest, until it is reset (follows from IEEE 754 rounding, not proved).
 pub fn upsample_f64(
     coeffs: &[f64],
     x1: &mut [f64],
@@ -438,6 +495,9 @@ pub fn upsample_f64(
 /// sets `output[i]` to [`downsample_step_f64`] of the pair `input[2 * i]`, `input[2 * i + 1]`, and
 /// leaves the rest of `output` unchanged (`halfband.downsample_f64_spec`). An odd last input sample
 /// is not read. The state carries over from block to block.
+///
+/// With two or more finite coefficients, a NaN or infinite input leaves NaN in the state, from the
+/// next sample at the latest, until it is reset (follows from IEEE 754 rounding, not proved).
 pub fn downsample_f64(
     coeffs: &[f64],
     x1: &mut [f64],
@@ -463,6 +523,9 @@ pub fn downsample_f64(
 /// [`downsample_split_step_f64`] of the pair `input[2 * i]`, `input[2 * i + 1]`, and leaves the
 /// rest of `low` and `high` unchanged (`halfband.downsample_split_f64_spec`). An odd last input
 /// sample is not read. The state carries over from block to block.
+///
+/// With two or more finite coefficients, a NaN or infinite input leaves NaN in the state, from the
+/// next sample at the latest, until it is reset (follows from IEEE 754 rounding, not proved).
 pub fn downsample_split_f64(
     coeffs: &[f64],
     x1: &mut [f64],
@@ -521,6 +584,9 @@ fn run_cells_f32(coeffs: &[f32], x1: &mut [f32], y1: &mut [f32], p0: f32, p1: f3
 /// Upsamples one sample, in `f32`: returns the two output samples `(p0, p1)`, in that order, both
 /// paths starting from `u` (`halfband.upsample_step_f32_spec`). See the
 /// [module documentation](self#processing) for the cells and the state.
+///
+/// With two or more finite coefficients, a NaN or infinite input leaves NaN in the state, from the
+/// next sample at the latest, until it is reset (follows from IEEE 754 rounding, not proved).
 #[inline]
 pub fn upsample_step_f32(coeffs: &[f32], x1: &mut [f32], y1: &mut [f32], u: f32) -> (f32, f32) {
     run_cells_f32(coeffs, x1, y1, u, u)
@@ -529,6 +595,9 @@ pub fn upsample_step_f32(coeffs: &[f32], x1: &mut [f32], y1: &mut [f32], u: f32)
 /// Downsamples one pair of samples, `u0` then `u1`, in `f32`: returns `0.5 * (p0 + p1)`, with `p0`
 /// started from `u1` and `p1` from `u0` (`halfband.downsample_step_f32_spec`). See the
 /// [module documentation](self#processing) for the cells and the state.
+///
+/// With two or more finite coefficients, a NaN or infinite input leaves NaN in the state, from the
+/// next sample at the latest, until it is reset (follows from IEEE 754 rounding, not proved).
 #[inline]
 pub fn downsample_step_f32(
     coeffs: &[f32],
@@ -546,6 +615,9 @@ pub fn downsample_step_f32(
 /// from `u0` (`halfband.downsample_split_step_f32_spec`). `low` is the result of
 /// [`downsample_step_f32`] (`halfband.half_mul_comm_f32`). See the [module
 /// documentation](self#processing) for the cells and the state.
+///
+/// With two or more finite coefficients, a NaN or infinite input leaves NaN in the state, from the
+/// next sample at the latest, until it is reset (follows from IEEE 754 rounding, not proved).
 #[inline]
 pub fn downsample_split_step_f32(
     coeffs: &[f32],
@@ -564,6 +636,9 @@ pub fn downsample_split_step_f32(
 /// writes the two samples of [`upsample_step_f32`] for `input[i]` to `output[2 * i]` and
 /// `output[2 * i + 1]`, and leaves the rest of `output` unchanged (`halfband.upsample_f32_spec`).
 /// The state carries over from block to block.
+///
+/// With two or more finite coefficients, a NaN or infinite input leaves NaN in the state, from the
+/// next sample at the latest, until it is reset (follows from IEEE 754 rounding, not proved).
 pub fn upsample_f32(
     coeffs: &[f32],
     x1: &mut [f32],
@@ -590,6 +665,9 @@ pub fn upsample_f32(
 /// sets `output[i]` to [`downsample_step_f32`] of the pair `input[2 * i]`, `input[2 * i + 1]`, and
 /// leaves the rest of `output` unchanged (`halfband.downsample_f32_spec`). An odd last input sample
 /// is not read. The state carries over from block to block.
+///
+/// With two or more finite coefficients, a NaN or infinite input leaves NaN in the state, from the
+/// next sample at the latest, until it is reset (follows from IEEE 754 rounding, not proved).
 pub fn downsample_f32(
     coeffs: &[f32],
     x1: &mut [f32],
@@ -615,6 +693,9 @@ pub fn downsample_f32(
 /// [`downsample_split_step_f32`] of the pair `input[2 * i]`, `input[2 * i + 1]`, and leaves the
 /// rest of `low` and `high` unchanged (`halfband.downsample_split_f32_spec`). An odd last input
 /// sample is not read. The state carries over from block to block.
+///
+/// With two or more finite coefficients, a NaN or infinite input leaves NaN in the state, from the
+/// next sample at the latest, until it is reset (follows from IEEE 754 rounding, not proved).
 pub fn downsample_split_f32(
     coeffs: &[f32],
     x1: &mut [f32],
@@ -949,6 +1030,7 @@ pub fn downsample_split_fma_f32(
 mod tests {
     use super::*;
     use crate::clip::cubic_f64;
+    use crate::special::agm_f64;
 
     /// A small deterministic generator (xorshift64), so the "random" inputs are the same on every
     /// run and need no dependency.
@@ -1219,13 +1301,104 @@ mod tests {
         }
     }
 
+    /// The attenuation in dB that coefficients reach: the least over 1001 frequencies of the stop
+    /// band, from `1/4 + tb/2` to 1/2, closer together near its edge.
+    fn reached(coeffs: &[f64], tb: f64) -> f64 {
+        let edge = 0.25 + 0.5 * tb;
+        let mut least = f64::INFINITY;
+        for i in 0..=1000 {
+            let t = i as f64 / 1000.0;
+            let (low, _) = powers(coeffs, edge + (0.5 - edge) * t * t * t);
+            least = least.min(-10.0 * libm::log10(low));
+        }
+        assert!(least.is_finite());
+        least
+    }
+
+    /// The shortfall comes from the cut nome series: the same design with the nome from
+    /// `exp(-π·K(k')/K(k))` reaches the designed attenuation.
     #[test]
     fn many_coefficients_fall_short_for_a_narrow_transition() {
-        let c = design(24, 0.001);
-        assert!(attenuation_f64(24, 0.001) > 140.0);
-        let (low, _) = powers(&c, 0.2505);
-        let measured = -10.0 * libm::log10(low);
-        assert!((98.0..100.0).contains(&measured), "{measured}");
+        let (count, tb) = (24, 0.001);
+        let (k, cut) = transition_params_f64(tb);
+        let kp = libm::sqrt((1.0 - k) * (1.0 + k));
+        let exact = libm::exp(-PI * agm_f64(1.0, kp) / agm_f64(1.0, k));
+        for (q, want) in [(cut, 98.98), (exact, 140.87)] {
+            let mut c = [0.0; 24];
+            fill_f64(&mut c, count, count, k, q);
+            let got = reached(&c, tb);
+            assert!((got - want).abs() < 0.01, "{got} against {want}");
+        }
+        let designed = attenuation_f64(count, tb);
+        assert!((designed - 140.87).abs() < 0.01, "{designed}");
+        assert_eq!(coeff_count_f64(100.0, tb), 18);
+        let got = reached(&design(18, tb)[..18], tb);
+        assert!((got - 97.0).abs() < 0.05, "{got}");
+    }
+
+    /// The table of the module documentation: the lowest designed attenuation that is missed by
+    /// more than 0.1 dB, and the highest one reached, with 1 to 40 coefficients.
+    #[test]
+    fn limits_of_narrow_transitions() {
+        for (tb, short_from, best) in [
+            (0.0001, 28.0, 54.0),
+            (0.001, 68.9, 99.6),
+            (0.003, 103.8, 134.8),
+            (0.01, 157.6, 192.2),
+        ] {
+            let (mut first, mut most) = (f64::INFINITY, 0.0);
+            for count in 1..=40 {
+                let mut c = [0.0; 40];
+                design_for_count_f64(tb, &mut c[..count]);
+                let (designed, got) = (attenuation_f64(count, tb), reached(&c[..count], tb));
+                if designed - got > 0.1 {
+                    first = f64::min(first, designed);
+                }
+                most = f64::max(most, got);
+            }
+            assert!((first - short_from).abs() < 0.05, "{tb}: {first}");
+            assert!((most - best).abs() < 0.05, "{tb}: {most}");
+        }
+    }
+
+    #[test]
+    fn coefficients_rounded_to_f32_reach_less() {
+        for (count, tb, designed, want) in [
+            (8, 0.01, 69.2, 69.1),
+            (12, 0.0343747, 142.4, 133.2),
+            (24, 0.01, 210.7, 123.7),
+        ] {
+            let mut c = design(count, tb);
+            for a in &mut c {
+                *a = (*a as f32) as f64;
+            }
+            let (d, got) = (attenuation_f64(count, tb), reached(&c[..count], tb));
+            assert!((d - designed).abs() < 0.05, "{count}, {tb}: {d}");
+            assert!((got - want).abs() < 0.05, "{count}, {tb}: {got}");
+        }
+    }
+
+    #[test]
+    fn nan_and_infinite_inputs_leave_nan_in_the_state() {
+        for count in [2, 8] {
+            let c = design(count, 0.0343747);
+            let c = &c[..count];
+            for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+                let (mut x1, mut y1) = ([0.0; 8], [0.0; 8]);
+                upsample_step_f64(c, &mut x1, &mut y1, bad);
+                for _ in 0..1000 {
+                    let (a, b) = upsample_step_f64(c, &mut x1, &mut y1, 0.0);
+                    assert!(a.is_nan() && b.is_nan());
+                }
+                for (u0, u1) in [(bad, 0.0), (0.0, bad)] {
+                    let (mut x1, mut y1) = ([0.0; 8], [0.0; 8]);
+                    downsample_step_f64(c, &mut x1, &mut y1, u0, u1);
+                    for _ in 0..1000 {
+                        assert!(downsample_step_f64(c, &mut x1, &mut y1, 0.0, 0.0).is_nan());
+                    }
+                }
+            }
+        }
     }
 
     #[test]

@@ -15,11 +15,10 @@
 //!
 //! **Stability.** In exact arithmetic, for `|c| < 1`, with the starting `x1` and every input at
 //! most `M` in size, every output is at most `|y1| + (1 + |c|)·M / (1 - |c|)` in size, where `y1`
-//! is the starting state's (`allpass1.filt_real_abs_le_outBound`). That the filter then passes
-//! every frequency at the same level, changing only its phase, is a standard result, not proved
-//! in Lean (the tests measure it at a few frequencies). [`coeff_f64`] and [`coeff_f32`] give the
-//! `c` whose phase shift is 90° at a chosen corner frequency (a standard result, not proved in
-//! Lean).
+//! is the starting state's (`allpass1.filt_real_abs_le_outBound`). In exact arithmetic its transfer
+//! function has magnitude 1 on the unit circle, where `1 + c·z⁻¹ ≠ 0`
+//! (`halfband.norm_allpass_real`). [`coeff_f64`] and [`coeff_f32`] give the `c` whose phase shift
+//! is 90° at a chosen corner frequency (a standard result, not proved in Lean).
 //!
 //! **Error bound.** For `|c|` below 1 with a little room for rounding, every output of a block of
 //! any length is within a stated distance of the same filter run in exact arithmetic on the

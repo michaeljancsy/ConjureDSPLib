@@ -32,7 +32,9 @@ Every module has `f32` and `f64` versions (functions end in `_f32` / `_f64`, typ
 - `biquad`: second-order filter in transposed direct form II, with coefficients you supply or
   compute from an analog section (`analog::SectionF64`) by the bilinear transform, prewarped so
   that a chosen frequency lands exactly (`CoeffsF64::bilinear`, and `bilinear1` for first-order
-  sections).
+  sections). Also in direct form I, whose state is the previous two inputs and outputs
+  (`step_df1`, `process_df1`), with cascades (`process_df1_cascade`) and one set of coefficients
+  per sample (`process_df1_varying`).
 - `svf`: trapezoidal state-variable filter, with design functions for eight shapes (low-pass,
   high-pass, band-pass, notch, all-pass, bell, low shelf, high shelf), whose formulas follow
   A. Simper (Cytomic).
@@ -80,8 +82,10 @@ Every module has `f32` and `f64` versions (functions end in `_f32` / `_f64`, typ
 
 With the optional cargo feature `std`, `one_pole`, `smoother`, `allpass1`, `biquad` and `svf` also
 have fused multiply-add versions (`step_fma_f64`, `process_fma_f64` and the `_f32` ones, and for
-the smoother also `step_coeff_fma_f64` and `process_coeff_fma_f64`), and `complex` a fused
-multiplication (`mul_fma_f64`, `mul_fma_f32`); see
+the smoother also `step_coeff_fma_f64` and `process_coeff_fma_f64`, and for the direct form I
+biquad `step_df1_fma_f64`, `process_df1_fma_f64`, `process_df1_cascade_fma_f64` and
+`process_df1_varying_fma_f64`), and `complex` a fused multiplication (`mul_fma_f64`,
+`mul_fma_f32`); see
 [Fused multiply-add](#fused-multiply-add-the-std-feature).
 
 ## How to use it
@@ -158,6 +162,9 @@ processor:
 - `allpass1::step_fma_*`: `y = c.mul_add(x - y1, x1)`.
 - `biquad::step_fma_*`: `y = b0.mul_add(x, s1)`, `s1 = b1.mul_add(x, -(a1·y)) + s2`,
   `s2 = b2.mul_add(x, -(a2·y))`.
+- `biquad::step_df1_fma_*`:
+  `y = (-a2).mul_add(y2, (-a1).mul_add(y1, b2.mul_add(x2, b1.mul_add(x1, b0·x))))`. This one is not
+  checked against clang.
 - `svf::step_fma_*`: `hp = ((-(k + g)).mul_add(s1, x) - s2)·d`, `bp = g.mul_add(hp, s1)`,
   `lp = g.mul_add(bp, s2)`, `s1 = g.mul_add(hp, bp)`, `s2 = g.mul_add(bp, lp)`,
   `y = m_lp.mul_add(lp, m_hp.mul_add(hp, m_bp·bp))`. The coefficients come from the same
@@ -166,7 +173,7 @@ processor:
   `(a + ib)·(c + id)`. This one is not checked against clang, and no error bound is proved for
   it.
 
-For the filters, this is how clang contracts the unfused expressions with its default
+For the other filters, this is how clang contracts the unfused expressions with its default
 `-ffp-contract=on`, so on Apple silicon each fused step computes the same as the same step
 written in C or C++ and built with clang (worked out outside Lean, not proved: checked against
 Apple clang 17, arm64, -O2). For the SVF that is the step only: clang also fuses
@@ -207,6 +214,7 @@ substitute for them.
 | `allpass1` | Error bound for every output of a block of any length, against exact arithmetic; in exact arithmetic, the outputs stay bounded when `\|c\| < 1`; the design function computes exactly the stated operations (libm modeled, see below) |
 | `mid_side` | Decoding an encoded pair gives it back exactly (bit for bit, except that a zero may come back with the other sign) when the sum and difference are not rounded and are each 0 or at least `2^-1021` in size (`2^-125` in `f32`); encoding a decoded pair, when the sum and difference are not rounded and twice each input is at most the largest finite value. Both hold for whole multiples of `2^-52` (`2^-23` in `f32`) at most 1 in size. Not exact in general (an example is proved). For finite inputs not too large, each channel of either round trip is within a stated bound of the input. In exact arithmetic the two matrices are inverse to each other |
 | `biquad` | From a zero state (or one matching a given history), equals the textbook recurrence in exact arithmetic; whole-block error bound (*); the bilinear transform computes exactly the stated operations (libm modeled, see below), and in exact arithmetic (for `a0 ≠ 0` and `K ≠ 0`, `a0` the normalizing term and `K` the prewarping constant) its formula is the analog section's `H(s)` at `s = (1/K)·(1 - z⁻¹)/(1 + z⁻¹)` (`z` the digital frequency variable, where `H`'s denominator is nonzero), keeps the gains at DC, at Nyquist (the analog limit at infinity) and at the chosen frequency (each where the analog denominator there is nonzero), and gives `\|a2\| < 1` and `\|a1\| < 1 + a2` for `K > 0` and a stable analog second-order section; nothing about the stored coefficients' responses |
+| `biquad`, direct form I (`*_df1_*`) | Computes exactly the stated operations; the new state is the last two inputs and outputs, whatever the coefficients; with one set of coefficients per sample, every output is the step's formula applied to the actual previous inputs and outputs; two blocks in turn give the outputs and final state of one (with per-sample coefficients, when the first block has one set per sample); a cascade is its sections in turn; for one section with fixed coefficients, whole-block error bound against the textbook recurrence (*) |
 | `svf` | Design functions compute exactly the stated operations (libm modeled, see below); whole-block error bound (*) |
 | `delay` | Exact outputs for any buffer, position and delay; splitting a block changes nothing; reading then writing one sample matches a one-sample block when the delay used is at least 1 (a delay of at least 1 and a buffer of at least 2 samples); the interpolated read computes exactly the stated formula, and at a whole-number delay from 2 to `L - 2` returns the value of the sample `read` returns (a buffer of at most 2^53 samples in `f64`, 2^24 in `f32`, the delay and every sample finite); the read from delay 0 returns the input at a delay of 0 or below, `-∞` or NaN (a buffer of at least 5 samples), and from delay 2 up returns exactly what the interpolated read returns (a finite delay of at least 2, or `+∞`) |
 | `complex` | Addition and multiplication commute and conjugating twice gives the number back, bit for bit (a NaN part is only known to stay NaN); for a finite number, multiplying by one gives its value back; for finite parts and a finite result, each part of a product, and of a quotient (given a nonzero divisor, a finite computed denominator, a scaled denominator that is not tiny, and that libm's `scalbn` scales exactly), is within a stated bound of exact arithmetic; in exact arithmetic, the square root formula squares back to its argument and the quadratic's roots solve the equation (`a ≠ 0`); for real coefficients with the computed `b² - 4ac` at least 0 and no more than half the largest finite value, both computed roots have imaginary part `±0` (given no overflow, divisors that are not tiny, and hypotheses about libm) |
@@ -234,7 +242,8 @@ below 1, with constants linking the measure to the two values (`biquad.Contracti
 `svf.Contraction`, both the structure `two_state.Contraction` in
 `proofs/ConjureDSPLib/TwoState.lean`), and further conditions.
 One is supplied for biquads whose poles are inside the unit circle (complex, distinct real or
-repeated real), and for the SVF with complex poles.
+repeated real), and for the SVF with complex poles. Direct form I uses the contraction of the
+transposed form with the same coefficients.
 
 Things to know before relying on the error bounds:
 
@@ -283,7 +292,12 @@ In the namespace `conjure_dsp_lib`; each `_f64` theorem here has an `_f32` count
   `mid_side.encode_decode_real`.
 - `biquad`: `biquad.process_f64_spec`, `biquad.process_f64_block_error`; in exact arithmetic,
   `biquad.filt_real_eq_df1_real_zero` (the textbook recurrence) and
-  `biquad.complexPolesContraction`; bilinear transform, `biquad.CoeffsF64.bilinear_eq`,
+  `biquad.complexPolesContraction`; direct form I, `biquad.step_df1_f64_eq`,
+  `biquad.step_df1_f64_state`, `biquad.process_df1_f64_spec`,
+  `biquad.process_df1_cascade_f64_spec`, `biquad.process_df1_varying_f64_spec`,
+  `biquad.process_df1_varying_f64_signal`, `biquad.process_df1_f64_append`,
+  `biquad.process_df1_cascade_f64_append_sections`, `biquad.process_df1_f64_block_error_of_inputs`;
+  bilinear transform, `biquad.CoeffsF64.bilinear_eq`,
   `biquad.CoeffsF64.bilinear1_eq`; in exact arithmetic, `biquad.bilinear_real_transfer`,
   `biquad.bilinear_real_dc`, `biquad.bilinear_real_nyquist`, `biquad.bilinear_real_match`,
   `biquad.bilinear_real_stable` (and the `bilinear1_real` ones).
@@ -352,6 +366,7 @@ In the namespace `conjure_dsp_lib`; each `_f64` theorem here has an `_f32` count
   `smoother.process_fma_f64_settle_of_inputs`, `smoother.process_coeff_fma_f64_settle_of_inputs`,
   `allpass1.process_fma_f64_spec`, `allpass1.process_fma_f64_block_error_of_inputs`,
   `biquad.process_fma_f64_spec`, `biquad.process_fma_f64_block_error_of_inputs`,
+  `biquad.process_df1_fma_f64_spec`, `biquad.process_df1_fma_f64_block_error_of_inputs`,
   `svf.process_fma_f64_spec`, `svf.process_fma_f64_block_error_of_inputs`,
   `complex.mul_fma_f64_eq`.
 
@@ -394,6 +409,10 @@ In brief; the full list is in
   coefficients are stable or meet the error bounds' conditions at every cutoff (the low-pass
   examples in `proofs/README.md` are proved for stated coefficient values; that the design
   functions store those values is worked out outside Lean, not proved).
+- **Changing coefficients.** For `biquad::process_df1_varying_*`, neither stability nor an error
+  bound is proved. A direct form can be unstable while its coefficients change, even if every set
+  of coefficients is stable (a standard result, not proved in Lean; see the `biquad`
+  documentation). No whole-block error bound is proved for `biquad::process_df1_cascade_*`.
 - **Bilinear transform.** The properties of `biquad::CoeffsF64::bilinear*` are proved for the
   formulas in exact arithmetic, not for the stored coefficients, which depend on libm's `tan` and
   on rounding. Rounding can break the stability conditions: in `f32` at 48 kHz, the stored

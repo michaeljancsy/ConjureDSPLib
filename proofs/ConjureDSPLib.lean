@@ -104,6 +104,9 @@ public import ConjureDSPLib.Analog.SpecF64
 public import ConjureDSPLib.Analog.SpecF32
 public import ConjureDSPLib.Analog.BridgeF64
 public import ConjureDSPLib.Analog.BridgeF32
+public import ConjureDSPLib.Analog.BandExact
+public import ConjureDSPLib.Analog.BandF64
+public import ConjureDSPLib.Analog.BandF32
 public import ConjureDSPLib.Analog.CookbookExact
 public import ConjureDSPLib.Analog.CookbookF64
 public import ConjureDSPLib.Analog.CookbookF32

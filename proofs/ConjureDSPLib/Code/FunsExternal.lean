@@ -42,8 +42,24 @@ opaque scalbnModel_f32 : Float32 → Std.I32 → Float32
 opaque hypotModel_f64 : Float → Float → Float
 /-- libm's `hypotf` (binary32): an unknown function. -/
 opaque hypotModel_f32 : Float32 → Float32 → Float32
+/-- libm's `tanh` (binary64): an unknown function. -/
+opaque tanhModel_f64 : Float → Float
+/-- libm's `tanhf` (binary32): an unknown function. -/
+opaque tanhModel_f32 : Float32 → Float32
+/-- libm's `atan` (binary64): an unknown function. -/
+opaque atanModel_f64 : Float → Float
+/-- libm's `atanf` (binary32): an unknown function. -/
+opaque atanModel_f32 : Float32 → Float32
 
 end libm
+
+/-- [libm::math::atan::atan]: never fails; returns `libm.atanModel_f64 x`. -/
+@[rust_fun "libm::math::atan::atan"]
+def libm.math.atan.atan (x : Float) : Result Float := ok (libm.atanModel_f64 x)
+
+/-- [libm::math::atanf::atanf]: never fails; returns `libm.atanModel_f32 x`. -/
+@[rust_fun "libm::math::atanf::atanf"]
+def libm.math.atanf.atanf (x : Float32) : Result Float32 := ok (libm.atanModel_f32 x)
 
 /-- [libm::math::hypot::hypot]: never fails; returns `libm.hypotModel_f64 x y`. -/
 @[rust_fun "libm::math::hypot::hypot"]
@@ -94,5 +110,13 @@ def libm.math.tan.tan (x : Float) : Result Float := ok (libm.tanModel_f64 x)
 /-- [libm::math::tanf::tanf]: never fails; returns `libm.tanModel_f32 x`. -/
 @[rust_fun "libm::math::tanf::tanf"]
 def libm.math.tanf.tanf (x : Float32) : Result Float32 := ok (libm.tanModel_f32 x)
+
+/-- [libm::math::tanh::tanh]: never fails; returns `libm.tanhModel_f64 x`. -/
+@[rust_fun "libm::math::tanh::tanh"]
+def libm.math.tanh.tanh (x : Float) : Result Float := ok (libm.tanhModel_f64 x)
+
+/-- [libm::math::tanhf::tanhf]: never fails; returns `libm.tanhModel_f32 x`. -/
+@[rust_fun "libm::math::tanhf::tanhf"]
+def libm.math.tanhf.tanhf (x : Float32) : Result Float32 := ok (libm.tanhModel_f32 x)
 
 end

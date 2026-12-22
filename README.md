@@ -29,6 +29,10 @@ precisions.
   function for `c` from a corner frequency (`coeff`).
 - `mid_side`: a stereo pair as mid (half the sum) and side (half the difference), and back
   (`encode`, `decode`, and `encode_block`, `decode_block` in place on two slices).
+- `clip`: soft clippers, `y = post·f(pre·x)` with a gain before and after the curve `f`: a cubic
+  (`v - v³/3` between -1 and 1, `±2/3` outside), `tanh(v)`, `v/√(1 + v²)` and
+  `(2/π)·arctan((π/2)·v)` (`process_cubic`, `process_tanh`, `process_algebraic`, `process_arctan`
+  in place on a block; `cubic`, `tanh`, `algebraic`, `arctan` for one sample, without the gains).
 - `biquad`: second-order filter in transposed direct form II, with coefficients you supply or
   compute from an analog section (`analog::SectionF64`) by the bilinear transform, prewarped so
   that a chosen frequency lands exactly (`CoeffsF64::bilinear`, and `bilinear1` for first-order
@@ -200,6 +204,7 @@ substitute for them.
 | `linear_smoother` | After `set_target` with `n` steps, a block's step `n` and every later step return the target exactly (one step at a time or across several blocks, this follows from `linear_smoother.step_f64_spec` and `linear_smoother.process_f64_spec` with `linear_smoother.process_f64_lands`; no single theorem states it across blocks); each value before that is within a stated bound of the exact straight line |
 | `allpass1` | Error bound for every output of a block of any length, against exact arithmetic; in exact arithmetic, the outputs stay bounded when `\|c\| < 1`; the design function computes exactly the stated operations (libm modeled, see below) |
 | `mid_side` | Decoding an encoded pair gives it back exactly (bit for bit, except that a zero may come back with the other sign) when the sum and difference are not rounded and are each 0 or at least `2^-1021` in size (`2^-125` in `f32`); encoding a decoded pair, when the sum and difference are not rounded and twice each input is at most the largest finite value. Both hold for whole multiples of `2^-52` (`2^-23` in `f32`) at most 1 in size. Not exact in general (an example is proved). For finite inputs not too large, each channel of either round trip is within a stated bound of the input. In exact arithmetic the two matrices are inverse to each other |
+| `clip` | The computed cubic is exactly `±2.0 / 3.0` from `±1` outward; for every `v` that is not NaN its size is at most `2.0 / 3.0 + 2^-53` in `f64` (reached for some `v`) and at most `2.0 / 3.0` in `f32`; for every finite `v` it is within `(13/12)·2^-53` (`2^-24` in `f32`) of the exact curve. The computed cubic (except at the two zeros, which both give `+0`) and algebraic curve are odd, bit for bit (a NaN is only known to stay NaN). In exact arithmetic: all four curves are odd, continuous and never decrease, have slope 1 at 0, and are at most `2/3` (cubic) or below 1 (the others) in size; and for `\|A\| ≤ 1` the cubic turns `A·sin θ` into `(A - A³/4)·sin θ + (A³/12)·sin 3θ` |
 | `biquad` | From a zero state (or one matching a given history), equals the textbook recurrence in exact arithmetic; whole-block error bound (*); the bilinear transform computes exactly the stated operations (libm modeled, see below), and in exact arithmetic (for `a0 ≠ 0` and `K ≠ 0`, `a0` the normalizing term and `K` the prewarping constant) its formula is the analog section's `H(s)` at `s = (1/K)·(1 - z⁻¹)/(1 + z⁻¹)` (`z` the digital frequency variable, where `H`'s denominator is nonzero), keeps the gains at DC, at Nyquist (the analog limit at infinity) and at the chosen frequency (each where the analog denominator there is nonzero), and gives `\|a2\| < 1` and `\|a1\| < 1 + a2` for `K > 0` and a stable analog second-order section; nothing about the stored coefficients' responses |
 | `svf` | Design functions compute exactly the stated operations (libm modeled, see below); whole-block error bound (*) |
 | `delay` | Exact outputs for any buffer, position and delay; splitting a block changes nothing; reading then writing one sample matches a one-sample block when the delay used is at least 1 (a delay of at least 1 and a buffer of at least 2 samples); the interpolated read computes exactly the stated formula, and at a whole-number delay from 2 to `L - 2` returns the value of the sample `read` returns (a buffer of at most 2^53 samples in `f64`, 2^24 in `f32`, the delay and every sample finite); the read from delay 0 returns the input at a delay of 0 or below, `-∞` or NaN (a buffer of at least 5 samples), and from delay 2 up returns exactly what the interpolated read returns (a finite delay of at least 2, or `+∞`) |
@@ -215,9 +220,10 @@ substitute for them.
 | fused `complex` multiplication (`std` feature) | Never fails; computes exactly the stated fused operations; no error bound proved |
 
 (†) Every public DSP function. For the SVF design functions, the bilinear transform
-(`biquad::CoeffsF64::bilinear*` and the `f32` ones), `allpass1::coeff_*`, `complex::sqrt_*`,
-`complex::quad_roots_*`, `analog::extrema_*`, `analog::fractional_slope_*`, `analog::lp_to_bp_*`
-and `analog::cookbook`, "never fails" assumes libm's functions never panic.
+(`biquad::CoeffsF64::bilinear*` and the `f32` ones), `allpass1::coeff_*`, the `tanh`,
+algebraic and `arctan` functions of `clip`, `complex::sqrt_*`, `complex::quad_roots_*`,
+`analog::extrema_*`, `analog::fractional_slope_*`, `analog::lp_to_bp_*` and `analog::cookbook`,
+"never fails" assumes libm's functions never panic.
 
 (*) Given a contraction for the stored coefficients: a way of measuring the filter's two state
 values under which each step, without input, multiplies the measure by at most a fixed factor
@@ -251,7 +257,8 @@ Things to know before relying on the error bounds:
 <details>
 <summary>Key theorems and definitions</summary>
 
-In the namespace `conjure_dsp_lib`; each `_f64` theorem here has an `_f32` counterpart.
+In the namespace `conjure_dsp_lib`; each `_f64` theorem here has an `_f32` counterpart unless
+noted.
 
 - `gain`: `gain.apply_f64_eq`, `gain.ramp_f64_spec`, `gain.rampGain_f64_error`,
   `gain.rampGain_f64_mono`.
@@ -272,6 +279,11 @@ In the namespace `conjure_dsp_lib`; each `_f64` theorem here has an `_f32` count
   `mid_side.decode_encode_f64_not_exact`, `mid_side.decode_encode_f64_error` and the
   `encode_decode` ones; in exact arithmetic, `mid_side.decode_encode_real`,
   `mid_side.encode_decode_real`.
+- `clip`: `clip.cubic_f64_eq`, `clip.process_cubic_f64_spec` (and one of each for the other
+  curves), `clip.cubic_f64_of_one_le`, `clip.cubic_f64_of_le_neg_one`, `clip.abs_cubic_f64_le`,
+  `clip.cubic_f64_error`, `clip.cubic_f64_neg`, `clip.algebraic_f64_neg`, and
+  `clip.cubic_f64_exceeds` (`f64` only); in exact arithmetic, `clip.cubic_real_sin`,
+  `clip.hasDerivAt_cubic_real`, `clip.abs_cubic_real_le`.
 - `biquad`: `biquad.process_f64_spec`, `biquad.process_f64_block_error`; in exact arithmetic,
   `biquad.filt_real_eq_df1_real_zero` (the textbook recurrence) and
   `biquad.complexPolesContraction`; bilinear transform, `biquad.CoeffsF64.bilinear_eq`,
@@ -362,15 +374,15 @@ In brief; the full list is in
   like Lean's `Float.fma` / `Float32.fma`: done by the processor's instruction or by the
   platform's software routine.
 - **libm.** The one dependency, `libm` 0.2.16, is not translated. Its `tan`, `pow`, `sqrt`, `hypot`,
-  `ilogb` and `scalbn` (and `tanf`, `powf`, `sqrtf`, `hypotf`, `ilogbf`, `scalbnf`) are modeled as
-  unknown functions that always return, and return the same float for the same arguments. The proofs
-  hold whatever values these functions return, so they don't depend on `libm`'s accuracy; that
-  accuracy is not proved here either. The exceptions, each stated as a hypothesis of the theorems
-  that need it: the error bounds of complex division take that `scalbn` scales exactly where the
-  division calls it, and the theorem that real coefficients give roots with imaginary part `±0`
-  takes that `sqrt` is correctly rounded, that `hypot(x, ±0)` is `|x|`, that `scalbn` keeps zeros,
-  and that `scalbn` scales exactly where the division calls it (`ScalesExactly`). That libm gives
-  the same results on every platform is not proved.
+  `tanh`, `atan`, `ilogb` and `scalbn` (and `tanf`, `powf`, `sqrtf`, `hypotf`, `tanhf`, `atanf`,
+  `ilogbf`, `scalbnf`) are modeled as unknown functions that always return, and return the same
+  float for the same arguments. The proofs hold whatever values these functions return, so they
+  don't depend on `libm`'s accuracy; that accuracy is not proved here either. The exceptions, each
+  stated as a hypothesis of the theorems that need it: the error bounds of complex division take
+  that `scalbn` scales exactly where the division calls it, and the theorem that real coefficients
+  give roots with imaginary part `±0` takes that `sqrt` is correctly rounded, that `hypot(x, ±0)` is
+  `|x|`, that `scalbn` keeps zeros, and that `scalbn` scales exactly where the division calls it
+  (`ScalesExactly`). That libm gives the same results on every platform is not proved.
 - **Filter design.** The frequency responses of the SVF design functions' coefficients are not
   proved, nor the all-pass filter's (that its level is the same at every frequency, and that
   `allpass1::coeff_*` gives a 90° phase shift at the corner frequency), nor that those
@@ -390,6 +402,11 @@ In brief; the full list is in
   outside Lean, not proved. A round trip of a zero input can return the other zero (for example
   `left = -0.0`, `right = +0.0` comes back as `(+0.0, +0.0)`; follows from IEEE 754 rounding, not
   proved). Nothing about NaN or infinite inputs is proved.
+- **Soft clippers.** Nothing about the values of the computed `tanh` and `arctan` curves is
+  proved, and of the computed algebraic curve only that it is odd: they depend on libm's `tanh`,
+  `atan` and `sqrt`. That the computed curves never decrease is measured, not proved. The
+  harmonics those three curves give a sine (M. Vicanek, "Waveshaper Harmonics", 2021) are a
+  standard result, not proved in Lean. The clippers do not limit aliasing.
 - **Complex numbers.** The normwise error bounds of the product published by Brent, Percival
   and Zimmermann (2007), and of the fused product by Jeannerod, Kornerup, Louvet and Muller
   (2017), are not proved (each a standard result, not proved in Lean). With an infinite or NaN

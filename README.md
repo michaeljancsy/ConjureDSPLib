@@ -73,7 +73,8 @@ Every module has `f32` and `f64` versions (functions end in `_f32` / `_f64`, typ
   slope (`q_from_shelf_slope`).
 - `prototype`: the poles, zeros and gain of normalized analog low-pass filters (band edge 1 rad/s)
   of any order: Butterworth (`butterworth`), Chebyshev type I with a chosen pass-band ripple
-  (`chebyshev1`) and type II with a chosen stop-band attenuation (`chebyshev2`). One pole is stored
+  (`chebyshev1`) and type II with a chosen stop-band attenuation (`chebyshev2`), and elliptic with
+  both (`elliptic`; `elliptic_selectivity` gives the ratio of its band edges). One pole is stored
   per conjugate pair, then the real pole of an odd order, ready for `analog::sections_from_poles`.
 - `noise`: noise in `[-1, 1)` from the linear congruential generator of the C standard's example
   `rand` (15 output bits from a 31-bit state), the same on every run: one value at a time
@@ -228,7 +229,7 @@ substitute for them.
 | `analog` (`butterworth_low_shelf`) | Computes exactly the stated operations (libm modeled, see below) and leaves `out` unchanged when it is too short; when libm's `pow` returns exactly 1 (0 dB), every section's numerator equals its denominator, bit for bit (a NaN is only known to stay NaN). In exact arithmetic, for a gain `g > 0` and an order `M ≥ 1`: gain `g` at DC, tending to 1 as `\|s\| → ∞`, `\|H(jω)\|² = (ω^(2M) + g²)/(ω^(2M) + 1)`, and every section stable; no error bound for the computed sections |
 | `analog` (transforms) | Each function computes exactly the stated operations (libm modeled, see below) and leaves `out` unchanged when it is too short. In exact arithmetic, with `H_in` the prototype section's `H` and `H_out` the output's, where the prototype's denominator at the substituted point is nonzero: the low-pass section has `H_out(s) = H_in(s/ω₀)` and the high-pass `H_out(s) = H_in(ω₀/s)` (`ω₀ ≠ 0`, and `s ≠ 0` for the high-pass); the band-pass section of a first-order section, and the product of the two of a second-order section (given exact roots of the quadratics the code solves and `d2 ≠ 0`), equal `H_in((s² + ω₀²)/(B·s))` (`B ≠ 0`, `s ≠ 0`), so at `s = jω` they equal `H_in(j·Q(ω/ω₀ - ω₀/ω))` (`ω`, `ω₀`, `Q` nonzero); from poles, the denominator of a pair with pole `p` is `(s - p)(s - conj p)` and its numerator with a zero `z` is `(s - jz)(s + jz)`; no error bound for the computed sections |
 | `analog::cookbook` | Each function computes exactly the stated operations (libm modeled, see below); exact facts for the all-pass, the notch and the 0 dB peaking EQ (given an exact `pow`); in exact arithmetic (for `Q > 0` and `A > 0`), each section's value or level at `ω = 1`, the all-pass's level 1 at every `ω`, and the peaking EQ's and shelves' values at `ω = 0` and as `ω → ∞`; nothing about the stored coefficients' responses |
-| `prototype` | Computes exactly the stated operations (libm modeled, see below); writes nothing and returns 0 for order 0 or a slice that is too short. In exact arithmetic, for order `n ≥ 1`, the Butterworth formula's poles lie on the unit circle, those of the pairs in the left half-plane with positive imaginary part, and are the published `e^(j(2k+n-1)π/(2n))` (`k` from 1), and with the stored layout they give `\|H(jω)\|² = 1/(1 + ω^(2n))`; the Chebyshev formulas' poles lie in the left half-plane, and with the stored layout they give, with `T_n` the Chebyshev polynomial of the first kind, `\|H(jω)\|² = 1/(1 + ε²·T_n(ω)²)` for type I and `T_n(1/ω)²/(T_n(1/ω)² + e²)` at `ω ≠ 0` for type II, where `ε = sqrt(10^(ripple_db/10) - 1)` and `e`, the same from `stop_db`, are above 0; no error bound for the stored values |
+| `prototype` | Computes exactly the stated operations (libm modeled, see below); writes nothing and returns 0 for order 0 or a slice that is too short. In exact arithmetic, for order `n ≥ 1`, the Butterworth formula's poles lie on the unit circle, those of the pairs in the left half-plane with positive imaginary part, and are the published `e^(j(2k+n-1)π/(2n))` (`k` from 1), and with the stored layout they give `\|H(jω)\|² = 1/(1 + ω^(2n))`; the Chebyshev formulas' poles lie in the left half-plane, and with the stored layout they give, with `T_n` the Chebyshev polynomial of the first kind, `\|H(jω)\|² = 1/(1 + ε²·T_n(ω)²)` for type I and `T_n(1/ω)²/(T_n(1/ω)² + e²)` at `ω ≠ 0` for type II, where `ε = sqrt(10^(ripple_db/10) - 1)` and `e`, the same from `stop_db`, are above 0; of the elliptic filter, only the formula for a pole is shown to follow from the addition theorem and imaginary transformation of the Jacobi functions; its response is a standard result, not proved in Lean; no error bound for the stored values |
 | `noise` | Each value is exactly `(r - 16384)/16384` for the generator's output `r`, the same `r` as the C standard's example; from a state below `2^31` (every state after `new` or one step), the state repeats after exactly `2^31` steps; exact mean and mean square over those steps; how often each low bit of the state repeats |
 | `special` | `bessel_i0(±0.0)` is exactly 1, and `bessel_i0(-x)` gives the same bits as `bessel_i0(x)` (a NaN is only known to stay NaN); a finite result is at least 1; for a finite `x` with `\|x\| ≤ 700` (`85` in `f32`) the result is finite and within a relative error of `3.1e-13` (`2.7e-5`) of `I₀(x)`, the sum of the series |
 | `special` (`agm`, `ellipk`) | Each function computes exactly the stated operations (libm modeled, see below). `agm(a, b)` and `agm(b, a)` give the same bits (a NaN is only known to stay NaN); `agm(a, a)` is `a` for a finite `a > 0`; `ellipk_kp(1)` is exactly `FRAC_PI_2`. If libm's `sqrt` is correctly rounded: `agm` is within a relative error of `7.8e-15` (`4.2e-6` in `f32`) of `M(a, b)`, for finite `a`, `b` above 0 and at most `2^511` (`2^63`) with `a·b ≥ 2^-1021` (`2^-125`); `ellipk_kp` is within `8.0e-15` (`4.3e-6`) of `π/(2·M(1, k'))` for a finite `k'` from `2^-1021` to `2^511` (`2^-125` to `2^63`); `ellipk` is within `8.4e-15` (`4.5e-6`) of `π/(2·M(1, √(1 - k²)))` for a finite `k` with `\|k\| < 1` |
@@ -362,7 +363,9 @@ In the namespace `conjure_dsp_lib`; each `_f64` theorem here has an `_f32` count
   `prototype.chebyshev1_f64_spec`, `prototype.chebyshev2_f64_spec`; in exact arithmetic,
   `prototype.chebyshev1Pole_real_re_neg`, `prototype.chebyshev1Gain_real_eq`,
   `prototype.chebyshev1_real_power`, `prototype.chebyshev2Pole_real_re_neg`,
-  `prototype.chebyshev2_real_power`.
+  `prototype.chebyshev2_real_power`; `prototype.elliptic_f64_spec`,
+  `prototype.elliptic_selectivity_f64_spec`, `prototype.thetaSteps_f64_le`,
+  `prototype.landenSteps_f64_le`; in exact arithmetic, `prototype.ellipticPole_real_eq_sn`.
 - `noise`: `noise.next_u15_eq`, `noise.next_f64_exact`, `noise.fill_f64_spec`,
   `noise.add_f64_spec`, `noise.add_f64_zero_level`; on natural and real numbers,
   `noise.cRand_eq_lcg_32`, `noise.lcgStep_period`, `noise.bit_minimalPeriod`, `noise.noise_mean`,
@@ -414,20 +417,20 @@ In brief; the full list is in
   like Lean's `Float.fma` / `Float32.fma`: done by the processor's instruction or by the
   platform's software routine.
 - **libm.** The one dependency, `libm` 0.2.16, is not translated. Its `tan`, `pow`, `sqrt`, `hypot`,
-  `ilogb`, `scalbn`, `cos`, `sin`, `asin`, `expm1`, `asinh`, `sinh` and `cosh` (and `tanf`, `powf`,
-  `sqrtf`, `hypotf`, `ilogbf`, `scalbnf`, `cosf`, `sinf`, `asinf`, `expm1f`, `asinhf`, `sinhf` and
-  `coshf`) are modeled as unknown functions that always return, and return the same float for the
-  same arguments. The proofs hold whatever values these functions return, so they don't depend on
-  `libm`'s accuracy; that accuracy is not proved here either. The exceptions, each stated as a
-  hypothesis of the theorems that need it: the error bounds of complex division take that `scalbn`
-  scales exactly where the division calls it, and the theorem that real coefficients give roots with
-  imaginary part `±0` takes that `sqrt` is correctly rounded, that `hypot(x, ±0)` is `|x|`, that
-  `scalbn` keeps zeros, and that `scalbn` scales exactly where the division calls it
-  (`ScalesExactly`); the error bounds of the arithmetic-geometric mean and of `K` take that `sqrt`
-  is correctly rounded; for `special::jacobi_*`, the theorems about `-u` take that `sin` and `asin`
-  are odd and give `+0` at `+0` and that `cos` is even, and `dn = 1` at `k = 0`, `k' = 1` takes that
-  `sqrt(1) = 1` and that `cos(u)` is finite. That libm gives the same results on every platform is
-  not proved.
+  `ilogb`, `scalbn`, `cos`, `sin`, `asin`, `expm1`, `asinh`, `sinh`, `cosh`, `exp` and `atan` (and
+  `tanf`, `powf`, `sqrtf`, `hypotf`, `ilogbf`, `scalbnf`, `cosf`, `sinf`, `asinf`, `expm1f`,
+  `asinhf`, `sinhf`, `coshf`, `expf` and `atanf`) are modeled as unknown functions that always
+  return, and return the same float for the same arguments. The proofs hold whatever values these
+  functions return, so they don't depend on `libm`'s accuracy; that accuracy is not proved here
+  either. The exceptions, each stated as a hypothesis of the theorems that need it: the error bounds
+  of complex division take that `scalbn` scales exactly where the division calls it, and the theorem
+  that real coefficients give roots with imaginary part `±0` takes that `sqrt` is correctly rounded,
+  that `hypot(x, ±0)` is `|x|`, that `scalbn` keeps zeros, and that `scalbn` scales exactly where
+  the division calls it (`ScalesExactly`); the error bounds of the arithmetic-geometric mean and of
+  `K` take that `sqrt` is correctly rounded; for `special::jacobi_*`, the theorems about `-u` take
+  that `sin` and `asin` are odd and give `+0` at `+0` and that `cos` is even, and `dn = 1` at `k =
+  0`, `k' = 1` takes that `sqrt(1) = 1` and that `cos(u)` is finite. That libm gives the same
+  results on every platform is not proved.
 - **Filter design.** The frequency responses of the SVF design functions' coefficients are not
   proved, nor the all-pass filter's (that its level is the same at every frequency, and that
   `allpass1::coeff_*` gives a 90° phase shift at the corner frequency), nor that those
@@ -492,13 +495,16 @@ In brief; the full list is in
   arithmetic, not those of the stored coefficients, which depend on libm's `pow` and `sqrt`; that
   they are close at the frequencies tested is measured, not proved.
 - **Prototypes.** The properties of `prototype::butterworth_*`'s poles are proved of the formula in
-  exact arithmetic, not of the stored poles, which depend on libm's `sin` and `cos`. For orders 1
-  to 64, each stored pole's magnitude is within `4e-16` of 1 (`2e-7` in `f32`) (measured, not
-  proved). The properties of the Chebyshev filters are likewise proved of the formulas, not of the
-  poles, zeros and gain `prototype::chebyshev1_*` and `chebyshev2_*` store, which also depend on
-  libm's `expm1`, `sqrt`, `asinh`, `sinh` and `cosh`. For orders 1 to 12 in `f64`, `|H|²` at 1 rad/s
-  from the stored values is within a relative `1e-12` (type I, ripples 0.01, 0.5 and 3 dB) or
-  `1e-10` (type II, 20, 60 and 120 dB) of the formula's (measured, not proved).
+  exact arithmetic, not of the stored poles, which depend on libm's `sin` and `cos`. For orders 1 to
+  64, each stored pole's magnitude is within `4e-16` of 1 (`2e-7` in `f32`) (measured, not proved).
+  The properties of the Chebyshev filters are likewise proved of the formulas, not of the poles,
+  zeros and gain `prototype::chebyshev1_*` and `chebyshev2_*` store, which also depend on libm's
+  `expm1`, `sqrt`, `asinh`, `sinh` and `cosh`. For orders 1 to 12 in `f64`, `|H|²` at 1 rad/s from
+  the stored values is within a relative `1e-12` (type I, ripples 0.01, 0.5 and 3 dB) or `1e-10`
+  (type II, 20, 60 and 120 dB) of the formula's (measured, not proved). That `prototype::elliptic_*`
+  gives the elliptic response is a standard result, not proved in Lean. Its response at the band
+  edges is accurate only when the transition band is not too narrow; the module's documentation
+  gives the measured errors and how to check a design.
 - **Noise.** Nothing about the statistical quality of `noise`'s output, such as the
   independence of successive values or a flat spectrum, is proved or measured.
 - **Bessel function.** That the series is the Bessel function of the other definitions in the

@@ -19,7 +19,9 @@ This file proves, for each operation the limiter uses:
 2. one-sided rounding bounds: `add_ge_f64`, `mul_ge_f64`, `mul_le_f64`, `sub_ge_f64`, `div_ge_f64`,
    `one_sub_f64` (`1 - k` for `k ≤ 1`);
 3. comparisons: `lt_inf_f64`, `not_inf_lt_f64`, `of_lt_f64`;
-4. `real_div_inf_f64`: a finite number divided by `+∞` has the value 0.
+4. `real_div_inf_f64`: a finite number divided by `+∞` has the value 0;
+5. `inf_of_not_nan_f64`: a number that is neither finite nor NaN is `+∞` or `-∞`.
+   `not_lt_nan_f64`, `negInf_lt_f64`, `not_lt_negInf_f64`: the comparisons with NaN and `-∞`.
 -/
 
 @[expose] public section
@@ -271,6 +273,41 @@ theorem not_inf_lt_f64 {a b : Float} (ha : IsInf_f64 a) : ¬ a < b := by
   change ¬ decide (a.toModel.unpack.lt b.toModel.unpack = true) = true
   rw [decide_eq_true_iff, show a.toModel.unpack = _ from ha, unpacked_inf_lt]
   exact Bool.false_ne_true
+
+/-- A number that is neither finite nor NaN is an infinity. -/
+theorem inf_of_not_nan_f64 {x : Float} (hf : x.isFinite = false) (hn : x.isNaN = false) :
+    IsInf_f64 x ∨ x.toModel.unpack = .infinity .negative := by
+  unfold IsInf_f64
+  simp only [Float.isFinite, Float.Model.isFinite] at hf
+  simp only [Float.isNaN, Float.Model.isNaN] at hn
+  cases h : x.toModel.unpack with
+  | infinity s => cases s <;> simp
+  | _ => simp [h, UnpackedFloat.isFinite, UnpackedFloat.isNaN] at hf hn
+
+/-- NaN is neither below nor above any number. -/
+theorem not_lt_nan_f64 {a x : Float} (hx : x.isNaN = true) : ¬ a < x ∧ ¬ x < a := by
+  simp only [Float.isNaN, Float.Model.isNaN] at hx
+  rw [compressor.lt_iff_unpack_f64, compressor.lt_iff_unpack_f64]
+  cases h : x.toModel.unpack with
+  | notANumber =>
+    cases a.toModel.unpack <;> simp [UnpackedFloat.lt, UnpackedFloat.compare]
+  | _ => simp [h, UnpackedFloat.isNaN] at hx
+
+/-- `-∞` is below every finite number. -/
+theorem negInf_lt_f64 {a x : Float} (ha : a.isFinite = true)
+    (hx : x.toModel.unpack = .infinity .negative) : x < a := by
+  rw [isFinite_iff_f64] at ha
+  rw [compressor.lt_iff_unpack_f64, hx]
+  cases h : a.toModel.unpack <;>
+    simp [h, UnpackedFloat.isFinite, UnpackedFloat.lt, UnpackedFloat.compare] at ha ⊢
+
+/-- Nothing is below `-∞`. -/
+theorem not_lt_negInf_f64 {a x : Float} (hx : x.toModel.unpack = .infinity .negative) :
+    ¬ a < x := by
+  rw [compressor.lt_iff_unpack_f64, hx]
+  cases a.toModel.unpack with
+  | infinity s => cases s <;> simp [UnpackedFloat.lt, UnpackedFloat.compare]
+  | _ => simp [UnpackedFloat.lt, UnpackedFloat.compare]
 
 /-- A number above a finite one is `+∞` or finite, never NaN. -/
 theorem of_lt_f64 {a b : Float} (ha : a.isFinite = true) (h : a < b) :

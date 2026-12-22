@@ -115,15 +115,26 @@
 //!
 //! [`CoeffsF64::bilinear1`] does the same for a first-order section, reading only `n1`, `n0`,
 //! `d1` and `d0`: with `a0 = d1 + d0·K`, `b0 = (n1 + n0·K)/a0`, `b1 = (n0·K - n1)/a0`,
-//! `a1 = (d0·K - d1)/a0` and `b2 = a2 = 0`. Use it for first-order sections: through `bilinear`,
-//! `n2 = d2 = 0` gives `b0 - b1 + b2 = 1 - a1 + a2 = 0` in exact arithmetic
-//! (`biquad.bilinear_real_sums`), a pole at `z = -1` canceled by a zero there, which rounding need
-//! not cancel (worked out outside Lean, not proved).
+//! `a1 = (d0·K - d1)/a0` and `b2 = a2 = 0`. `bilinear` uses the same formulas when `n2` and `d2`
+//! are both 0 (compare equal to `0.0`): the second-order ones would add a pole at `z = -1` and a
+//! zero there to cancel it (`biquad.bilinear_real_sums`), which rounding need not do.
+//! For the same reason, when `n1` and `d1` are both 0 too, `bilinear1` returns the constant
+//! `b0 = n0/d0`, with the other coefficients 0.
 //!
 //! Both compute the operations their documentation lists, in that order, with libm's `tan`
 //! (`tanf` in `f32`), and never panic, for any arguments (`biquad.CoeffsF64.bilinear_eq`,
 //! `biquad.CoeffsF64.bilinear1_eq` and the `CoeffsF32` ones, under the assumptions in
 //! `proofs/README.md`, where libm's `tan` is an unknown function that always returns).
+//!
+//! For a first-order section, one whose `n2` and `d2` are zeros, `bilinear` returns what
+//! `bilinear1` does, with `b2 = a2 = 0` (`biquad.bilinear_first_order_f64`,
+//! `biquad.bilinear_first_order_f32`), and the stored coefficients are stable: when `d1`, `d0` and
+//! the computed `k` are finite and above 0 and the computed `d0 * k` and `d1 + d0 * k` are finite,
+//! `|a1| <= 1`, and `|a1| < 1` when also `4u·d1 <= P` and `4u·P <= d1`, `P` the value of the
+//! computed `d0 * k` and `u` = 2⁻⁵³ in `f64` and 2⁻²⁴ in `f32` (`biquad.bilinear1_stable_f64`,
+//! `biquad.bilinear1_stable_f32`). A constant section, one whose `n1` and `d1` are zeros too, gives
+//! `b0 = n0 / d0` and `b1 = b2 = a1 = a2 = 0` (`biquad.bilinear_constant_f64`,
+//! `biquad.bilinear_constant_f32`).
 //!
 //! Proved in Lean of the formulas above in exact arithmetic, for real coefficients and a real
 //! `K`, when `a0 ≠ 0` (`proofs/ConjureDSPLib/Biquad/Exact.lean`):
@@ -145,21 +156,23 @@
 //!   `(b0 + b1)/(1 + a1) = n0/d0` (for `K ≠ 0` and `d0 ≠ 0`), `(b0 - b1)/(1 - a1) = n1/d1` (for
 //!   `d1 ≠ 0`), and `|a1| < 1` for `K > 0` and `d1, d0 > 0` (`biquad.bilinear1_real_transfer`,
 //!   `biquad.bilinear1_real_dc`, `biquad.bilinear1_real_nyquist`, `biquad.bilinear1_real_match`,
-//!   `biquad.bilinear1_real_stable`).
+//!   `biquad.bilinear1_real_stable`); and for `n2 = d2 = 0`, `K ≠ 0` and `d1 + d0·K ≠ 0` it has the
+//!   transfer function of the second-order formulas at every `z ≠ -1`
+//!   (`biquad.bilinear_real_first_order`).
 //!
 //! Not proved: the frequency response of the stored floating-point coefficients, that rounding
-//! keeps the poles inside the unit circle, and anything that depends on how accurate libm's `tan`
-//! is. Measured, not proved: in `f32` at 48 kHz, the stored coefficients of `1/(s² + s/Q + 1)`
-//! fail `|a1| < 1 + a2` at 0.5 and 2 Hz for `Q` = 0.5, 1/√2, 2 and 10, and at 1 Hz for `Q` = 1/√2
-//! and 10.
+//! keeps the poles of a second-order section inside the unit circle, and anything that depends on
+//! how accurate libm's `tan` is. Measured, not proved: in `f32` at 48 kHz, the stored coefficients
+//! of `1/(s² + s/Q + 1)` fail `|a1| < 1 + a2` at 0.5 and 2 Hz for `Q` = 0.5, 1/√2, 2 and 10, and at
+//! 1 Hz for `Q` = 1/√2 and 10.
 //!
-//! Intended arguments: `0 < freq_hz < sample_rate_hz / 2`, and finite section coefficients with
-//! `a0 ≠ 0`. Nothing is checked. Outside these ranges the coefficients may be infinite or NaN:
-//! `a0 = 0` divides by zero (follows from IEEE 754 rounding, not proved; checked by the tests),
-//! and a NaN `freq_hz` or `sample_rate_hz` gives NaN coefficients, but `bilinear1`'s
-//! `b2 = a2 = 0` (a property of the code, not proved; checked by the tests). At 0 Hz, `K = 0`,
-//! and a section with finite coefficients and `d2 ≠ 0` gets `a1 = -2` and `a2 = 1`, both poles at
-//! `z = 1` (worked out outside Lean, not proved; checked by the tests for one section). At or
+//! Intended arguments: `0 < freq_hz < sample_rate_hz / 2`, and finite section coefficients with `a0
+//! ≠ 0`. Nothing is checked. Outside these ranges the coefficients may be infinite or NaN: `a0 = 0`
+//! divides by zero (follows from IEEE 754 rounding, not proved; checked by the tests), and a NaN
+//! `freq_hz` or `sample_rate_hz` gives NaN coefficients, but `bilinear1`'s `b2 = a2 = 0` and those
+//! of a constant section (a property of the code, not proved; checked by the tests). At 0 Hz, `K =
+//! 0`, and a section with finite coefficients and `d2 ≠ 0` gets `a1 = -2` and `a2 = 1`, both poles
+//! at `z = 1` (worked out outside Lean, not proved; checked by the tests for one section). At or
 //! above `sample_rate_hz / 2`, `K` can be very large or of either sign, and the result is not the
 //! intended filter (worked out outside Lean, not proved).
 //!
@@ -216,8 +229,7 @@
 //! Second Order Digital Filters", technical note, 14 February 2016
 //! (<https://www.vicanek.de/articles/BiquadFits.pdf>; equation and section numbers are his): the
 //! poles come from the analog ones by impulse invariance, and the numerator is chosen so that the
-//! magnitude equals the analog prototype's at a few frequencies, in exact arithmetic and, for the
-//! designs of section 4 except the high-pass, when the square roots' arguments are not negative.
+//! magnitude equals the analog prototype's at a few frequencies, in exact arithmetic.
 //!
 //! With `ω0 = 2π·freq_hz/sample_rate_hz` and the damping ratio `ζ = 1/(2Q)` (Vicanek's `q`), the
 //! poles are (eq. (12))
@@ -238,8 +250,7 @@
 //!
 //! Below, the `φ`s are at `ω0`, `P = A0·φ0 + A1·φ1 + A2·φ2` and
 //! `S = -A0 + A1 + 4·(φ0 - φ1)·A2`. The designs of section 4 match at DC and at `ω0`, in exact
-//! arithmetic, when the square roots' arguments are not negative (at DC, only the peaking EQ needs
-//! that; the high-pass's is always positive):
+//! arithmetic:
 //!
 //! - [`CoeffsF64::matched_low_pass`] (eqs. (31) to (34)): `B1 = (P·Q² - A0·φ0)/φ1`,
 //!   `b0 = (1 + a1 + a2 + √B1)/2`, `b1 = 1 + a1 + a2 - b0`, `b2 = 0`.
@@ -262,19 +273,41 @@
 //! - [`CoeffsF64::matched_band_pass_simple`] (eqs. (50), (51)): `r0 = (1 + a1 + a2)/(π·f0·Q)`,
 //!   `r1 = (1 - a1 + a2)·(f0/Q)/D`, `b1 = -r1/2`, `b0 = (r0 - b1)/2`, `b2 = -b0 - b1`.
 //!
-//! The code computes these formulas rearranged to limit cancellation at low cutoffs, with the same
-//! values in exact arithmetic for `0 < ω0 < π`, `Q > 0` and `G > 0`, and for the peaking EQ
-//! `B1 >= 0` (`biquad.matchedLowPassCode_real_eq`, `biquad.matchedHighPassCode_real_eq`,
-//! `biquad.matchedBandPassCode_real_eq`, `biquad.matchedPeakCode_real_eq`, and
-//! `biquad.matchedS0_real_eq` for the poles).
+//! These formulas cancel at low cutoffs and at high `Q`, so the code computes them rearranged. With
+//! `e = e^(-ζω0)`, `m = (1 - e)²`, `D = 1 + a1 + a2 - 4·e·φ1` and `δ = D/(2·φ1)`, which is in
+//! `[0, m]` (`biquad.matchedDelta_real_mem`), the band-pass has
+//!
+//! ```text
+//! B1 = 4·(m - δ)·(φ0·(m + δ + 4e) + φ1·(m - δ))        B2 = δ·(δ + 4e)
+//! ```
+//!
+//! and the peaking EQ, from this `B1` and `B2` at its own `ζ` and with `h = (1 + a1 + a2)/(2·φ1)`,
+//! has `G²·B1 + (2·φ0·h)²` and `G²·B2 - h²`. For `ζ <= 1`, `D` is computed as
+//! `m - 4·e·sin(k·ω0/2)·sin((ζ²/k)·ω0/2)` with `k = 1 + √(1 - ζ²)`. The code also keeps `δ` in
+//! `[0, m]`, the low-pass's `B1` at 0 or above, `a2` in `[0, 1 - 2^-53]`, and then `a1` in
+//! `[-l, l]` with `l = 1 + a2 - 2^-52`.
+//!
+//! In exact arithmetic, for `0 < ω0 < π`, `Q > 0` and `G > 0`, these limits change nothing, except
+//! that `a1` moves by at most `2^-52` (`biquad.matchedA1Code_real_close`), and not at all where
+//! `1 + a1 + a2` and `1 - a1 + a2` are at least `2^-52`; there the code's formulas have the same
+//! values as the ones above (`biquad.matchedLowPassCode_real_eq`,
+//! `biquad.matchedHighPassCode_real_eq`, `biquad.matchedBandPassCode_real_eq`,
+//! `biquad.matchedPeakCode_real_eq`, and `biquad.matchedA1Code_real_eq` for `a1`).
 //!
 //! Each function computes the operations its documentation lists, in that order, in `f64`, with
 //! libm's functions, and never panics, for any arguments (`biquad.CoeffsF64.matched_low_pass_eq`
 //! and one for each other design, under the assumptions in `proofs/README.md`, where libm's
 //! functions are unknown functions that always return). Vicanek writes that the low-pass and
 //! high-pass of section 4 need double precision, so the [`CoeffsF32`] versions convert their
-//! arguments to `f64`, compute there, and round each finished coefficient to `f32`
+//! arguments to `f64`, compute there, round each finished coefficient to `f32`, and keep the
+//! rounded `a1` and `a2` in the stable range in the same way, with `2^-24` and `2^-23`
 //! (`biquad.CoeffsF32.matched_low_pass_eq` and the others).
+//!
+//! **The stored coefficients are stable.** For all arguments, if the stored `a1` and `a2` of a
+//! design are not NaN, they are finite, `|a2| < 1` and `|a1| < 1 + a2`, whatever libm's functions
+//! return (`biquad.CoeffsF64.matched_low_pass_stable`, `biquad.CoeffsF32.matched_low_pass_stable`,
+//! and one for each other design). That this puts the poles inside the unit circle is a standard
+//! result, not proved in Lean.
 //!
 //! Proved in Lean of the formulas above in exact arithmetic
 //! (`proofs/ConjureDSPLib/Biquad/MatchedExact.lean`), for `0 < ω0 < π`, `Q > 0` and `G > 0`:
@@ -283,18 +316,22 @@
 //!   where its denominator is not 0 (`biquad.norm_zTransfer_real_sq`).
 //! - **Stable.** `|a2| < 1` and `|a1| < 1 + a2`, for every `ζ > 0`
 //!   (`biquad.matched_real_stable`).
-//! - **Low-pass.** Gain 1 at DC (`biquad.matchedLowPass_real_dc`), and gain `Q` at `ω0` when
-//!   `B1 >= 0` (`biquad.matchedLowPass_real_cutoff`).
+//! - **Square roots.** Their arguments are not negative: `B1` of the low-pass
+//!   (`biquad.matchedLowPassB1_real_nonneg`), `B1` and `B2` of the band-pass
+//!   (`biquad.matchedBandPass_real_nonneg`), `B1` and `W² + B2` of the peaking EQ
+//!   (`biquad.matchedPeak_real_nonneg`), and `P` of the high-pass, which is positive
+//!   (`biquad.matchedHighPass_real_cutoff`).
+//! - **Low-pass.** Gain 1 at DC (`biquad.matchedLowPass_real_dc`), and gain `Q` at `ω0`
+//!   (`biquad.matchedLowPass_real_cutoff`).
 //! - **High-pass.** A double zero at DC (`biquad.matchedHighPass_real_dc`), and gain `Q` at `ω0`
 //!   (`biquad.matchedHighPass_real_cutoff`).
-//! - **Band-pass.** Response 0 at DC (`biquad.matchedBandPass_real_dc`); when `B1 >= 0` and
-//!   `B2 + b1² >= 0`, gain 1 at `ω0`, where `|H|²` has zero slope
-//!   (`biquad.matchedBandPass_real_center`).
-//! - **Peaking EQ.** When `B1 >= 0` and `W² + B2 >= 0`: response 1 at DC, and gain `G` at `ω0`,
-//!   where `|H|²` has zero slope (`biquad.matchedPeak_real_match`). At 0 dB (`G = 1`) the numerator
-//!   equals the denominator (`biquad.matchedPeak_real_flat`). For any `B0, B1 >= 0` with
-//!   `W² + B2 >= 0` and `b0 ≠ 0`, eq. (29) gives a numerator with exactly those `B0`, `B1` and
-//!   `B2` (`biquad.matchedNum_real_inverts`), and it is minimum phase (eq. (28): `b0 > |b2|` and
+//! - **Band-pass.** Response 0 at DC (`biquad.matchedBandPass_real_dc`), and gain 1 at `ω0`, where
+//!   `|H|²` has zero slope (`biquad.matchedBandPass_real_center`).
+//! - **Peaking EQ.** Response 1 at DC, and gain `G` at `ω0`, where `|H|²` has zero slope
+//!   (`biquad.matchedPeak_real_match`). At 0 dB (`G = 1`) the numerator equals the denominator
+//!   (`biquad.matchedPeak_real_flat`). For any `B0, B1 >= 0` with `W² + B2 >= 0` and `b0 ≠ 0`, eq.
+//!   (29) gives a numerator with exactly those `B0`, `B1` and `B2`
+//!   (`biquad.matchedNum_real_inverts`), and it is minimum phase (eq. (28): `b0 > |b2|` and
 //!   `b0 + b2 > |b1|`) exactly when `B0`, `B1` and `W² + B2` are positive
 //!   (`biquad.matchedNum_real_minPhase_iff`).
 //! - **Simpler fits.** The low-pass has response 1 at DC, the high-pass a double zero there, and
@@ -302,38 +339,31 @@
 //!   prototype's magnitude at Nyquist (`biquad.matchedLowPassSimple_real_match`,
 //!   `biquad.matchedHighPassSimple_real_match`, `biquad.matchedBandPassSimple_real_match`).
 //!
-//! Not proved: how close the response is to the analog one at other frequencies; which arguments
-//! make a square root's argument negative (libm's `sqrt` then returns NaN, and so do the
-//! coefficients that use it); the frequency response of the stored coefficients; that rounding
-//! keeps the poles inside the unit circle; and anything that depends on libm's accuracy. The tests
-//! check the following (measured, not proved):
+//! Not proved: how close the response is to the analog one at other frequencies; the frequency
+//! response of the stored coefficients; that they are finite; and anything that depends on libm's
+//! accuracy. The tests check the following (measured, not proved):
 //!
 //! - For cutoffs of 0.0512, 0.128, 0.32 and 0.8 of Nyquist, up to Nyquist, the low-pass, high-pass
 //!   and band-pass with `Q = 3` are within 3.2, 2.5 and 2.3 dB of the analog magnitude, and the
 //!   peaking EQ with `Q = 1` and -20 dB within 4.0 dB; the simpler low-pass, high-pass and
 //!   band-pass with `Q = 3` within 1.5, 5.0 and 1.9 dB. The bilinear transform's low-pass and
 //!   band-pass are more than 18 dB below the analog magnitude at 0.95 of Nyquist.
-//! - On a grid of cutoffs from 1e-6 to 0.4999 of a 48 kHz sample rate and `Q` from 0.1 to 100 (and
-//!   gains from -60 to 60 dB), `|a2| < 1` and `|a1| < 1 + a2` hold for the stored `f64`
-//!   coefficients. All coefficients are finite, and the `f64` gain at `ω0` of the section-4 designs
-//!   is within 1e-5 of the exact one, relative to it (1e-3 for the peaking EQ); for
-//!   [`CoeffsF64::matched_band_pass`], both only at cutoffs of at least 1e-5 of the sample rate.
-//! - Below that, `B1` of [`CoeffsF64::matched_band_pass`] still loses digits to cancellation when
-//!   `Q` is high, and at some cutoffs `b0`, `b1` and `b2` are NaN, in `f64` and `f32`: with
-//!   `Q = 100`, for example, at 1.2275665590306465e-6 of a 48 kHz rate in `f64`. With `Q = 1000`
-//!   this also happens above 1.4e-5 of the rate.
-//! - On the same grid, the stored `f32` coefficients of all seven designs fail `|a1| < 1 + a2` at
-//!   some cutoffs below 4.9e-5 of the sample rate (2.4 Hz at 48 kHz), and at none above: rounding
-//!   the finished coefficients to `f32` moves the poles.
-//! - The `f32` gain is inaccurate well above that limit too. At 10 Hz with `Q = 10` and a 48 kHz
-//!   rate, the gain at `ω0` is 0.28 dB too low for the low-pass and 4.6 dB too low for a 20 dB
-//!   peaking EQ. For low cutoffs, use the [`CoeffsF64`] functions.
+//! - On a grid of `ω0` from 1e-9 to just under `π`, `Q` from 0.03 to 10,000 and gains from -60 to
+//!   60 dB, all stored `f64` coefficients are finite. The `f64` gain at `ω0` of the section-4
+//!   designs is within 2e-3 of the exact one, relative to it, at cutoffs of at least 1e-6 of the
+//!   sample rate, and for the peaking EQ of at least 1e-5. Below that, the `f64` numbers nearest
+//!   `a1` and `a2` can be too far apart to place the poles, whichever way they are computed.
+//! - On a grid of cutoffs from 1e-6 to 0.4999 of a 48 kHz sample rate, with the same `Q` and gains,
+//!   all stored `f32` coefficients are finite.
+//! - The `f32` gain is inaccurate at low cutoffs. At 10 Hz with `Q = 10` and a 48 kHz rate, the
+//!   gain at `ω0` is 0.28 dB too low for the low-pass and 4.6 dB too low for a 20 dB peaking EQ.
+//!   For low cutoffs, use the [`CoeffsF64`] functions.
 //!
 //! Intended arguments: `0 < freq_hz < sample_rate_hz / 2`, a finite `q > 0`, and a finite
 //! `gain_db`. Nothing is checked. Outside these ranges the coefficients may be infinite or NaN: a
 //! NaN frequency, rate or `q` makes every coefficient NaN but the low-passes' `b2 = 0`, and at
-//! 0 Hz both poles are at `z = 1` and the section-4 numerators have a NaN `b0` (follows from IEEE
-//! 754 rounding, not proved; checked by the tests).
+//! 0 Hz the exact poles are both at `z = 1` and the section-4 numerators have a NaN `b0` (follows
+//! from IEEE 754 rounding, not proved; checked by the tests).
 //!
 //! Flushing subnormal numbers to zero is the caller's job (if the caller turns on the processor's
 //! flush-to-zero mode, the error bounds are not proved for that mode; see `proofs/README.md`).
@@ -377,7 +407,8 @@ impl CoeffsF64 {
 
     /// Coefficients from the analog section `section` by the bilinear transform, prewarped so
     /// that `s = j` lands at `freq_hz`; see the module documentation for the method, the
-    /// intended arguments and what is proved. Computed, each operation in `f64`, as
+    /// intended arguments and what is proved. When `n2 == 0.0` and `d2 == 0.0`, the result of
+    /// [`Self::bilinear1`]. Otherwise computed, each operation in `f64`, as
     /// `k = libm::tan(PI * freq_hz / sample_rate_hz)` (`PI` is `core::f64::consts::PI`; the
     /// multiplication first, then the division), `k2 = k * k`,
     /// `a0 = (d2 + d1 * k) + d0 * k2`, then
@@ -392,6 +423,9 @@ impl CoeffsF64 {
     ///
     /// (`biquad.CoeffsF64.bilinear_eq`).
     pub fn bilinear(section: &analog::SectionF64, freq_hz: f64, sample_rate_hz: f64) -> Self {
+        if section.n2 == 0.0 && section.d2 == 0.0 {
+            return Self::bilinear1(section, freq_hz, sample_rate_hz);
+        }
         let k = libm::tan(PI_F64 * freq_hz / sample_rate_hz);
         let k2 = k * k;
         let a0 = (section.d2 + section.d1 * k) + section.d0 * k2;
@@ -405,11 +439,21 @@ impl CoeffsF64 {
     }
 
     /// Coefficients from a first-order analog section by the bilinear transform, as
-    /// [`Self::bilinear`]; reads only `n1`, `n0`, `d1` and `d0`. Computed, each operation in
+    /// [`Self::bilinear`]; reads only `n1`, `n0`, `d1` and `d0`. When `n1 == 0.0` and `d1 == 0.0`,
+    /// a constant: `b0 = n0 / d0` and the others `0.0`. Otherwise computed, each operation in
     /// `f64`, as `k = libm::tan(PI * freq_hz / sample_rate_hz)` (as in [`Self::bilinear`]),
     /// `a0 = d1 + d0 * k`, then `b0 = (n1 + n0 * k) / a0`, `b1 = (n0 * k - n1) / a0`,
     /// `a1 = (d0 * k - d1) / a0` and `b2 = a2 = 0.0` (`biquad.CoeffsF64.bilinear1_eq`).
     pub fn bilinear1(section: &analog::SectionF64, freq_hz: f64, sample_rate_hz: f64) -> Self {
+        if section.n1 == 0.0 && section.d1 == 0.0 {
+            return Self {
+                b0: section.n0 / section.d0,
+                b1: 0.0,
+                b2: 0.0,
+                a1: 0.0,
+                a2: 0.0,
+            };
+        }
         let k = libm::tan(PI_F64 * freq_hz / sample_rate_hz);
         let a0 = section.d1 + section.d0 * k;
         Self {
@@ -483,6 +527,9 @@ impl CoeffsF32 {
     /// [`CoeffsF64::bilinear`] in `f32`, with `libm::tanf` and `core::f32::consts::PI`
     /// (`biquad.CoeffsF32.bilinear_eq`).
     pub fn bilinear(section: &analog::SectionF32, freq_hz: f32, sample_rate_hz: f32) -> Self {
+        if section.n2 == 0.0 && section.d2 == 0.0 {
+            return Self::bilinear1(section, freq_hz, sample_rate_hz);
+        }
         let k = libm::tanf(PI_F32 * freq_hz / sample_rate_hz);
         let k2 = k * k;
         let a0 = (section.d2 + section.d1 * k) + section.d0 * k2;
@@ -498,6 +545,15 @@ impl CoeffsF32 {
     /// [`CoeffsF64::bilinear1`] in `f32`, with `libm::tanf` and `core::f32::consts::PI`
     /// (`biquad.CoeffsF32.bilinear1_eq`).
     pub fn bilinear1(section: &analog::SectionF32, freq_hz: f32, sample_rate_hz: f32) -> Self {
+        if section.n1 == 0.0 && section.d1 == 0.0 {
+            return Self {
+                b0: section.n0 / section.d0,
+                b1: 0.0,
+                b2: 0.0,
+                a1: 0.0,
+                a2: 0.0,
+            };
+        }
         let k = libm::tanf(PI_F32 * freq_hz / sample_rate_hz);
         let a0 = section.d1 + section.d0 * k;
         Self {
@@ -1218,6 +1274,53 @@ mod bilinear_tests {
                     }
                 }
 
+                /// A first-order section gives the same coefficients, bit for bit, from
+                /// `bilinear` as from `bilinear1`: a low-pass, a high-pass and a shelf, at 1999
+                /// frequencies spaced evenly in log from 7 Hz to 14.6 kHz, all stable.
+                #[test]
+                fn first_order_sections_stay_first_order() {
+                    for (n1, n0) in [(0.0, 1.0), (1.0, 0.0), (0.3, 1.7)] {
+                        let s = analog::$section {
+                            n2: 0.0,
+                            n1,
+                            n0,
+                            d2: 0.0,
+                            d1: 1.0,
+                            d0: 1.0,
+                        };
+                        for i in 0..1999 {
+                            let f = 7.0 * libm::pow(14600.0 / 7.0, i as f64 / 1998.0);
+                            let c = $coeffs::bilinear(&s, f as $t, 48000.0);
+                            let c1 = $coeffs::bilinear1(&s, f as $t, 48000.0);
+                            assert_eq!(bits(&c), bits(&c1), "{f}");
+                            assert_eq!((c.b2.to_bits(), c.a2.to_bits()), (0, 0));
+                            assert!(c.a1.abs() < 1.0, "{f}");
+                        }
+                    }
+                }
+
+                /// A constant section gives a plain gain, whatever the signs of the zeros.
+                #[test]
+                fn constant_sections_are_a_gain() {
+                    for zero in [0.0, -0.0] {
+                        for (n0, d0) in [(1.7, 0.9), (-0.3, 1.1), (0.0, 1.0)] {
+                            let s = analog::$section {
+                                n2: zero,
+                                n1: -zero,
+                                n0,
+                                d2: -zero,
+                                d1: zero,
+                                d0,
+                            };
+                            let c = $coeffs::bilinear(&s, 1234.5, 48000.0);
+                            let c1 = $coeffs::bilinear1(&s, 1234.5, 48000.0);
+                            assert_eq!(bits(&c), bits(&c1));
+                            assert_eq!(c.b0, n0 / d0);
+                            assert_eq!([c.b1, c.b2, c.a1, c.a2], [0.0; 4]);
+                        }
+                    }
+                }
+
                 #[test]
                 fn extreme_arguments_do_not_panic() {
                     let odd: [$t; 8] = [
@@ -1250,8 +1353,7 @@ mod bilinear_tests {
 
                 #[test]
                 fn outside_the_intended_ranges() {
-                    // `a0 = 0` (a zero denominator) divides by zero: `b0 = k2 / 0 = +∞`,
-                    // `a1 = 0 / 0` is NaN.
+                    // A zero denominator divides by zero: `b0 = 1 / 0 = +∞`.
                     let s = analog::$section {
                         n2: 0.0,
                         n1: 0.0,
@@ -1261,15 +1363,17 @@ mod bilinear_tests {
                         d0: 0.0,
                     };
                     let c = $coeffs::bilinear(&s, 1000.0, 48000.0);
-                    assert!(c.b0 == <$t>::INFINITY && c.a1.is_nan());
+                    assert_eq!(c.b0, <$t>::INFINITY);
                     let c = $coeffs::bilinear1(&s, 1000.0, 48000.0);
-                    assert!(c.b0 == <$t>::INFINITY && c.a1.is_nan());
+                    assert_eq!(c.b0, <$t>::INFINITY);
                     // A NaN frequency or sample rate gives NaN coefficients (b2 = a2 = 0 in
                     // `bilinear1`).
-                    let c = $coeffs::bilinear(&s, <$t>::NAN, 48000.0);
+                    let second = analog::$section { d2: 1.0, ..s };
+                    let c = $coeffs::bilinear(&second, <$t>::NAN, 48000.0);
                     assert!(c.b0.is_nan() && c.b1.is_nan() && c.b2.is_nan());
                     assert!(c.a1.is_nan() && c.a2.is_nan());
-                    let c = $coeffs::bilinear1(&s, 1000.0, <$t>::NAN);
+                    let first = analog::$section { d1: 1.0, ..s };
+                    let c = $coeffs::bilinear1(&first, 1000.0, <$t>::NAN);
                     assert!(c.b0.is_nan() && c.b1.is_nan() && c.a1.is_nan());
                     assert_eq!((c.b2, c.a2), (0.0, 0.0));
                     // At 0 Hz, K = 0: a low-pass `1/(s² + 1.5·s + 1)` gives b = 0 and both

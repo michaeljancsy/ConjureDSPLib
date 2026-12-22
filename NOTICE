@@ -10,7 +10,8 @@ the license text is in that file.
 
 src/halfband.rs is a port of the coefficient designer and the portable (FPU) resamplers of HIIR 1.50
 by Laurent de Soras (https://ldesoras.fr/prod.html#src_hiir), distributed under the Do What The Fuck
-You Want To Public License, Version 2; the license text is in that file.
+You Want To Public License, Version 2; the license text is in that file. The designer's formulas
+have been replaced.
 
 src/fft_real.rs is a port of FFTReal 2.11 by Laurent de Soras (https://ldesoras.fr/prod.html),
 Copyright (c) 1999-2010 Laurent de Soras, distributed under the Do What The Fuck You Want To

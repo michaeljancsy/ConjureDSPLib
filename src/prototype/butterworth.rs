@@ -1,7 +1,7 @@
 //! The Butterworth low-pass prototype. See [`butterworth_f64`].
 
-use super::{pair_angle_f32, pair_angle_f64, pole_count};
-use crate::complex::{ComplexF32, ComplexF64};
+use super::{pair_angle_f64, pole_count};
+use crate::complex::{narrow, ComplexF32, ComplexF64};
 
 /// Poles of the Butterworth low-pass of order `n` with its -3 dB point at 1 rad/s, in `f64`:
 /// writes them to the first `n / 2 + n % 2` entries of `poles` and returns the gain, `1.0`. When
@@ -30,8 +30,8 @@ pub fn butterworth_f64(n: usize, poles: &mut [ComplexF64]) -> f64 {
     1.0
 }
 
-/// Poles of the Butterworth low-pass of order `n` with its -3 dB point at 1 rad/s, in `f32`: the
-/// same as [`butterworth_f64`] in `f32`, with `sinf` and `cosf`
+/// Poles of the Butterworth low-pass of order `n` with its -3 dB point at 1 rad/s, in `f32`:
+/// computed in `f64` as [`butterworth_f64`] does, then rounded to `f32`
 /// (`prototype.butterworth_f32_spec`).
 pub fn butterworth_f32(n: usize, poles: &mut [ComplexF32]) -> f32 {
     if n == 0 || poles.len() < pole_count(n) {
@@ -40,11 +40,11 @@ pub fn butterworth_f32(n: usize, poles: &mut [ComplexF32]) -> f32 {
     let pairs = n / 2;
     let mut i = 0;
     while i < pairs {
-        let theta = pair_angle_f32(n, i);
-        poles[i] = ComplexF32 {
-            re: -libm::sinf(theta),
-            im: libm::cosf(theta),
-        };
+        let theta = pair_angle_f64(n, i);
+        poles[i] = narrow(ComplexF64 {
+            re: -libm::sin(theta),
+            im: libm::cos(theta),
+        });
         i += 1;
     }
     if n % 2 == 1 {

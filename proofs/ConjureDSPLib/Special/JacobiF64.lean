@@ -1,5 +1,6 @@
 module
 
+public import ConjureDSPLib.Clip.BridgeF64
 public import ConjureDSPLib.Code.Funs
 public import ConjureDSPLib.Special.AgmF64
 public import ConjureDSPLib.Special.Jacobi
@@ -260,16 +261,6 @@ theorem mul_neg_f64 (x y : Float) : x * (-y) = -(x * y) := by
   rw [complex.unpack_neg_f64, unpacked_mul_neg]
   exact clip.unpack_pack_neg _ _
 
-/-- Dividing a negated number negates the quotient, bit for bit, for every `x` and `y`. -/
-theorem neg_div_f64 (x y : Float) : -x / y = -(x / y) := by
-  apply complex.eq_of_unpack_eq_f64
-  rw [complex.unpack_neg_f64]
-  change (Float.Model.pack (Float.Model.UnpackedFloat.div _ (-x).toModel.unpack
-    y.toModel.unpack)).unpack = (Float.Model.pack (Float.Model.UnpackedFloat.div _
-    x.toModel.unpack y.toModel.unpack)).unpack.neg
-  rw [complex.unpack_neg_f64, unpacked_div_neg]
-  exact clip.unpack_pack_neg _ _
-
 /-- libm's `sin` and `tanh` are odd and its `cos` and `cosh` are even, bit for bit in Lean's float
 model. A hypothesis about libm's code, not proved. -/
 structure LibmParity_f64 : Prop where
@@ -291,7 +282,7 @@ theorem jacobiLanden_f64_neg (v : jacobi.SnCnDnF64) (a b A : Float) :
     jacobiLanden_f64 (negSn_f64 v) a b A = negSn_f64 (jacobiLanden_f64 v a b A) := by
   have h : -v.sn * -v.sn = v.sn * v.sn := by
     rw [mul_neg_f64, complex.mul_comm_f64, mul_neg_f64, complex.neg_neg_f64]
-  simp only [jacobiLanden_f64, negSn_f64, h, mul_neg_f64, neg_div_f64]
+  simp only [jacobiLanden_f64, negSn_f64, h, mul_neg_f64, clip.neg_div_f64]
 
 /-- The same for the whole second loop. -/
 theorem jacobiDescend_f64_neg (kp : Float) (n : ℕ) (v : jacobi.SnCnDnF64) :

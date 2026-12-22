@@ -18,7 +18,9 @@ The formulas of `sqrt_*` and `quad_roots_*` on real numbers, with an exact squar
    `a ≠ 0` and any `r` with `r² = b² - 4ac`, `x1 = q/a` and `x2 = c/q` (`0` when `q = 0`), with
    `q = -t/2`, are roots of `a·x² + b·x + c`, with `x1 + x2 = -b/a` and `x1·x2 = c/a`
    (`quadQ_real_eq_zero`: `q = 0` only when `b = r = c = 0`).
-4. On the way: `sqrtT_real_facts` (away from `x = y = 0`, `t > 0` and `t² = (|x| + h)/2`, with
+4. `quadRoots_scaled`: scaling the coefficients by powers of two, as the code does, and scaling the
+   roots back gives exactly the same roots.
+5. On the way: `sqrtT_real_facts` (away from `x = y = 0`, `t > 0` and `t² = (|x| + h)/2`, with
    `h = √(x² + y²)`, `h² = x² + y²` and `|x| ≤ h`), `re_conj_mul` (`Re(conj(b)·r)` is
    `b.re·r.re + b.im·r.im`), `quadT_real_eq` (`t = b + s` with `s² = r²`) and `quadQ_real_eq`
    (`q² + b·q + a·c = 0`).
@@ -245,6 +247,69 @@ theorem quadRoots_real_prod (a b c r : ℂ) (ha : a ≠ 0) (hr : r ^ 2 = b ^ 2 -
   · obtain ⟨-, -, hc⟩ := quadQ_real_eq_zero a b c r ha hr h0
     rw [hc]; simp
   · field_simp
+
+/-! ## Scaling by powers of two -/
+
+/-- **The scaling leaves the roots alone.** For whole `ea`, `ec` and `t`, let `α = a·2^-ea`,
+`β = b·2^-t`, `γ = c·2^-ec` and `δ = a·2^(ec-2t)`, as `quad_roots_f64` scales them. If
+`r² = b² - 4ac` then `ρ = r·2^-t` is a square root of the scaled discriminant,
+`ρ² = β² - 4·δ·γ`, and the roots computed from the scaled coefficients and `ρ`, times
+`2^(t-ea)` and `2^(ec-t)`, are exactly `quadX1_real a b r` and `quadX2_real b c r`. -/
+theorem quadRoots_scaled (a b c r : ℂ) (ea ec t : ℤ)
+    (hr : r ^ 2 = b ^ 2 - 4 * a * c) :
+    let α := a * ((2 : ℝ) ^ (-ea) : ℝ)
+    let β := b * ((2 : ℝ) ^ (-t) : ℝ)
+    let γ := c * ((2 : ℝ) ^ (-ec) : ℝ)
+    let δ := a * ((2 : ℝ) ^ (ec - 2 * t) : ℝ)
+    let ρ := r * ((2 : ℝ) ^ (-t) : ℝ)
+    ρ ^ 2 = β ^ 2 - 4 * δ * γ ∧
+      quadX1_real α β ρ * ((2 : ℝ) ^ (t - ea) : ℝ) = quadX1_real a b r ∧
+      quadX2_real β γ ρ * ((2 : ℝ) ^ (ec - t) : ℝ) = quadX2_real b c r := by
+  intro α β γ δ ρ
+  have hpos : ∀ n : ℤ, (0 : ℝ) < (2 : ℝ) ^ n := fun n => zpow_pos (by norm_num) n
+  have hne : ∀ n : ℤ, (((2 : ℝ) ^ n : ℝ) : ℂ) ≠ 0 := fun n =>
+    Complex.ofReal_ne_zero.mpr (hpos n).ne'
+  have hadd : ∀ m n : ℤ, (((2 : ℝ) ^ m : ℝ) : ℂ) * ((2 : ℝ) ^ n : ℝ) = ((2 : ℝ) ^ (m + n) : ℝ) :=
+    fun m n => by rw [← Complex.ofReal_mul, ← zpow_add₀ (by norm_num)]
+  have hT : quadT_real β ρ = quadT_real b r * ((2 : ℝ) ^ (-t) : ℝ) := by
+    have hs : β.re * ρ.re + β.im * ρ.im =
+        (b.re * r.re + b.im * r.im) * ((2 : ℝ) ^ (-t) * (2 : ℝ) ^ (-t)) := by
+      simp only [β, ρ, Complex.re_mul_ofReal, Complex.im_mul_ofReal]; ring
+    have hiff : 0 ≤ β.re * ρ.re + β.im * ρ.im ↔ 0 ≤ b.re * r.re + b.im * r.im := by
+      rw [hs]; exact mul_nonneg_iff_of_pos_right (mul_pos (hpos _) (hpos _))
+    unfold quadT_real
+    by_cases h : 0 ≤ b.re * r.re + b.im * r.im
+    · simp only [hiff, h, ↓reduceIte, β, ρ]; ring
+    · simp only [hiff, h, ↓reduceIte, β, ρ]; ring
+  have hQ : quadQ_real β ρ = quadQ_real b r * ((2 : ℝ) ^ (-t) : ℝ) := by
+    unfold quadQ_real; rw [hT]; ring
+  refine ⟨?_, ?_, ?_⟩
+  · have h1 : (((2 : ℝ) ^ (ec - 2 * t) : ℝ) : ℂ) * ((2 : ℝ) ^ (-ec) : ℝ) =
+        (((2 : ℝ) ^ (-t) : ℝ) : ℂ) * ((2 : ℝ) ^ (-t) : ℝ) := by
+      rw [hadd, hadd, show ec - 2 * t + -ec = -t + -t by ring]
+    calc ρ ^ 2 = r ^ 2 * (((2 : ℝ) ^ (-t) : ℝ) * ((2 : ℝ) ^ (-t) : ℝ)) := by simp only [ρ]; ring
+      _ = β ^ 2 - 4 * a * c * (((2 : ℝ) ^ (-t) : ℝ) * ((2 : ℝ) ^ (-t) : ℝ)) := by
+          rw [hr]; simp only [β]; ring
+      _ = _ := by rw [← h1]; simp only [δ, γ]; ring
+  · unfold quadX1_real
+    rw [hQ]
+    have h1 : (((2 : ℝ) ^ (-t) : ℝ) : ℂ) * ((2 : ℝ) ^ (t - ea) : ℝ) = ((2 : ℝ) ^ (-ea) : ℝ) := by
+      rw [hadd]; congr 2; ring
+    calc quadQ_real b r * ((2 : ℝ) ^ (-t) : ℝ) / α * ((2 : ℝ) ^ (t - ea) : ℝ)
+        = quadQ_real b r * (((2 : ℝ) ^ (-t) : ℝ) * ((2 : ℝ) ^ (t - ea) : ℝ)) / α := by ring
+      _ = quadQ_real b r / a := by rw [h1]; exact mul_div_mul_right _ _ (hne _)
+  · unfold quadX2_real
+    rw [hQ]
+    by_cases h0 : quadQ_real b r = 0
+    · simp [h0]
+    · have h2 : quadQ_real b r * (((2 : ℝ) ^ (-t) : ℝ) : ℂ) ≠ 0 := mul_ne_zero h0 (hne _)
+      simp only [h2, h0, ↓reduceIte]
+      have h1 : (((2 : ℝ) ^ (-ec) : ℝ) : ℂ) * ((2 : ℝ) ^ (ec - t) : ℝ) = ((2 : ℝ) ^ (-t) : ℝ) := by
+        rw [hadd]; congr 2; ring
+      calc γ / (quadQ_real b r * ((2 : ℝ) ^ (-t) : ℝ)) * ((2 : ℝ) ^ (ec - t) : ℝ)
+          = c * (((2 : ℝ) ^ (-ec) : ℝ) * ((2 : ℝ) ^ (ec - t) : ℝ)) /
+              (quadQ_real b r * ((2 : ℝ) ^ (-t) : ℝ)) := by simp only [γ]; ring
+        _ = c / quadQ_real b r := by rw [h1]; exact mul_div_mul_right _ _ (hne _)
 
 end conjure_dsp_lib.complex
 

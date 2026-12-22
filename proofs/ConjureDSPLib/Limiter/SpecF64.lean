@@ -14,14 +14,14 @@ in time order, oldest first, followed by the input. This file proves:
 
 1. `coeff_f64_eq`, `beta_f64_eq`: the two coefficient functions never fail and compute exactly the
    stated operations (`coeff_f64` with `libm::pow` unknown).
-2. `clip_control_f64_eq`, `level_f64_eq`, `gain_f64_eq`, `window_max_f64_eq`: the same for the
+2. `clip_control_f64_eq`, `level_f64_eq`, `limit_f64_eq`, `window_max_f64_eq`: the same for the
    helpers.
 3. `step_f64_spec`, `process_f64_spec`: for every setting, state, buffers and input, one sample and
    a block never fail and give exactly the outputs, state and buffers of `stepMem_f64` and
    `runMem_f64` (`ModelF64.lean`). `step_f64_ok`, `process_f64_ok`: they never fail.
-4. `process_f64_history`: output sample `j` is `H[j + 1]`, which entered `N` samples before input
-   sample `j`, times the gain; the new position is `(position + n) mod L`; and the audio buffer
-   holds the last `L` elements of `H`.
+4. `process_f64_history`: output sample `j` is `limitOut_f64` of `H[j + 1]`, which entered `N`
+   samples before input sample `j`, and the level after input sample `j`; the new position is
+   `(position + n) mod L`; and the audio buffer holds the last `L` elements of `H`.
 5. `process_f64_append`: two blocks give exactly what one joined block gives.
 6. `process_f64_inf_threshold`: with the threshold `+∞`, output sample `j` is exactly `H[j + 1]`.
 7. `process_f64_empty_buffer`: with an empty buffer, a look-ahead of 0.
@@ -79,19 +79,26 @@ theorem beta_f64_eq (a : Float) (lookahead : Std.Usize) :
 
 /-- `clip_control_f64` never fails and returns `clipControl_f64`. -/
 theorem clip_control_f64_eq (ax e β : Float) :
-    clip_control_f64 ax e β = ok (clipControl_f64 ax e β) :=
-  delay.ite_ok _ _ _
+    clip_control_f64 ax e β = ok (clipControl_f64 ax e β) := by
+  unfold clip_control_f64
+  simp only [compressor.finite_or_f64_eq, bind_ok, delay.ite_ok]
+  rfl
 
 /-- `level_f64` never fails and returns `levelStep_f64`. -/
 theorem level_f64_eq (p : ParamsF64) (xmax e : Float) :
     level_f64 p xmax e = ok (levelStep_f64 p.a p.a_release xmax e) := by
-  unfold level_f64
-  rw [delay.ite_ok, bind_ok]
-  rfl
+  unfold level_f64 levelStep_f64
+  by_cases h : xmax < e
+  · simp only [h, ↓reduceIte, bind_ok, compressor.finite_or_f64_eq]
+    rfl
+  · simp only [h, ↓reduceIte, bind_ok, compressor.finite_or_f64_eq]
+    rfl
 
-/-- `gain_f64` never fails and returns `gainFor_f64`. -/
-theorem gain_f64_eq (T e : Float) : gain_f64 T e = ok (gainFor_f64 T e) :=
-  delay.ite_ok _ _ _
+/-- `limit_f64` never fails and returns `limitOut_f64`. -/
+theorem limit_f64_eq (T e x : Float) : limit_f64 T e x = ok (limitOut_f64 T e x) := by
+  unfold limit_f64
+  simp only [delay.ite_ok, bind_ok, compressor.finite_or_f64_eq]
+  rfl
 
 /-- `window_max_f64` with `1 ≤ len ≤ buf.length` never fails and returns the maximum of the first
 `len` elements. -/
@@ -160,8 +167,10 @@ theorem step_f64_spec (p : ParamsF64) (s : StateF64) (audio_buf c_buf : Slice Fl
           (mem_f64 s audio_buf c_buf) x ∧
       r.2.2.1.length = audio_buf.length ∧ r.2.2.2.length = c_buf.length ⦄ := by
   unfold step_f64
-  simp only [delay.ite_ok, clip_control_f64_eq, bind_ok, level_f64_eq, gain_f64_eq]
-  have hsize : (if x < Float.ofBits 0 then Float.neg x else x) = size_f64 x := rfl
+  simp only [delay.ite_ok, clip_control_f64_eq, bind_ok, level_f64_eq, limit_f64_eq,
+    compressor.finite_or_f64_eq]
+  have hsize : compressor.finiteOr_f64 (if x < Float.ofBits 0 then Float.neg x else x)
+      (Float.ofBits 0) = input_f64 x := rfl
   rw [hsize]
   have hlen : (if Slice.len audio_buf < Slice.len c_buf then Slice.len audio_buf
       else Slice.len c_buf).val = min audio_buf.length c_buf.length := by
@@ -207,7 +216,6 @@ theorem step_f64_spec (p : ParamsF64) (s : StateF64) (audio_buf c_buf : Slice Fl
     simp only [Slice.set_val_eq, Prod.mk.injEq, and_true]
     rw [List.getD_eq_getElem _ _ (by
       rw [List.length_set]; exact lt_of_lt_of_le hnl hA)]
-    rfl
 
 /-- The loop of `process_f64`, started at sample `i` with the first `i` samples done. -/
 private theorem process_f64_loop_spec (p : ParamsF64) (s : StateF64)
@@ -307,8 +315,8 @@ theorem step_f64_ok (p : ParamsF64) (s : StateF64) (audio_buf c_buf : Slice Floa
 /-- **The latency and the buffers.** Let `L = min audio_buf.length c_buf.length ≥ 1`, `N = L - 1`,
 `n = audio.length` and `H = (audio_buf.take L).rotate position ++ audio` (the audio buffer in time
 order, then the input). `process_f64` never fails, and:
-- for every `j < n`, output sample `j` is `H[j + 1]`, the sample that entered `N` samples before
-  input sample `j`, times the gain `gainFor_f64` for the level after `j + 1` samples;
+- for every `j < n`, output sample `j` is `limitOut_f64` of `H[j + 1]`, the sample that entered `N`
+  samples before input sample `j`, and the level after `j + 1` samples;
 - the new position is `(position + n) mod L`, or `position` for an empty block;
 - the first `L` elements of the new audio buffer, in time order from the new position, are the last
   `L` elements of `H`. -/
@@ -317,11 +325,11 @@ theorem process_f64_history (p : ParamsF64) (s : StateF64) (audio_buf c_buf audi
     process_f64 p s audio_buf c_buf audio ⦃ s' audio_buf' _ audio' =>
       audio'.length = audio.length ∧
       (∀ j < audio.length, audio'.val[j]? = some
-        (((audio_buf.val.take (min audio_buf.length c_buf.length)).rotate s.position.val ++
-            audio.val).getD (j + 1) zero_f64 *
-          gainFor_f64 p.threshold (runMem_f64 p.threshold p.a p.a_release p.beta
+        (limitOut_f64 p.threshold (runMem_f64 p.threshold p.a p.a_release p.beta
             (min audio_buf.length c_buf.length) (mem_f64 s audio_buf c_buf)
-            (audio.val.take (j + 1))).2.e)) ∧
+            (audio.val.take (j + 1))).2.e
+          (((audio_buf.val.take (min audio_buf.length c_buf.length)).rotate s.position.val ++
+            audio.val).getD (j + 1) zero_f64))) ∧
       s'.position.val = (if audio.length = 0 then s.position.val
         else (s.position.val + audio.length) % min audio_buf.length c_buf.length) ∧
       (audio_buf'.val.take (min audio_buf.length c_buf.length)).rotate s'.position.val =
@@ -398,15 +406,15 @@ theorem process_f64_inf_threshold (p : ParamsF64)
   rw [show a'.val = _ from congrArg Prod.fst h]
   exact runMem_f64_inf hT _ _ _ hL _ (Nat.min_le_left _ _) _ j hj
 
-/-- **An empty buffer.** With `min audio_buf.length c_buf.length = 0`, output sample `j` is input
-sample `j` times the gain for the level after `j + 1` samples: a look-ahead of 0. The buffers and
-the position do not change. -/
+/-- **An empty buffer.** With `min audio_buf.length c_buf.length = 0`, output sample `j` is
+`limitOut_f64` of input sample `j` and the level after `j + 1` samples: a look-ahead of 0. The
+buffers and the position do not change. -/
 theorem process_f64_empty_buffer (p : ParamsF64) (s : StateF64)
     (audio_buf c_buf audio : Slice Float) (hL : min audio_buf.length c_buf.length = 0) :
     process_f64 p s audio_buf c_buf audio ⦃ s' audio_buf' c_buf' audio' =>
-      (∀ j < audio.length, audio'.val[j]? = some (audio.val.getD j zero_f64 *
-        gainFor_f64 p.threshold (runMem_f64 p.threshold p.a p.a_release p.beta 0
-          (mem_f64 s audio_buf c_buf) (audio.val.take (j + 1))).2.e)) ∧
+      (∀ j < audio.length, audio'.val[j]? = some (limitOut_f64 p.threshold
+        (runMem_f64 p.threshold p.a p.a_release p.beta 0 (mem_f64 s audio_buf c_buf)
+          (audio.val.take (j + 1))).2.e (audio.val.getD j zero_f64))) ∧
       s'.position = s.position ∧ audio_buf' = audio_buf ∧ c_buf' = c_buf ⦄ := by
   apply WP.spec_mono (process_f64_spec p s audio_buf c_buf audio)
   rintro ⟨s', A', C', a'⟩ ⟨h, -, -⟩

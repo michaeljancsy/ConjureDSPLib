@@ -6,9 +6,8 @@ public import ConjureDSPLib.Complex.Basic
 /-!
 # The Jacobi elliptic functions: facts shared by both precisions
 
-1. Lean's float model, for every value (NaN, infinities and both zeros included): a product or a
-   quotient with its first or second factor, or its numerator, negated is the result negated
-   (`unpacked_mul_neg`, `unpacked_div_neg`).
+1. Lean's float model, for every value (NaN, infinities and both zeros included): a product
+   with its second factor negated is the product negated (`unpacked_mul_neg`).
 2. On real numbers, one step of the descending Landen transformation as the code writes it
    (`landen_real`): it keeps the two quadratic relations of `sn`, `cn` and `dn`
    (`landen_real_sq`) and their differential equations (`landen_real_hasDerivAt`).
@@ -27,23 +26,12 @@ open FloatLib.Floats.Formats.BinaryInterchange
 theorem sign_mul_neg (a b : UnpackedFloat.Sign) : a * (-b) = -(a * b) := by
   cases a <;> cases b <;> rfl
 
-/-- Dividing a negated sign negates the quotient's sign. -/
-theorem sign_div_neg (a b : UnpackedFloat.Sign) : -a / b = -(a / b) := by
-  cases a <;> cases b <;> rfl
-
 /-- Multiplying by a negated value in Lean's unpacked float model negates the product, for every
 pair of values. -/
 theorem unpacked_mul_neg (spec : Float.Model.Format) (x y : UnpackedFloat) :
     UnpackedFloat.mul spec x y.neg = (UnpackedFloat.mul spec x y).neg := by
   cases x <;> cases y <;>
     simp only [UnpackedFloat.mul, UnpackedFloat.neg, sign_mul_neg, clip.roundWithAccuracy_neg]
-
-/-- Dividing a negated value in Lean's unpacked float model negates the quotient, for every pair of
-values. -/
-theorem unpacked_div_neg (spec : Float.Model.Format) (x y : UnpackedFloat) :
-    UnpackedFloat.div spec x.neg y = (UnpackedFloat.div spec x y).neg := by
-  cases x <;> cases y <;>
-    simp only [UnpackedFloat.div, UnpackedFloat.neg, sign_div_neg, clip.roundWithAccuracy_neg]
 
 /-! ## Real numbers -/
 

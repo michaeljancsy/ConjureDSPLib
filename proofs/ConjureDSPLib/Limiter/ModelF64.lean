@@ -1,6 +1,7 @@
 module
 
 public import ConjureDSPLib.Complex.BridgeF64
+public import ConjureDSPLib.Compressor.SpecF64
 public import ConjureDSPLib.Limiter.Buffer
 
 /-!
@@ -10,10 +11,14 @@ The binary64 operations of `src/limiter.rs`, in its order, as functions that can
 `SpecF64.lean` proves that the translated Rust computes them.
 
 * `size_f64 x`: `-x` if `x < 0`, else `x`.
-* `clipControl_f64 ax e β`: `c = (ax - β * e) / (1 - β)`, and `c` if `c > ax`, else `ax`.
+* `input_f64 x`: the size, or 0 where it is not finite.
+* `clipControl_f64 ax e β`: `c = (ax - β * e) / (1 - β)`, or `ax` where that is not finite; then `c`
+  if `c > ax`, else `ax`.
 * `windowMax_f64 l`: the maximum of the list, taken from its first element on with `>`.
-* `levelStep_f64 a ar xmax e`: `k * xmax + (1 - k) * e`, with `k = ar` if `xmax < e`, else `k = a`.
-* `gainFor_f64 T e`: `T / e` if `e > T`, else 1.
+* `levelStep_f64 a ar xmax e`: `k * xmax + (1 - k) * e`, with `k = ar` if `xmax < e`, else `k = a`,
+  or the larger of `xmax` and `e` where that is not finite.
+* `limitOut_f64 T e x`: with `l` the larger of `e` and the size of `x`, `x * (T / l)`, or `x` where
+  that is not finite, limited to `-T … T` if `l > T`, else `x`.
 * `MemoryF64`: the level, the position and the two buffers; `stepMem_f64` and `runMem_f64` move it
   on by one sample and by a list of samples, and return the outputs.
 
@@ -25,8 +30,8 @@ the inputs. This file also proves:
 2. `runMem_f64_position`, `runMem_f64_audio`: after `n` inputs the position is `(p + n) mod L`, and
    the audio buffer in time order is `H` without its first `n` elements. `stepMem_f64_c`: a sample
    moves the buffer of detector inputs on in the same way.
-3. `runMem_f64_getElem`: output `j` is `H[j + 1]`, the input `N` samples earlier, times the gain for
-   the level after `j + 1` samples.
+3. `runMem_f64_getElem`: output `j` is `limitOut_f64` of `H[j + 1]`, the input `N` samples earlier,
+   and the level after `j + 1` samples.
 4. `runMem_f64_inf`: with the threshold `+∞` every output is `H[j + 1]` itself.
 -/
 
@@ -35,25 +40,47 @@ the inputs. This file also proves:
 namespace conjure_dsp_lib.limiter
 
 open complex (one_f64 zero_f64)
+open compressor (finiteOr_f64)
 
 /-- The size of a sample: `-x` if `x < 0`, else `x`. -/
 def size_f64 (x : Float) : Float := if x < zero_f64 then -x else x
 
-/-- The clipping control in binary64: `(ax - β * e) / (1 - β)` if that is above `ax`, else `ax`. -/
+/-- What the detector gets for a sample: its size, or 0 where that is not finite. -/
+def input_f64 (x : Float) : Float := finiteOr_f64 (size_f64 x) zero_f64
+
+/-- The clipping control in binary64: `(ax - β * e) / (1 - β)` if that is finite and above `ax`,
+else `ax`. -/
 def clipControl_f64 (ax e β : Float) : Float :=
-  if (ax - β * e) / (one_f64 - β) > ax then (ax - β * e) / (one_f64 - β) else ax
+  if finiteOr_f64 ((ax - β * e) / (one_f64 - β)) ax > ax then
+    finiteOr_f64 ((ax - β * e) / (one_f64 - β)) ax
+  else ax
 
 /-- The maximum of a list, from its first element on with `>`; `+0` for an empty list. -/
 def windowMax_f64 : List Float → Float
   | [] => zero_f64
   | v :: l => l.foldl (fun m w => if w > m then w else m) v
 
-/-- The detector in binary64: `k * xmax + (1 - k) * e`, with `k = ar` if `xmax < e`, else `a`. -/
+/-- The detector in binary64: `k * xmax + (1 - k) * e`, with `k = ar` if `xmax < e`, else `a`; or
+the larger of `xmax` and `e` where that is not finite. -/
 def levelStep_f64 (a ar xmax e : Float) : Float :=
-  (if xmax < e then ar else a) * xmax + (one_f64 - if xmax < e then ar else a) * e
+  finiteOr_f64 ((if xmax < e then ar else a) * xmax + (one_f64 - if xmax < e then ar else a) * e)
+    (if xmax < e then e else xmax)
 
-/-- The gain in binary64: `T / e` for a level `e` above the threshold `T`, else 1. -/
-def gainFor_f64 (T e : Float) : Float := if e > T then T / e else one_f64
+/-- The larger of the level and the size of the sample: the level itself if it is above the size,
+else the size. -/
+def reach_f64 (e x : Float) : Float := if e > size_f64 x then e else size_f64 x
+
+/-- `x * (T / l)`, or `x` where that is not finite. -/
+def scaled_f64 (T l x : Float) : Float := finiteOr_f64 (x * (T / l)) x
+
+/-- The output for the level `e` and the delayed sample `x`: `scaled_f64 T l x` limited to `-T … T`
+where `l = reach_f64 e x` is above the threshold `T`, else `x`. -/
+def limitOut_f64 (T e x : Float) : Float :=
+  if reach_f64 e x > T then
+    if scaled_f64 T (reach_f64 e x) x > T then T
+    else if scaled_f64 T (reach_f64 e x) x < -T then -T
+    else scaled_f64 T (reach_f64 e x) x
+  else x
 
 /-- What the limiter remembers between samples: the level, the position of the next sample, and the
 two buffers in storage order. -/
@@ -68,17 +95,17 @@ structure MemoryF64 where
   c : List Float
 
 /-- One sample, with the first `L` elements of each buffer in use: the output and the new memory.
-With `L = 0` nothing is stored, and the output is the input times the gain. -/
+With `L = 0` nothing is stored, and the sample itself is limited. -/
 def stepMem_f64 (T a ar β : Float) (L : ℕ) (m : MemoryF64) (x : Float) : Float × MemoryF64 :=
   if L = 0 then
-    let e' := levelStep_f64 a ar (clipControl_f64 (size_f64 x) m.e β) m.e
-    (x * gainFor_f64 T e', { m with e := e' })
+    let e' := levelStep_f64 a ar (clipControl_f64 (input_f64 x) m.e β) m.e
+    (limitOut_f64 T e' x, { m with e := e' })
   else
     let audio' := m.audio.set (m.position % L) x
-    let c' := m.c.set (m.position % L) (clipControl_f64 (size_f64 x) m.e β)
+    let c' := m.c.set (m.position % L) (clipControl_f64 (input_f64 x) m.e β)
     let next := (m.position + 1) % L
     let e' := levelStep_f64 a ar (windowMax_f64 (c'.take L)) m.e
-    (audio'.getD next zero_f64 * gainFor_f64 T e',
+    (limitOut_f64 T e' (audio'.getD next zero_f64),
       { e := e', position := next, audio := audio', c := c' })
 
 /-- A list of samples, one after the other: the outputs and the last memory. -/
@@ -132,7 +159,7 @@ at the end and the oldest leaves. -/
 theorem stepMem_f64_c (T a ar β : Float) {L : ℕ} (hL : 0 < L) (m : MemoryF64)
     (hl : L ≤ m.c.length) (x : Float) :
     ((stepMem_f64 T a ar β L m x).2.c.take L).rotate (stepMem_f64 T a ar β L m x).2.position =
-      ((m.c.take L).rotate m.position ++ [clipControl_f64 (size_f64 x) m.e β]).drop 1 := by
+      ((m.c.take L).rotate m.position ++ [clipControl_f64 (input_f64 x) m.e β]).drop 1 := by
   simp only [stepMem_f64, hL.ne', ↓reduceIte]
   exact set_take_rotate _ _ _ _ hL hl
 
@@ -175,13 +202,13 @@ theorem runMem_f64_audio (T a ar β : Float) {L : ℕ} (hL : 0 < L) (m : MemoryF
       Nat.add_comm]
     rfl
 
-/-- **The outputs.** For `L ≥ 1`, output `j` is the input `N = L - 1` samples earlier, `H[j + 1]`,
-times the gain for the level after `j + 1` samples. -/
+/-- **The outputs.** For `L ≥ 1`, output `j` is `limitOut_f64` of the input `N = L - 1` samples
+earlier, `H[j + 1]`, and the level after `j + 1` samples. -/
 theorem runMem_f64_getElem (T a ar β : Float) {L : ℕ} (hL : 0 < L) (m : MemoryF64)
     (hl : L ≤ m.audio.length) (xs : List Float) (j : ℕ) (hj : j < xs.length) :
     (runMem_f64 T a ar β L m xs).1[j]? =
-      some (((m.audio.take L).rotate m.position ++ xs).getD (j + 1) zero_f64 *
-        gainFor_f64 T (runMem_f64 T a ar β L m (xs.take (j + 1))).2.e) := by
+      some (limitOut_f64 T (runMem_f64 T a ar β L m (xs.take (j + 1))).2.e
+        (((m.audio.take L).rotate m.position ++ xs).getD (j + 1) zero_f64)) := by
   induction xs generalizing m j with
   | nil => simp at hj
   | cons x xs ih =>
@@ -194,8 +221,9 @@ theorem runMem_f64_getElem (T a ar β : Float) {L : ℕ} (hL : 0 < L) (m : Memor
     | zero =>
       simp only [runMem_f64, List.getElem?_cons_zero, List.take_succ_cons, List.take_zero]
       have h2 : (stepMem_f64 T a ar β L m x).1 =
-          (stepMem_f64 T a ar β L m x).2.audio.getD (stepMem_f64 T a ar β L m x).2.position
-            zero_f64 * gainFor_f64 T (stepMem_f64 T a ar β L m x).2.e := by
+          limitOut_f64 T (stepMem_f64 T a ar β L m x).2.e
+            ((stepMem_f64 T a ar β L m x).2.audio.getD (stepMem_f64 T a ar β L m x).2.position
+              zero_f64) := by
         simp only [stepMem_f64, hL.ne', ↓reduceIte]
       rw [h2]
       congr 2
@@ -224,11 +252,11 @@ theorem runMem_f64_getElem (T a ar β : Float) {L : ℕ} (hL : 0 < L) (m : Memor
       congr 2
       omega
 
-/-- **The outputs with no storage** (`L = 0`): the input times the gain. -/
+/-- **The outputs with no storage** (`L = 0`): `limitOut_f64` of the input itself. -/
 theorem runMem_f64_getElem_zero (T a ar β : Float) (m : MemoryF64) (xs : List Float) (j : ℕ)
     (hj : j < xs.length) :
-    (runMem_f64 T a ar β 0 m xs).1[j]? = some (xs.getD j zero_f64 *
-      gainFor_f64 T (runMem_f64 T a ar β 0 m (xs.take (j + 1))).2.e) := by
+    (runMem_f64 T a ar β 0 m xs).1[j]? = some (limitOut_f64 T
+      (runMem_f64 T a ar β 0 m (xs.take (j + 1))).2.e (xs.getD j zero_f64)) := by
   induction xs generalizing m j with
   | nil => simp at hj
   | cons x xs ih =>
@@ -238,14 +266,14 @@ theorem runMem_f64_getElem_zero (T a ar β : Float) (m : MemoryF64) (xs : List F
       have h2 := ih (stepMem_f64 T a ar β 0 m x).2 j (by simpa using hj)
       simpa [runMem_f64] using h2
 
-/-- With the threshold `+∞` the gain is 1, whatever the level. -/
-theorem gainFor_f64_inf {T : Float} (hT : T.toModel.unpack = .infinity .positive) (e : Float) :
-    gainFor_f64 T e = one_f64 := by
-  unfold gainFor_f64
+/-- With the threshold `+∞` the output is the delayed sample itself, whatever the level. -/
+theorem limitOut_f64_inf {T : Float} (hT : T.toModel.unpack = .infinity .positive)
+    (e x : Float) : limitOut_f64 T e x = x := by
+  unfold limitOut_f64
   apply ite_eq_right
-  change ¬ decide (T.toModel.unpack.lt e.toModel.unpack = true) = true
+  change ¬ decide (T.toModel.unpack.lt (reach_f64 e x).toModel.unpack = true) = true
   rw [decide_eq_true_iff, hT]
-  cases he : e.toModel.unpack with
+  cases (reach_f64 e x).toModel.unpack with
   | infinity s => cases s <;> simp [Float.Model.UnpackedFloat.lt, Float.Model.UnpackedFloat.compare]
   | _ => simp [Float.Model.UnpackedFloat.lt, Float.Model.UnpackedFloat.compare]
 
@@ -256,7 +284,7 @@ theorem runMem_f64_inf {T : Float} (hT : T.toModel.unpack = .infinity .positive)
     (xs : List Float) (j : ℕ) (hj : j < xs.length) :
     (runMem_f64 T a ar β L m xs).1[j]? =
       some (((m.audio.take L).rotate m.position ++ xs).getD (j + 1) zero_f64) := by
-  rw [runMem_f64_getElem T a ar β hL m hl xs j hj, gainFor_f64_inf hT, complex.mul_one_f64]
+  rw [runMem_f64_getElem T a ar β hL m hl xs j hj, limitOut_f64_inf hT]
 
 end conjure_dsp_lib.limiter
 

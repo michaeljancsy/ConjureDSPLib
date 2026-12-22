@@ -289,7 +289,7 @@ index, no arithmetic overflow on indices, and it terminates.
 | `fir_design::hann_periodic_f64` | `fir_design.hann_periodic_f64_ok`, `fir_design.hann_periodic_f64_eq` | `FirDesign/SpecF64.lean` | Never fails, for any slice. With `n` its length, entry `i` becomes `hann_f64 n i = 0.5 - 0.5 * libm.cosModel_f64 ((TAU * castNat_f64 i) / castNat_f64 n)` (`TAU` is `core.f64.consts.TAU`), in binary64, in that order. |
 | `fir_design::linear_phase_f64` | `fir_design.linear_phase_f64_ok`, `fir_design.linear_phase_f64_eq`, `fir_design.linear_phase_f64_invalid` (and `fir_design.linear_phase_f64_loop_spec`, `fir_design.kernel_from_spectrum_f64_eq`, `fir_design.kernel_from_spectrum_f64_loop_spec`, `fir_design.kernel_from_spectrum_f64_invalid`, `fir_design.swap_halves_f64_spec`, `fir_design.swap_step`) | `FirDesign/SpecF64.lean`, `FirDesign/Basic.lean` | Never fails, for any arguments. Sizes are valid (`fir_design.Valid`) when the kernel has `n = 2^bits` taps with `1 ≤ bits ≤ 30`, `amplitude` has `n/2 + 1` elements, `window` and `spectrum` `n`, `scratch` at least `n` and `trig` at least `trigLen n`. Then it returns `true`, and tap `i` is `(t ((i + n/2) mod n) * m) * window[i]`, where `t` is `fft_real.inverse` of the target in the FFT's layout (`amplitude[k]` for `k ≤ n/2`, `+0` for `n/2 < k < n`) and the table, and `m = rescaleFactor_f64 n = 1.0 / castNat_f64 n` (`fir_design.linearPhase`), each operation in binary64 in that grouping. When the sizes are not valid it returns `false`, and the kernel and `scratch` are unchanged (`spectrum` keeps only its length). |
 | `fir_design::from_response_f64` | `fir_design.from_response_f64_ok`, `fir_design.from_response_f64_eq`, `fir_design.from_response_f64_invalid` (and `fir_design.from_response_f64_loop_spec`) | `FirDesign/ResponseF64.lean` | Never fails, for any arguments. Sizes are valid (`fir_design.ValidResponse`) when those of `linear_phase_f64` are, with `re` in place of `amplitude`, and `im` has `n/2 + 1` elements. Then it returns `true`, and the kernel is computed as by `linear_phase_f64`, with this spectrum in the FFT's layout: `re[k]` for `k ≤ n/2` and `-im[k - n/2]` for `n/2 < k < n` (`fir_design.fromResponse`), each operation in binary64 in that grouping; `im[0]` and `im[n/2]` are not used. When the sizes are not valid it returns `false`, and the kernel and `scratch` are unchanged (`spectrum` keeps only its length). |
-| `fir_design::from_response_f64`, `linear_phase_f64` | `fir_design.linear_phase_f64_eq_from_response` (and `fir_design.preserved_isSame_f64`; `fir_design.preserved_same_of_neg`, `fir_design.kernelOf_rel`, `FirDesign/Basic.lean`) | `FirDesign/ResponseF64.lean` | **A zero imaginary part.** For valid sizes, when `im[k]` is `+0` or `-0` for `1 ≤ k < n/2`, both functions return `true`, and each tap of `from_response_f64` is that of `linear_phase_f64` with `amplitude = re`, as a Lean float, or both are zeros (`fir_design.IsSame_f64`). |
+| `fir_design::from_response_f64`, `linear_phase_f64` | `fir_design.linear_phase_f64_eq_from_response` (and `fir_design.preserved_isSame_f64`, `fir_design.preserved_same_of_neg`, `fir_design.kernelOf_rel`) | `FirDesign/ResponseF64.lean`, `FirDesign/Basic.lean` | **A zero imaginary part.** For valid sizes, when `im[k]` is `+0` or `-0` for `1 ≤ k < n/2`, both functions return `true`, and each tap of `from_response_f64` is that of `linear_phase_f64` with `amplitude = re` and the same window, as a Lean float, or both are zeros (`fir_design.IsSame_f64`). |
 | `fir_design::linear_phase_f64`, `from_response_f64` | `fir_design.mul_inv_n_f64_exact` | `FirDesign/BridgeF64.lean` | **Dividing by `n` is exact.** For `n = 2^bits` with `bits ≤ 30`, a finite `t` of value `X` times `rescaleFactor_f64 n` is finite with value exactly `X / n`, provided `X / n` is 0 or at least `2⁻¹⁰²²` in size (the smallest normal number). |
 | `fir_design::hann_periodic_f32`, `linear_phase_f32`, `from_response_f32` | the `_f32` versions of the five rows above (`fir_design.hann_periodic_f32_ok` … `fir_design.mul_inv_n_f32_exact`) | `FirDesign/SpecF32.lean`, `FirDesign/ResponseF32.lean`, `FirDesign/BridgeF32.lean` | The same in binary32. Entry `i` of the window is `hann_f64 n i` rounded to binary32 (`Float.castToFloat32`), and the factor is `rescaleFactor_f64 n` rounded to binary32. `mul_inv_n_f32_exact` has `2⁻¹²⁶` for `2⁻¹⁰²²`. |
 | (the linear-phase design in exact arithmetic) | `fir_design.linearPhase_real_dft`, `fir_design.linearPhase_real_dft_all`, `fir_design.linearPhase_real_dft_hann`, `fir_design.linearPhase_real_symm`, `fir_design.linearPhase_real_response` (and `fir_design.kernelOf_real_dft`, `fir_design.dft_real_hann`, `fir_design.centered_sums`, `fir_design.reversed_sums`, `fir_design.inverse_sums`, `fir_design.inverse_zeroPhase_sums`, `fir_design.inverse_zeroPhase_even`) | `FirDesign/Exact.lean` | `fir_design.linearPhase` on real numbers (`linearPhase_real`), with `√2/2`, `2` and `1/n` exact and a table of exact cosines (`ExactTable trig bits`), for every `n = 2^bits` with `bits ≥ 1`, target `a` and window `w`. **Without a window** (`w = 1`), the DFT (`dft_real`) of the kernel at bin `k ≤ n/2` is `(-1)^k·a[k]`, and at any `k` it is `(-1)^k` times the target extended evenly with period `n` (`evenAt_real`). **With the Hann window** (`hann_real n`), at `k ≤ n/2` it is `(-1)^k·(a[k]/2 + a[k-1]/4 + a[k+1]/4)`, with `a[1]` for `a[-1]` and `a[n/2-1]` for `a[n/2+1]`. **Symmetry:** when `w[n-i] = w[i]` for `0 < i < n`, tap `n - i` equals tap `i` for `0 < i < n`. **Delay:** when also `w[0] = 0`, for every real `ω`, `Σ_{i<n} kernel[i]·e^(-jωi)` is `e^(-jωn/2)` times the real number `Σ_{i<n} kernel[i]·cos(ω(i - n/2))`. |
@@ -1152,10 +1152,10 @@ Also measured, not proved:
   target between 0 and 1 of each size, without a window and with the Hann window, the kernel's were
   within half the type's `EPSILON` (measured, not proved). Worked out outside Lean, not proved: that
   sampling the target at `n` points makes the impulse response wrap around (time aliasing), less so
-  for a smooth target or a larger `n`, whatever the window, and, for a target with a phase, only
-  while its own delay stays well inside `±n/2` samples; that between the frequencies `2πk/n` the
-  response without a window need not follow the target; and that a kernel whose tap 0 is not 0 need
-  not have a delay of `n/2` samples between the frequencies `2πk/n`.
+  for a smooth target or a larger `n`, whatever the window; that a target with a phase must also
+  have a delay of its own well inside `±n/2` samples to keep this small; that between the
+  frequencies `2πk/n` the response without a window need not follow the target; and that a kernel
+  whose tap 0 is not 0 need not have a delay of `n/2` samples between the frequencies `2πk/n`.
 - For noise (`noise::*`), not proved: any statistical property of the output beyond the exact
   facts in the table above, such as the independence of successive values or a flat spectrum
   (none is measured here either); that `2^31` samples at 48 kHz last about 12.4 hours (worked
@@ -1515,14 +1515,15 @@ Also measured, not proved:
   its facts from `Gain/`, `crossfade.linMix_f64` and its facts from `Crossfade/`,
   `delay.exists_ok_of_spec` and `delay.succ_mod_eq` from `Delay/Basic.lean`, `complex.one_f64` and
   `complex.zero_f64` from `Complex/BridgeF64.lean`, and the facts about values on the grid from `MidSide/`.
-- `FirDesign/` has `Basic.lean` (the steps of the two designs, for any kind of number, and the sizes
-  they accept), `SpecF64.lean`/`SpecF32.lean` (what the translated code computes for the Hann
-  window, the linear-phase design and the steps the designs share),
-  `ResponseF64.lean`/`ResponseF32.lean` (the same for the design from a complex response, and its
-  equality with the linear-phase design), `BridgeF64.lean`/`BridgeF32.lean` (the division by `n` is
-  exact), `Exact.lean` (real numbers only: the linear-phase kernel's DFT, symmetry and delay, and
-  the Hann window) and `ResponseExact.lean` (real numbers only: the DFT of the kernel from a complex
-  response). It reuses the FFT's `fft_real.inverse_f64_eq`, `fft_real.rescaleFactor_f64`,
+- `FirDesign/` has `Basic.lean` (the steps of the two designs, for any kind of number, the sizes
+  they accept, and that a relation which the operations preserve passes from the spectrum to the
+  kernel: `preserved_same_of_neg`, `kernelOf_rel`), `SpecF64.lean`/`SpecF32.lean` (what the
+  translated code computes for the Hann window, the linear-phase design and the steps the designs
+  share), `ResponseF64.lean`/`ResponseF32.lean` (the same for the design from a complex response,
+  and its equality with the linear-phase design), `BridgeF64.lean`/`BridgeF32.lean` (the division by
+  `n` is exact), `Exact.lean` (real numbers only: the linear-phase kernel's DFT, symmetry and delay,
+  and the Hann window) and `ResponseExact.lean` (real numbers only: the DFT of the kernel from a
+  complex response). It reuses the FFT's `fft_real.inverse_f64_eq`, `fft_real.rescaleFactor_f64`,
   `fft_real.rescale_f64_exact`, `fft_real.inverse_congr`, `fft_real.inverse_rel`,
   `fft_real.preserved_isNeg_f64` and exact-arithmetic theorems from `FftReal/`,
   `gain.usize_toFloat_eq_castNat_f64` from `Gain/SpecF64.lean`, `delay.exists_ok_of_spec` from

@@ -17,7 +17,8 @@
 //! [`from_response_f64`] takes a complex target, `H[k] = re[k] + j·im[k]` with `j` the imaginary
 //! unit, and differs in step 1 only: `spectrum[k] = re[k]` for `0 ≤ k ≤ n/2`, and
 //! `spectrum[n/2 + k] = -im[k]` for `1 ≤ k < n/2`. `im[0]` and `im[n/2]` are not used: the response
-//! of a filter with real taps is real at those two frequencies, 0 and `π` radians per sample.
+//! of a filter with real taps is real at those two frequencies, 0 and `π` radians per sample, in
+//! exact arithmetic (`fft_real.sinSum_zero`, `fft_real.sinSum_half`).
 //!
 //! The periodic Hann window ([`hann_periodic_f64`]) is `w[i] = 1/2 - 1/2·cos(2πi/n)`: 0 at
 //! `i = 0`, 1 at `i = n/2` (for even `n`), and symmetric about `n/2`, in exact arithmetic
@@ -55,13 +56,11 @@
 //! # What the linear-phase filter does
 //!
 //! In exact arithmetic, for every such `n`, with exact cosines in `trig`, and with
-//! `K[k] = Σ_{i=0}^{n-1} kernel[i]·e^(-j2πki/n)` the kernel's discrete Fourier transform (DFT),
-//! `j` the imaginary unit:
+//! `K[k] = Σ_{i=0}^{n-1} kernel[i]·e^(-j2πki/n)` the kernel's discrete Fourier transform (DFT):
 //!
 //! - **Without a window** (every `window[i] = 1`), `K[k] = (-1)^k·amplitude[k]` for `0 ≤ k ≤ n/2`
 //!   (`fir_design.linearPhase_real_dft`): the filter has the target's magnitude at those
-//!   frequencies, with a delay of `n/2` samples. Between them it need not follow the target
-//!   (worked out outside Lean, not proved). The kernel is symmetric about `n/2`:
+//!   frequencies, with a delay of `n/2` samples. The kernel is symmetric about `n/2`:
 //!   `kernel[n-i] = kernel[i]` for `0 < i < n` (`fir_design.linearPhase_real_symm`).
 //! - **With the Hann window**, for `0 ≤ k ≤ n/2`,
 //!   `K[k] = (-1)^k·(amplitude[k]/2 + amplitude[k-1]/4 + amplitude[k+1]/4)`, where
@@ -75,10 +74,6 @@
 //!   and between the frequencies `2πk/n` the delay need not be `n/2` (worked out outside Lean, not
 //!   proved).
 //!
-//! Sampling the target at `n` points makes the impulse response wrap around (time aliasing). A
-//! smooth target, or a larger `n`, keeps this small; the window does not remove it (worked out
-//! outside Lean, not proved).
-//!
 //! # What the filter with a chosen phase does
 //!
 //! In exact arithmetic, for every such `n`, with exact cosines in `trig` and `K` as above, let
@@ -87,14 +82,19 @@
 //!
 //! - **Without a window**, `K[k] = (-1)^k·H[k]` (`fir_design.fromResponse_real_dft`,
 //!   `fir_design.fromResponse_real_dft_all`): the filter has the target's magnitude and phase at
-//!   the frequencies `2πk/n`, with a further delay of `n/2` samples. Between them it need not
-//!   follow the target (worked out outside Lean, not proved).
+//!   the frequencies `2πk/n`, with a further delay of `n/2` samples.
 //! - **With the Hann window**, `K[k] = (-1)^k·(H[k]/2 + H[k-1]/4 + H[k+1]/4)`
 //!   (`fir_design.fromResponse_real_dft_hann`).
 //!
-//! The function does not change the target to suit the method; two things are the caller's to check
-//! (worked out outside Lean, not proved). The target's own delay must stay well inside `±n/2`
-//! samples, or the impulse response wraps around (time aliasing). And only a real value can be
+//! # Choosing the target
+//!
+//! For both designs (worked out outside Lean, not proved): without a window, the filter need not
+//! follow the target between the frequencies `2πk/n`. Sampling the target at `n` points makes the
+//! impulse response wrap around (time aliasing); a smooth target, or a larger `n`, keeps this
+//! small, and the window does not remove it.
+//!
+//! For [`from_response_f64`] also (worked out outside Lean, not proved): to keep the time aliasing
+//! small, the target's own delay must stay well inside `±n/2` samples. And only a real value can be
 //! matched at `π`, so a target to be followed near `π` should be real there.
 //!
 //! # What is proved of the code
@@ -107,8 +107,9 @@
 //!   operations above, each rounded, in that grouping (`fir_design.linear_phase_f64_eq`,
 //!   `fir_design.from_response_f64_eq`, `fir_design.hann_periodic_f64_eq`).
 //! - For valid sizes, when `im[k]` is `0.0` or `-0.0` for `1 ≤ k < n/2`, `from_response` gives the
-//!   same taps as `linear_phase` with `amplitude = re`, except that a zero may have either sign and
-//!   that a NaN is only known to stay a NaN (`fir_design.linear_phase_f64_eq_from_response`).
+//!   same taps as `linear_phase` with `amplitude = re` and the same window, except that a zero may
+//!   have either sign and that a NaN is only known to stay a NaN
+//!   (`fir_design.linear_phase_f64_eq_from_response`).
 //! - Multiplying `t[i]`, when finite, by `inv_n` divides it by `n` with no rounding when the exact
 //!   quotient `t[i]/n` is 0 or at least `2^-1022` in size (`2^-126` in `f32`)
 //!   (`fir_design.mul_inv_n_f64_exact`).

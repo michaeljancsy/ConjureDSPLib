@@ -32,7 +32,7 @@ With `u = 2^-24` and `η = 2^-150`, this file proves:
 open Aeneas Aeneas.Std Result
 open FloatLib FloatLib.Floats FloatLib.Floats.ExecFloat.Binary
 open FloatLib.Floats.Formats FloatLib.Floats.Formats.BinaryInterchange
-open conjure_dsp_lib.complex
+open conjure_dsp_lib.complex conjure_dsp_lib.analog.band
 
 namespace conjure_dsp_lib.analog
 

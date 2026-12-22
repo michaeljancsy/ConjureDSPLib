@@ -200,6 +200,42 @@ structure biquad.Df1StateF32 where
   y1 : Float32
   y2 : Float32
 
+/-- [conjure_dsp_lib::compressor::ParamsF64]
+    Source: 'src/compressor.rs', lines 101:0-114:1
+    Visibility: public -/
+structure compressor.ParamsF64 where
+  threshold_db : Float
+  ratio : Float
+  knee_db : Float
+  makeup_db : Float
+  alpha_a : Float
+  alpha_r : Float
+
+/-- [conjure_dsp_lib::compressor::StateF64]
+    Source: 'src/compressor.rs', lines 144:0-150:1
+    Visibility: public -/
+structure compressor.StateF64 where
+  y1 : Float
+  y_l : Float
+
+/-- [conjure_dsp_lib::compressor::ParamsF32]
+    Source: 'src/compressor.rs', lines 308:0-321:1
+    Visibility: public -/
+structure compressor.ParamsF32 where
+  threshold_db : Float32
+  ratio : Float32
+  knee_db : Float32
+  makeup_db : Float32
+  alpha_a : Float32
+  alpha_r : Float32
+
+/-- [conjure_dsp_lib::compressor::StateF32]
+    Source: 'src/compressor.rs', lines 351:0-357:1
+    Visibility: public -/
+structure compressor.StateF32 where
+  y1 : Float32
+  y_l : Float32
+
 /-- [conjure_dsp_lib::linear_smoother::StateF64]
     Source: 'src/linear_smoother.rs', lines 54:0-63:1
     Visibility: public -/

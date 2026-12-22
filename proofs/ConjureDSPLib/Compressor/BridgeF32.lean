@@ -13,7 +13,7 @@ About the formulas of `SpecF32.lean`, which are what the Rust code computes. Thi
 1. Below the knee, for every input level, infinite ones and NaN included: `gainComputer_f32_below`
    (the curve returns its input) and `gainReduction_f32_below` (the gain reduction is exactly 0).
    `below_of_negInf_f32`: `-∞` is below the knee for a finite threshold and knee width.
-   `gainReduction_f32_silence`: so the gain reduction of silence is 0, given that libm's `log10`
+   `gainReduction_f32_silence`: so the gain reduction of silence is 0, given that libm's `log10f`
    returns `-∞` for it.
 2. `gainComputer_f32_limiter`: with the ratio `+∞`, above the knee, the curve returns exactly the
    threshold.
@@ -93,7 +93,7 @@ theorem below_of_negInf_f32 (x_g T W : Float32) (hx : x_g.toModel.unpack = .infi
   | _ => simp [hu, UnpackedFloat.isFinite] at hW'
 
 /-- **Silence is not reduced.** For a finite threshold and a finite knee width, the gain
-reduction of a side-chain sample `x` is 0 whenever libm's `log10` returns `-∞` for the size of `x`,
+reduction of a side-chain sample `x` is 0 whenever libm's `log10f` returns `-∞` for the size of `x`,
 as it should for 0. -/
 theorem gainReduction_f32_silence (x T R W : Float32) (hT : T.isFinite = true)
     (hW : W.isFinite = true)

@@ -345,7 +345,8 @@ theorem detectorStep_real_tendsto {αA αR : ℝ} (hA0 : 0 ≤ αA) (hA1 : αA <
   have hm1 : m < 1 := max_lt hA1 hR1
   have hb := detectorStep_real_iterate_bound hA0 hR0 hA1.le (le_max_left αA αR)
     (le_max_right αA αR) s x
-  have hp : Tendsto (fun n : ℕ => m ^ n) atTop (𝓝 0) := tendsto_pow_atTop_nhds_zero_of_lt_one hm0 hm1
+  have hp : Tendsto (fun n : ℕ => m ^ n) atTop (𝓝 0) :=
+    tendsto_pow_atTop_nhds_zero_of_lt_one hm0 hm1
   have hnp : Tendsto (fun n : ℕ => (n : ℝ) * m ^ n) atTop (𝓝 0) :=
     tendsto_self_mul_const_pow_of_lt_one hm0 hm1
   constructor

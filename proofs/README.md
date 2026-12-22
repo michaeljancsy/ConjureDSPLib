@@ -162,6 +162,19 @@ index, no arithmetic overflow on indices, and it terminates.
 | `delay::read_interp_with_input_f64`, `read_f64` | `delay.read_interp_with_input_f64_whole`, `delay.read_interp_with_input_f64_whole_eq_read`, `delay.unpack_zero_of_real_eq_zero_f64` | `Delay/InterpInputF64.lean` | **At a whole-number delay.** For `5 ≤ L ≤ 2^53`, a finite `delay` whose value is a whole number `D` with `1 ≤ D ≤ L - 2`, every sample in the buffer finite, and `x` finite when `D = 1`: `read_interp_with_input_f64` never fails and returns a finite value equal, as a real number, to the buffer's element at `(position + L - D) mod L`; for any `usize` `d` of value `D`, `read_f64` at `d` never fails and returns that element. So the two results have the same value; as floats they can differ only in the sign of a zero (worked out outside Lean, not proved). At `D = 0` it returns `x` (`read_interp_with_input_f64_zero`). |
 | (the read from delay 0, exact arithmetic) | `delay.lagrange4_real_zero`, `delay.lagrange4_real_one`, `delay.interpIn_real_natCast`, `delay.interpIn_real_continuousAt` | `Delay/Interp.lean` | In exact arithmetic, for any real samples `s k` (`s 0` the input) and a real delay `D`, `interpIn_real s D` is `lagrange4_real t (s (n - 1)) (s n) (s (n + 1)) (s (n + 2))` with `n = ⌊D⌋₊`, `t = D - n` and `n - 1` subtraction of natural numbers, without the clamp at `L - 2`. At a whole-number delay `k` its value is `s k`, and it is continuous at every whole-number `k ≥ 1`, so at 1 and at 2. That this is the code's choice of `n`, `t` and samples, in exact arithmetic, for `0 ≤ D < L - 2`, follows for `0 < D` from `read_interp_with_input_f64_spec` and `_frac`, and at `D = 0` from `read_interp_with_input_f64_zero` and `interpIn_real_natCast` (worked out outside Lean, not proved). |
 | `delay::read_interp_with_input_f32` | `delay.zero_lt_f32_iff`, `delay.zero_lt_f32_iff_real`, `delay.read_interp_with_input_f32_short_buffer`, `delay.read_interp_with_input_f32_nonpos`, `delay.read_interp_with_input_f32_zero`, `delay.read_interp_with_input_f32_ok`, `delay.read_interp_with_input_f32_spec`, `delay.interpPointIn_f32_fst_le`, `delay.read_interp_with_input_f32_frac`, `delay.interpPointIn_f32_inf`, `delay.read_interp_with_input_f32_eq_read_interp`, `delay.read_interp_with_input_f32_eq_read_interp_of`, `delay.zero_lt_of_toUScalar_f32`, `delay.read_interp_with_input_f32_whole`, `delay.read_interp_with_input_f32_whole_eq_read`, `delay.unpack_zero_of_real_eq_zero_f32` (with `toUScalar_usize_val_inf_f32` from `Cast.lean`) | `Delay/InterpInputF32.lean` | The same facts for `f32` samples (`interpPointIn_f32`, `lagrange4_f32`, `read_interp_f32`), with `L ≤ 2^24` in place of `L ≤ 2^53`. |
+| `compressor::coeff_f64`, `level_db_f64`, `gain_computer_f64`, `gain_reduction_f64` | `compressor.coeff_f64_eq`, `compressor.level_db_f64_eq`, `compressor.gain_computer_f64_eq`, `compressor.gain_reduction_f64_eq` | `Compressor/SpecF64.lean` | Never fail, for any arguments, and return exactly: `coeffOut_f64`, `exp (-1 / (time_s * sample_rate_hz))`; `levelDb_f64`, `20 * log10 a` with `a = -x` if `x < 0` and `x` otherwise; `gainComputer_f64 x_g T R W`, with `d = x_g - T`: `x_g` if `2 * d < -W`, else `T + d / R` if `2 * d > W`, else `x_g + ((1 / R - 1) * (s * s)) / (2 * W)` with `s = d + W / 2` if `W > 0`, else `x_g`; and `gainReduction_f64 x_g T R W`: `0` if `2 * d < -W`, else `x_g - gainComputer_f64 x_g T R W`. Each operation is in binary64, in that order, and each comparison is IEEE's; `exp` and `log10` are `libm.expModel_f64` and `libm.log10Model_f64`. |
+| `compressor::detector_step_f64`, `detector_branching_step_f64` | `compressor.detector_step_f64_eq`, `compressor.detector_branching_step_f64_eq` | `Compressor/SpecF64.lean` | Never fail, and return the new `y_l` and the state `detectorStep_f64`, or `branchingStep_f64`. With `onePole_f64 α y x = α * y + (1 - α) * x`: the first has `t = onePole_f64 αR y1 x`, `y1' = x` if `t < x` and `t` otherwise, and `y_l' = onePole_f64 αA y_l y1'`; the second `y_l' = onePole_f64 αA y_l x` if `y_l < x`, and `onePole_f64 αR y_l x` otherwise, with `y1` unchanged. |
+| `compressor::ParamsF64::new`, `step_f64` | `compressor.ParamsF64.new_eq`, `compressor.step_f64_eq` | `Compressor/SpecF64.lean` | Never fail. `new` returns its first four arguments and `coeffOut_f64` of the attack and of the release time. `step_f64` returns `gainStep_f64`: the state is `detectorStep_f64` with the input `reduction_f64 p side = gainReduction_f64 (levelDb_f64 side) T R W`, and the gain `gain_f64 M y_l' = exp10 ((-y_l' + M) / 20)`, with `exp10` the unknown function `libm.exp10Model_f64`. |
+| `compressor::process_f64`, `process_sidechain_f64` | `compressor.process_f64_spec`, `compressor.process_sidechain_f64_spec` | `Compressor/SpecF64.lean` | Never fail, for any settings, state and slices, empty included, and give the state and samples of `filt_f64 p s side audio`: for each `i` below both lengths, sample `i` of `audio` times the gain that `gainStep_f64` gives for sample `i` of `side`, the state carried on; the rest of `audio` is unchanged. For `process_f64`, `side` is `audio` as it was before the call. |
+| (the detector within the compressor) | `compressor.filt_f64_eq_detectorRun` | `Compressor/SpecF64.lean` | With `n` the shorter of the two lengths: `filt_f64` leaves the state that the detector run `detectorRun_f64` leaves after `reduction_f64` of the first `n` side-chain samples, and output `i < n` is `audio[i] * gain_f64 M y_i`, with `y_i` the run's output `i`. |
+| `compressor::gain_computer_f64`, `gain_reduction_f64` | `compressor.gainComputer_f64_below`, `compressor.gainReduction_f64_below`, `compressor.below_of_negInf_f64`, `compressor.gainReduction_f64_silence` (and `compressor.negInf_sub_f64`, `compressor.pos_mul_negInf_f64`) | `Compressor/BridgeF64.lean` | **Below the knee.** Whenever `2 * (x_g - T) < -W` as computed, for any `x_g`, `T`, `R`, `W`: the curve returns `x_g` and the gain reduction is `0`. The condition holds for `x_g = -∞` and finite `T` and `W`. So for finite `T` and `W`, the gain reduction of a sample `x` is `0` when `libm.log10Model_f64` returns `-∞` for the size of `x` (that libm's `log10` does so for 0 is not proved; checked by the tests). |
+| `compressor::gain_computer_f64` | `compressor.gainComputer_f64_limiter` (and `compressor.div_inf_f64`) | `Compressor/BridgeF64.lean` | **Infinite ratio.** For `R = +∞`, `x_g - T` finite as computed, `T` not `-0` (bits `0x8000000000000000`), and above the knee as computed (`2 * (x_g - T) < -W` false, `2 * (x_g - T) > W` true): the curve returns exactly `T`. |
+| `compressor::detector_step_f64`, `detector_branching_step_f64` | `compressor.detectorStep_f64_nonneg`, `compressor.branchingStep_f64_nonneg`, `compressor.le_peak_f64` (and `compressor.lt_iff_real_f64`, `compressor.one_sub_mem_f64`, `compressor.onePole_f64_nonneg`, `compressor.real_peak_f64`) | `Compressor/BridgeF64.lean` | **Signs.** For finite coefficients with values in `[0, 1]`, and a finite state and input with values in `[0, 2^1019]`: after one step of `detectorStep_f64`, `y1` and `y_l` are finite and at least 0, and `y1` is at least the input. For `branchingStep_f64`, with `y_l` and the input in `[0, 2^1020]`: the new `y_l` is finite and at least 0. `le_peak_f64`: `y1` is at least the input, of any sign, for a finite input when `t` is finite. |
+| `compressor::detector_step_f64` | `compressor.detectorRun_f64_error`, `compressor.detectorRun_f64_error_example` (and `compressor.onePole_f64_error`, `compressor.detectorRun_f64_error_aux`; `compressor.poleErr_of_roundings`, `compressor.peakErr_step`, `compressor.detectorErr_step`, `compressor.detectorErr_le`, real numbers, in `Compressor/Basic.lean`) | `Compressor/BridgeF64.lean` | **Whole-run error bound.** Let `αA`, `αR` be the values of the stored coefficients, finite and in `[0, 1)`; let the starting state and every input be finite, with values at most `X` in size; and let `X + E ≤ B` for some `0 ≤ B ≤ 2^1020`, with `E = 4·(u·B + η)·(1/(1 - αA) + 1/(1 - αR))` (`detectorErr`). Then, for a run of any length, every output `y_l` of `detectorRun_f64` is finite and within `E` of the output of `detectorRun_real`, the same detector in exact arithmetic from the same stored coefficients, state and inputs; so is the final `y_l`; and the final `y1` is finite and within `4·(u·B + η)/(1 - αR)`. Example: for `αA, αR ≤ 0.9999`, `X = 100` and `B = 101` meet the conditions on `B`, and `E ≤ 1e-9`. |
+| `compressor`, `f32` functions | the `_f32` versions of the rows above (`compressor.coeff_f32_eq`, `compressor.level_db_f32_eq`, `compressor.gain_computer_f32_eq`, `compressor.gain_reduction_f32_eq`, `compressor.detector_step_f32_eq`, `compressor.detector_branching_step_f32_eq`, `compressor.ParamsF32.new_eq`, `compressor.step_f32_eq`, `compressor.process_f32_spec`, `compressor.process_sidechain_f32_spec`, `compressor.filt_f32_eq_detectorRun`, `compressor.gainComputer_f32_below`, `compressor.gainReduction_f32_below`, `compressor.below_of_negInf_f32`, `compressor.gainReduction_f32_silence`, `compressor.gainComputer_f32_limiter`, `compressor.detectorStep_f32_nonneg`, `compressor.branchingStep_f32_nonneg`, `compressor.le_peak_f32`, `compressor.detectorRun_f32_error`, `compressor.detectorRun_f32_error_example`) | `Compressor/SpecF32.lean`, `Compressor/BridgeF32.lean` | The same in binary32, with `libm.expModel_f32`, `libm.log10Model_f32` and `libm.exp10Model_f32` (libm's `expf`, `log10f` and `exp10f`), `2^123` and `2^124` in place of `2^1019` and `2^1020`, `-0` with bits `0x80000000`, and `E ≤ 0.5` in the example. |
+| (the static curve, exact arithmetic) | `compressor.gainComputer_real_one_div`, `compressor.gainComputer_real_hard`, `compressor.gainComputer_real_mono`, `compressor.gainComputer_real_le`, `compressor.gainComputer_real_hasDerivAt`, `compressor.gainComputer_real_continuous`, `compressor.curveSlope_real_continuous`, `compressor.curveSlope_real_below`, `compressor.curveSlope_real_above`, `compressor.curveSlope_real_mem` (and `compressor.gainComputer_real_eq_max`, `compressor.curveSlope_real_eq_max`, `compressor.hasDerivAt_max_zero_sq`) | `Compressor/Exact.lean` | `gainComputer_real T r W x` is the curve with slope `r` above the knee: `r = 1/R` gives the code's formula, and `r = 0` stands for `R = +∞`. With `W = 0` it is `x` for `x ≤ T` and `T + (x - T)·r` above (eq. 3). For `W ≥ 0` and `0 ≤ r ≤ 1` it never decreases; for `r ≤ 1` it is at most `x`. For `W > 0` it is continuous and differentiable at every `x`, with derivative `curveSlope_real`, which is continuous, `1` for `x ≤ T - W/2`, `r` for `x ≥ T + W/2`, and between `r` and `1` when `r ≤ 1`. |
+| (the smoother and the time constant, exact arithmetic) | `compressor.onePole_real_eq_smoother`, `compressor.onePole_real_iterate`, `compressor.stepResponse_real`, `compressor.stepResponse_real_time_constant`, `compressor.riseTime_real` | `Compressor/Exact.lean` | One step of eq. (5), `α·y + (1 - α)·x`, is one step of `smoother.filt_real`; `n` steps with a constant input `x` give `x + α^n·(y - x)`, so from 0 with input 1, `1 - α^n` (eq. 6), which is `1 - 1/e` for `α = e^(-1/(τ·fs))` and `τ·fs = n ≥ 1` a whole number (eq. 7). For `τ ≠ 0`, the curve `1 - e^(-t/τ)` goes from 0.1 to 0.9 in the time `τ·ln 9` (eq. 8). |
+| (the detectors, exact arithmetic) | `compressor.detectorStep_real_mem`, `compressor.branchingStep_real_mem`, `compressor.detectorStep_real_tendsto`, `compressor.branchingStep_real_tendsto` (and `compressor.onePole_real_mem`, `compressor.detectorStep_real_iterate_bound`) | `Compressor/Exact.lean` | For `0 ≤ αA, αR ≤ 1`, one step of either detector keeps its state in any interval `[a, b]` that holds the state and the input. For `0 ≤ αA, αR < 1` and a constant input `x`, from any state, the state tends to `x` (both parts of it for the decoupled detector). |
 | `complex::ComplexF64::new`, `add_f64`, `sub_f64`, `neg_f64`, `conj_f64`, `scale_f64`, `norm_sqr_f64`, `mul_f64` | `complex.ComplexF64.new_eq`, `complex.add_f64_eq`, `complex.sub_f64_eq`, `complex.neg_f64_eq`, `complex.conj_f64_eq`, `complex.scale_f64_eq`, `complex.norm_sqr_f64_eq`, `complex.mul_f64_eq` | `Complex/SpecF64.lean` | Never fail, and return exactly, with `z = a + ib` and `w = c + id`: the number `re + i·im`; `cadd_f64`, `(a + c, b + d)`; `csub_f64`, `(a - c, b - d)`; `cneg_f64`, `(-a, -b)`; `cconj_f64`, `(a, -b)`; `cscale_f64`, `(a * r, b * r)`; `cnormSqr_f64`, `a * a + b * b`; and `cmul_f64`, `(a * c - b * d, a * d + b * c)`, each operation in binary64, in that order and grouping. |
 | `complex::div_f64` | `complex.div_f64_eq` | `Complex/SpecF64.lean` | Never fails, and returns exactly `cdiv_f64 z w`: when `c` and `d` are finite and `c != +0 \|\| d != +0` (IEEE comparison, so `-0` equals `+0`), `cdivScaled_f64 n z w` with `n = divShift_f64 w`, `0.wrapping_sub(ilogb(max(\|c\|, \|d\|)))` (Rust's `abs` and `max`); that is `cdivUnscaled_f64 a b c' d'` with `c' = scalbn(c, n)`, `d' = scalbn(d, n)`, then each part scaled by `scalbn(·, n)`. Otherwise `cdivUnscaled_f64 a b c d`, which is `((a * c + b * d) / (c * c + d * d), (b * c - a * d) / (c * c + d * d))`, each operation in binary64. libm's `ilogb` and `scalbn` are the unknown functions `libm.ilogbModel_f64` and `libm.scalbnModel_f64` (see "What is assumed, not proved"). |
 | `complex::conj_f64`, `add_f64`, `mul_f64` | `complex.cconj_cconj_f64`, `complex.cadd_comm_f64`, `complex.cmul_comm_f64` (from `complex.neg_neg_f64`, `complex.add_comm_f64`, `complex.mul_comm_f64` for single floats, and `complex.unpacked_neg_neg`, `complex.unpacked_add_comm`, `complex.unpacked_mul_comm` in `Complex/Basic.lean`) | `Complex/SpecF64.lean` | **Exact identities**, for every argument, infinities, NaN and signed zeros included: `cconj_f64 (cconj_f64 z) = z`, `cadd_f64 z w = cadd_f64 w z` and `cmul_f64 z w = cmul_f64 w z`, as Lean floats (bit for bit, except that the model has a single NaN). |
@@ -230,7 +243,8 @@ index, no arithmetic overflow on indices, and it terminates.
 | `special::bessel_i0_f32` | the `_f32` versions of the rows above (`special.bessel_i0_f32_eq`, `special.i0_f32_eq_sum`, `special.bessel_i0_f32_zero`, `special.bessel_i0_f32_negZero`, `special.bessel_i0_f32_neg`, `special.one_le_real_i0_f32`, `special.i0_f32_error`, `special.i0_f32_error_le`) | `Special/BesselF32.lean` | The same in binary32, with `0.5 * f32::EPSILON = 2⁻²⁴`, for `\|X\| ≤ 85`: `m ≤ 79`, `u = 2⁻²⁴ + 2⁻⁴⁰` (`special.i0U_f32`), the bound `i0Bound u 2⁻²⁴ m`, and `i0Bound u 2⁻²⁴ m ≤ 2.7·10⁻⁵` for every `m ≤ 79`. |
 | (`I₀` on real numbers) | `special.one_le_besselI0_real`, `special.besselI0_real_le_exp`, `special.sum_le_besselI0_real`, `special.besselI0_real_sub_sum_le` | `Special/Basic.lean` | `1 ≤ I₀(x) ≤ e^\|x\|`; every partial sum of the series is at most `I₀(x)`; when `x²/4 < m²`, the terms after term `m` add up to at most `m/2` times term `m`. |
 
-For the SVF design functions (`low_pass` to `high_shelf`), `complex::sqrt_*`,
+For the SVF design functions (`low_pass` to `high_shelf`), `compressor::coeff_*`, `level_db_*`,
+`step_*`, `process_*`, `process_sidechain_*` and its `Params*::new`, `complex::sqrt_*`,
 `complex::quad_roots_*`, `analog::extrema_*`, `analog::fractional_slope_*`,
 `analog::butterworth_low_shelf_*`, `analog::lp_to_bp_*`, the functions of `analog::cookbook` and
 `prototype::butterworth_*`, "never fails" holds given the libm model in `Code/FunsExternal.lean`,
@@ -817,22 +831,22 @@ Also measured, not proved:
   and the `NAN` constant. This crate uses none of them.
 - The crate's one dependency, `libm` 0.2.16 (a pure-Rust port of the musl and FreeBSD math
   libraries, pinned exactly, default features off), is not translated. Its `tan`, `pow`, `sqrt`,
-  `hypot`, `ilogb`, `scalbn`, `cos` and `sin` (and the binary32 `tanf`, `powf`, `sqrtf`, `hypotf`,
-  `ilogbf`, `scalbnf`, `cosf` and `sinf`) are modeled in the hand-written `Code/FunsExternal.lean`
-  as unknown functions that always return a float and return the same float for the same arguments:
-  `libm.tanModel_f64` and the others are Lean `opaque` constants, which no proof can look inside
-  (they are not axioms). So the proofs assume that these functions never panic, always return, and
-  return the same float for the same arguments. The proofs hold whatever float they return, so they
-  don't depend on their accuracy, which is not proved here either. The complex division's error
-  bounds instead take as a hypothesis, about each call they rely on, that `scalbn` scales exactly
-  (`complex.ScalesExactly_f64`); `ilogb` is used only through the shift it gives, about which
-  nothing is assumed. The theorem that real coefficients give quadratic roots with imaginary part
-  `±0` (`complex.cquadRoots_f64_real_im_zero`) takes as hypotheses that `sqrt` is correctly rounded
-  on finite arguments of at least 0, that `hypot(x, ±0)` is `|x|`, that `scalbn` keeps zeros, and
-  the division's scaling (`complex.SqrtRounded_f64`, `complex.HypotOfZero_f64`,
-  `complex.ScalbnKeepsZero_f64`, `complex.DividesExactly_f64`); that libm meets them is not proved.
-  Nothing about the frequency responses of the coefficients the SVF design functions compute is
-  proved.
+  `hypot`, `ilogb`, `scalbn`, `cos`, `sin`, `exp`, `log10` and `exp10` (and the binary32 `tanf`,
+  `powf`, `sqrtf`, `hypotf`, `ilogbf`, `scalbnf`, `cosf`, `sinf`, `expf`, `log10f` and `exp10f`) are
+  modeled in the hand-written `Code/FunsExternal.lean` as unknown functions that always return a
+  float and return the same float for the same arguments: `libm.tanModel_f64` and the others are
+  Lean `opaque` constants, which no proof can look inside (they are not axioms). So the proofs
+  assume that these functions never panic, always return, and return the same float for the same
+  arguments. The proofs hold whatever float they return, so they don't depend on their accuracy,
+  which is not proved here either. The complex division's error bounds instead take as a hypothesis,
+  about each call they rely on, that `scalbn` scales exactly (`complex.ScalesExactly_f64`); `ilogb`
+  is used only through the shift it gives, about which nothing is assumed. The theorem that real
+  coefficients give quadratic roots with imaginary part `±0` (`complex.cquadRoots_f64_real_im_zero`)
+  takes as hypotheses that `sqrt` is correctly rounded on finite arguments of at least 0, that
+  `hypot(x, ±0)` is `|x|`, that `scalbn` keeps zeros, and the division's scaling
+  (`complex.SqrtRounded_f64`, `complex.HypotOfZero_f64`, `complex.ScalbnKeepsZero_f64`,
+  `complex.DividesExactly_f64`); that libm meets them is not proved. Nothing about the frequency
+  responses of the coefficients the SVF design functions compute is proved.
 - The processor does `f32`/`f64` arithmetic in its default mode: round to nearest, with subnormal
   results kept (no flush-to-zero) and subnormal inputs read as they are (no denormals-are-zero),
   and in IEEE single and double precision (not x87 extended precision, as 32-bit x86 without SSE2
@@ -992,6 +1006,14 @@ Also measured, not proved:
   and whole-number delays need a buffer of at most `2^24` samples. For
   `read_interp_with_input_*`, continuity at delays 1 and 2 is proved only in exact arithmetic
   (`delay.interpIn_real_continuousAt`); no bound on the rounded result's jump is proved.
+- For the compressor, not proved: anything that depends on the accuracy of libm's `exp`, `log10`
+  and `exp10` (that `coeff_*` is close to `e^(-1/(τ·fs))`, the decibel conversions, the gain); an
+  error bound for the static curve or for the branching detector, in floating point; that the
+  computed gain reduction is at least 0 (for a ratio near 1 rounding can make it negative, checked
+  by a test at ratio 1); and what the attack and release times mean for the whole compressor (the
+  time constant's theorems are about one smoother). That a NaN or infinite side-chain sample gives
+  a NaN gain and leaves NaN in the state, and that a threshold of `-0` with an infinite ratio gives
+  `+0` above the knee, follow from IEEE 754 rounding, not proved (checked by the tests).
 - For the state-variable filter (`svf::*`), the floating-point error bound is proved, under the
   conditions in the table above, for any stored coefficients for which an `svf.Contraction` of the
   state-update map is given (`svf.process_f64_block_error`, `svf.process_f32_block_error` and their
@@ -1075,8 +1097,9 @@ Also measured, not proved:
   `BridgeF64.lean`/`BridgeF32.lean` relate one step to real numbers; `Block.lean` holds the
   whole-block argument on real numbers only, shared by both precisions, and
   `BlockF64.lean`/`BlockF32.lean` apply it to the Rust functions; `Exact.lean` (real numbers only,
-  `OnePole/`, `Smoother/`, `MidSide/`, `Complex/`, `Analog/`, `Biquad/`) proves what the filter (or
-  the matrix, or the complex, analog-section or bilinear-transform formulas) does in exact
+  `OnePole/`, `Smoother/`, `MidSide/`, `Compressor/`, `Complex/`, `Analog/`, `Biquad/`) proves what
+  the filter (or the matrix, or the compressor's curve and detectors, or the complex,
+  analog-section or bilinear-transform formulas) does in exact
   arithmetic; `Textbook.lean` (real numbers only) shows the code's form of a filter equals the
   textbook formula; `Contraction.lean` (real numbers only) builds a `Contraction` for biquads with
   complex poles, distinct real poles or a repeated real pole inside the unit circle, or with poles
@@ -1088,10 +1111,11 @@ Also measured, not proved:
   rounding-error arguments of one part, of the squared magnitude and of its quotient; in
   `Prototype/`, the angles and the layout of the poles in exact arithmetic; in `Noise/`,
   the generator on natural and real numbers (its period, low bits, sums over a period, and the C
-  example) and the list facts of the block loops; in `Special/`, about Aeneas's `Result`, Lean's
-  float model (multiplying two negated values, canonical unpacked values and their order), the
-  series `I₀` on real numbers and the real-number rounding-error argument; `Spec.lean` (`Noise/`)
-  says what translated code with no floats computes, shared by both precisions;
+  example) and the list facts of the block loops; in `Compressor/`, the order of finite floats and
+  the detector's rounding-error argument; in `Special/`, about Aeneas's `Result`, Lean's float model
+  (multiplying two negated values, canonical unpacked values and their order), the series `I₀` on
+  real numbers and the real-number rounding-error argument; `Spec.lean` (`Noise/`) says what
+  translated code with no floats computes, shared by both precisions;
   `BesselF64.lean`/`BesselF32.lean` (`Special/`) each hold, for one function, what the translated
   code computes, the exact facts and the error bound; `Line.lean` (real numbers only, `Gain/`) holds
   the gain ramp's straight line and the error of one ramp gain and of the step, shared by both
@@ -1216,6 +1240,17 @@ Also measured, not proved:
   and `complex.isFinite_of_div_f64` from `Complex/BridgeF64.lean`, `analog.isFinite_of_mul_f64` from
   `Analog/BridgeF64.lean`, `maxFinite_f64_ge` from `FloatFacts.lean` and
   `mid_side.genericFormat_real_f64` from `MidSide/BridgeF64.lean`.
+- `Compressor/` has `SpecF64.lean`/`SpecF32.lean` (what the translated code computes),
+  `Exact.lean` (real numbers only: the static curve, the time constant and the detectors),
+  `Basic.lean` (the order of finite floats from their unpacked forms, and the real-number
+  rounding-error argument of the decoupled detector, shared by both precisions) and
+  `BridgeF64.lean`/`BridgeF32.lean` (the exact facts, the signs and the error bound of the
+  detector). It reuses `smoother.filt_real` from `Smoother/Exact.lean`,
+  `smoother.isFinite_one_sub_f64_of_abs_le_one`, `smoother.coeff_f64_error` and
+  `smoother.real_f64_one` from `Smoother/BridgeF64.lean`, `special.unpack_canonical` from
+  `Special/Basic.lean`, `special.roundAt_nonneg_f64` from `Special/BesselF64.lean`,
+  `mid_side.abs_le_of_round_f64` from `MidSide/BridgeF64.lean` and
+  `complex.unitRoundoff_f64_le_32` from `Complex/BridgeF64.lean` (and their `f32` versions).
 - `Delay/Interp.lean` holds the index facts of the interpolated reads shared by both precisions,
   the exact-arithmetic size of the formula (`delay.lagrange4_real_abs_le`), the samples of the
   read from delay 0 (`delay.tapIn`) and its continuity in exact arithmetic

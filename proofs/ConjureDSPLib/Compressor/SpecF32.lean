@@ -1,6 +1,7 @@
 module
 
 public import ConjureDSPLib.Code.Funs
+public import ConjureDSPLib.Delay.Basic
 
 /-!
 # The compressor in f32: what the translated Rust does
@@ -27,25 +28,6 @@ open Aeneas Aeneas.Std Result
 
 namespace conjure_dsp_lib.compressor
 
---STUB
-structure StateF32 where
-  y1 : Float32
-  y_l : Float32
-structure ParamsF32 where
-  threshold_db : Float32
-  ratio : Float32
-  knee_db : Float32
-  makeup_db : Float32
-  alpha_a : Float32
-  alpha_r : Float32
-end conjure_dsp_lib.compressor
-namespace libm
-opaque expModel_f32 : Float32 → Float32
-opaque log10Model_f32 : Float32 → Float32
-opaque exp10Model_f32 : Float32 → Float32
-end libm
-namespace conjure_dsp_lib.compressor
---ENDSTUB
 /-! ## The formulas in binary32 -/
 
 /-- The coefficient of a time constant: `exp (-1 / (time_s * sample_rate_hz))`. -/
@@ -134,7 +116,238 @@ theorem filt_f32_eq_detectorRun (p : ParamsF32) (s : StateF32) (side audio : Lis
     | nil => simp [filt_f32, detectorRun_f32]
     | cons a audio => simp [filt_f32, detectorRun_f32, ih, gainStep_f32]
 
---GENERATED--
+/-! ## The Rust functions are these formulas -/
+
+/-- `coeff_f32` never fails, and is exactly `coeffOut_f32`. -/
+theorem coeff_f32_eq (time_s sample_rate_hz : Float32) :
+    coeff_f32 time_s sample_rate_hz = ok (coeffOut_f32 time_s sample_rate_hz) := rfl
+
+/-- `level_db_f32` never fails, and is exactly `levelDb_f32`. -/
+theorem level_db_f32_eq (x : Float32) : level_db_f32 x = ok (levelDb_f32 x) := by
+  unfold level_db_f32 levelDb_f32
+  -- The literals are stored as their bit patterns; Lean sees that they are the same.
+  change Std.bind (if x < 0 then ok (-x) else ok x)
+    (fun a => Std.bind (libm.math.log10f.log10f a) fun l => ok (20 * l)) = _
+  simp only [delay.ite_ok, libm.math.log10f.log10f, bind_ok]
+
+/-- `gain_computer_f32` never fails, and is exactly `gainComputer_f32`. -/
+theorem gain_computer_f32_eq (x_g threshold_db ratio knee_db : Float32) :
+    gain_computer_f32 x_g threshold_db ratio knee_db =
+      ok (gainComputer_f32 x_g threshold_db ratio knee_db) := by
+  unfold gain_computer_f32 gainComputer_f32
+  change (if 2 * (x_g - threshold_db) < -knee_db then ok x_g
+    else if knee_db < 2 * (x_g - threshold_db) then
+      ok (threshold_db + (x_g - threshold_db) / ratio)
+    else if 0 < knee_db then
+      ok (x_g + ((1 / ratio - 1) * ((x_g - threshold_db + knee_db / 2) *
+        (x_g - threshold_db + knee_db / 2))) / (2 * knee_db))
+    else ok x_g) = _
+  split_ifs <;> rfl
+
+/-- `gain_reduction_f32` never fails, and is exactly `gainReduction_f32`. -/
+theorem gain_reduction_f32_eq (x_g threshold_db ratio knee_db : Float32) :
+    gain_reduction_f32 x_g threshold_db ratio knee_db =
+      ok (gainReduction_f32 x_g threshold_db ratio knee_db) := by
+  unfold gain_reduction_f32 gainReduction_f32
+  simp only [gain_computer_f32_eq, bind_ok]
+  change (if 2 * (x_g - threshold_db) < -knee_db then ok 0
+    else ok (x_g - gainComputer_f32 x_g threshold_db ratio knee_db)) = _
+  split_ifs <;> rfl
+
+/-- `detector_step_f32` never fails; the new state is `detectorStep_f32`, and it returns its
+`y_l`. -/
+theorem detector_step_f32_eq (state : StateF32) (x_l alpha_a alpha_r : Float32) :
+    detector_step_f32 state x_l alpha_a alpha_r =
+      ok ((detectorStep_f32 alpha_a alpha_r state x_l).y_l,
+        detectorStep_f32 alpha_a alpha_r state x_l) := by
+  unfold detector_step_f32
+  change Std.bind (if onePole_f32 alpha_r state.y1 x_l < x_l then ok x_l
+      else ok (onePole_f32 alpha_r state.y1 x_l))
+    (fun y1 => ok (onePole_f32 alpha_a state.y_l y1,
+      ({ y1, y_l := onePole_f32 alpha_a state.y_l y1 } : StateF32))) = _
+  simp only [delay.ite_ok, bind_ok]
+  rfl
+
+/-- `detector_branching_step_f32` never fails; the new state is `branchingStep_f32`, and it returns
+its `y_l`. -/
+theorem detector_branching_step_f32_eq (state : StateF32) (x_l alpha_a alpha_r : Float32) :
+    detector_branching_step_f32 state x_l alpha_a alpha_r =
+      ok ((branchingStep_f32 alpha_a alpha_r state x_l).y_l,
+        branchingStep_f32 alpha_a alpha_r state x_l) := by
+  unfold detector_branching_step_f32 branchingStep_f32
+  change (if state.y_l < x_l then
+      ok (onePole_f32 alpha_a state.y_l x_l,
+        ({ state with y_l := onePole_f32 alpha_a state.y_l x_l } : StateF32))
+    else ok (onePole_f32 alpha_r state.y_l x_l,
+        ({ state with y_l := onePole_f32 alpha_r state.y_l x_l } : StateF32))) = _
+  split_ifs <;> rfl
+
+/-- `ParamsF32::new` never fails: the four settings as given, and the coefficients of the two
+times. -/
+theorem ParamsF32.new_eq (threshold_db ratio knee_db makeup_db attack_s release_s
+    sample_rate_hz : Float32) :
+    ParamsF32.new threshold_db ratio knee_db makeup_db attack_s release_s sample_rate_hz =
+      ok { threshold_db, ratio, knee_db, makeup_db,
+           alpha_a := coeffOut_f32 attack_s sample_rate_hz,
+           alpha_r := coeffOut_f32 release_s sample_rate_hz } := by
+  unfold ParamsF32.new
+  simp only [coeff_f32_eq, bind_ok]
+
+/-- `step_f32` never fails, and is exactly `gainStep_f32`: the gain, and the new state. -/
+theorem step_f32_eq (p : ParamsF32) (state : StateF32) (side : Float32) :
+    step_f32 p state side = ok (gainStep_f32 p state side) := by
+  unfold step_f32
+  simp only [level_db_f32_eq, gain_reduction_f32_eq, detector_step_f32_eq, bind_ok,
+    libm.math.exp10f.exp10f]
+  rfl
+
+/-! ## The block functions -/
+
+/-- With no side chain left, the audio is unchanged. -/
+theorem filt_f32_nil_left (p : ParamsF32) (s : StateF32) (xs : List Float32) :
+    filt_f32 p s [] xs = (s, xs) := by
+  cases xs <;> rfl
+
+/-- With no audio left, there are no outputs. -/
+theorem filt_f32_nil_right (p : ParamsF32) (s : StateF32) (side : List Float32) :
+    filt_f32 p s side [] = (s, []) := by
+  cases side <;> rfl
+
+/-- One loop iteration on plain lists: writing output `j` and running `filt_f32` on from there is
+running it from `j`. -/
+theorem filt_f32_set_step (p : ParamsF32) (s : StateF32) (side l : List Float32) (j : ℕ)
+    (hs : j < side.length) (hj : j < l.length) :
+    (l.set j (l[j] * (gainStep_f32 p s side[j]).1)).take (j + 1) ++
+        (filt_f32 p (gainStep_f32 p s side[j]).2 (side.drop (j + 1)) (l.drop (j + 1))).2 =
+      l.take j ++ (filt_f32 p s (side.drop j) (l.drop j)).2 ∧
+    (filt_f32 p (gainStep_f32 p s side[j]).2 (side.drop (j + 1)) (l.drop (j + 1))).1 =
+      (filt_f32 p s (side.drop j) (l.drop j)).1 := by
+  rw [List.drop_eq_getElem_cons hj, List.drop_eq_getElem_cons hs]
+  have ht : (l.set j (l[j] * (gainStep_f32 p s side[j]).1)).take (j + 1) =
+      l.take j ++ [l[j] * (gainStep_f32 p s side[j]).1] := by
+    rw [List.take_add_one]
+    simp [List.take_set, List.set_eq_of_length_le, hj]
+  rw [ht]
+  simp [filt_f32]
+
+/-- The loop of `process_f32`, started at position `i`, leaves the first `i` samples alone and
+compresses the rest. -/
+theorem process_f32_loop_spec (p : ParamsF32) (state : StateF32) (audio : Slice Float32)
+    (i : Std.Usize) (hi : i.val ≤ audio.length) :
+    process_f32_loop p state audio i ⦃ fun r =>
+      r.2.val = audio.val.take i.val ++
+        (filt_f32 p state (audio.val.drop i.val) (audio.val.drop i.val)).2 ∧
+      r.1 = (filt_f32 p state (audio.val.drop i.val) (audio.val.drop i.val)).1 ⦄ := by
+  unfold process_f32_loop
+  -- Invariant on the loop state `(st, b, j)`: compressing from `j` on gives the final answer.
+  apply loop.spec_decr_nat (fun x => x.2.1.length - x.2.2.val)
+    (fun x => x.2.1.length = audio.length ∧ x.2.2.val ≤ x.2.1.length ∧
+      x.2.1.val.take x.2.2.val ++
+          (filt_f32 p x.1 (x.2.1.val.drop x.2.2.val) (x.2.1.val.drop x.2.2.val)).2 =
+        audio.val.take i.val ++
+          (filt_f32 p state (audio.val.drop i.val) (audio.val.drop i.val)).2 ∧
+      (filt_f32 p x.1 (x.2.1.val.drop x.2.2.val) (x.2.1.val.drop x.2.2.val)).1 =
+        (filt_f32 p state (audio.val.drop i.val) (audio.val.drop i.val)).1)
+  · rintro ⟨st, b, j⟩ ⟨hlen, hj, hout, hst⟩
+    simp only at hlen hj hout hst
+    simp only [process_f32_loop.body, step_f32_eq]
+    step*
+    · -- Still looping: rebuild the invariant one sample further on.
+      have hjl : j.val < b.length := by scalar_tac
+      obtain ⟨h1, h2⟩ := filt_f32_set_step p st b.val b.val j.val hjl hjl
+      subst fl_post
+      generalize hT : gainStep_f32 p st b.val[j.val] = T at h1 h2 ⊢
+      obtain ⟨gain, st'⟩ := T
+      step*
+      subst s_post
+      have hd : (b.val.set j.val (b.val[j.val] * gain)).drop (j.val + 1) =
+          b.val.drop (j.val + 1) := by simp [List.drop_set]
+      refine ⟨by simp [hlen], by simp only [Slice.set_length, i2_post]; omega, ?_, ?_,
+        by simp only [Slice.set_length, i2_post]; omega⟩
+      · simp only [Slice.set_val_eq, i2_post]
+        rw [← hout, ← h1, ← hd]; rfl
+      · simp only [Slice.set_val_eq, i2_post]
+        rw [← hst, ← h2, ← hd]; rfl
+    · -- Finished: the whole block is compressed.
+      have hjl : j.val = b.length := by scalar_tac
+      simp [hjl, filt_f32_nil_left] at hout hst
+      exact ⟨hout, hst⟩
+  · exact ⟨rfl, hi, rfl, rfl⟩
+
+/-- **`process_f32` never fails**, and its output samples and final state are exactly those of
+`filt_f32` with the audio, as it was before the call, as its own side chain. -/
+theorem process_f32_spec (p : ParamsF32) (state : StateF32) (audio : Slice Float32) :
+    process_f32 p state audio ⦃ fun r =>
+      r.2.val = (filt_f32 p state audio.val audio.val).2 ∧
+      r.1 = (filt_f32 p state audio.val audio.val).1 ⦄ := by
+  have h := process_f32_loop_spec p state audio 0#usize (by simp)
+  simp only [UScalar.ofNatCore_val_eq, List.take_zero, List.drop_zero, List.nil_append] at h
+  exact h
+
+/-- The loop of `process_sidechain_f32`, started at position `i` with `n` the shorter of the two
+lengths, leaves the first `i` samples alone and compresses the rest. -/
+theorem process_sidechain_f32_loop_spec (p : ParamsF32) (state : StateF32)
+    (side audio : Slice Float32) (n i : Std.Usize) (hn : n.val = min side.length audio.length)
+    (hi : i.val ≤ n.val) :
+    process_sidechain_f32_loop p state side audio n i ⦃ fun r =>
+      r.2.val = audio.val.take i.val ++
+        (filt_f32 p state (side.val.drop i.val) (audio.val.drop i.val)).2 ∧
+      r.1 = (filt_f32 p state (side.val.drop i.val) (audio.val.drop i.val)).1 ⦄ := by
+  unfold process_sidechain_f32_loop
+  have hns : n.val ≤ side.length := hn ▸ min_le_left _ _
+  have hna : n.val ≤ audio.length := hn ▸ min_le_right _ _
+  apply loop.spec_decr_nat (fun x => n.val - x.2.2.val)
+    (fun x => x.2.1.length = audio.length ∧ x.2.2.val ≤ n.val ∧
+      x.2.1.val.take x.2.2.val ++
+          (filt_f32 p x.1 (side.val.drop x.2.2.val) (x.2.1.val.drop x.2.2.val)).2 =
+        audio.val.take i.val ++
+          (filt_f32 p state (side.val.drop i.val) (audio.val.drop i.val)).2 ∧
+      (filt_f32 p x.1 (side.val.drop x.2.2.val) (x.2.1.val.drop x.2.2.val)).1 =
+        (filt_f32 p state (side.val.drop i.val) (audio.val.drop i.val)).1)
+  · rintro ⟨st, b, j⟩ ⟨hlen, hj, hout, hst⟩
+    simp only at hlen hj hout hst
+    simp only [process_sidechain_f32_loop.body, step_f32_eq]
+    step*
+    · have hjs : j.val < side.length := by scalar_tac
+      have hjl : j.val < b.length := by scalar_tac
+      obtain ⟨h1, h2⟩ := filt_f32_set_step p st side.val b.val j.val hjs hjl
+      subst fl_post
+      generalize hT : gainStep_f32 p st side.val[j.val] = T at h1 h2 ⊢
+      obtain ⟨gain, st'⟩ := T
+      step*
+      subst s_post fl1_post
+      have hd : (b.val.set j.val (b.val[j.val] * gain)).drop (j.val + 1) =
+          b.val.drop (j.val + 1) := by simp [List.drop_set]
+      refine ⟨by simp [hlen], by scalar_tac, ?_, ?_, by scalar_tac⟩
+      · simp only [Slice.set_val_eq, i1_post]
+        rw [← hout, ← h1, ← hd]; rfl
+      · simp only [Slice.set_val_eq, i1_post]
+        rw [← hst, ← h2, ← hd]; rfl
+    · -- Finished: the side chain or the audio has ended.
+      have hjn : j.val = n.val := by scalar_tac
+      rcases min_choice side.length audio.length with h | h
+      · have hd : side.val.drop j.val = [] := List.drop_eq_nil_of_le (by scalar_tac)
+        rw [hd, filt_f32_nil_left] at hout hst
+        simp only [List.take_append_drop] at hout
+        exact ⟨hout, hst⟩
+      · have hd : b.val.drop j.val = [] := List.drop_eq_nil_of_le (by scalar_tac)
+        rw [hd, filt_f32_nil_right] at hout hst
+        rw [List.take_of_length_le (by scalar_tac), List.append_nil] at hout
+        exact ⟨hout, hst⟩
+  · exact ⟨rfl, hi, rfl, rfl⟩
+
+/-- **`process_sidechain_f32` never fails**, and its output samples and final state are exactly
+those of `filt_f32` with the side chain `side`. -/
+theorem process_sidechain_f32_spec (p : ParamsF32) (state : StateF32)
+    (side audio : Slice Float32) :
+    process_sidechain_f32 p state side audio ⦃ fun r =>
+      r.2.val = (filt_f32 p state side.val audio.val).2 ∧
+      r.1 = (filt_f32 p state side.val audio.val).1 ⦄ := by
+  have h := fun n hn => process_sidechain_f32_loop_spec p state side audio n 0#usize hn (by simp)
+  simp only [UScalar.ofNatCore_val_eq, List.take_zero, List.drop_zero, List.nil_append] at h
+  unfold process_sidechain_f32
+  simp only []
+  split <;> simp only [bind_ok] <;> apply h <;> scalar_tac
 
 end conjure_dsp_lib.compressor
 

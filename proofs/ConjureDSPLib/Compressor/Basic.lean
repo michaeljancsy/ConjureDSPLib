@@ -10,9 +10,9 @@ public import ConjureDSPLib.Compressor.Exact
    comparison `<` is the order of their real values.
 2. The rounding-error argument for the decoupled detector (eq. 17), on real numbers:
    `detectorRun_real` (the detector run over a list of inputs), `poleErr` (a bound on the rounding
-   error of one one-pole step, `poleErr_of_roundings`), `peakErr` and `detectorErr` (the bounds for a
-   whole run, kept by one step: `peakErr_step`, `detectorErr_step`), and `detectorErr_le` (a simpler
-   bound).
+   error of one one-pole step, `poleErr_of_roundings`), `peakErr` and `detectorErr` (the bounds for
+   a whole run, kept by one step: `peakErr_step`, `detectorErr_step`), and `detectorErr_le` (a
+   simpler bound).
 -/
 
 @[expose] public section

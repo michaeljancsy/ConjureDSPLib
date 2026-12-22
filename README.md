@@ -42,6 +42,14 @@ Every module has `f32` and `f64` versions (functions end in `_f32` / `_f64`, typ
   (`process`), or one sample at a time, reading before writing, for feedback (`read`, `write`);
   and reads between samples, by four-point cubic Lagrange interpolation (`read_interp`), also
   from a delay of 0 by taking the sample about to be written (`read_interp_with_input`).
+- `compressor`: feed-forward dynamic range compressor, after D. Giannoulis, M. Massberg and
+  J. D. Reiss (2012): threshold, ratio (an infinite one gives a limiter), soft or hard knee,
+  attack, release and make-up gain. The level is measured in decibels, and the attack and release
+  smooth the gain reduction in decibels. A block at a time, from the audio itself (`process`) or a
+  separate side chain (`process_sidechain`), or the gain for one sample (`step`); and its parts:
+  the static curve (`gain_computer`, `gain_reduction`), the level (`level_db`), the coefficient of
+  a time constant (`coeff`), and two peak detectors (`detector_step`, and the alternative
+  `detector_branching_step`).
 - `complex`: complex numbers (`ComplexF64`, `ComplexF32`) for filter design, with plain functions
   (no operators): add, subtract, negate, conjugate, scale by a real number, squared magnitude,
   multiply and divide. Multiplication and division follow the C standard's Annex G, without its
@@ -217,6 +225,7 @@ substitute for them.
 | `biquad`, direct form I (`*_df1_*`) | Computes exactly the stated operations; the new state is the last two inputs and outputs, whatever the coefficients; with one set of coefficients per sample, every output is the step's formula applied to the actual previous inputs and outputs; two blocks in turn give the outputs and final state of one (with per-sample coefficients, when the first block has one set per sample); a cascade is its sections in turn; for one section with fixed coefficients, whole-block error bound against the textbook recurrence (*) |
 | `svf` | Design functions compute exactly the stated operations (libm modeled, see below); whole-block error bound (*) |
 | `delay` | Exact outputs for any buffer, position and delay; splitting a block changes nothing; reading then writing one sample matches a one-sample block when the delay used is at least 1 (a delay of at least 1 and a buffer of at least 2 samples); the interpolated read computes exactly the stated formula, and at a whole-number delay from 2 to `L - 2` returns the value of the sample `read` returns (a buffer of at most 2^53 samples in `f64`, 2^24 in `f32`, the delay and every sample finite); the read from delay 0 returns the input at a delay of 0 or below, `-∞` or NaN (a buffer of at least 5 samples), and from delay 2 up returns exactly what the interpolated read returns (a finite delay of at least 2, or `+∞`) |
+| `compressor` | Computes exactly the stated operations (libm modeled, see below); below the knee, the curve returns its input and the gain reduction is exactly 0, for every input level, `-∞` included; with an infinite ratio, above the knee, the curve returns exactly the threshold (a threshold other than `-0`, and a finite difference from it); one step of either detector keeps a state of at least 0 at least 0 (inputs of at least 0, coefficients in `[0, 1]`, sizes up to a stated limit); over a run of any length, every value of the smoothed gain reduction is within a stated bound of the same detector in exact arithmetic (coefficients in `[0, 1)`, sizes up to a stated limit). In exact arithmetic, for a ratio of at least 1 or infinite: the curve never decreases and is at most its input (a knee width of at least 0), and has a continuous slope when the knee width is above 0; one smoother reaches `1 - 1/e` of a step after its time constant; both detectors settle on a constant input; nothing about the accuracy of the decibel conversions or the gain |
 | `complex` | Addition and multiplication commute and conjugating twice gives the number back, bit for bit (a NaN part is only known to stay NaN); for a finite number, multiplying by one gives its value back; for finite parts and a finite result, each part of a product, and of a quotient (given a nonzero divisor, a finite computed denominator, a scaled denominator that is not tiny, and that libm's `scalbn` scales exactly), is within a stated bound of exact arithmetic; in exact arithmetic, the square root formula squares back to its argument and the quadratic's roots solve the equation (`a ≠ 0`); for real coefficients with the computed `b² - 4ac` at least 0 and no more than half the largest finite value, both computed roots have imaginary part `±0` (given no overflow, divisors that are not tiny, and hypotheses about libm) |
 | `analog` | In exact arithmetic, the formulas are `H(jω)` and `\|H(jω)\|²`, for one section and for a cascade (given no denominator zero at `s = jω`); for finite computed results, `power`'s numerator, denominator and quotient are each within a stated bound of exact arithmetic (the quotient when the denominator's bound is below the exact denominator; the numerator's bound relative apart from underflow terms when `n0·n2 ≤ 0`, the denominator's when `d0·d2 ≤ 0`); no error bound for `response` or the cascades |
 | `analog` (`extrema`) | Each function computes exactly the stated operations (libm modeled, see below). In exact arithmetic, with `u = ω²`: `\|H(jω)\|²` is a ratio of quadratics in `u`, whose derivative, where the denominator is not zero, has the sign of a quadratic `P(u)` (written out in the module's documentation); when the denominator is positive for every `u > 0`, a positive root of `P` where `P` decreases is a strict local maximum of `\|H\|²`, and one where it increases a strict local minimum; the code's formulas give roots of `P` (when `P` has two distinct real roots, or is linear and not constant), and the sign of `P'` at each matches its peak-or-dip label; the Cookbook all-pass `(s² - s/Q + 1)/(s² + s/Q + 1)` has `P = 0`; the low-pass `1/(s² + s/Q + 1)` peaks at `u = 1 - 1/(2Q²)` with `\|H\|² = Q²/(1 - 1/(4Q²))` when `Q > 1/√2`; no error bound for the computed frequencies |
@@ -231,10 +240,10 @@ substitute for them.
 | fused `complex` multiplication (`std` feature) | Never fails; computes exactly the stated fused operations; no error bound proved |
 
 (†) Every public DSP function. For the SVF design functions, the bilinear transform
-(`biquad::CoeffsF64::bilinear*` and the `f32` ones), `allpass1::coeff_*`, `complex::sqrt_*`,
-`complex::quad_roots_*`, `analog::extrema_*`, `analog::fractional_slope_*`,
-`analog::butterworth_low_shelf_*`, `analog::lp_to_bp_*`, `analog::cookbook` and `prototype`,
-"never fails" assumes libm's functions never panic.
+(`biquad::CoeffsF64::bilinear*` and the `f32` ones), `allpass1::coeff_*`, `compressor` (except its
+curve and detectors alone), `complex::sqrt_*`, `complex::quad_roots_*`, `analog::extrema_*`,
+`analog::fractional_slope_*`, `analog::butterworth_low_shelf_*`, `analog::lp_to_bp_*`,
+`analog::cookbook` and `prototype`, "never fails" assumes libm's functions never panic.
 
 (*) Given a contraction for the stored coefficients: a way of measuring the filter's two state
 values under which each step, without input, multiplies the measure by at most a fixed factor
@@ -311,6 +320,14 @@ In the namespace `conjure_dsp_lib`; each `_f64` theorem here has an `_f32` count
   `delay.read_interp_with_input_f64_eq_read_interp`,
   `delay.read_interp_with_input_f64_whole_eq_read`; in exact arithmetic,
   `delay.interpIn_real_continuousAt`.
+- `compressor`: `compressor.process_f64_spec`, `compressor.process_sidechain_f64_spec`,
+  `compressor.gainReduction_f64_below`, `compressor.gainReduction_f64_silence`,
+  `compressor.gainComputer_f64_limiter`, `compressor.detectorStep_f64_nonneg`,
+  `compressor.branchingStep_f64_nonneg`, `compressor.detectorRun_f64_error`; in exact arithmetic,
+  `compressor.gainComputer_real_mono`, `compressor.gainComputer_real_le`,
+  `compressor.gainComputer_real_hasDerivAt`, `compressor.curveSlope_real_continuous`,
+  `compressor.stepResponse_real_time_constant`, `compressor.detectorStep_real_tendsto`,
+  `compressor.branchingStep_real_tendsto`.
 - `complex`: `complex.mul_f64_eq`, `complex.div_f64_eq`, `complex.cconj_cconj_f64`,
   `complex.cadd_comm_f64`, `complex.cmul_comm_f64`, `complex.cmul_one_f64`,
   `complex.cnormSqr_f64_nonneg`, `complex.cmul_f64_re_error`, `complex.cdiv_f64_re_error`,
@@ -394,15 +411,17 @@ In brief; the full list is in
   like Lean's `Float.fma` / `Float32.fma`: done by the processor's instruction or by the
   platform's software routine.
 - **libm.** The one dependency, `libm` 0.2.16, is not translated. Its `tan`, `pow`, `sqrt`, `hypot`,
-  `ilogb`, `scalbn`, `cos` and `sin` (and `tanf`, `powf`, `sqrtf`, `hypotf`, `ilogbf`, `scalbnf`,
-  `cosf`, `sinf`) are modeled as unknown functions that always return, and return the same float for
-  the same arguments. The proofs hold whatever values these functions return, so they don't depend
-  on `libm`'s accuracy; that accuracy is not proved here either. The exceptions, each stated as a
-  hypothesis of the theorems that need it: the error bounds of complex division take that `scalbn`
-  scales exactly where the division calls it, and the theorem that real coefficients give roots with
-  imaginary part `±0` takes that `sqrt` is correctly rounded, that `hypot(x, ±0)` is `|x|`, that
-  `scalbn` keeps zeros, and that `scalbn` scales exactly where the division calls it
-  (`ScalesExactly`). That libm gives the same results on every platform is not proved.
+  `ilogb`, `scalbn`, `cos`, `sin`, `exp`, `log10` and `exp10` (and `tanf`, `powf`, `sqrtf`,
+  `hypotf`, `ilogbf`, `scalbnf`, `cosf`, `sinf`, `expf`, `log10f`, `exp10f`) are modeled as unknown
+  functions that always return, and return the same float for the same arguments. The proofs hold
+  whatever values these functions return, so they don't depend on `libm`'s accuracy; that accuracy
+  is not proved here either. The exceptions, each stated as a hypothesis of the theorems that need
+  it: the error bounds of complex division take that `scalbn` scales exactly where the division
+  calls it, and the theorem that real coefficients give roots with imaginary part `±0` takes that
+  `sqrt` is correctly rounded, that `hypot(x, ±0)` is `|x|`, that `scalbn` keeps zeros, and that
+  `scalbn` scales exactly where the division calls it (`ScalesExactly`); and the theorem that the
+  compressor does not reduce silence takes that `log10` returns `-∞` for it. That libm gives the
+  same results on every platform is not proved.
 - **Filter design.** The frequency responses of the SVF design functions' coefficients are not
   proved, nor the all-pass filter's (that its level is the same at every frequency, and that
   `allpass1::coeff_*` gives a 90° phase shift at the corner frequency), nor that those
@@ -422,6 +441,13 @@ In brief; the full list is in
 - **Interpolated delay read.** What `delay::read_interp_*` and `delay::read_interp_with_input_*`
   compute is proved exactly, and the size of the formula in exact arithmetic; no bound on the
   rounded result is proved.
+- **Compressor.** Nothing is proved that depends on the accuracy of libm's `exp`, `log10` and
+  `exp10`: the attack and release coefficients, the decibel conversions and the gain. No error bound
+  is proved for the static curve, or for the branching detector. The time constant is the time in
+  which the smoother alone covers `1 - 1/e` of a step, not a 10 % to 90 % time or the time to come
+  within 1 dB; what the times mean for the whole compressor is not proved. A NaN or infinite
+  side-chain sample gives a NaN gain and leaves NaN in the state (follows from IEEE 754 rounding,
+  not proved; checked by the tests).
 - **Mid/side.** That multiplying by `0.5` gives the same float as dividing by 2 is worked out
   outside Lean, not proved. A round trip of a zero input can return the other zero (for example
   `left = -0.0`, `right = +0.0` comes back as `(+0.0, +0.0)`; follows from IEEE 754 rounding, not

@@ -23,11 +23,11 @@
 //! 2016, §5.1.
 //!
 //! **Aliasing.** The curves add harmonics, and those above half the sample rate come back at other
-//! frequencies. The usual remedy is to run the curve at a higher sample rate (Parker et al., §1; a
-//! standard result, not proved in Lean). That is left to the caller: this module does not change
-//! the sample rate, and the issue "Add polyphase IIR half-band filters for 2× upsampling and
-//! downsampling" (<https://github.com/michaeljancsy/ConjureDSPLib/issues/35>) describes filters
-//! for it.
+//! frequencies (a standard result, not proved in Lean). The usual remedy is to run the curve at a
+//! higher sample rate (Parker et al., §1; a standard result, not proved in Lean). That is left to
+//! the caller: this module does not change the sample rate (a property of the code, not proved),
+//! and the issue "Add polyphase IIR half-band filters for 2× upsampling and downsampling"
+//! (<https://github.com/michaeljancsy/ConjureDSPLib/issues/35>) describes filters for it.
 //!
 //! **What each function computes**, each operation rounded in `f64`, in this order:
 //!
@@ -74,15 +74,17 @@
 //!   the others (`clip.abs_tanh_real_lt_one`, `clip.abs_algebraic_real_lt_one`,
 //!   `clip.abs_arctan_real_lt_one`). The cubic's slope is `max(0, 1 - v²)` everywhere, which is
 //!   continuous, at `±1` too (`clip.hasDerivAt_cubic_real`, `clip.continuous_deriv_cubic_real`).
-//! - **The cubic's harmonics.** For `0 <= A <= 1`, `f(A·sin θ) = (A - A³/4)·sin θ +
+//! - **The cubic's harmonics.** For `|A| <= 1`, `f(A·sin θ) = (A - A³/4)·sin θ +
 //!   (A³/12)·sin 3θ` (`clip.cubic_real_sin`).
 //!
-//! Not proved: anything about the values of libm's `tanh`, `atan` and `sqrt`, so no bound,
-//! accuracy or oddness of [`tanh_f64`] and [`arctan_f64`], and no bound or accuracy of
-//! [`algebraic_f64`]; and that the computed curves never decrease (measured, not proved: the tests
-//! check it on a grid). The harmonics that Vicanek's eqs. (9), (21) and (32) give for the other
-//! three curves are a standard result, not proved in Lean; the tests compare them with the
-//! harmonics measured.
+//! Not proved: anything about the values of libm's `tanh`, `atan` and `sqrt`, so no bound, accuracy
+//! or oddness of [`tanh_f64`] and [`arctan_f64`], and no bound or accuracy of [`algebraic_f64`].
+//! The harmonics that Vicanek's eqs. (9), (21) and (32) give for the other three curves are a
+//! standard result, not proved in Lean; the tests compare them with the harmonics measured.
+//!
+//! The computed curves can decrease by a rounding step between neighboring floats: [`cubic_f64`]
+//! does from the largest `f64` below 1 to 1 (`clip.cubic_f64_exceeds`, `clip.cubic_f64_of_one_le`).
+//! On a grid of spacing 1/4096 from -4 to 4 none of them decreases (measured, not proved).
 //!
 //! Intended arguments: finite `x`, `pre` and `post`, with `pre·x` of any size. Outside that, a NaN
 //! sample gives NaN, and an infinite `pre * x` gives the curve's limit (`±2/3` or `±1`) for the
@@ -553,10 +555,11 @@ mod tests {
 
                 #[test]
                 fn harmonics_of_a_quiet_cosine_match_the_low_order_series() {
-                    // Vicanek, eqs. (5) and (16); what they leave out is below a^7.
+                    // Vicanek, eqs. (5) and (16); what they leave out is below a^7/5. A harmonic
+                    // smaller than the tolerance is skipped: comparing it would prove nothing.
                     for a in [0.01, 0.05, 0.1] {
                         let (a3, a5) = (libm::pow(a, 3.0), libm::pow(a, 5.0));
-                        let tol = libm::pow(a, 7.0) + $tol;
+                        let tol = libm::pow(a, 7.0) / 5.0 + a * $tol;
                         let tanh = [a - a3 / 4.0 + a5 / 12.0, -a3 / 12.0 + a5 / 24.0, a5 / 120.0];
                         let algebraic = [
                             a - 3.0 * a3 / 8.0 + 15.0 * a5 / 64.0,
@@ -565,8 +568,13 @@ mod tests {
                         ];
                         for n in 0..3 {
                             let m = 2 * n + 1;
-                            close(cos_harmonic(wide($tanh), a, m), tanh[n], tol);
-                            close(cos_harmonic(wide($algebraic), a, m), algebraic[n], tol);
+                            for (f, want) in
+                                [($tanh as fn($t) -> $t, tanh[n]), ($algebraic, algebraic[n])]
+                            {
+                                if want.abs() > tol {
+                                    close(cos_harmonic(wide(f), a, m), want, tol);
+                                }
+                            }
                         }
                     }
                 }

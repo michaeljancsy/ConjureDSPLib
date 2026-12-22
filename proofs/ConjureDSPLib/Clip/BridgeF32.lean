@@ -1,6 +1,7 @@
 module
 
 public import ConjureDSPLib.Clip.SpecF32
+public import ConjureDSPLib.MidSide.BridgeF32
 public import ConjureDSPLib.Special.BesselF32
 public import ConjureDSPLib.Delay.InterpInputF32
 
@@ -32,7 +33,7 @@ open Float.Model (UnpackedFloat)
 open conjure_dsp_lib.complex (one_f32 zero_f32 eq_of_unpack_eq_f32 unpack_neg_f32 neg_neg_f32
   unpack_one_f32 unpack_zero_f32 one_isFinite_f32 real_f32_one real_f32_zero)
 open conjure_dsp_lib.mid_side (genericFormat_real_f32 fracWidth_f32 minSubnormalExponent_f32
-  eq_of_real_f32_eq)
+  eq_of_real_f32_eq two_le_maxFinite_f32)
 
 namespace conjure_dsp_lib.clip
 
@@ -83,13 +84,6 @@ theorem real_f32_two_thirds_eq : real_f32 two_thirds_f32 = 2 / 3 + 2 ^ (-24 : �
 theorem neg_one_f32_eq : neg_one_f32 = -one_f32 := by
   apply eq_of_toBits_eq_f32
   decide +kernel
-
-/-- 2 is at most binary32's largest finite value. -/
-theorem two_le_maxFinite_f32 : (2 : ℝ) ≤ maxFinite_f32 := by
-  rw [maxFinite_f32_eq]
-  have h : (1 : ℝ) ≤ 2 ^ 104 := one_le_pow₀ (by norm_num)
-  generalize (2 : ℝ) ^ 104 = x at h ⊢
-  linarith
 
 /-! ## Comparing with ±1 -/
 

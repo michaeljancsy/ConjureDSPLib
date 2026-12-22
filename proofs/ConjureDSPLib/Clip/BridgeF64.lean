@@ -1,6 +1,7 @@
 module
 
 public import ConjureDSPLib.Clip.SpecF64
+public import ConjureDSPLib.MidSide.BridgeF64
 public import ConjureDSPLib.Special.BesselF64
 public import ConjureDSPLib.Delay.InterpInputF64
 
@@ -33,7 +34,7 @@ open Float.Model (UnpackedFloat)
 open conjure_dsp_lib.complex (one_f64 zero_f64 eq_of_unpack_eq_f64 unpack_neg_f64 neg_neg_f64
   unpack_one_f64 unpack_zero_f64 one_isFinite_f64 real_f64_one real_f64_zero)
 open conjure_dsp_lib.mid_side (genericFormat_real_f64 fracWidth_f64 minSubnormalExponent_f64
-  eq_of_real_f64_eq)
+  eq_of_real_f64_eq two_le_maxFinite_f64)
 
 namespace conjure_dsp_lib.clip
 
@@ -84,14 +85,6 @@ theorem real_f64_two_thirds_eq : real_f64 two_thirds_f64 = 2 / 3 - 2 ^ (-53 : �
 theorem neg_one_f64_eq : neg_one_f64 = -one_f64 := by
   apply eq_of_toBits_eq_f64
   decide +kernel
-
-/-- 2 is at most binary64's largest finite value. -/
-theorem two_le_maxFinite_f64 : (2 : ℝ) ≤ maxFinite_f64 := by
-  rw [maxFinite_f64_eq]
-  have h : (1 : ℝ) ≤ 2 ^ 971 := one_le_pow₀ (by norm_num)
-  generalize (2 : ℝ) ^ 971 = x at h ⊢
-  norm_num
-  linarith
 
 /-! ## Comparing with ±1 -/
 

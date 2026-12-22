@@ -865,10 +865,12 @@ Also measured, not proved:
   anything about NaN or infinite inputs.
 - For the soft clippers (`clip::*`), not proved: anything about the values of `tanh_*` and
   `arctan_*`, and any bound or accuracy of `algebraic_*` (they depend on the values of libm's
-  `tanh`, `atan` and `sqrt`, outside the model); that the computed curves never decrease (measured,
-  not proved: the tests check it on a grid); and the harmonics M. Vicanek, "Waveshaper Harmonics",
-  2021, eqs. (9), (21) and (32), gives for the other three curves (a standard result, not proved in
-  Lean; the tests compare them with the harmonics measured).
+  `tanh`, `atan` and `sqrt`, outside the model); and the harmonics M. Vicanek, "Waveshaper
+  Harmonics", 2021, eqs. (9), (21) and (32), gives for the other three curves (a standard result,
+  not proved in Lean; the tests compare them with the harmonics measured). The computed curves can
+  decrease by a rounding step between neighboring floats: `cubic_f64` does from the largest `f64`
+  below 1 to 1 (`clip.cubic_f64_exceeds`, `clip.cubic_f64_of_one_le`). On a grid of spacing 1/4096
+  from -4 to 4 none of them decreases (measured, not proved).
 - For complex numbers (`complex::*`), not proved: the normwise bound of R. P. Brent,
   C. Percival and P. Zimmermann (Mathematics of Computation 76(259), 2007), that the product is
   within `√5·u·|z·w|` of the exact product without underflow or overflow, and the `2u·|z·w|`
@@ -1087,7 +1089,8 @@ Also measured, not proved:
   cubic) and `BridgeF64.lean`/`BridgeF32.lean` (the computed cubic's limit, accuracy and symmetry,
   and the algebraic curve's symmetry). It reuses `complex.one_f64`, `complex.zero_f64` and
   `complex.unpack_neg_f64` from `Complex/`, `mid_side.genericFormat_int_mul_zpow`,
-  `mid_side.genericFormat_real_f64` and `mid_side.eq_of_real_f64_eq` from `MidSide/`,
+  `mid_side.genericFormat_real_f64`, `mid_side.eq_of_real_f64_eq` and
+  `mid_side.two_le_maxFinite_f64` from `MidSide/`,
   `delay.zero_lt_f64_iff` from `Delay/InterpInputF64.lean`, and `special.le_iff_real_f64` and
   `special.neg_mul_neg_f64` from `Special/` (and their `f32` versions).
 - `Complex/` has `SpecF64.lean`/`SpecF32.lean` (what the translated code computes, and the exact

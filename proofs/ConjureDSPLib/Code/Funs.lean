@@ -5665,6 +5665,574 @@ def complex.QuadRootsF32.Insts.CoreCmpPartialEqQuadRootsF32 :
   eq := complex.QuadRootsF32.Insts.CoreCmpPartialEqQuadRootsF32.eq
 }
 
+/-- [conjure_dsp_lib::crossfade::linear_step_f64]:
+    Source: 'src/crossfade.rs', lines 113:0-121:1
+    Visibility: public -/
+def crossfade.linear_step_f64
+  (f : Float) («from» : Float) («to» : Float) : Result Float := do
+  if f == (Float.ofBits 0)
+  then ok «from»
+  else
+    if f == (Float.ofBits 4607182418800017408)
+    then ok «to»
+    else
+      ok (Float.add (Float.mul (Float.sub (Float.ofBits 4607182418800017408) f)
+        «from») (Float.mul f «to»))
+
+/-- [conjure_dsp_lib::crossfade::equal_power_step_f64]:
+    Source: 'src/crossfade.rs', lines 127:0-138:1
+    Visibility: public -/
+def crossfade.equal_power_step_f64
+  (f : Float) («from» : Float) («to» : Float) : Result Float := do
+  if f == (Float.ofBits 0)
+  then ok «from»
+  else
+    if f == (Float.ofBits 4607182418800017408)
+    then ok «to»
+    else
+      let w_from ← libm.math.cos.cos (Float.mul f core.f64.consts.FRAC_PI_2)
+      let w_to ← libm.math.sin.sin (Float.mul f core.f64.consts.FRAC_PI_2)
+      ok (Float.add (Float.mul w_from «from») (Float.mul w_to «to»))
+
+/-- [conjure_dsp_lib::linear_smoother::step_f64]:
+    Source: 'src/linear_smoother.rs', lines 100:0-110:1
+    Visibility: public -/
+def linear_smoother.step_f64
+  (state : linear_smoother.StateF64) :
+  Result (Float × linear_smoother.StateF64)
+  := do
+  if state.remaining > 0#usize
+  then
+    let i ← state.remaining - 1#usize
+    if i = 0#usize
+    then
+      ok (state.target, { state with value := state.target, remaining := i })
+    else
+      let fl ← lift (UScalar.toFloat i)
+      ok (Float.sub state.target (Float.mul state.step fl),
+        {
+          state
+            with
+            value := (Float.sub state.target (Float.mul state.step fl)),
+            remaining := i
+        })
+  else ok (state.value, state)
+
+/-- [conjure_dsp_lib::crossfade::linear_f64]: loop body 0:
+    Source: 'src/crossfade.rs', lines 152:4-156:5
+    Visibility: public -/
+@[rust_loop_body]
+def crossfade.linear_f64_loop.body
+  («from» : Slice Float) (n : Std.Usize) (fade : linear_smoother.StateF64)
+  («to» : Slice Float) (i : Std.Usize) :
+  Result (ControlFlow (linear_smoother.StateF64 × (Slice Float) × Std.Usize)
+    (linear_smoother.StateF64 × (Slice Float)))
+  := do
+  if i < n
+  then
+    let (f, fade1) ← linear_smoother.step_f64 fade
+    let fl ← Slice.index_usize «from» i
+    let fl1 ← Slice.index_usize «to» i
+    let fl2 ← crossfade.linear_step_f64 f fl fl1
+    let s ← Slice.update «to» i fl2
+    let i1 ← i + 1#usize
+    ok (cont (fade1, s, i1))
+  else ok (done (fade, «to»))
+
+/-- [conjure_dsp_lib::crossfade::linear_f64]: loop 0:
+    Source: 'src/crossfade.rs', lines 152:4-156:5
+    Visibility: public -/
+@[rust_loop]
+def crossfade.linear_f64_loop
+  (fade : linear_smoother.StateF64) («from» : Slice Float)
+  («to» : Slice Float) (n : Std.Usize) (i : Std.Usize) :
+  Result (linear_smoother.StateF64 × (Slice Float))
+  := do
+  loop
+    (fun (fade1, to1, i1) => crossfade.linear_f64_loop.body «from» n fade1
+      to1 i1)
+    (fade, «to», i)
+
+/-- [conjure_dsp_lib::crossfade::linear_f64]:
+    Source: 'src/crossfade.rs', lines 144:0-157:1
+    Visibility: public -/
+def crossfade.linear_f64
+  (fade : linear_smoother.StateF64) («from» : Slice Float)
+  («to» : Slice Float) :
+  Result (linear_smoother.StateF64 × (Slice Float))
+  := do
+  let i := Slice.len «from»
+  let i1 := Slice.len «to»
+  let n ← if i < i1
+            then ok (Slice.len «from»)
+            else ok (Slice.len «to»)
+  crossfade.linear_f64_loop fade «from» «to» n 0#usize
+
+/-- [conjure_dsp_lib::crossfade::equal_power_f64]: loop body 0:
+    Source: 'src/crossfade.rs', lines 169:4-173:5
+    Visibility: public -/
+@[rust_loop_body]
+def crossfade.equal_power_f64_loop.body
+  («from» : Slice Float) (n : Std.Usize) (fade : linear_smoother.StateF64)
+  («to» : Slice Float) (i : Std.Usize) :
+  Result (ControlFlow (linear_smoother.StateF64 × (Slice Float) × Std.Usize)
+    (linear_smoother.StateF64 × (Slice Float)))
+  := do
+  if i < n
+  then
+    let (f, fade1) ← linear_smoother.step_f64 fade
+    let fl ← Slice.index_usize «from» i
+    let fl1 ← Slice.index_usize «to» i
+    let fl2 ← crossfade.equal_power_step_f64 f fl fl1
+    let s ← Slice.update «to» i fl2
+    let i1 ← i + 1#usize
+    ok (cont (fade1, s, i1))
+  else ok (done (fade, «to»))
+
+/-- [conjure_dsp_lib::crossfade::equal_power_f64]: loop 0:
+    Source: 'src/crossfade.rs', lines 169:4-173:5
+    Visibility: public -/
+@[rust_loop]
+def crossfade.equal_power_f64_loop
+  (fade : linear_smoother.StateF64) («from» : Slice Float)
+  («to» : Slice Float) (n : Std.Usize) (i : Std.Usize) :
+  Result (linear_smoother.StateF64 × (Slice Float))
+  := do
+  loop
+    (fun (fade1, to1, i1) => crossfade.equal_power_f64_loop.body «from» n
+      fade1 to1 i1)
+    (fade, «to», i)
+
+/-- [conjure_dsp_lib::crossfade::equal_power_f64]:
+    Source: 'src/crossfade.rs', lines 161:0-174:1
+    Visibility: public -/
+def crossfade.equal_power_f64
+  (fade : linear_smoother.StateF64) («from» : Slice Float)
+  («to» : Slice Float) :
+  Result (linear_smoother.StateF64 × (Slice Float))
+  := do
+  let i := Slice.len «from»
+  let i1 := Slice.len «to»
+  let n ← if i < i1
+            then ok (Slice.len «from»)
+            else ok (Slice.len «to»)
+  crossfade.equal_power_f64_loop fade «from» «to» n 0#usize
+
+/-- [conjure_dsp_lib::crossfade::linear_step_fma_f64]:
+    Source: 'src/crossfade.rs', lines 182:0-190:1
+    Visibility: public -/
+def crossfade.linear_step_fma_f64
+  (f : Float) («from» : Float) («to» : Float) : Result Float := do
+  if f == (Float.ofBits 0)
+  then ok «from»
+  else
+    if f == (Float.ofBits 4607182418800017408)
+    then ok «to»
+    else
+      ok (std.f64.mul_add f «to» (Float.mul (Float.sub
+        (Float.ofBits 4607182418800017408) f) «from»))
+
+/-- [conjure_dsp_lib::crossfade::equal_power_step_fma_f64]:
+    Source: 'src/crossfade.rs', lines 197:0-208:1
+    Visibility: public -/
+def crossfade.equal_power_step_fma_f64
+  (f : Float) («from» : Float) («to» : Float) : Result Float := do
+  if f == (Float.ofBits 0)
+  then ok «from»
+  else
+    if f == (Float.ofBits 4607182418800017408)
+    then ok «to»
+    else
+      let w_from ← libm.math.cos.cos (Float.mul f core.f64.consts.FRAC_PI_2)
+      let w_to ← libm.math.sin.sin (Float.mul f core.f64.consts.FRAC_PI_2)
+      ok (std.f64.mul_add w_to «to» (Float.mul w_from «from»))
+
+/-- [conjure_dsp_lib::crossfade::linear_fma_f64]: loop body 0:
+    Source: 'src/crossfade.rs', lines 221:4-225:5
+    Visibility: public -/
+@[rust_loop_body]
+def crossfade.linear_fma_f64_loop.body
+  («from» : Slice Float) (n : Std.Usize) (fade : linear_smoother.StateF64)
+  («to» : Slice Float) (i : Std.Usize) :
+  Result (ControlFlow (linear_smoother.StateF64 × (Slice Float) × Std.Usize)
+    (linear_smoother.StateF64 × (Slice Float)))
+  := do
+  if i < n
+  then
+    let (f, fade1) ← linear_smoother.step_f64 fade
+    let fl ← Slice.index_usize «from» i
+    let fl1 ← Slice.index_usize «to» i
+    let fl2 ← crossfade.linear_step_fma_f64 f fl fl1
+    let s ← Slice.update «to» i fl2
+    let i1 ← i + 1#usize
+    ok (cont (fade1, s, i1))
+  else ok (done (fade, «to»))
+
+/-- [conjure_dsp_lib::crossfade::linear_fma_f64]: loop 0:
+    Source: 'src/crossfade.rs', lines 221:4-225:5
+    Visibility: public -/
+@[rust_loop]
+def crossfade.linear_fma_f64_loop
+  (fade : linear_smoother.StateF64) («from» : Slice Float)
+  («to» : Slice Float) (n : Std.Usize) (i : Std.Usize) :
+  Result (linear_smoother.StateF64 × (Slice Float))
+  := do
+  loop
+    (fun (fade1, to1, i1) => crossfade.linear_fma_f64_loop.body «from» n
+      fade1 to1 i1)
+    (fade, «to», i)
+
+/-- [conjure_dsp_lib::crossfade::linear_fma_f64]:
+    Source: 'src/crossfade.rs', lines 213:0-226:1
+    Visibility: public -/
+def crossfade.linear_fma_f64
+  (fade : linear_smoother.StateF64) («from» : Slice Float)
+  («to» : Slice Float) :
+  Result (linear_smoother.StateF64 × (Slice Float))
+  := do
+  let i := Slice.len «from»
+  let i1 := Slice.len «to»
+  let n ← if i < i1
+            then ok (Slice.len «from»)
+            else ok (Slice.len «to»)
+  crossfade.linear_fma_f64_loop fade «from» «to» n 0#usize
+
+/-- [conjure_dsp_lib::crossfade::equal_power_fma_f64]: loop body 0:
+    Source: 'src/crossfade.rs', lines 239:4-243:5
+    Visibility: public -/
+@[rust_loop_body]
+def crossfade.equal_power_fma_f64_loop.body
+  («from» : Slice Float) (n : Std.Usize) (fade : linear_smoother.StateF64)
+  («to» : Slice Float) (i : Std.Usize) :
+  Result (ControlFlow (linear_smoother.StateF64 × (Slice Float) × Std.Usize)
+    (linear_smoother.StateF64 × (Slice Float)))
+  := do
+  if i < n
+  then
+    let (f, fade1) ← linear_smoother.step_f64 fade
+    let fl ← Slice.index_usize «from» i
+    let fl1 ← Slice.index_usize «to» i
+    let fl2 ← crossfade.equal_power_step_fma_f64 f fl fl1
+    let s ← Slice.update «to» i fl2
+    let i1 ← i + 1#usize
+    ok (cont (fade1, s, i1))
+  else ok (done (fade, «to»))
+
+/-- [conjure_dsp_lib::crossfade::equal_power_fma_f64]: loop 0:
+    Source: 'src/crossfade.rs', lines 239:4-243:5
+    Visibility: public -/
+@[rust_loop]
+def crossfade.equal_power_fma_f64_loop
+  (fade : linear_smoother.StateF64) («from» : Slice Float)
+  («to» : Slice Float) (n : Std.Usize) (i : Std.Usize) :
+  Result (linear_smoother.StateF64 × (Slice Float))
+  := do
+  loop
+    (fun (fade1, to1, i1) => crossfade.equal_power_fma_f64_loop.body «from» n
+      fade1 to1 i1)
+    (fade, «to», i)
+
+/-- [conjure_dsp_lib::crossfade::equal_power_fma_f64]:
+    Source: 'src/crossfade.rs', lines 231:0-244:1
+    Visibility: public -/
+def crossfade.equal_power_fma_f64
+  (fade : linear_smoother.StateF64) («from» : Slice Float)
+  («to» : Slice Float) :
+  Result (linear_smoother.StateF64 × (Slice Float))
+  := do
+  let i := Slice.len «from»
+  let i1 := Slice.len «to»
+  let n ← if i < i1
+            then ok (Slice.len «from»)
+            else ok (Slice.len «to»)
+  crossfade.equal_power_fma_f64_loop fade «from» «to» n 0#usize
+
+/-- [conjure_dsp_lib::crossfade::linear_step_f32]:
+    Source: 'src/crossfade.rs', lines 249:0-257:1
+    Visibility: public -/
+def crossfade.linear_step_f32
+  (f : Float32) («from» : Float32) («to» : Float32) : Result Float32 := do
+  if f == (Float32.ofBits 0)
+  then ok «from»
+  else
+    if f == (Float32.ofBits 1065353216)
+    then ok «to»
+    else
+      ok (Float32.add (Float32.mul (Float32.sub (Float32.ofBits 1065353216) f)
+        «from») (Float32.mul f «to»))
+
+/-- [conjure_dsp_lib::crossfade::equal_power_step_f32]:
+    Source: 'src/crossfade.rs', lines 263:0-274:1
+    Visibility: public -/
+def crossfade.equal_power_step_f32
+  (f : Float32) («from» : Float32) («to» : Float32) : Result Float32 := do
+  if f == (Float32.ofBits 0)
+  then ok «from»
+  else
+    if f == (Float32.ofBits 1065353216)
+    then ok «to»
+    else
+      let w_from ←
+        libm.math.cosf.cosf (Float32.mul f core.f32.consts.FRAC_PI_2)
+      let w_to ←
+        libm.math.sinf.sinf (Float32.mul f core.f32.consts.FRAC_PI_2)
+      ok (Float32.add (Float32.mul w_from «from») (Float32.mul w_to «to»))
+
+/-- [conjure_dsp_lib::linear_smoother::step_f32]:
+    Source: 'src/linear_smoother.rs', lines 141:0-151:1
+    Visibility: public -/
+def linear_smoother.step_f32
+  (state : linear_smoother.StateF32) :
+  Result (Float32 × linear_smoother.StateF32)
+  := do
+  if state.remaining > 0#usize
+  then
+    let i ← state.remaining - 1#usize
+    if i = 0#usize
+    then
+      ok (state.target, { state with value := state.target, remaining := i })
+    else
+      let fl ← lift (UScalar.toFloat32 i)
+      ok (Float32.sub state.target (Float32.mul state.step fl),
+        {
+          state
+            with
+            value := (Float32.sub state.target (Float32.mul state.step fl)),
+            remaining := i
+        })
+  else ok (state.value, state)
+
+/-- [conjure_dsp_lib::crossfade::linear_f32]: loop body 0:
+    Source: 'src/crossfade.rs', lines 288:4-292:5
+    Visibility: public -/
+@[rust_loop_body]
+def crossfade.linear_f32_loop.body
+  («from» : Slice Float32) (n : Std.Usize) (fade : linear_smoother.StateF32)
+  («to» : Slice Float32) (i : Std.Usize) :
+  Result (ControlFlow (linear_smoother.StateF32 × (Slice Float32) ×
+    Std.Usize) (linear_smoother.StateF32 × (Slice Float32)))
+  := do
+  if i < n
+  then
+    let (f, fade1) ← linear_smoother.step_f32 fade
+    let fl ← Slice.index_usize «from» i
+    let fl1 ← Slice.index_usize «to» i
+    let fl2 ← crossfade.linear_step_f32 f fl fl1
+    let s ← Slice.update «to» i fl2
+    let i1 ← i + 1#usize
+    ok (cont (fade1, s, i1))
+  else ok (done (fade, «to»))
+
+/-- [conjure_dsp_lib::crossfade::linear_f32]: loop 0:
+    Source: 'src/crossfade.rs', lines 288:4-292:5
+    Visibility: public -/
+@[rust_loop]
+def crossfade.linear_f32_loop
+  (fade : linear_smoother.StateF32) («from» : Slice Float32)
+  («to» : Slice Float32) (n : Std.Usize) (i : Std.Usize) :
+  Result (linear_smoother.StateF32 × (Slice Float32))
+  := do
+  loop
+    (fun (fade1, to1, i1) => crossfade.linear_f32_loop.body «from» n fade1
+      to1 i1)
+    (fade, «to», i)
+
+/-- [conjure_dsp_lib::crossfade::linear_f32]:
+    Source: 'src/crossfade.rs', lines 280:0-293:1
+    Visibility: public -/
+def crossfade.linear_f32
+  (fade : linear_smoother.StateF32) («from» : Slice Float32)
+  («to» : Slice Float32) :
+  Result (linear_smoother.StateF32 × (Slice Float32))
+  := do
+  let i := Slice.len «from»
+  let i1 := Slice.len «to»
+  let n ← if i < i1
+            then ok (Slice.len «from»)
+            else ok (Slice.len «to»)
+  crossfade.linear_f32_loop fade «from» «to» n 0#usize
+
+/-- [conjure_dsp_lib::crossfade::equal_power_f32]: loop body 0:
+    Source: 'src/crossfade.rs', lines 305:4-309:5
+    Visibility: public -/
+@[rust_loop_body]
+def crossfade.equal_power_f32_loop.body
+  («from» : Slice Float32) (n : Std.Usize) (fade : linear_smoother.StateF32)
+  («to» : Slice Float32) (i : Std.Usize) :
+  Result (ControlFlow (linear_smoother.StateF32 × (Slice Float32) ×
+    Std.Usize) (linear_smoother.StateF32 × (Slice Float32)))
+  := do
+  if i < n
+  then
+    let (f, fade1) ← linear_smoother.step_f32 fade
+    let fl ← Slice.index_usize «from» i
+    let fl1 ← Slice.index_usize «to» i
+    let fl2 ← crossfade.equal_power_step_f32 f fl fl1
+    let s ← Slice.update «to» i fl2
+    let i1 ← i + 1#usize
+    ok (cont (fade1, s, i1))
+  else ok (done (fade, «to»))
+
+/-- [conjure_dsp_lib::crossfade::equal_power_f32]: loop 0:
+    Source: 'src/crossfade.rs', lines 305:4-309:5
+    Visibility: public -/
+@[rust_loop]
+def crossfade.equal_power_f32_loop
+  (fade : linear_smoother.StateF32) («from» : Slice Float32)
+  («to» : Slice Float32) (n : Std.Usize) (i : Std.Usize) :
+  Result (linear_smoother.StateF32 × (Slice Float32))
+  := do
+  loop
+    (fun (fade1, to1, i1) => crossfade.equal_power_f32_loop.body «from» n
+      fade1 to1 i1)
+    (fade, «to», i)
+
+/-- [conjure_dsp_lib::crossfade::equal_power_f32]:
+    Source: 'src/crossfade.rs', lines 297:0-310:1
+    Visibility: public -/
+def crossfade.equal_power_f32
+  (fade : linear_smoother.StateF32) («from» : Slice Float32)
+  («to» : Slice Float32) :
+  Result (linear_smoother.StateF32 × (Slice Float32))
+  := do
+  let i := Slice.len «from»
+  let i1 := Slice.len «to»
+  let n ← if i < i1
+            then ok (Slice.len «from»)
+            else ok (Slice.len «to»)
+  crossfade.equal_power_f32_loop fade «from» «to» n 0#usize
+
+/-- [conjure_dsp_lib::crossfade::linear_step_fma_f32]:
+    Source: 'src/crossfade.rs', lines 318:0-326:1
+    Visibility: public -/
+def crossfade.linear_step_fma_f32
+  (f : Float32) («from» : Float32) («to» : Float32) : Result Float32 := do
+  if f == (Float32.ofBits 0)
+  then ok «from»
+  else
+    if f == (Float32.ofBits 1065353216)
+    then ok «to»
+    else
+      ok (std.f32.mul_add f «to» (Float32.mul (Float32.sub
+        (Float32.ofBits 1065353216) f) «from»))
+
+/-- [conjure_dsp_lib::crossfade::equal_power_step_fma_f32]:
+    Source: 'src/crossfade.rs', lines 333:0-344:1
+    Visibility: public -/
+def crossfade.equal_power_step_fma_f32
+  (f : Float32) («from» : Float32) («to» : Float32) : Result Float32 := do
+  if f == (Float32.ofBits 0)
+  then ok «from»
+  else
+    if f == (Float32.ofBits 1065353216)
+    then ok «to»
+    else
+      let w_from ←
+        libm.math.cosf.cosf (Float32.mul f core.f32.consts.FRAC_PI_2)
+      let w_to ←
+        libm.math.sinf.sinf (Float32.mul f core.f32.consts.FRAC_PI_2)
+      ok (std.f32.mul_add w_to «to» (Float32.mul w_from «from»))
+
+/-- [conjure_dsp_lib::crossfade::linear_fma_f32]: loop body 0:
+    Source: 'src/crossfade.rs', lines 357:4-361:5
+    Visibility: public -/
+@[rust_loop_body]
+def crossfade.linear_fma_f32_loop.body
+  («from» : Slice Float32) (n : Std.Usize) (fade : linear_smoother.StateF32)
+  («to» : Slice Float32) (i : Std.Usize) :
+  Result (ControlFlow (linear_smoother.StateF32 × (Slice Float32) ×
+    Std.Usize) (linear_smoother.StateF32 × (Slice Float32)))
+  := do
+  if i < n
+  then
+    let (f, fade1) ← linear_smoother.step_f32 fade
+    let fl ← Slice.index_usize «from» i
+    let fl1 ← Slice.index_usize «to» i
+    let fl2 ← crossfade.linear_step_fma_f32 f fl fl1
+    let s ← Slice.update «to» i fl2
+    let i1 ← i + 1#usize
+    ok (cont (fade1, s, i1))
+  else ok (done (fade, «to»))
+
+/-- [conjure_dsp_lib::crossfade::linear_fma_f32]: loop 0:
+    Source: 'src/crossfade.rs', lines 357:4-361:5
+    Visibility: public -/
+@[rust_loop]
+def crossfade.linear_fma_f32_loop
+  (fade : linear_smoother.StateF32) («from» : Slice Float32)
+  («to» : Slice Float32) (n : Std.Usize) (i : Std.Usize) :
+  Result (linear_smoother.StateF32 × (Slice Float32))
+  := do
+  loop
+    (fun (fade1, to1, i1) => crossfade.linear_fma_f32_loop.body «from» n
+      fade1 to1 i1)
+    (fade, «to», i)
+
+/-- [conjure_dsp_lib::crossfade::linear_fma_f32]:
+    Source: 'src/crossfade.rs', lines 349:0-362:1
+    Visibility: public -/
+def crossfade.linear_fma_f32
+  (fade : linear_smoother.StateF32) («from» : Slice Float32)
+  («to» : Slice Float32) :
+  Result (linear_smoother.StateF32 × (Slice Float32))
+  := do
+  let i := Slice.len «from»
+  let i1 := Slice.len «to»
+  let n ← if i < i1
+            then ok (Slice.len «from»)
+            else ok (Slice.len «to»)
+  crossfade.linear_fma_f32_loop fade «from» «to» n 0#usize
+
+/-- [conjure_dsp_lib::crossfade::equal_power_fma_f32]: loop body 0:
+    Source: 'src/crossfade.rs', lines 375:4-379:5
+    Visibility: public -/
+@[rust_loop_body]
+def crossfade.equal_power_fma_f32_loop.body
+  («from» : Slice Float32) (n : Std.Usize) (fade : linear_smoother.StateF32)
+  («to» : Slice Float32) (i : Std.Usize) :
+  Result (ControlFlow (linear_smoother.StateF32 × (Slice Float32) ×
+    Std.Usize) (linear_smoother.StateF32 × (Slice Float32)))
+  := do
+  if i < n
+  then
+    let (f, fade1) ← linear_smoother.step_f32 fade
+    let fl ← Slice.index_usize «from» i
+    let fl1 ← Slice.index_usize «to» i
+    let fl2 ← crossfade.equal_power_step_fma_f32 f fl fl1
+    let s ← Slice.update «to» i fl2
+    let i1 ← i + 1#usize
+    ok (cont (fade1, s, i1))
+  else ok (done (fade, «to»))
+
+/-- [conjure_dsp_lib::crossfade::equal_power_fma_f32]: loop 0:
+    Source: 'src/crossfade.rs', lines 375:4-379:5
+    Visibility: public -/
+@[rust_loop]
+def crossfade.equal_power_fma_f32_loop
+  (fade : linear_smoother.StateF32) («from» : Slice Float32)
+  («to» : Slice Float32) (n : Std.Usize) (i : Std.Usize) :
+  Result (linear_smoother.StateF32 × (Slice Float32))
+  := do
+  loop
+    (fun (fade1, to1, i1) => crossfade.equal_power_fma_f32_loop.body «from» n
+      fade1 to1 i1)
+    (fade, «to», i)
+
+/-- [conjure_dsp_lib::crossfade::equal_power_fma_f32]:
+    Source: 'src/crossfade.rs', lines 367:0-380:1
+    Visibility: public -/
+def crossfade.equal_power_fma_f32
+  (fade : linear_smoother.StateF32) («from» : Slice Float32)
+  («to» : Slice Float32) :
+  Result (linear_smoother.StateF32 × (Slice Float32))
+  := do
+  let i := Slice.len «from»
+  let i1 := Slice.len «to»
+  let n ← if i < i1
+            then ok (Slice.len «from»)
+            else ok (Slice.len «to»)
+  crossfade.equal_power_fma_f32_loop fade «from» «to» n 0#usize
+
 /-- [conjure_dsp_lib::delay::process_f64]: loop body 0:
     Source: 'src/delay.rs', lines 114:4-126:5
     Visibility: public -/
@@ -6241,7 +6809,7 @@ def gain.ramp_f32
       0#usize
 
 /-- [conjure_dsp_lib::interp2::previous]:
-    Source: 'src/interp2.rs', lines 73:0-79:1 -/
+    Source: 'src/interp2.rs', lines 72:0-78:1 -/
 def interp2.previous
   (index : Std.Usize) (len : Std.Usize) : Result Std.Usize := do
   if index = 0#usize
@@ -6249,14 +6817,14 @@ def interp2.previous
   else index - 1#usize
 
 /-- [conjure_dsp_lib::interp2::min_usize]:
-    Source: 'src/interp2.rs', lines 83:0-89:1 -/
+    Source: 'src/interp2.rs', lines 82:0-88:1 -/
 def interp2.min_usize (a : Std.Usize) (b : Std.Usize) : Result Std.Usize := do
   if a < b
   then ok a
   else ok b
 
 /-- [conjure_dsp_lib::interp2::branch_f64]: loop body 0:
-    Source: 'src/interp2.rs', lines 103:4-107:5 -/
+    Source: 'src/interp2.rs', lines 102:4-106:5 -/
 @[rust_loop_body]
 def interp2.branch_f64_loop.body
   (h : Slice Float) (history : Slice Float) (parity : Std.Usize)
@@ -6276,7 +6844,7 @@ def interp2.branch_f64_loop.body
   else ok (done acc)
 
 /-- [conjure_dsp_lib::interp2::branch_f64]: loop 0:
-    Source: 'src/interp2.rs', lines 103:4-107:5 -/
+    Source: 'src/interp2.rs', lines 102:4-106:5 -/
 @[rust_loop]
 def interp2.branch_f64_loop
   (h : Slice Float) (history : Slice Float) (parity : Std.Usize)
@@ -6290,7 +6858,7 @@ def interp2.branch_f64_loop
     (r, acc, n)
 
 /-- [conjure_dsp_lib::interp2::branch_f64]:
-    Source: 'src/interp2.rs', lines 94:0-109:1 -/
+    Source: 'src/interp2.rs', lines 93:0-108:1 -/
 def interp2.branch_f64
   (h : Slice Float) (history : Slice Float) (position : Std.Usize)
   (parity : Std.Usize) (count : Std.Usize) :
@@ -6307,7 +6875,7 @@ def interp2.branch_f64
       1#usize
 
 /-- [conjure_dsp_lib::interp2::process_f64]: loop body 0:
-    Source: 'src/interp2.rs', lines 152:4-157:5
+    Source: 'src/interp2.rs', lines 151:4-156:5
     Visibility: public -/
 @[rust_loop_body]
 def interp2.process_f64_loop.body
@@ -6332,7 +6900,7 @@ def interp2.process_f64_loop.body
   else ok (done (history, position, output))
 
 /-- [conjure_dsp_lib::interp2::process_f64]: loop 0:
-    Source: 'src/interp2.rs', lines 152:4-157:5
+    Source: 'src/interp2.rs', lines 151:4-156:5
     Visibility: public -/
 @[rust_loop]
 def interp2.process_f64_loop
@@ -6347,7 +6915,7 @@ def interp2.process_f64_loop
     (history, position, output, m)
 
 /-- [conjure_dsp_lib::interp2::process_f64]:
-    Source: 'src/interp2.rs', lines 135:0-158:1
+    Source: 'src/interp2.rs', lines 134:0-157:1
     Visibility: public -/
 def interp2.process_f64
   (h : Slice Float) (history : Slice Float) (position : Std.Usize)
@@ -6373,7 +6941,7 @@ def interp2.process_f64
     odd_count samples 0#usize
 
 /-- [conjure_dsp_lib::interp2::branch_fma_f64]: loop body 0:
-    Source: 'src/interp2.rs', lines 174:4-178:5 -/
+    Source: 'src/interp2.rs', lines 173:4-177:5 -/
 @[rust_loop_body]
 def interp2.branch_fma_f64_loop.body
   (h : Slice Float) (history : Slice Float) (parity : Std.Usize)
@@ -6394,7 +6962,7 @@ def interp2.branch_fma_f64_loop.body
   else ok (done acc)
 
 /-- [conjure_dsp_lib::interp2::branch_fma_f64]: loop 0:
-    Source: 'src/interp2.rs', lines 174:4-178:5 -/
+    Source: 'src/interp2.rs', lines 173:4-177:5 -/
 @[rust_loop]
 def interp2.branch_fma_f64_loop
   (h : Slice Float) (history : Slice Float) (parity : Std.Usize)
@@ -6408,7 +6976,7 @@ def interp2.branch_fma_f64_loop
     (r, acc, n)
 
 /-- [conjure_dsp_lib::interp2::branch_fma_f64]:
-    Source: 'src/interp2.rs', lines 165:0-180:1 -/
+    Source: 'src/interp2.rs', lines 164:0-179:1 -/
 def interp2.branch_fma_f64
   (h : Slice Float) (history : Slice Float) (position : Std.Usize)
   (parity : Std.Usize) (count : Std.Usize) :
@@ -6425,7 +6993,7 @@ def interp2.branch_fma_f64
       1#usize
 
 /-- [conjure_dsp_lib::interp2::process_fma_f64]: loop body 0:
-    Source: 'src/interp2.rs', lines 203:4-208:5
+    Source: 'src/interp2.rs', lines 202:4-207:5
     Visibility: public -/
 @[rust_loop_body]
 def interp2.process_fma_f64_loop.body
@@ -6450,7 +7018,7 @@ def interp2.process_fma_f64_loop.body
   else ok (done (history, position, output))
 
 /-- [conjure_dsp_lib::interp2::process_fma_f64]: loop 0:
-    Source: 'src/interp2.rs', lines 203:4-208:5
+    Source: 'src/interp2.rs', lines 202:4-207:5
     Visibility: public -/
 @[rust_loop]
 def interp2.process_fma_f64_loop
@@ -6466,7 +7034,7 @@ def interp2.process_fma_f64_loop
     (history, position, output, m)
 
 /-- [conjure_dsp_lib::interp2::process_fma_f64]:
-    Source: 'src/interp2.rs', lines 186:0-209:1
+    Source: 'src/interp2.rs', lines 185:0-208:1
     Visibility: public -/
 def interp2.process_fma_f64
   (h : Slice Float) (history : Slice Float) (position : Std.Usize)
@@ -6492,7 +7060,7 @@ def interp2.process_fma_f64
     odd_count samples 0#usize
 
 /-- [conjure_dsp_lib::interp2::branch_f32]: loop body 0:
-    Source: 'src/interp2.rs', lines 223:4-227:5 -/
+    Source: 'src/interp2.rs', lines 222:4-226:5 -/
 @[rust_loop_body]
 def interp2.branch_f32_loop.body
   (h : Slice Float32) (history : Slice Float32) (parity : Std.Usize)
@@ -6512,7 +7080,7 @@ def interp2.branch_f32_loop.body
   else ok (done acc)
 
 /-- [conjure_dsp_lib::interp2::branch_f32]: loop 0:
-    Source: 'src/interp2.rs', lines 223:4-227:5 -/
+    Source: 'src/interp2.rs', lines 222:4-226:5 -/
 @[rust_loop]
 def interp2.branch_f32_loop
   (h : Slice Float32) (history : Slice Float32) (parity : Std.Usize)
@@ -6526,7 +7094,7 @@ def interp2.branch_f32_loop
     (r, acc, n)
 
 /-- [conjure_dsp_lib::interp2::branch_f32]:
-    Source: 'src/interp2.rs', lines 214:0-229:1 -/
+    Source: 'src/interp2.rs', lines 213:0-228:1 -/
 def interp2.branch_f32
   (h : Slice Float32) (history : Slice Float32) (position : Std.Usize)
   (parity : Std.Usize) (count : Std.Usize) :
@@ -6543,7 +7111,7 @@ def interp2.branch_f32
       1#usize
 
 /-- [conjure_dsp_lib::interp2::process_f32]: loop body 0:
-    Source: 'src/interp2.rs', lines 250:4-255:5
+    Source: 'src/interp2.rs', lines 249:4-254:5
     Visibility: public -/
 @[rust_loop_body]
 def interp2.process_f32_loop.body
@@ -6568,7 +7136,7 @@ def interp2.process_f32_loop.body
   else ok (done (history, position, output))
 
 /-- [conjure_dsp_lib::interp2::process_f32]: loop 0:
-    Source: 'src/interp2.rs', lines 250:4-255:5
+    Source: 'src/interp2.rs', lines 249:4-254:5
     Visibility: public -/
 @[rust_loop]
 def interp2.process_f32_loop
@@ -6583,7 +7151,7 @@ def interp2.process_f32_loop
     (history, position, output, m)
 
 /-- [conjure_dsp_lib::interp2::process_f32]:
-    Source: 'src/interp2.rs', lines 233:0-256:1
+    Source: 'src/interp2.rs', lines 232:0-255:1
     Visibility: public -/
 def interp2.process_f32
   (h : Slice Float32) (history : Slice Float32) (position : Std.Usize)
@@ -6609,7 +7177,7 @@ def interp2.process_f32
     odd_count samples 0#usize
 
 /-- [conjure_dsp_lib::interp2::branch_fma_f32]: loop body 0:
-    Source: 'src/interp2.rs', lines 272:4-276:5 -/
+    Source: 'src/interp2.rs', lines 271:4-275:5 -/
 @[rust_loop_body]
 def interp2.branch_fma_f32_loop.body
   (h : Slice Float32) (history : Slice Float32) (parity : Std.Usize)
@@ -6630,7 +7198,7 @@ def interp2.branch_fma_f32_loop.body
   else ok (done acc)
 
 /-- [conjure_dsp_lib::interp2::branch_fma_f32]: loop 0:
-    Source: 'src/interp2.rs', lines 272:4-276:5 -/
+    Source: 'src/interp2.rs', lines 271:4-275:5 -/
 @[rust_loop]
 def interp2.branch_fma_f32_loop
   (h : Slice Float32) (history : Slice Float32) (parity : Std.Usize)
@@ -6644,7 +7212,7 @@ def interp2.branch_fma_f32_loop
     (r, acc, n)
 
 /-- [conjure_dsp_lib::interp2::branch_fma_f32]:
-    Source: 'src/interp2.rs', lines 263:0-278:1 -/
+    Source: 'src/interp2.rs', lines 262:0-277:1 -/
 def interp2.branch_fma_f32
   (h : Slice Float32) (history : Slice Float32) (position : Std.Usize)
   (parity : Std.Usize) (count : Std.Usize) :
@@ -6661,7 +7229,7 @@ def interp2.branch_fma_f32
       fl1) 1#usize
 
 /-- [conjure_dsp_lib::interp2::process_fma_f32]: loop body 0:
-    Source: 'src/interp2.rs', lines 301:4-306:5
+    Source: 'src/interp2.rs', lines 300:4-305:5
     Visibility: public -/
 @[rust_loop_body]
 def interp2.process_fma_f32_loop.body
@@ -6686,7 +7254,7 @@ def interp2.process_fma_f32_loop.body
   else ok (done (history, position, output))
 
 /-- [conjure_dsp_lib::interp2::process_fma_f32]: loop 0:
-    Source: 'src/interp2.rs', lines 301:4-306:5
+    Source: 'src/interp2.rs', lines 300:4-305:5
     Visibility: public -/
 @[rust_loop]
 def interp2.process_fma_f32_loop
@@ -6702,7 +7270,7 @@ def interp2.process_fma_f32_loop
     (history, position, output, m)
 
 /-- [conjure_dsp_lib::interp2::process_fma_f32]:
-    Source: 'src/interp2.rs', lines 284:0-307:1
+    Source: 'src/interp2.rs', lines 283:0-306:1
     Visibility: public -/
 def interp2.process_fma_f32
   (h : Slice Float32) (history : Slice Float32) (position : Std.Usize)
@@ -6860,30 +7428,6 @@ def linear_smoother.set_target_f64
           target
       }
 
-/-- [conjure_dsp_lib::linear_smoother::step_f64]:
-    Source: 'src/linear_smoother.rs', lines 100:0-110:1
-    Visibility: public -/
-def linear_smoother.step_f64
-  (state : linear_smoother.StateF64) :
-  Result (Float × linear_smoother.StateF64)
-  := do
-  if state.remaining > 0#usize
-  then
-    let i ← state.remaining - 1#usize
-    if i = 0#usize
-    then
-      ok (state.target, { state with value := state.target, remaining := i })
-    else
-      let fl ← lift (UScalar.toFloat i)
-      ok (Float.sub state.target (Float.mul state.step fl),
-        {
-          state
-            with
-            value := (Float.sub state.target (Float.mul state.step fl)),
-            remaining := i
-        })
-  else ok (state.value, state)
-
 /-- [conjure_dsp_lib::linear_smoother::process_f64]: loop body 0:
     Source: 'src/linear_smoother.rs', lines 118:4-121:5
     Visibility: public -/
@@ -6951,30 +7495,6 @@ def linear_smoother.set_target_f32
           remaining := steps,
           target
       }
-
-/-- [conjure_dsp_lib::linear_smoother::step_f32]:
-    Source: 'src/linear_smoother.rs', lines 141:0-151:1
-    Visibility: public -/
-def linear_smoother.step_f32
-  (state : linear_smoother.StateF32) :
-  Result (Float32 × linear_smoother.StateF32)
-  := do
-  if state.remaining > 0#usize
-  then
-    let i ← state.remaining - 1#usize
-    if i = 0#usize
-    then
-      ok (state.target, { state with value := state.target, remaining := i })
-    else
-      let fl ← lift (UScalar.toFloat32 i)
-      ok (Float32.sub state.target (Float32.mul state.step fl),
-        {
-          state
-            with
-            value := (Float32.sub state.target (Float32.mul state.step fl)),
-            remaining := i
-        })
-  else ok (state.value, state)
 
 /-- [conjure_dsp_lib::linear_smoother::process_f32]: loop body 0:
     Source: 'src/linear_smoother.rs', lines 158:4-161:5

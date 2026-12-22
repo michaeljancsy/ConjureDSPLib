@@ -206,6 +206,22 @@ structure linear_smoother.StateF32 where
 structure noise.LcgState where
   s : Std.U32
 
+/-- [conjure_dsp_lib::special::jacobi::SnCnDnF64]
+    Source: 'src/special/jacobi.rs', lines 6:0-13:1
+    Visibility: public -/
+structure special.jacobi.SnCnDnF64 where
+  sn : Float
+  cn : Float
+  dn : Float
+
+/-- [conjure_dsp_lib::special::jacobi::SnCnDnF32]
+    Source: 'src/special/jacobi.rs', lines 17:0-24:1
+    Visibility: public -/
+structure special.jacobi.SnCnDnF32 where
+  sn : Float32
+  cn : Float32
+  dn : Float32
+
 /-- [conjure_dsp_lib::svf::CoeffsF64]
     Source: 'src/svf.rs', lines 77:0-91:1
     Visibility: public -/

@@ -70,9 +70,10 @@ precisions.
   `rand` (15 output bits from a 31-bit state), the same on every run: one value at a time
   (`next`), or a block filled (`fill`) or added to (`add`). Not for statistical work.
 - `special`: the modified Bessel function of the first kind of order zero, `I₀(x)`
-  (`bessel_i0`), by its power series; the arithmetic-geometric mean `M(a, b)` (`agm`); and the
+  (`bessel_i0`), by its power series; the arithmetic-geometric mean `M(a, b)` (`agm`); the
   complete elliptic integral of the first kind, `K = π/(2·M(1, k'))`, from the modulus `k`
-  (`ellipk`) or from `k' = √(1 - k²)` (`ellipk_kp`).
+  (`ellipk`) or from `k' = √(1 - k²)` (`ellipk_kp`); and the Jacobi elliptic functions `sn(u, k)`,
+  `cn(u, k)` and `dn(u, k)`, from `u`, `k` and `k'` (`jacobi`).
 
 With the optional cargo feature `std`, `one_pole`, `smoother`, `allpass1`, `biquad` and `svf` also
 have fused multiply-add versions (`step_fma_f64`, `process_fma_f64` and the `_f32` ones, and for
@@ -214,14 +215,15 @@ substitute for them.
 | `noise` | Each value is exactly `(r - 16384)/16384` for the generator's output `r`, the same `r` as the C standard's example; from a state below `2^31` (every state after `new` or one step), the state repeats after exactly `2^31` steps; exact mean and mean square over those steps; how often each low bit of the state repeats |
 | `special` | `bessel_i0(±0.0)` is exactly 1, and `bessel_i0(-x)` gives the same bits as `bessel_i0(x)` (a NaN is only known to stay NaN); a finite result is at least 1; for a finite `x` with `\|x\| ≤ 700` (`85` in `f32`) the result is finite and within a relative error of `3.1e-13` (`2.7e-5`) of `I₀(x)`, the sum of the series |
 | `special` (`agm`, `ellipk`) | Each function computes exactly the stated operations (libm modeled, see below). `agm(a, b)` and `agm(b, a)` give the same bits (a NaN is only known to stay NaN); `agm(a, a)` is `a` for a finite `a > 0`; `ellipk_kp(1)` is exactly `FRAC_PI_2`. If libm's `sqrt` is correctly rounded: `agm` is within a relative error of `7.8e-15` (`4.2e-6` in `f32`) of `M(a, b)`, for finite `a`, `b` above 0 and at most `2^511` (`2^63`) with `a·b ≥ 2^-1021` (`2^-125`); `ellipk_kp` is within `8.0e-15` (`4.3e-6`) of `π/(2·M(1, k'))` for a finite `k'` from `2^-1021` to `2^511` (`2^-125` to `2^63`); `ellipk` is within `8.4e-15` (`4.5e-6`) of `π/(2·M(1, √(1 - k²)))` for a finite `k` with `\|k\| < 1` |
+| `special` (`jacobi`) | Computes exactly the stated operations (libm modeled, see below), with at most 16 steps of the arithmetic-geometric mean. For `k ≤ 2^-53` (`2^-24` in `f32`), `sn` and `cn` are exactly libm's `sin(u)` and `cos(u)`. If libm's `sin` and `asin` are odd and give `+0` at `+0`, and its `cos` is even: negating `u` keeps `cn` and `dn`, bit for bit, and negates `sn`, unless both values of `sn` are zeros (a NaN is only known to stay NaN). No error bound |
 | fused `one_pole`, `smoother`, `allpass1`, `biquad`, `svf` (`std` feature) | Never fail; compute exactly the stated fused operations; the same whole-block error bounds (and, for the smoother, settling bounds) as the unfused version, with the same constants ((*) for the biquad and the SVF) |
 | fused `complex` multiplication (`std` feature) | Never fails; computes exactly the stated fused operations; no error bound proved |
 
 (†) Every public DSP function. For the SVF design functions, the bilinear transform
 (`biquad::CoeffsF64::bilinear*` and the `f32` ones), `allpass1::coeff_*`, `complex::sqrt_*`,
 `complex::quad_roots_*`, `analog::extrema_*`, `analog::fractional_slope_*`, `analog::lp_to_bp_*`,
-`analog::cookbook`, `special::agm_*` and `special::ellipk*`, "never fails" assumes libm's functions
-never panic.
+`analog::cookbook`, `special::agm_*`, `special::ellipk*` and `special::jacobi_*`, "never fails"
+assumes libm's functions never panic.
 
 (*) Given a contraction for the stored coefficients: a way of measuring the filter's two state
 values under which each step, without input, multiplies the measure by at most a fixed factor
@@ -337,7 +339,11 @@ In the namespace `conjure_dsp_lib`; each `_f64` theorem here has an `_f32` count
   `special.ellipk_kp_f64_eq`, `special.ellipk_kp_f64_one`, `special.ellipk_kp_f64_error`,
   `special.ellipk_f64_eq`, `special.ellipk_f64_error` (and `special.agm_f64_error_le` and the
   others ending `_error_le` for the bounds in numbers); on real numbers,
-  `special.agmSeq_real_bounds`, `special.agmSeq_real_sub_le`, `special.tendsto_agmSeq_real`.
+  `special.agmSeq_real_bounds`, `special.agmSeq_real_sub_le`, `special.tendsto_agmSeq_real`; the
+  Jacobi functions, `special.jacobi_f64_eq`, `special.jacobiSteps_f64_le`,
+  `special.jacobi_f64_of_le`, `special.jacobi_f64_zero`, `special.jacobi_f64_zero_one`,
+  `special.jacobi_f64_neg`, `special.jacobi_f64_neg_of_sn_ne_zero`, and on real numbers
+  `special.jacobi_dn_sq_real`.
 - Fused functions: `real_fma_f64` and `abs_real_fma_sub_le_f64` (one fused multiply-add rounds
   once), `one_pole.process_fma_f64_spec`, `one_pole.process_fma_f64_block_error_of_inputs`,
   `smoother.process_fma_f64_spec`, `smoother.process_coeff_fma_f64_spec`,
@@ -371,16 +377,19 @@ In brief; the full list is in
   like Lean's `Float.fma` / `Float32.fma`: done by the processor's instruction or by the
   platform's software routine.
 - **libm.** The one dependency, `libm` 0.2.16, is not translated. Its `tan`, `pow`, `sqrt`, `hypot`,
-  `ilogb` and `scalbn` (and `tanf`, `powf`, `sqrtf`, `hypotf`, `ilogbf`, `scalbnf`) are modeled as
-  unknown functions that always return, and return the same float for the same arguments. The proofs
-  hold whatever values these functions return, so they don't depend on `libm`'s accuracy; that
-  accuracy is not proved here either. The exceptions, each stated as a hypothesis of the theorems
-  that need it: the error bounds of complex division take that `scalbn` scales exactly where the
-  division calls it, and the theorem that real coefficients give roots with imaginary part `±0`
-  takes that `sqrt` is correctly rounded, that `hypot(x, ±0)` is `|x|`, that `scalbn` keeps zeros,
-  and that `scalbn` scales exactly where the division calls it (`ScalesExactly`); the error bounds
-  of the arithmetic-geometric mean and of `K` take that `sqrt` is correctly rounded. That libm gives
-  the same results on every platform is not proved.
+  `ilogb`, `scalbn`, `cos`, `sin` and `asin` (and `tanf`, `powf`, `sqrtf`, `hypotf`, `ilogbf`,
+  `scalbnf`, `cosf`, `sinf`, `asinf`) are modeled as unknown functions that always return, and
+  return the same float for the same arguments. The proofs hold whatever values these functions
+  return, so they don't depend on `libm`'s accuracy; that accuracy is not proved here either. The
+  exceptions, each stated as a hypothesis of the theorems that need it: the error bounds of complex
+  division take that `scalbn` scales exactly where the division calls it, and the theorem that real
+  coefficients give roots with imaginary part `±0` takes that `sqrt` is correctly rounded, that
+  `hypot(x, ±0)` is `|x|`, that `scalbn` keeps zeros, and that `scalbn` scales exactly where the
+  division calls it (`ScalesExactly`); the error bounds of the arithmetic-geometric mean and of `K`
+  take that `sqrt` is correctly rounded; for `special::jacobi_*`, the theorems about `-u` take that
+  `sin` and `asin` are odd and give `+0` at `+0` and that `cos` is even, and `dn = 1` at `k = 0`,
+  `k' = 1` takes that `sqrt(1) = 1` and that `cos(u)` is finite. That libm gives the same results on
+  every platform is not proved.
 - **Filter design.** The frequency responses of the SVF design functions' coefficients are not
   proved, nor the all-pass filter's (that its level is the same at every frequency, and that
   `allpass1::coeff_*` gives a 90° phase shift at the corner frequency), nor that those
@@ -447,6 +456,10 @@ In brief; the full list is in
 - **Elliptic integral.** That `K = π/(2·M(1, k'))` is a standard result, not proved in Lean. For
   `agm_*` with an argument above `2^511` (`2^63` in `f32`), a product in the loop can overflow and
   the result can be wrong (measured, not proved).
+- **Jacobi elliptic functions.** That `special::jacobi_*` computes `sn`, `cn` and `dn` is a
+  standard result, not proved in Lean; its accuracy, and that the cap of 16 steps is not reached,
+  are measured, not proved. `k' = 0` gives wrong values: `jacobi_f64(1.0, 1.0, 0.0)` returns
+  `sin 1`, not `tanh 1` (measured, not proved).
 - **Trusted base.** Lean's kernel, Mathlib, FloatLib (which relates Lean's floats to real numbers)
   and Aeneas's Lean library. Every theorem depends only on the axioms `propext`,
   `Classical.choice` and `Quot.sound`, with no `sorry`. Every declaration in the `ConjureDSPLib`

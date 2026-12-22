@@ -51,15 +51,12 @@ theorem butterworthPole_real_re_neg {n i : ℕ} (hi : i < n / 2) :
 /-- The poles of the pairs are in the upper half-plane. -/
 theorem butterworthPole_real_im_pos {n i : ℕ} (hi : i < n / 2) :
     0 < (butterworthPole_real n i).im :=
-  Real.cos_pos_of_mem_Ioo ⟨by linarith [pairAngle_real_pos (by omega : 0 < n) i, Real.pi_pos],
-    pairAngle_real_lt_half_pi hi⟩
+  cos_pairAngle_real_pos hi
 
 /-- Later pairs are further from the imaginary axis: `Re p_k < Re p_i` for `i < k < n / 2`. -/
 theorem butterworthPole_real_re_lt {n i k : ℕ} (hik : i < k) (hk : k < n / 2) :
     (butterworthPole_real n k).re < (butterworthPole_real n i).re :=
-  neg_lt_neg (Real.sin_lt_sin_of_lt_of_le_pi_div_two
-    (by linarith [pairAngle_real_pos (by omega : 0 < n) i, Real.pi_pos])
-    (pairAngle_real_lt_half_pi hk).le (pairAngle_real_lt (by omega) hik))
+  neg_lt_neg (sin_pairAngle_real_lt hik hk)
 
 /-- `-sin θ + j·cos θ = j·e^(jθ)`. -/
 theorem butterworthPole_real_eq_I_mul_exp (n i : ℕ) :

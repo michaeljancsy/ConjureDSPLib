@@ -4,6 +4,8 @@ public import ConjureDSPLib.OutputStage.SpecF32
 public import ConjureDSPLib.OutputStage.Exact
 public import ConjureDSPLib.Smoother.BridgeF32
 public import ConjureDSPLib.FmaFacts
+public import ConjureDSPLib.Clip.BridgeF32
+public import ConjureDSPLib.Compressor.BridgeF32
 
 /-!
 # The output stage in f32: exact values of the gains
@@ -32,38 +34,24 @@ open FloatLib.Floats.Formats FloatLib.Floats.Formats.BinaryInterchange
 open conjure_dsp_lib.complex (one_f32 zero_f32 one_mul_f32 unpack_neg_f32 one_isFinite_f32
   zero_isFinite_f32 real_f32_one real_f32_zero unpack_one_f32 unpack_zero_f32)
 open conjure_dsp_lib.prototype (negOne_f32 real_f32_negOne)
+open conjure_dsp_lib.special (lt_iff_real_f32)
+open conjure_dsp_lib.clip (le_iff_unpack_f32)
+open conjure_dsp_lib.compressor (lt_iff_unpack_f32 isFinite_unpack_f32)
 
 namespace conjure_dsp_lib.output_stage
 
 /-! ## Comparisons -/
 
-/-- `<` on binary32 numbers is Lean's IEEE comparison of the unpacked values. -/
-theorem lt_iff_unpack_f32 (x y : Float32) :
-    x < y ↔ x.toModel.unpack.lt y.toModel.unpack = true := by
-  change decide (x.toModel.unpack.lt y.toModel.unpack = true) = true ↔ _
-  rw [decide_eq_true_iff]
-
-/-- `≤` on binary32 numbers is Lean's IEEE comparison of the unpacked values. -/
-theorem le_iff_unpack_f32 (x y : Float32) :
-    x ≤ y ↔ x.toModel.unpack.le y.toModel.unpack = true := by
-  change decide (x.toModel.unpack.le y.toModel.unpack = true) = true ↔ _
-  rw [decide_eq_true_iff]
-
-/-- For finite binary32 numbers, `<` is the order of their values. -/
-theorem lt_iff_real_f32 (x y : Float32) (hx : x.isFinite = true) (hy : y.isFinite = true) :
-    x < y ↔ real_f32 x < real_f32 y := by
-  rw [lt_iff_unpack_f32, real_f32_eq_unpack, real_f32_eq_unpack]
-  exact unpacked_lt_iff_real _ _ _ _
-    (special.unpack_canonical Float.Model.Format.binary32 x.toModel.toBits.toBitVec hx)
-    (special.unpack_canonical Float.Model.Format.binary32 y.toModel.toBits.toBitVec hy)
-
-/-- For finite binary32 numbers, `≤` is the order of their values. -/
+/-- For finite binary32 numbers of any sign, `≤` is the order of their values. -/
 theorem le_iff_real_f32 (x y : Float32) (hx : x.isFinite = true) (hy : y.isFinite = true) :
     x ≤ y ↔ real_f32 x ≤ real_f32 y := by
-  rw [le_iff_unpack_f32, real_f32_eq_unpack, real_f32_eq_unpack]
-  exact unpacked_le_iff_real _ _ _ _
-    (special.unpack_canonical Float.Model.Format.binary32 x.toModel.toBits.toBitVec hx)
-    (special.unpack_canonical Float.Model.Format.binary32 y.toModel.toBits.toBitVec hy)
+  have hn : ∀ z : Float32, z.isFinite = true → z.toModel.unpack.isNaN = false := fun z hz => by
+    have hz' := isFinite_unpack_f32 z hz
+    revert hz'
+    cases z.toModel.unpack <;> simp [UnpackedFloat.isFinite, UnpackedFloat.isNaN]
+  rw [← not_lt, ← lt_iff_real_f32 y x hy hx, lt_iff_unpack_f32, le_iff_unpack_f32,
+    special.unpacked_lt_eq_not_le _ _ (hn y hy) (hn x hx)]
+  simp
 
 /-- A binary32 number is finite, NaN, `+∞` or `-∞`. -/
 theorem float_cases_f32 (p : Float32) : p.isFinite = true ∨

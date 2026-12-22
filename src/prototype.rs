@@ -320,21 +320,9 @@ fn pair_angle_f64(n: usize, i: usize) -> f64 {
     core::f64::consts::PI * ((2 * i + 1) as f64) / (2.0 * (n as f64))
 }
 
-/// The angle `θ_i` of pair `i` of a filter of order `n`, in `f32`: the same as
-/// [`pair_angle_f64`].
-fn pair_angle_f32(n: usize, i: usize) -> f32 {
-    core::f32::consts::PI * ((2 * i + 1) as f32) / (2.0 * (n as f32))
-}
-
 /// The ripple factor of `db` decibels, `sqrt(10^(db/10) - 1)`, in `f64`:
 /// `libm::sqrt(libm::expm1(db * LN_10 / 10.0))`, multiplication first
 /// (`prototype.ripple_factor_f64_eq`).
 fn ripple_factor_f64(db: f64) -> f64 {
     libm::sqrt(libm::expm1(db * core::f64::consts::LN_10 / 10.0))
-}
-
-/// The ripple factor of `db` decibels, in `f32`: the same as [`ripple_factor_f64`] in `f32`, with
-/// `sqrtf` and `expm1f` (`prototype.ripple_factor_f32_eq`).
-fn ripple_factor_f32(db: f32) -> f32 {
-    libm::sqrtf(libm::expm1f(db * core::f32::consts::LN_10 / 10.0))
 }

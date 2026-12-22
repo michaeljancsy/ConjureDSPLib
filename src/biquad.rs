@@ -392,6 +392,9 @@ impl CoeffsF64 {
     ///
     /// (`biquad.CoeffsF64.bilinear_eq`).
     pub fn bilinear(section: &analog::SectionF64, freq_hz: f64, sample_rate_hz: f64) -> Self {
+        if section.n2 == 0.0 && section.d2 == 0.0 {
+            return Self::bilinear1(section, freq_hz, sample_rate_hz);
+        }
         let k = libm::tan(PI_F64 * freq_hz / sample_rate_hz);
         let k2 = k * k;
         let a0 = (section.d2 + section.d1 * k) + section.d0 * k2;
@@ -483,6 +486,9 @@ impl CoeffsF32 {
     /// [`CoeffsF64::bilinear`] in `f32`, with `libm::tanf` and `core::f32::consts::PI`
     /// (`biquad.CoeffsF32.bilinear_eq`).
     pub fn bilinear(section: &analog::SectionF32, freq_hz: f32, sample_rate_hz: f32) -> Self {
+        if section.n2 == 0.0 && section.d2 == 0.0 {
+            return Self::bilinear1(section, freq_hz, sample_rate_hz);
+        }
         let k = libm::tanf(PI_F32 * freq_hz / sample_rate_hz);
         let k2 = k * k;
         let a0 = (section.d2 + section.d1 * k) + section.d0 * k2;
@@ -1218,6 +1224,31 @@ mod bilinear_tests {
                     }
                 }
 
+                /// A first-order section gives the same coefficients, bit for bit, from
+                /// `bilinear` as from `bilinear1`: a low-pass, a high-pass and a shelf, at 1999
+                /// frequencies spaced evenly in log from 7 Hz to 14.6 kHz, all stable.
+                #[test]
+                fn first_order_sections_stay_first_order() {
+                    for (n1, n0) in [(0.0, 1.0), (1.0, 0.0), (0.3, 1.7)] {
+                        let s = analog::$section {
+                            n2: 0.0,
+                            n1,
+                            n0,
+                            d2: 0.0,
+                            d1: 1.0,
+                            d0: 1.0,
+                        };
+                        for i in 0..1999 {
+                            let f = 7.0 * libm::pow(14600.0 / 7.0, i as f64 / 1998.0);
+                            let c = $coeffs::bilinear(&s, f as $t, 48000.0);
+                            let c1 = $coeffs::bilinear1(&s, f as $t, 48000.0);
+                            assert_eq!(bits(&c), bits(&c1), "{f}");
+                            assert_eq!((c.b2.to_bits(), c.a2.to_bits()), (0, 0));
+                            assert!(c.a1.abs() < 1.0, "{f}");
+                        }
+                    }
+                }
+
                 #[test]
                 fn extreme_arguments_do_not_panic() {
                     let odd: [$t; 8] = [
@@ -1266,7 +1297,8 @@ mod bilinear_tests {
                     assert!(c.b0 == <$t>::INFINITY && c.a1.is_nan());
                     // A NaN frequency or sample rate gives NaN coefficients (b2 = a2 = 0 in
                     // `bilinear1`).
-                    let c = $coeffs::bilinear(&s, <$t>::NAN, 48000.0);
+                    let second = analog::$section { d2: 1.0, ..s };
+                    let c = $coeffs::bilinear(&second, <$t>::NAN, 48000.0);
                     assert!(c.b0.is_nan() && c.b1.is_nan() && c.b2.is_nan());
                     assert!(c.a1.is_nan() && c.a2.is_nan());
                     let c = $coeffs::bilinear1(&s, 1000.0, <$t>::NAN);

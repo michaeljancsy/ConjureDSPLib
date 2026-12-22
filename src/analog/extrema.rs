@@ -1,7 +1,8 @@
 //! The frequencies of one analog section's magnitude peaks and dips, in closed form. See
 //! [`extrema_f64`].
 
-use super::{power_f32, power_f64, SectionF32, SectionF64};
+use super::{power_f64, SectionF32, SectionF64};
+use crate::complex::ZERO_EXPONENT;
 
 /// One peak or dip of a section's magnitude, in `f64`.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -148,50 +149,49 @@ pub struct ExtremaF32 {
 /// Not proved: an error bound on the computed `w` and `power`, which inherit the conditioning of
 /// the roots of `P`.
 pub fn extrema_f64(s: &SectionF64) -> ExtremaF64 {
-    let nn2 = s.n2 * s.n2;
-    let nn1 = s.n1 * s.n1 - 2.0 * (s.n2 * s.n0);
-    let nn0 = s.n0 * s.n0;
-    let dd2 = s.d2 * s.d2;
-    let dd1 = s.d1 * s.d1 - 2.0 * (s.d2 * s.d0);
-    let dd0 = s.d0 * s.d0;
-    let p2 = nn2 * dd1 - nn1 * dd2;
-    let p1 = 2.0 * (nn2 * dd0 - nn0 * dd2);
-    let p0 = nn1 * dd0 - nn0 * dd1;
-    let roots = roots_f64(p2, p1, p0);
+    let none = ExtremumF64 {
+        w: 0.0,
+        power: 0.0,
+        is_peak: false,
+    };
+    if !(is_finite3(s.n2, s.n1, s.n0) && is_finite3(s.d2, s.d1, s.d0)) {
+        return ExtremaF64 {
+            count: 0,
+            e: [none, none],
+        };
+    }
+    let z = normalize_f64(s);
+    let c = stationary_f64(&z.s);
+    let roots = roots_f64(c.p2, c.p1, c.p0);
     let ua = roots.ua;
     let pa = roots.pa;
     let ub = roots.ub;
     let pb = roots.pb;
     let ka = keep_f64(ua);
     let kb = keep_f64(ub);
-    let none = ExtremumF64 {
-        w: 0.0,
-        power: 0.0,
-        is_peak: false,
-    };
     if ka {
         if kb {
             if ub < ua {
                 ExtremaF64 {
                     count: 2,
-                    e: [extremum_f64(s, ub, pb), extremum_f64(s, ua, pa)],
+                    e: [extremum_f64(&z, ub, pb), extremum_f64(&z, ua, pa)],
                 }
             } else {
                 ExtremaF64 {
                     count: 2,
-                    e: [extremum_f64(s, ua, pa), extremum_f64(s, ub, pb)],
+                    e: [extremum_f64(&z, ua, pa), extremum_f64(&z, ub, pb)],
                 }
             }
         } else {
             ExtremaF64 {
                 count: 1,
-                e: [extremum_f64(s, ua, pa), none],
+                e: [extremum_f64(&z, ua, pa), none],
             }
         }
     } else if kb {
         ExtremaF64 {
             count: 1,
-            e: [extremum_f64(s, ub, pb), none],
+            e: [extremum_f64(&z, ub, pb), none],
         }
     } else {
         ExtremaF64 {
@@ -201,20 +201,112 @@ pub fn extrema_f64(s: &SectionF64) -> ExtremaF64 {
     }
 }
 
+/// Whether three numbers are all finite.
+fn is_finite3(x: f64, y: f64, z: f64) -> bool {
+    x.is_finite() && y.is_finite() && z.is_finite()
+}
+
+/// The exponent of `x`, libm's `ilogb`, or [`ZERO_EXPONENT`] for a zero.
+fn exponent(x: f64) -> i32 {
+    if x == 0.0 {
+        ZERO_EXPONENT
+    } else {
+        libm::ilogb(x)
+    }
+}
+
+/// The larger of two exponents.
+fn larger(m: i32, n: i32) -> i32 {
+    if m >= n {
+        m
+    } else {
+        n
+    }
+}
+
+/// Step 1 of [`extrema_f64`]: the exponent `k` of a frequency at which two terms of a quadratic
+/// with coefficients of exponents `e2`, `e1`, `e0` have about the same size, or `other` when fewer
+/// than two are nonzero.
+fn balance(e2: i32, e1: i32, e0: i32, other: i32) -> i32 {
+    let (z2, z1, z0) = (
+        e2 == ZERO_EXPONENT,
+        e1 == ZERO_EXPONENT,
+        e0 == ZERO_EXPONENT,
+    );
+    if !z2 && !z0 {
+        e0.wrapping_sub(e2) >> 1
+    } else if !z2 && !z1 {
+        e1.wrapping_sub(e2)
+    } else if !z1 && !z0 {
+        e0.wrapping_sub(e1)
+    } else {
+        other
+    }
+}
+
+/// A section scaled by [`normalize_f64`].
+struct NormalizedF64 {
+    /// The scaled section: `s` at `2^k` times the frequency, with the numerator scaled too, by
+    /// `2^-g` relative to the denominator.
+    s: SectionF64,
+    /// The exponent of the frequency.
+    k: i32,
+    /// The exponent of the gain.
+    g: i32,
+}
+
+/// Step 1 of [`extrema_f64`]: scales the frequency, the numerator and the denominator by powers of
+/// two (`analog.normalize_f64_eq`).
+fn normalize_f64(s: &SectionF64) -> NormalizedF64 {
+    let (a2, a1, a0) = (exponent(s.n2), exponent(s.n1), exponent(s.n0));
+    let (b2, b1, b0) = (exponent(s.d2), exponent(s.d1), exponent(s.d0));
+    let k = balance(b2, b1, b0, balance(a2, a1, a0, 0));
+    let k2 = k.wrapping_add(k);
+    let m = larger(larger(a2.wrapping_add(k2), a1.wrapping_add(k)), a0);
+    let n = larger(larger(b2.wrapping_add(k2), b1.wrapping_add(k)), b0);
+    NormalizedF64 {
+        s: SectionF64 {
+            n2: libm::scalbn(s.n2, k2.wrapping_sub(m)),
+            n1: libm::scalbn(s.n1, k.wrapping_sub(m)),
+            n0: libm::scalbn(s.n0, 0i32.wrapping_sub(m)),
+            d2: libm::scalbn(s.d2, k2.wrapping_sub(n)),
+            d1: libm::scalbn(s.d1, k.wrapping_sub(n)),
+            d0: libm::scalbn(s.d0, 0i32.wrapping_sub(n)),
+        },
+        k,
+        g: m.wrapping_sub(n),
+    }
+}
+
+/// The coefficients of `P`, as in [`extrema_f64`].
+struct StationaryF64 {
+    p2: f64,
+    p1: f64,
+    p0: f64,
+}
+
+/// Step 2 of [`extrema_f64`]: the coefficients of `P` (`analog.stationary_f64_eq`).
+fn stationary_f64(s: &SectionF64) -> StationaryF64 {
+    let x = s.n2 * s.d0;
+    let y = s.n0 * s.d2;
+    let c = y - x;
+    let a = s.n2 * s.d1;
+    let b = s.n1 * s.d2;
+    let e = s.n1 * s.d0;
+    let f = s.n0 * s.d1;
+    StationaryF64 {
+        p2: (a - b) * (a + b) + 2.0 * ((s.n2 * s.d2) * c),
+        p1: -2.0 * (c * (x + y)),
+        p0: (e - f) * (e + f) + 2.0 * ((s.n0 * s.d0) * c),
+    }
+}
+
 /// The candidate roots of `P` and whether each is a peak, as in [`extrema_f64`]; `0.0` for a
 /// missing root.
 struct RootsF64 {
     ua: f64,
     pa: bool,
     ub: f64,
-    pb: bool,
-}
-
-/// The candidate roots, as [`RootsF64`], in `f32`.
-struct RootsF32 {
-    ua: f32,
-    pa: bool,
-    ub: f32,
     pb: bool,
 }
 
@@ -269,130 +361,41 @@ fn keep_f64(u: f64) -> bool {
     u > 0.0 && u.is_finite()
 }
 
-/// The extremum at `u = ω²`: `w = sqrt(u)` and `power_f64(s, w)`.
-fn extremum_f64(s: &SectionF64, u: f64, is_peak: bool) -> ExtremumF64 {
-    let w = libm::sqrt(u);
+/// Step 4 of [`extrema_f64`]: the extremum at `u` of the scaled section, back at the section's own
+/// frequency and gain.
+fn extremum_f64(z: &NormalizedF64, u: f64, is_peak: bool) -> ExtremumF64 {
+    let v = libm::sqrt(u);
     ExtremumF64 {
-        w,
-        power: power_f64(s, w),
+        w: libm::scalbn(v, z.k),
+        power: libm::scalbn(power_f64(&z.s, v), z.g.wrapping_add(z.g)),
         is_peak,
     }
 }
 
-/// The peaks and dips of one section's magnitude, in `f32`: the same as [`extrema_f64`], each
-/// operation rounded in `f32`, with libm's `sqrtf` and [`super::power_f32`]
+/// The peaks and dips of one section's magnitude, in `f32`: the coefficients converted to `f64`
+/// (exactly), [`extrema_f64`], and each `w` and `power` rounded to `f32`
 /// (`analog.extrema_f32_spec`).
 pub fn extrema_f32(s: &SectionF32) -> ExtremaF32 {
-    let nn2 = s.n2 * s.n2;
-    let nn1 = s.n1 * s.n1 - 2.0 * (s.n2 * s.n0);
-    let nn0 = s.n0 * s.n0;
-    let dd2 = s.d2 * s.d2;
-    let dd1 = s.d1 * s.d1 - 2.0 * (s.d2 * s.d0);
-    let dd0 = s.d0 * s.d0;
-    let p2 = nn2 * dd1 - nn1 * dd2;
-    let p1 = 2.0 * (nn2 * dd0 - nn0 * dd2);
-    let p0 = nn1 * dd0 - nn0 * dd1;
-    let roots = roots_f32(p2, p1, p0);
-    let ua = roots.ua;
-    let pa = roots.pa;
-    let ub = roots.ub;
-    let pb = roots.pb;
-    let ka = keep_f32(ua);
-    let kb = keep_f32(ub);
-    let none = ExtremumF32 {
-        w: 0.0,
-        power: 0.0,
-        is_peak: false,
-    };
-    if ka {
-        if kb {
-            if ub < ua {
-                ExtremaF32 {
-                    count: 2,
-                    e: [extremum_f32(s, ub, pb), extremum_f32(s, ua, pa)],
-                }
-            } else {
-                ExtremaF32 {
-                    count: 2,
-                    e: [extremum_f32(s, ua, pa), extremum_f32(s, ub, pb)],
-                }
-            }
-        } else {
-            ExtremaF32 {
-                count: 1,
-                e: [extremum_f32(s, ua, pa), none],
-            }
-        }
-    } else if kb {
-        ExtremaF32 {
-            count: 1,
-            e: [extremum_f32(s, ub, pb), none],
-        }
-    } else {
-        ExtremaF32 {
-            count: 0,
-            e: [none, none],
-        }
+    let x = extrema_f64(&SectionF64 {
+        n2: s.n2 as f64,
+        n1: s.n1 as f64,
+        n0: s.n0 as f64,
+        d2: s.d2 as f64,
+        d1: s.d1 as f64,
+        d0: s.d0 as f64,
+    });
+    ExtremaF32 {
+        count: x.count,
+        e: [round_f32(x.e[0]), round_f32(x.e[1])],
     }
 }
 
-/// The candidate roots, as [`roots_f64`], in `f32`.
-fn roots_f32(p2: f32, p1: f32, p0: f32) -> RootsF32 {
-    if p2 == 0.0 {
-        if p1 != 0.0 {
-            RootsF32 {
-                ua: -p0 / p1,
-                pa: p1 < 0.0,
-                ub: 0.0,
-                pb: false,
-            }
-        } else {
-            RootsF32 {
-                ua: 0.0,
-                pa: false,
-                ub: 0.0,
-                pb: false,
-            }
-        }
-    } else {
-        let disc = p1 * p1 - 4.0 * (p2 * p0);
-        if disc > 0.0 {
-            let r = libm::sqrtf(disc);
-            let pos = p1 >= 0.0;
-            let q = if pos {
-                -0.5 * (p1 + r)
-            } else {
-                -0.5 * (p1 - r)
-            };
-            RootsF32 {
-                ua: q / p2,
-                pa: pos,
-                ub: p0 / q,
-                pb: !pos,
-            }
-        } else {
-            RootsF32 {
-                ua: 0.0,
-                pa: false,
-                ub: 0.0,
-                pb: false,
-            }
-        }
-    }
-}
-
-/// Whether a candidate root is kept, as [`keep_f64`], in `f32`.
-fn keep_f32(u: f32) -> bool {
-    u > 0.0 && u.is_finite()
-}
-
-/// The extremum at `u = ω²`, as [`extremum_f64`], in `f32`.
-fn extremum_f32(s: &SectionF32, u: f32, is_peak: bool) -> ExtremumF32 {
-    let w = libm::sqrtf(u);
+/// An extremum with `w` and `power` rounded to `f32`.
+fn round_f32(e: ExtremumF64) -> ExtremumF32 {
     ExtremumF32 {
-        w,
-        power: power_f32(s, w),
-        is_peak,
+        w: e.w as f32,
+        power: e.power as f32,
+        is_peak: e.is_peak,
     }
 }
 
@@ -574,23 +577,57 @@ mod tests {
         assert_eq!(x.e[0].power, f32::INFINITY);
     }
 
+    /// The Cookbook peaking EQ placed at `w0` rad/s.
+    fn peaking_at(q: f64, gain_db: f64, w0: f64) -> SectionF64 {
+        let p = cookbook::peaking_f64(q, gain_db);
+        sec64(
+            [p.n2, p.n1 * w0, p.n0 * w0 * w0],
+            [p.d2, p.d1 * w0, p.d0 * w0 * w0],
+        )
+    }
+
+    /// The extremum of a peaking EQ stays at its frequency and gain wherever it is placed: 200
+    /// frequencies spaced evenly in log from 20 Hz to 200 kHz, in both precisions.
     #[test]
-    fn overflow_in_f32_loses_the_extremum() {
-        // A peaking EQ placed at 1e5 rad/s: `disc` overflows in f32 but not in f64.
-        let w0 = 1e5f64;
-        let p = cookbook::peaking_f64(2.0, 12.0);
-        let s = sec64(
-            [p.n2, p.n1 * w0, p.n0 * (w0 * w0)],
-            [p.d2, p.d1 * w0, p.d0 * (w0 * w0)],
-        );
-        let x = extrema_f64(&s);
+    fn peaking_extremum_at_any_frequency() {
+        for (q, gain_db) in [(2.0, 12.0), (0.7, -9.0), (30.0, 6.0)] {
+            let power = libm::pow(10.0, gain_db / 10.0);
+            for i in 0..200 {
+                let f = 20.0 * libm::pow(1e4, f64::from(i) / 199.0);
+                let w0 = 2.0 * core::f64::consts::PI * f;
+                let s = peaking_at(q, gain_db, w0);
+                let x = extrema_f64(&s);
+                assert_eq!(x.count, 1, "{q} {f}");
+                assert_eq!(x.e[0].is_peak, gain_db > 0.0);
+                assert!(rel_f64(x.e[0].w, w0) <= 16.0, "{q} {f}");
+                assert!(rel_f64(x.e[0].power, power) <= 16.0, "{q} {f}");
+                check_f32_against_f64(&to32(&s));
+            }
+        }
+    }
+
+    /// Placed at 1e-60 and 1e60 rad/s, where the squares and products of the coefficients would
+    /// underflow or overflow in `f64`.
+    #[test]
+    fn extreme_frequencies() {
+        for w0 in [1e-60, 1e60] {
+            let x = extrema_f64(&peaking_at(2.0, 12.0, w0));
+            assert_eq!(x.count, 1);
+            assert!(x.e[0].is_peak && rel_f64(x.e[0].w, w0) <= 16.0);
+            assert!(rel_f64(x.e[0].power, libm::pow(10.0, 1.2)) <= 16.0);
+        }
+    }
+
+    /// Very narrow peaks: `Q` = 1e4 in `f32`, and 1e9 in `f64`, where `d1²` is below the rounding
+    /// error of `d2·d0`.
+    #[test]
+    fn very_narrow_peaks() {
+        let x = extrema_f64(&peaking_at(1e9, 12.0, 6300.7));
         assert_eq!(x.count, 1);
-        assert!(rel_f64(x.e[0].w, w0) <= 8.0);
-        assert_eq!(extrema_f32(&to32(&s)).count, 0);
-        // The prototype, with `w` scaled afterwards, keeps it.
-        let x = extrema_f32(&to32(&p));
+        assert!(x.e[0].is_peak && rel_f64(x.e[0].w, 6300.7) <= 16.0);
+        let x = extrema_f32(&cookbook::peaking_f32(1e4, 12.0));
         assert_eq!(x.count, 1);
-        assert!(rel_f32(x.e[0].w * w0 as f32, w0) <= 8.0);
+        assert!(x.e[0].is_peak && rel_f32(x.e[0].w, 1.0) <= 8.0);
     }
 
     #[test]

@@ -246,7 +246,8 @@ theorem chainSeq_of_forall_eq (cell : α → α → α → α → α) (z : α) :
 
 /-- A cell started from the state left by sample 0 gives the rest of its output. -/
 theorem cellSeq_succ (cell : α → α → α → α → α) (a x y : α) (s : ℕ → α) (n : ℕ) :
-    cellSeq cell a (s 0) (cell a x y (s 0)) (fun k => s (k + 1)) n = cellSeq cell a x y s (n + 1) := by
+    cellSeq cell a (s 0) (cell a x y (s 0)) (fun k => s (k + 1)) n =
+      cellSeq cell a x y s (n + 1) := by
   induction n with
   | zero => rfl
   | succ n ih => rw [cellSeq, ih]; rfl

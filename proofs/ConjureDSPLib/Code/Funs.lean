@@ -6240,6 +6240,1464 @@ def gain.ramp_f32
     gain.ramp_f32_loop start buf (Float32.div (Float32.sub «end» start) fl)
       0#usize
 
+/-- [conjure_dsp_lib::halfband::MAX_TERMS]
+    Source: 'src/halfband.rs', lines 135:0-135:28 -/
+@[global_simps, irreducible] def halfband.MAX_TERMS : Std.Usize := 64#usize
+
+/-- [conjure_dsp_lib::halfband::transition_params_f64]:
+    Source: 'src/halfband.rs', lines 142:0-151:1 -/
+def halfband.transition_params_f64
+  (transition : Float) : Result (Float × Float) := do
+  let t ←
+    libm.math.tan.tan (Float.div (Float.mul (Float.sub
+      (Float.ofBits 4607182418800017408) (Float.mul transition
+      (Float.ofBits 4611686018427387904))) core.f64.consts.PI)
+      (Float.ofBits 4616189618054758400))
+  let s ←
+    libm.math.pow.pow (Float.sub (Float.ofBits 4607182418800017408) (Float.mul
+      (Float.mul t t) (Float.mul t t))) (Float.ofBits 4598175219545276416)
+  ok (Float.mul t t, Float.mul (Float.div (Float.mul
+    (Float.ofBits 4602678819172646912) (Float.sub
+    (Float.ofBits 4607182418800017408) s)) (Float.add
+    (Float.ofBits 4607182418800017408) s)) (Float.add
+    (Float.ofBits 4607182418800017408) (Float.mul (Float.mul (Float.mul
+    (Float.div (Float.mul (Float.ofBits 4602678819172646912) (Float.sub
+    (Float.ofBits 4607182418800017408) s)) (Float.add
+    (Float.ofBits 4607182418800017408) s)) (Float.div (Float.mul
+    (Float.ofBits 4602678819172646912) (Float.sub
+    (Float.ofBits 4607182418800017408) s)) (Float.add
+    (Float.ofBits 4607182418800017408) s))) (Float.mul (Float.div (Float.mul
+    (Float.ofBits 4602678819172646912) (Float.sub
+    (Float.ofBits 4607182418800017408) s)) (Float.add
+    (Float.ofBits 4607182418800017408) s)) (Float.div (Float.mul
+    (Float.ofBits 4602678819172646912) (Float.sub
+    (Float.ofBits 4607182418800017408) s)) (Float.add
+    (Float.ofBits 4607182418800017408) s)))) (Float.add
+    (Float.ofBits 4611686018427387904) (Float.mul (Float.mul (Float.mul
+    (Float.div (Float.mul (Float.ofBits 4602678819172646912) (Float.sub
+    (Float.ofBits 4607182418800017408) s)) (Float.add
+    (Float.ofBits 4607182418800017408) s)) (Float.div (Float.mul
+    (Float.ofBits 4602678819172646912) (Float.sub
+    (Float.ofBits 4607182418800017408) s)) (Float.add
+    (Float.ofBits 4607182418800017408) s))) (Float.mul (Float.div (Float.mul
+    (Float.ofBits 4602678819172646912) (Float.sub
+    (Float.ofBits 4607182418800017408) s)) (Float.add
+    (Float.ofBits 4607182418800017408) s)) (Float.div (Float.mul
+    (Float.ofBits 4602678819172646912) (Float.sub
+    (Float.ofBits 4607182418800017408) s)) (Float.add
+    (Float.ofBits 4607182418800017408) s)))) (Float.add
+    (Float.ofBits 4624633867356078080) (Float.mul
+    (Float.ofBits 4639481672377565184) (Float.mul (Float.mul (Float.div
+    (Float.mul (Float.ofBits 4602678819172646912) (Float.sub
+    (Float.ofBits 4607182418800017408) s)) (Float.add
+    (Float.ofBits 4607182418800017408) s)) (Float.div (Float.mul
+    (Float.ofBits 4602678819172646912) (Float.sub
+    (Float.ofBits 4607182418800017408) s)) (Float.add
+    (Float.ofBits 4607182418800017408) s))) (Float.mul (Float.div (Float.mul
+    (Float.ofBits 4602678819172646912) (Float.sub
+    (Float.ofBits 4607182418800017408) s)) (Float.add
+    (Float.ofBits 4607182418800017408) s)) (Float.div (Float.mul
+    (Float.ofBits 4602678819172646912) (Float.sub
+    (Float.ofBits 4607182418800017408) s)) (Float.add
+    (Float.ofBits 4607182418800017408) s)))))))))))
+
+/-- [conjure_dsp_lib::halfband::count_from_nome_f64]:
+    Source: 'src/halfband.rs', lines 154:0-165:1 -/
+def halfband.count_from_nome_f64
+  (attenuation_db : Float) (q : Float) : Result Std.Usize := do
+  let p ←
+    libm.math.pow.pow (Float.ofBits 4621819117588971520) (Float.div (Float.neg
+      attenuation_db) (Float.ofBits 4621819117588971520))
+  let fl ←
+    libm.math.log.log (Float.div (Float.mul (Float.div p (Float.sub
+      (Float.ofBits 4607182418800017408) p)) (Float.div p (Float.sub
+      (Float.ofBits 4607182418800017408) p)))
+      (Float.ofBits 4625196817309499392))
+  let fl1 ← libm.math.log.log q
+  let fl2 ← libm.math.ceil.ceil (Float.div fl fl1)
+  let order ← lift (Float.toUScalar .Usize fl2)
+  let count ← order / 2#usize
+  if count = 0#usize
+  then ok 1#usize
+  else ok count
+
+/-- [conjure_dsp_lib::halfband::powi_f64]: loop body 0:
+    Source: 'src/halfband.rs', lines 173:4-179:5 -/
+@[rust_loop_body]
+def halfband.powi_f64_loop.body
+  (x : Float) (n : Std.Usize) (z : Float) :
+  Result (ControlFlow (Float × Std.Usize × Float) Float)
+  := do
+  if n > 0#usize
+  then
+    let i ← n % 2#usize
+    let z1 ← if i = 1#usize
+               then ok (Float.mul z x)
+               else ok z
+    let n1 ← n / 2#usize
+    ok (cont (Float.mul x x, n1, z1))
+  else ok (done z)
+
+/-- [conjure_dsp_lib::halfband::powi_f64]: loop 0:
+    Source: 'src/halfband.rs', lines 173:4-179:5 -/
+@[rust_loop]
+def halfband.powi_f64_loop
+  (x : Float) (n : Std.Usize) (z : Float) : Result Float := do
+  loop
+    (fun (x1, n1, z1) => halfband.powi_f64_loop.body x1 n1 z1)
+    (x, n, z)
+
+/-- [conjure_dsp_lib::halfband::powi_f64]:
+    Source: 'src/halfband.rs', lines 169:0-181:1 -/
+@[reducible]
+def halfband.powi_f64 (x : Float) (n : Std.Usize) : Result Float := do
+  halfband.powi_f64_loop x n (Float.ofBits 4607182418800017408)
+
+/-- [conjure_dsp_lib::halfband::series_num_f64]: loop body 0:
+    Source: 'src/halfband.rs', lines 190:4-197:5 -/
+@[rust_loop_body]
+def halfband.series_num_f64_loop.body
+  (q : Float) (n : Float) (c : Float) (sum : Float) (sign : Float)
+  (j : Std.Usize) (more : Bool) :
+  Result (ControlFlow (Float × Float × Std.Usize × Bool) Float)
+  := do
+  if more
+  then
+    if j < halfband.MAX_TERMS
+    then
+      let i ← 2#usize * j
+      let i1 ← i + 1#usize
+      let fl ← lift (UScalar.toFloat i1)
+      let i2 ← j + 1#usize
+      let i3 ← j * i2
+      let fl1 ← halfband.powi_f64 q i3
+      let fl2 ←
+        libm.math.sin.sin (Float.div (Float.mul (Float.mul fl c)
+          core.f64.consts.PI) n)
+      let fl3 ← lift (core.f64.abs (Float.mul fl1 (Float.mul fl2 sign)))
+      ok (cont (Float.add sum (Float.mul fl1 (Float.mul fl2 sign)), Float.neg
+        sign, i2, fl3 > (Float.ofBits 3110860544497550640)))
+    else ok (done sum)
+  else ok (done sum)
+
+/-- [conjure_dsp_lib::halfband::series_num_f64]: loop 0:
+    Source: 'src/halfband.rs', lines 190:4-197:5 -/
+@[rust_loop]
+def halfband.series_num_f64_loop
+  (q : Float) (n : Float) (c : Float) (sum : Float) (sign : Float)
+  (j : Std.Usize) (more : Bool) :
+  Result Float
+  := do
+  loop
+    (fun (sum1, sign1, j1, more1) => halfband.series_num_f64_loop.body q n c
+      sum1 sign1 j1 more1)
+    (sum, sign, j, more)
+
+/-- [conjure_dsp_lib::halfband::series_num_f64]:
+    Source: 'src/halfband.rs', lines 185:0-199:1 -/
+@[reducible]
+def halfband.series_num_f64
+  (q : Float) (n : Float) (c : Float) : Result Float := do
+  halfband.series_num_f64_loop q n c (Float.ofBits 0)
+    (Float.ofBits 4607182418800017408) 0#usize true
+
+/-- [conjure_dsp_lib::halfband::series_den_f64]: loop body 0:
+    Source: 'src/halfband.rs', lines 208:4-215:5 -/
+@[rust_loop_body]
+def halfband.series_den_f64_loop.body
+  (q : Float) (n : Float) (c : Float) (sum : Float) (sign : Float)
+  (j : Std.Usize) (more : Bool) :
+  Result (ControlFlow (Float × Float × Std.Usize × Bool) Float)
+  := do
+  if more
+  then
+    if j <= halfband.MAX_TERMS
+    then
+      let i ← 2#usize * j
+      let fl ← lift (UScalar.toFloat i)
+      let i1 ← j * j
+      let fl1 ← halfband.powi_f64 q i1
+      let fl2 ←
+        libm.math.cos.cos (Float.div (Float.mul (Float.mul fl c)
+          core.f64.consts.PI) n)
+      let j1 ← j + 1#usize
+      let fl3 ← lift (core.f64.abs (Float.mul fl1 (Float.mul fl2 sign)))
+      ok (cont (Float.add sum (Float.mul fl1 (Float.mul fl2 sign)), Float.neg
+        sign, j1, fl3 > (Float.ofBits 3110860544497550640)))
+    else ok (done sum)
+  else ok (done sum)
+
+/-- [conjure_dsp_lib::halfband::series_den_f64]: loop 0:
+    Source: 'src/halfband.rs', lines 208:4-215:5 -/
+@[rust_loop]
+def halfband.series_den_f64_loop
+  (q : Float) (n : Float) (c : Float) (sum : Float) (sign : Float)
+  (j : Std.Usize) (more : Bool) :
+  Result Float
+  := do
+  loop
+    (fun (sum1, sign1, j1, more1) => halfband.series_den_f64_loop.body q n c
+      sum1 sign1 j1 more1)
+    (sum, sign, j, more)
+
+/-- [conjure_dsp_lib::halfband::series_den_f64]:
+    Source: 'src/halfband.rs', lines 203:0-217:1 -/
+@[reducible]
+def halfband.series_den_f64
+  (q : Float) (n : Float) (c : Float) : Result Float := do
+  halfband.series_den_f64_loop q n c (Float.ofBits 0)
+    (Float.ofBits 13830554455654793216) 1#usize true
+
+/-- [conjure_dsp_lib::halfband::coeff_f64]:
+    Source: 'src/halfband.rs', lines 223:0-231:1 -/
+def halfband.coeff_f64
+  (index : Std.Usize) (k : Float) (q : Float) (n : Float) : Result Float := do
+  let i ← index + 1#usize
+  let c ← lift (UScalar.toFloat i)
+  let fl ← halfband.series_num_f64 q n c
+  let fl1 ← libm.math.pow.pow q (Float.ofBits 4598175219545276416)
+  let fl2 ← halfband.series_den_f64 q n c
+  let fl3 ←
+    libm.math.sqrt.sqrt (Float.mul (Float.sub
+      (Float.ofBits 4607182418800017408) (Float.mul (Float.mul (Float.div
+      (Float.mul fl fl1) (Float.add fl2 (Float.ofBits 4602678819172646912)))
+      (Float.div (Float.mul fl fl1) (Float.add fl2
+      (Float.ofBits 4602678819172646912)))) k)) (Float.sub
+      (Float.ofBits 4607182418800017408) (Float.div (Float.mul (Float.div
+      (Float.mul fl fl1) (Float.add fl2 (Float.ofBits 4602678819172646912)))
+      (Float.div (Float.mul fl fl1) (Float.add fl2
+      (Float.ofBits 4602678819172646912)))) k)))
+  ok (Float.div (Float.sub (Float.ofBits 4607182418800017408) (Float.div fl3
+    (Float.add (Float.ofBits 4607182418800017408) (Float.mul (Float.div
+    (Float.mul fl fl1) (Float.add fl2 (Float.ofBits 4602678819172646912)))
+    (Float.div (Float.mul fl fl1) (Float.add fl2
+    (Float.ofBits 4602678819172646912))))))) (Float.add
+    (Float.ofBits 4607182418800017408) (Float.div fl3 (Float.add
+    (Float.ofBits 4607182418800017408) (Float.mul (Float.div (Float.mul fl fl1)
+    (Float.add fl2 (Float.ofBits 4602678819172646912))) (Float.div (Float.mul
+    fl fl1) (Float.add fl2 (Float.ofBits 4602678819172646912))))))))
+
+/-- [conjure_dsp_lib::halfband::coeff_count_f64]:
+    Source: 'src/halfband.rs', lines 242:0-245:1
+    Visibility: public -/
+def halfband.coeff_count_f64
+  (attenuation_db : Float) (transition : Float) : Result Std.Usize := do
+  let (_, q) ← halfband.transition_params_f64 transition
+  halfband.count_from_nome_f64 attenuation_db q
+
+/-- [conjure_dsp_lib::halfband::attenuation_f64]:
+    Source: 'src/halfband.rs', lines 253:0-258:1
+    Visibility: public -/
+def halfband.attenuation_f64
+  (coeff_count : Std.Usize) (transition : Float) : Result Float := do
+  let (_, q) ← halfband.transition_params_f64 transition
+  let fl ← lift (UScalar.toFloat coeff_count)
+  let fl1 ← libm.math.log.log q
+  let fl2 ←
+    libm.math.exp.exp (Float.mul (Float.mul (Float.add (Float.mul
+      (Float.ofBits 4611686018427387904) fl)
+      (Float.ofBits 4607182418800017408)) (Float.ofBits 4602678819172646912))
+      fl1)
+  let fl3 ←
+    libm.math.log10.log10 (Float.div (Float.mul
+      (Float.ofBits 4616189618054758400) fl2) (Float.add
+      (Float.ofBits 4607182418800017408) (Float.mul
+      (Float.ofBits 4616189618054758400) fl2)))
+  ok (Float.mul (Float.ofBits 13845191154443747328) fl3)
+
+/-- [conjure_dsp_lib::halfband::fill_f64]: loop body 0:
+    Source: 'src/halfband.rs', lines 265:4-268:5 -/
+@[rust_loop_body]
+def halfband.fill_f64_loop.body
+  (filled : Std.Usize) (k : Float) (q : Float) (n : Float)
+  (coeffs : Slice Float) (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float) × Std.Usize) (Slice Float))
+  := do
+  if i < filled
+  then
+    let fl ← halfband.coeff_f64 i k q n
+    let s ← Slice.update coeffs i fl
+    let i1 ← i + 1#usize
+    ok (cont (s, i1))
+  else ok (done coeffs)
+
+/-- [conjure_dsp_lib::halfband::fill_f64]: loop 0:
+    Source: 'src/halfband.rs', lines 265:4-268:5 -/
+@[rust_loop]
+def halfband.fill_f64_loop
+  (coeffs : Slice Float) (filled : Std.Usize) (k : Float) (q : Float)
+  (n : Float) (i : Std.Usize) :
+  Result (Slice Float)
+  := do
+  loop
+    (fun (coeffs1, i1) => halfband.fill_f64_loop.body filled k q n coeffs1 i1)
+    (coeffs, i)
+
+/-- [conjure_dsp_lib::halfband::fill_f64]:
+    Source: 'src/halfband.rs', lines 261:0-269:1 -/
+def halfband.fill_f64
+  (coeffs : Slice Float) (filled : Std.Usize) (count : Std.Usize) (k : Float)
+  (q : Float) :
+  Result (Slice Float)
+  := do
+  let fl ← lift (UScalar.toFloat count)
+  halfband.fill_f64_loop coeffs filled k q (Float.add (Float.mul
+    (Float.ofBits 4611686018427387904) fl) (Float.ofBits 4607182418800017408))
+    0#usize
+
+/-- [conjure_dsp_lib::halfband::design_f64]:
+    Source: 'src/halfband.rs', lines 282:0-292:1
+    Visibility: public -/
+def halfband.design_f64
+  (coeffs : Slice Float) (attenuation_db : Float) (transition : Float) :
+  Result (Std.Usize × (Slice Float))
+  := do
+  let (k, q) ← halfband.transition_params_f64 transition
+  let count ← halfband.count_from_nome_f64 attenuation_db q
+  let i := Slice.len coeffs
+  let filled ← if count < i
+                 then ok count
+                 else ok (Slice.len coeffs)
+  let coeffs1 ← halfband.fill_f64 coeffs filled count k q
+  ok (count, coeffs1)
+
+/-- [conjure_dsp_lib::halfband::design_for_count_f64]:
+    Source: 'src/halfband.rs', lines 298:0-302:1
+    Visibility: public -/
+def halfband.design_for_count_f64
+  (coeffs : Slice Float) (transition : Float) : Result (Slice Float) := do
+  let (k, q) ← halfband.transition_params_f64 transition
+  let count := Slice.len coeffs
+  halfband.fill_f64 coeffs count count k q
+
+/-- [conjure_dsp_lib::halfband::cell_group_delay_f64]:
+    Source: 'src/halfband.rs', lines 315:0-319:1
+    Visibility: public -/
+def halfband.cell_group_delay_f64
+  (a : Float) (f_fs : Float) : Result Float := do
+  let fl ←
+    libm.math.cos.cos (Float.mul (Float.ofBits 4611686018427387904) (Float.mul
+      (Float.mul (Float.ofBits 4611686018427387904) core.f64.consts.PI) f_fs))
+  ok (Float.div (Float.mul (Float.ofBits 4611686018427387904) (Float.sub
+    (Float.ofBits 4607182418800017408) (Float.mul a a))) (Float.add (Float.add
+    (Float.mul a a) (Float.mul (Float.mul (Float.ofBits 4611686018427387904) a)
+    fl)) (Float.ofBits 4607182418800017408)))
+
+/-- [conjure_dsp_lib::halfband::cell_count]:
+    Source: 'src/halfband.rs', lines 323:0-330:1 -/
+def halfband.cell_count
+  (coeffs : Std.Usize) (x1 : Std.Usize) (y1 : Std.Usize) :
+  Result Std.Usize
+  := do
+  let n ← if coeffs < x1
+            then ok coeffs
+            else ok x1
+  if n < y1
+  then ok n
+  else ok y1
+
+/-- [conjure_dsp_lib::halfband::cell_f64]:
+    Source: 'src/halfband.rs', lines 334:0-336:1 -/
+def halfband.cell_f64
+  (a : Float) (x1 : Float) (y1 : Float) (s : Float) : Result Float := do
+  ok (Float.add (Float.mul (Float.sub s y1) a) x1)
+
+/-- [conjure_dsp_lib::halfband::step_cell_f64]:
+    Source: 'src/halfband.rs', lines 341:0-346:1 -/
+def halfband.step_cell_f64
+  (coeffs : Slice Float) (x1 : Slice Float) (y1 : Slice Float) (i : Std.Usize)
+  (s : Float) :
+  Result (Float × (Slice Float) × (Slice Float))
+  := do
+  let fl ← Slice.index_usize coeffs i
+  let fl1 ← Slice.index_usize x1 i
+  let fl2 ← Slice.index_usize y1 i
+  let t ← halfband.cell_f64 fl fl1 fl2 s
+  let x11 ← Slice.update x1 i s
+  let y11 ← Slice.update y1 i t
+  ok (t, x11, y11)
+
+/-- [conjure_dsp_lib::halfband::run_cells_f64]: loop body 0:
+    Source: 'src/halfband.rs', lines 358:4-362:5 -/
+@[rust_loop_body]
+def halfband.run_cells_f64_loop.body
+  (coeffs : Slice Float) (pairs : Std.Usize) (x1 : Slice Float)
+  (y1 : Slice Float) (p0 : Float) (p1 : Float) (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float) × (Slice Float) × Float × Float ×
+    Std.Usize) ((Slice Float) × (Slice Float) × Float × Float))
+  := do
+  if i < pairs
+  then
+    let i1 ← 2#usize * i
+    let (p01, x11, y11) ← halfband.step_cell_f64 coeffs x1 y1 i1 p0
+    let i2 ← i1 + 1#usize
+    let (p11, x12, y12) ← halfband.step_cell_f64 coeffs x11 y11 i2 p1
+    let i3 ← i + 1#usize
+    ok (cont (x12, y12, p01, p11, i3))
+  else ok (done (x1, y1, p0, p1))
+
+/-- [conjure_dsp_lib::halfband::run_cells_f64]: loop 0:
+    Source: 'src/halfband.rs', lines 358:4-362:5 -/
+@[rust_loop]
+def halfband.run_cells_f64_loop
+  (coeffs : Slice Float) (x1 : Slice Float) (y1 : Slice Float)
+  (pairs : Std.Usize) (p0 : Float) (p1 : Float) (i : Std.Usize) :
+  Result ((Slice Float) × (Slice Float) × Float × Float)
+  := do
+  loop
+    (fun (x11, y11, p01, p11, i1) => halfband.run_cells_f64_loop.body coeffs
+      pairs x11 y11 p01 p11 i1)
+    (x1, y1, p0, p1, i)
+
+/-- [conjure_dsp_lib::halfband::run_cells_f64]:
+    Source: 'src/halfband.rs', lines 351:0-367:1 -/
+def halfband.run_cells_f64
+  (coeffs : Slice Float) (x1 : Slice Float) (y1 : Slice Float) (p0 : Float)
+  (p1 : Float) :
+  Result ((Float × Float) × (Slice Float) × (Slice Float))
+  := do
+  let i := Slice.len coeffs
+  let i1 := Slice.len x1
+  let i2 := Slice.len y1
+  let n ← halfband.cell_count i i1 i2
+  let pairs ← n / 2#usize
+  let (x11, y11, p01, p11) ←
+    halfband.run_cells_f64_loop coeffs x1 y1 pairs p0 p1 0#usize
+  let i3 ← n % 2#usize
+  if i3 = 1#usize
+  then
+    let i4 ← n - 1#usize
+    let (p02, x12, y12) ← halfband.step_cell_f64 coeffs x11 y11 i4 p01
+    ok ((p02, p11), x12, y12)
+  else ok ((p01, p11), x11, y11)
+
+/-- [conjure_dsp_lib::halfband::upsample_step_f64]:
+    Source: 'src/halfband.rs', lines 373:0-375:1
+    Visibility: public -/
+def halfband.upsample_step_f64
+  (coeffs : Slice Float) (x1 : Slice Float) (y1 : Slice Float) (u : Float) :
+  Result ((Float × Float) × (Slice Float) × (Slice Float))
+  := do
+  halfband.run_cells_f64 coeffs x1 y1 u u
+
+/-- [conjure_dsp_lib::halfband::downsample_step_f64]:
+    Source: 'src/halfband.rs', lines 381:0-390:1
+    Visibility: public -/
+def halfband.downsample_step_f64
+  (coeffs : Slice Float) (x1 : Slice Float) (y1 : Slice Float) (u0 : Float)
+  (u1 : Float) :
+  Result (Float × (Slice Float) × (Slice Float))
+  := do
+  let ((p0, p1), x11, y11) ← halfband.run_cells_f64 coeffs x1 y1 u1 u0
+  ok (Float.mul (Float.ofBits 4602678819172646912) (Float.add p0 p1), x11, y11)
+
+/-- [conjure_dsp_lib::halfband::downsample_split_step_f64]:
+    Source: 'src/halfband.rs', lines 398:0-409:1
+    Visibility: public -/
+def halfband.downsample_split_step_f64
+  (coeffs : Slice Float) (x1 : Slice Float) (y1 : Slice Float) (u0 : Float)
+  (u1 : Float) :
+  Result ((Float × Float) × (Slice Float) × (Slice Float))
+  := do
+  let ((p0, p1), x11, y11) ← halfband.run_cells_f64 coeffs x1 y1 u1 u0
+  ok ((Float.mul (Float.add p0 p1) (Float.ofBits 4602678819172646912),
+    Float.sub p0 (Float.mul (Float.add p0 p1)
+    (Float.ofBits 4602678819172646912))), x11, y11)
+
+/-- [conjure_dsp_lib::halfband::upsample_f64]: loop body 0:
+    Source: 'src/halfband.rs', lines 429:4-434:5
+    Visibility: public -/
+@[rust_loop_body]
+def halfband.upsample_f64_loop.body
+  (coeffs : Slice Float) (input : Slice Float) (n : Std.Usize)
+  (x1 : Slice Float) (y1 : Slice Float) (output : Slice Float) (i : Std.Usize)
+  :
+  Result (ControlFlow ((Slice Float) × (Slice Float) × (Slice Float) ×
+    Std.Usize) ((Slice Float) × (Slice Float) × (Slice Float)))
+  := do
+  if i < n
+  then
+    let fl ← Slice.index_usize input i
+    let ((a, b), x11, y11) ← halfband.upsample_step_f64 coeffs x1 y1 fl
+    let i1 ← 2#usize * i
+    let output1 ← Slice.update output i1 a
+    let i2 ← i1 + 1#usize
+    let s ← Slice.update output1 i2 b
+    let i3 ← i + 1#usize
+    ok (cont (x11, y11, s, i3))
+  else ok (done (x1, y1, output))
+
+/-- [conjure_dsp_lib::halfband::upsample_f64]: loop 0:
+    Source: 'src/halfband.rs', lines 429:4-434:5
+    Visibility: public -/
+@[rust_loop]
+def halfband.upsample_f64_loop
+  (coeffs : Slice Float) (x1 : Slice Float) (y1 : Slice Float)
+  (input : Slice Float) (output : Slice Float) (n : Std.Usize) (i : Std.Usize)
+  :
+  Result ((Slice Float) × (Slice Float) × (Slice Float))
+  := do
+  loop
+    (fun (x11, y11, output1, i1) => halfband.upsample_f64_loop.body coeffs
+      input n x11 y11 output1 i1)
+    (x1, y1, output, i)
+
+/-- [conjure_dsp_lib::halfband::upsample_f64]:
+    Source: 'src/halfband.rs', lines 415:0-435:1
+    Visibility: public -/
+def halfband.upsample_f64
+  (coeffs : Slice Float) (x1 : Slice Float) (y1 : Slice Float)
+  (input : Slice Float) (output : Slice Float) :
+  Result ((Slice Float) × (Slice Float) × (Slice Float))
+  := do
+  let i := Slice.len output
+  let half ← i / 2#usize
+  let i1 := Slice.len input
+  let n ← if i1 < half
+            then ok (Slice.len input)
+            else ok half
+  halfband.upsample_f64_loop coeffs x1 y1 input output n 0#usize
+
+/-- [conjure_dsp_lib::halfband::downsample_f64]: loop body 0:
+    Source: 'src/halfband.rs', lines 455:4-458:5
+    Visibility: public -/
+@[rust_loop_body]
+def halfband.downsample_f64_loop.body
+  (coeffs : Slice Float) (input : Slice Float) (n : Std.Usize)
+  (x1 : Slice Float) (y1 : Slice Float) (output : Slice Float) (i : Std.Usize)
+  :
+  Result (ControlFlow ((Slice Float) × (Slice Float) × (Slice Float) ×
+    Std.Usize) ((Slice Float) × (Slice Float) × (Slice Float)))
+  := do
+  if i < n
+  then
+    let i1 ← 2#usize * i
+    let fl ← Slice.index_usize input i1
+    let i2 ← i1 + 1#usize
+    let fl1 ← Slice.index_usize input i2
+    let (fl2, x11, y11) ← halfband.downsample_step_f64 coeffs x1 y1 fl fl1
+    let s ← Slice.update output i fl2
+    let i3 ← i + 1#usize
+    ok (cont (x11, y11, s, i3))
+  else ok (done (x1, y1, output))
+
+/-- [conjure_dsp_lib::halfband::downsample_f64]: loop 0:
+    Source: 'src/halfband.rs', lines 455:4-458:5
+    Visibility: public -/
+@[rust_loop]
+def halfband.downsample_f64_loop
+  (coeffs : Slice Float) (x1 : Slice Float) (y1 : Slice Float)
+  (input : Slice Float) (output : Slice Float) (n : Std.Usize) (i : Std.Usize)
+  :
+  Result ((Slice Float) × (Slice Float) × (Slice Float))
+  := do
+  loop
+    (fun (x11, y11, output1, i1) => halfband.downsample_f64_loop.body coeffs
+      input n x11 y11 output1 i1)
+    (x1, y1, output, i)
+
+/-- [conjure_dsp_lib::halfband::downsample_f64]:
+    Source: 'src/halfband.rs', lines 441:0-459:1
+    Visibility: public -/
+def halfband.downsample_f64
+  (coeffs : Slice Float) (x1 : Slice Float) (y1 : Slice Float)
+  (input : Slice Float) (output : Slice Float) :
+  Result ((Slice Float) × (Slice Float) × (Slice Float))
+  := do
+  let i := Slice.len input
+  let half ← i / 2#usize
+  let i1 := Slice.len output
+  let n ← if half < i1
+            then ok half
+            else ok (Slice.len output)
+  halfband.downsample_f64_loop coeffs x1 y1 input output n 0#usize
+
+/-- [conjure_dsp_lib::halfband::downsample_split_f64]: loop body 0:
+    Source: 'src/halfband.rs', lines 476:4-481:5
+    Visibility: public -/
+@[rust_loop_body]
+def halfband.downsample_split_f64_loop.body
+  (coeffs : Slice Float) (input : Slice Float) (n : Std.Usize)
+  (x1 : Slice Float) (y1 : Slice Float) (low : Slice Float)
+  (high : Slice Float) (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float) × (Slice Float) × (Slice Float) ×
+    (Slice Float) × Std.Usize) ((Slice Float) × (Slice Float) × (Slice
+    Float) × (Slice Float)))
+  := do
+  if i < n
+  then
+    let i1 ← 2#usize * i
+    let fl ← Slice.index_usize input i1
+    let i2 ← i1 + 1#usize
+    let fl1 ← Slice.index_usize input i2
+    let ((l, h), x11, y11) ←
+      halfband.downsample_split_step_f64 coeffs x1 y1 fl fl1
+    let s ← Slice.update low i l
+    let s1 ← Slice.update high i h
+    let i3 ← i + 1#usize
+    ok (cont (x11, y11, s, s1, i3))
+  else ok (done (x1, y1, low, high))
+
+/-- [conjure_dsp_lib::halfband::downsample_split_f64]: loop 0:
+    Source: 'src/halfband.rs', lines 476:4-481:5
+    Visibility: public -/
+@[rust_loop]
+def halfband.downsample_split_f64_loop
+  (coeffs : Slice Float) (x1 : Slice Float) (y1 : Slice Float)
+  (input : Slice Float) (low : Slice Float) (high : Slice Float)
+  (n : Std.Usize) (i : Std.Usize) :
+  Result ((Slice Float) × (Slice Float) × (Slice Float) × (Slice Float))
+  := do
+  loop
+    (fun (x11, y11, low1, high1, i1) => halfband.downsample_split_f64_loop.body
+      coeffs input n x11 y11 low1 high1 i1)
+    (x1, y1, low, high, i)
+
+/-- [conjure_dsp_lib::halfband::downsample_split_f64]:
+    Source: 'src/halfband.rs', lines 466:0-482:1
+    Visibility: public -/
+def halfband.downsample_split_f64
+  (coeffs : Slice Float) (x1 : Slice Float) (y1 : Slice Float)
+  (input : Slice Float) (low : Slice Float) (high : Slice Float) :
+  Result ((Slice Float) × (Slice Float) × (Slice Float) × (Slice Float))
+  := do
+  let i := Slice.len input
+  let i1 ← i / 2#usize
+  let i2 := Slice.len low
+  let i3 := Slice.len high
+  let n ← halfband.cell_count i1 i2 i3
+  halfband.downsample_split_f64_loop coeffs x1 y1 input low high n 0#usize
+
+/-- [conjure_dsp_lib::halfband::cell_f32]:
+    Source: 'src/halfband.rs', lines 486:0-488:1 -/
+def halfband.cell_f32
+  (a : Float32) (x1 : Float32) (y1 : Float32) (s : Float32) :
+  Result Float32
+  := do
+  ok (Float32.add (Float32.mul (Float32.sub s y1) a) x1)
+
+/-- [conjure_dsp_lib::halfband::step_cell_f32]:
+    Source: 'src/halfband.rs', lines 493:0-498:1 -/
+def halfband.step_cell_f32
+  (coeffs : Slice Float32) (x1 : Slice Float32) (y1 : Slice Float32)
+  (i : Std.Usize) (s : Float32) :
+  Result (Float32 × (Slice Float32) × (Slice Float32))
+  := do
+  let fl ← Slice.index_usize coeffs i
+  let fl1 ← Slice.index_usize x1 i
+  let fl2 ← Slice.index_usize y1 i
+  let t ← halfband.cell_f32 fl fl1 fl2 s
+  let x11 ← Slice.update x1 i s
+  let y11 ← Slice.update y1 i t
+  ok (t, x11, y11)
+
+/-- [conjure_dsp_lib::halfband::run_cells_f32]: loop body 0:
+    Source: 'src/halfband.rs', lines 510:4-514:5 -/
+@[rust_loop_body]
+def halfband.run_cells_f32_loop.body
+  (coeffs : Slice Float32) (pairs : Std.Usize) (x1 : Slice Float32)
+  (y1 : Slice Float32) (p0 : Float32) (p1 : Float32) (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float32) × (Slice Float32) × Float32 × Float32
+    × Std.Usize) ((Slice Float32) × (Slice Float32) × Float32 × Float32))
+  := do
+  if i < pairs
+  then
+    let i1 ← 2#usize * i
+    let (p01, x11, y11) ← halfband.step_cell_f32 coeffs x1 y1 i1 p0
+    let i2 ← i1 + 1#usize
+    let (p11, x12, y12) ← halfband.step_cell_f32 coeffs x11 y11 i2 p1
+    let i3 ← i + 1#usize
+    ok (cont (x12, y12, p01, p11, i3))
+  else ok (done (x1, y1, p0, p1))
+
+/-- [conjure_dsp_lib::halfband::run_cells_f32]: loop 0:
+    Source: 'src/halfband.rs', lines 510:4-514:5 -/
+@[rust_loop]
+def halfband.run_cells_f32_loop
+  (coeffs : Slice Float32) (x1 : Slice Float32) (y1 : Slice Float32)
+  (pairs : Std.Usize) (p0 : Float32) (p1 : Float32) (i : Std.Usize) :
+  Result ((Slice Float32) × (Slice Float32) × Float32 × Float32)
+  := do
+  loop
+    (fun (x11, y11, p01, p11, i1) => halfband.run_cells_f32_loop.body coeffs
+      pairs x11 y11 p01 p11 i1)
+    (x1, y1, p0, p1, i)
+
+/-- [conjure_dsp_lib::halfband::run_cells_f32]:
+    Source: 'src/halfband.rs', lines 503:0-519:1 -/
+def halfband.run_cells_f32
+  (coeffs : Slice Float32) (x1 : Slice Float32) (y1 : Slice Float32)
+  (p0 : Float32) (p1 : Float32) :
+  Result ((Float32 × Float32) × (Slice Float32) × (Slice Float32))
+  := do
+  let i := Slice.len coeffs
+  let i1 := Slice.len x1
+  let i2 := Slice.len y1
+  let n ← halfband.cell_count i i1 i2
+  let pairs ← n / 2#usize
+  let (x11, y11, p01, p11) ←
+    halfband.run_cells_f32_loop coeffs x1 y1 pairs p0 p1 0#usize
+  let i3 ← n % 2#usize
+  if i3 = 1#usize
+  then
+    let i4 ← n - 1#usize
+    let (p02, x12, y12) ← halfband.step_cell_f32 coeffs x11 y11 i4 p01
+    ok ((p02, p11), x12, y12)
+  else ok ((p01, p11), x11, y11)
+
+/-- [conjure_dsp_lib::halfband::upsample_step_f32]:
+    Source: 'src/halfband.rs', lines 525:0-527:1
+    Visibility: public -/
+def halfband.upsample_step_f32
+  (coeffs : Slice Float32) (x1 : Slice Float32) (y1 : Slice Float32)
+  (u : Float32) :
+  Result ((Float32 × Float32) × (Slice Float32) × (Slice Float32))
+  := do
+  halfband.run_cells_f32 coeffs x1 y1 u u
+
+/-- [conjure_dsp_lib::halfband::downsample_step_f32]:
+    Source: 'src/halfband.rs', lines 533:0-542:1
+    Visibility: public -/
+def halfband.downsample_step_f32
+  (coeffs : Slice Float32) (x1 : Slice Float32) (y1 : Slice Float32)
+  (u0 : Float32) (u1 : Float32) :
+  Result (Float32 × (Slice Float32) × (Slice Float32))
+  := do
+  let ((p0, p1), x11, y11) ← halfband.run_cells_f32 coeffs x1 y1 u1 u0
+  ok (Float32.mul (Float32.ofBits 1056964608) (Float32.add p0 p1), x11, y11)
+
+/-- [conjure_dsp_lib::halfband::downsample_split_step_f32]:
+    Source: 'src/halfband.rs', lines 550:0-561:1
+    Visibility: public -/
+def halfband.downsample_split_step_f32
+  (coeffs : Slice Float32) (x1 : Slice Float32) (y1 : Slice Float32)
+  (u0 : Float32) (u1 : Float32) :
+  Result ((Float32 × Float32) × (Slice Float32) × (Slice Float32))
+  := do
+  let ((p0, p1), x11, y11) ← halfband.run_cells_f32 coeffs x1 y1 u1 u0
+  ok ((Float32.mul (Float32.add p0 p1) (Float32.ofBits 1056964608), Float32.sub
+    p0 (Float32.mul (Float32.add p0 p1) (Float32.ofBits 1056964608))), x11,
+    y11)
+
+/-- [conjure_dsp_lib::halfband::upsample_f32]: loop body 0:
+    Source: 'src/halfband.rs', lines 581:4-586:5
+    Visibility: public -/
+@[rust_loop_body]
+def halfband.upsample_f32_loop.body
+  (coeffs : Slice Float32) (input : Slice Float32) (n : Std.Usize)
+  (x1 : Slice Float32) (y1 : Slice Float32) (output : Slice Float32)
+  (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float32) × (Slice Float32) × (Slice Float32) ×
+    Std.Usize) ((Slice Float32) × (Slice Float32) × (Slice Float32)))
+  := do
+  if i < n
+  then
+    let fl ← Slice.index_usize input i
+    let ((a, b), x11, y11) ← halfband.upsample_step_f32 coeffs x1 y1 fl
+    let i1 ← 2#usize * i
+    let output1 ← Slice.update output i1 a
+    let i2 ← i1 + 1#usize
+    let s ← Slice.update output1 i2 b
+    let i3 ← i + 1#usize
+    ok (cont (x11, y11, s, i3))
+  else ok (done (x1, y1, output))
+
+/-- [conjure_dsp_lib::halfband::upsample_f32]: loop 0:
+    Source: 'src/halfband.rs', lines 581:4-586:5
+    Visibility: public -/
+@[rust_loop]
+def halfband.upsample_f32_loop
+  (coeffs : Slice Float32) (x1 : Slice Float32) (y1 : Slice Float32)
+  (input : Slice Float32) (output : Slice Float32) (n : Std.Usize)
+  (i : Std.Usize) :
+  Result ((Slice Float32) × (Slice Float32) × (Slice Float32))
+  := do
+  loop
+    (fun (x11, y11, output1, i1) => halfband.upsample_f32_loop.body coeffs
+      input n x11 y11 output1 i1)
+    (x1, y1, output, i)
+
+/-- [conjure_dsp_lib::halfband::upsample_f32]:
+    Source: 'src/halfband.rs', lines 567:0-587:1
+    Visibility: public -/
+def halfband.upsample_f32
+  (coeffs : Slice Float32) (x1 : Slice Float32) (y1 : Slice Float32)
+  (input : Slice Float32) (output : Slice Float32) :
+  Result ((Slice Float32) × (Slice Float32) × (Slice Float32))
+  := do
+  let i := Slice.len output
+  let half ← i / 2#usize
+  let i1 := Slice.len input
+  let n ← if i1 < half
+            then ok (Slice.len input)
+            else ok half
+  halfband.upsample_f32_loop coeffs x1 y1 input output n 0#usize
+
+/-- [conjure_dsp_lib::halfband::downsample_f32]: loop body 0:
+    Source: 'src/halfband.rs', lines 607:4-610:5
+    Visibility: public -/
+@[rust_loop_body]
+def halfband.downsample_f32_loop.body
+  (coeffs : Slice Float32) (input : Slice Float32) (n : Std.Usize)
+  (x1 : Slice Float32) (y1 : Slice Float32) (output : Slice Float32)
+  (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float32) × (Slice Float32) × (Slice Float32) ×
+    Std.Usize) ((Slice Float32) × (Slice Float32) × (Slice Float32)))
+  := do
+  if i < n
+  then
+    let i1 ← 2#usize * i
+    let fl ← Slice.index_usize input i1
+    let i2 ← i1 + 1#usize
+    let fl1 ← Slice.index_usize input i2
+    let (fl2, x11, y11) ← halfband.downsample_step_f32 coeffs x1 y1 fl fl1
+    let s ← Slice.update output i fl2
+    let i3 ← i + 1#usize
+    ok (cont (x11, y11, s, i3))
+  else ok (done (x1, y1, output))
+
+/-- [conjure_dsp_lib::halfband::downsample_f32]: loop 0:
+    Source: 'src/halfband.rs', lines 607:4-610:5
+    Visibility: public -/
+@[rust_loop]
+def halfband.downsample_f32_loop
+  (coeffs : Slice Float32) (x1 : Slice Float32) (y1 : Slice Float32)
+  (input : Slice Float32) (output : Slice Float32) (n : Std.Usize)
+  (i : Std.Usize) :
+  Result ((Slice Float32) × (Slice Float32) × (Slice Float32))
+  := do
+  loop
+    (fun (x11, y11, output1, i1) => halfband.downsample_f32_loop.body coeffs
+      input n x11 y11 output1 i1)
+    (x1, y1, output, i)
+
+/-- [conjure_dsp_lib::halfband::downsample_f32]:
+    Source: 'src/halfband.rs', lines 593:0-611:1
+    Visibility: public -/
+def halfband.downsample_f32
+  (coeffs : Slice Float32) (x1 : Slice Float32) (y1 : Slice Float32)
+  (input : Slice Float32) (output : Slice Float32) :
+  Result ((Slice Float32) × (Slice Float32) × (Slice Float32))
+  := do
+  let i := Slice.len input
+  let half ← i / 2#usize
+  let i1 := Slice.len output
+  let n ← if half < i1
+            then ok half
+            else ok (Slice.len output)
+  halfband.downsample_f32_loop coeffs x1 y1 input output n 0#usize
+
+/-- [conjure_dsp_lib::halfband::downsample_split_f32]: loop body 0:
+    Source: 'src/halfband.rs', lines 628:4-633:5
+    Visibility: public -/
+@[rust_loop_body]
+def halfband.downsample_split_f32_loop.body
+  (coeffs : Slice Float32) (input : Slice Float32) (n : Std.Usize)
+  (x1 : Slice Float32) (y1 : Slice Float32) (low : Slice Float32)
+  (high : Slice Float32) (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float32) × (Slice Float32) × (Slice Float32) ×
+    (Slice Float32) × Std.Usize) ((Slice Float32) × (Slice Float32) × (Slice
+    Float32) × (Slice Float32)))
+  := do
+  if i < n
+  then
+    let i1 ← 2#usize * i
+    let fl ← Slice.index_usize input i1
+    let i2 ← i1 + 1#usize
+    let fl1 ← Slice.index_usize input i2
+    let ((l, h), x11, y11) ←
+      halfband.downsample_split_step_f32 coeffs x1 y1 fl fl1
+    let s ← Slice.update low i l
+    let s1 ← Slice.update high i h
+    let i3 ← i + 1#usize
+    ok (cont (x11, y11, s, s1, i3))
+  else ok (done (x1, y1, low, high))
+
+/-- [conjure_dsp_lib::halfband::downsample_split_f32]: loop 0:
+    Source: 'src/halfband.rs', lines 628:4-633:5
+    Visibility: public -/
+@[rust_loop]
+def halfband.downsample_split_f32_loop
+  (coeffs : Slice Float32) (x1 : Slice Float32) (y1 : Slice Float32)
+  (input : Slice Float32) (low : Slice Float32) (high : Slice Float32)
+  (n : Std.Usize) (i : Std.Usize) :
+  Result ((Slice Float32) × (Slice Float32) × (Slice Float32) × (Slice
+    Float32))
+  := do
+  loop
+    (fun (x11, y11, low1, high1, i1) => halfband.downsample_split_f32_loop.body
+      coeffs input n x11 y11 low1 high1 i1)
+    (x1, y1, low, high, i)
+
+/-- [conjure_dsp_lib::halfband::downsample_split_f32]:
+    Source: 'src/halfband.rs', lines 618:0-634:1
+    Visibility: public -/
+def halfband.downsample_split_f32
+  (coeffs : Slice Float32) (x1 : Slice Float32) (y1 : Slice Float32)
+  (input : Slice Float32) (low : Slice Float32) (high : Slice Float32) :
+  Result ((Slice Float32) × (Slice Float32) × (Slice Float32) × (Slice
+    Float32))
+  := do
+  let i := Slice.len input
+  let i1 ← i / 2#usize
+  let i2 := Slice.len low
+  let i3 := Slice.len high
+  let n ← halfband.cell_count i1 i2 i3
+  halfband.downsample_split_f32_loop coeffs x1 y1 input low high n 0#usize
+
+/-- [conjure_dsp_lib::halfband::cell_fma_f64]:
+    Source: 'src/halfband.rs', lines 640:0-642:1 -/
+def halfband.cell_fma_f64
+  (a : Float) (x1 : Float) (y1 : Float) (s : Float) : Result Float := do
+  ok (std.f64.mul_add a (Float.sub s y1) x1)
+
+/-- [conjure_dsp_lib::halfband::step_cell_fma_f64]:
+    Source: 'src/halfband.rs', lines 648:0-653:1 -/
+def halfband.step_cell_fma_f64
+  (coeffs : Slice Float) (x1 : Slice Float) (y1 : Slice Float) (i : Std.Usize)
+  (s : Float) :
+  Result (Float × (Slice Float) × (Slice Float))
+  := do
+  let fl ← Slice.index_usize coeffs i
+  let fl1 ← Slice.index_usize x1 i
+  let fl2 ← Slice.index_usize y1 i
+  let t ← halfband.cell_fma_f64 fl fl1 fl2 s
+  let x11 ← Slice.update x1 i s
+  let y11 ← Slice.update y1 i t
+  ok (t, x11, y11)
+
+/-- [conjure_dsp_lib::halfband::run_cells_fma_f64]: loop body 0:
+    Source: 'src/halfband.rs', lines 672:4-676:5 -/
+@[rust_loop_body]
+def halfband.run_cells_fma_f64_loop.body
+  (coeffs : Slice Float) (pairs : Std.Usize) (x1 : Slice Float)
+  (y1 : Slice Float) (p0 : Float) (p1 : Float) (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float) × (Slice Float) × Float × Float ×
+    Std.Usize) ((Slice Float) × (Slice Float) × Float × Float))
+  := do
+  if i < pairs
+  then
+    let i1 ← 2#usize * i
+    let (p01, x11, y11) ← halfband.step_cell_fma_f64 coeffs x1 y1 i1 p0
+    let i2 ← i1 + 1#usize
+    let (p11, x12, y12) ← halfband.step_cell_fma_f64 coeffs x11 y11 i2 p1
+    let i3 ← i + 1#usize
+    ok (cont (x12, y12, p01, p11, i3))
+  else ok (done (x1, y1, p0, p1))
+
+/-- [conjure_dsp_lib::halfband::run_cells_fma_f64]: loop 0:
+    Source: 'src/halfband.rs', lines 672:4-676:5 -/
+@[rust_loop]
+def halfband.run_cells_fma_f64_loop
+  (coeffs : Slice Float) (x1 : Slice Float) (y1 : Slice Float)
+  (pairs : Std.Usize) (p0 : Float) (p1 : Float) (i : Std.Usize) :
+  Result ((Slice Float) × (Slice Float) × Float × Float)
+  := do
+  loop
+    (fun (x11, y11, p01, p11, i1) => halfband.run_cells_fma_f64_loop.body
+      coeffs pairs x11 y11 p01 p11 i1)
+    (x1, y1, p0, p1, i)
+
+/-- [conjure_dsp_lib::halfband::run_cells_fma_f64]:
+    Source: 'src/halfband.rs', lines 659:0-681:1 -/
+def halfband.run_cells_fma_f64
+  (coeffs : Slice Float) (x1 : Slice Float) (y1 : Slice Float) (p0 : Float)
+  (p1 : Float) :
+  Result ((Float × Float) × (Slice Float) × (Slice Float))
+  := do
+  let i := Slice.len coeffs
+  let i1 := Slice.len x1
+  let i2 := Slice.len y1
+  let n ← halfband.cell_count i i1 i2
+  let pairs ← n / 2#usize
+  let (x11, y11, p01, p11) ←
+    halfband.run_cells_fma_f64_loop coeffs x1 y1 pairs p0 p1 0#usize
+  let i3 ← n % 2#usize
+  if i3 = 1#usize
+  then
+    let i4 ← n - 1#usize
+    let (p02, x12, y12) ← halfband.step_cell_fma_f64 coeffs x11 y11 i4 p01
+    ok ((p02, p11), x12, y12)
+  else ok ((p01, p11), x11, y11)
+
+/-- [conjure_dsp_lib::halfband::upsample_step_fma_f64]:
+    Source: 'src/halfband.rs', lines 687:0-689:1
+    Visibility: public -/
+def halfband.upsample_step_fma_f64
+  (coeffs : Slice Float) (x1 : Slice Float) (y1 : Slice Float) (u : Float) :
+  Result ((Float × Float) × (Slice Float) × (Slice Float))
+  := do
+  halfband.run_cells_fma_f64 coeffs x1 y1 u u
+
+/-- [conjure_dsp_lib::halfband::downsample_step_fma_f64]:
+    Source: 'src/halfband.rs', lines 695:0-704:1
+    Visibility: public -/
+def halfband.downsample_step_fma_f64
+  (coeffs : Slice Float) (x1 : Slice Float) (y1 : Slice Float) (u0 : Float)
+  (u1 : Float) :
+  Result (Float × (Slice Float) × (Slice Float))
+  := do
+  let ((p0, p1), x11, y11) ← halfband.run_cells_fma_f64 coeffs x1 y1 u1 u0
+  ok (Float.mul (Float.ofBits 4602678819172646912) (Float.add p0 p1), x11, y11)
+
+/-- [conjure_dsp_lib::halfband::downsample_split_step_fma_f64]:
+    Source: 'src/halfband.rs', lines 710:0-721:1
+    Visibility: public -/
+def halfband.downsample_split_step_fma_f64
+  (coeffs : Slice Float) (x1 : Slice Float) (y1 : Slice Float) (u0 : Float)
+  (u1 : Float) :
+  Result ((Float × Float) × (Slice Float) × (Slice Float))
+  := do
+  let ((p0, p1), x11, y11) ← halfband.run_cells_fma_f64 coeffs x1 y1 u1 u0
+  ok ((Float.mul (Float.add p0 p1) (Float.ofBits 4602678819172646912),
+    Float.sub p0 (Float.mul (Float.add p0 p1)
+    (Float.ofBits 4602678819172646912))), x11, y11)
+
+/-- [conjure_dsp_lib::halfband::upsample_fma_f64]: loop body 0:
+    Source: 'src/halfband.rs', lines 740:4-745:5
+    Visibility: public -/
+@[rust_loop_body]
+def halfband.upsample_fma_f64_loop.body
+  (coeffs : Slice Float) (input : Slice Float) (n : Std.Usize)
+  (x1 : Slice Float) (y1 : Slice Float) (output : Slice Float) (i : Std.Usize)
+  :
+  Result (ControlFlow ((Slice Float) × (Slice Float) × (Slice Float) ×
+    Std.Usize) ((Slice Float) × (Slice Float) × (Slice Float)))
+  := do
+  if i < n
+  then
+    let fl ← Slice.index_usize input i
+    let ((a, b), x11, y11) ← halfband.upsample_step_fma_f64 coeffs x1 y1 fl
+    let i1 ← 2#usize * i
+    let output1 ← Slice.update output i1 a
+    let i2 ← i1 + 1#usize
+    let s ← Slice.update output1 i2 b
+    let i3 ← i + 1#usize
+    ok (cont (x11, y11, s, i3))
+  else ok (done (x1, y1, output))
+
+/-- [conjure_dsp_lib::halfband::upsample_fma_f64]: loop 0:
+    Source: 'src/halfband.rs', lines 740:4-745:5
+    Visibility: public -/
+@[rust_loop]
+def halfband.upsample_fma_f64_loop
+  (coeffs : Slice Float) (x1 : Slice Float) (y1 : Slice Float)
+  (input : Slice Float) (output : Slice Float) (n : Std.Usize) (i : Std.Usize)
+  :
+  Result ((Slice Float) × (Slice Float) × (Slice Float))
+  := do
+  loop
+    (fun (x11, y11, output1, i1) => halfband.upsample_fma_f64_loop.body coeffs
+      input n x11 y11 output1 i1)
+    (x1, y1, output, i)
+
+/-- [conjure_dsp_lib::halfband::upsample_fma_f64]:
+    Source: 'src/halfband.rs', lines 726:0-746:1
+    Visibility: public -/
+def halfband.upsample_fma_f64
+  (coeffs : Slice Float) (x1 : Slice Float) (y1 : Slice Float)
+  (input : Slice Float) (output : Slice Float) :
+  Result ((Slice Float) × (Slice Float) × (Slice Float))
+  := do
+  let i := Slice.len output
+  let half ← i / 2#usize
+  let i1 := Slice.len input
+  let n ← if i1 < half
+            then ok (Slice.len input)
+            else ok half
+  halfband.upsample_fma_f64_loop coeffs x1 y1 input output n 0#usize
+
+/-- [conjure_dsp_lib::halfband::downsample_fma_f64]: loop body 0:
+    Source: 'src/halfband.rs', lines 765:4-768:5
+    Visibility: public -/
+@[rust_loop_body]
+def halfband.downsample_fma_f64_loop.body
+  (coeffs : Slice Float) (input : Slice Float) (n : Std.Usize)
+  (x1 : Slice Float) (y1 : Slice Float) (output : Slice Float) (i : Std.Usize)
+  :
+  Result (ControlFlow ((Slice Float) × (Slice Float) × (Slice Float) ×
+    Std.Usize) ((Slice Float) × (Slice Float) × (Slice Float)))
+  := do
+  if i < n
+  then
+    let i1 ← 2#usize * i
+    let fl ← Slice.index_usize input i1
+    let i2 ← i1 + 1#usize
+    let fl1 ← Slice.index_usize input i2
+    let (fl2, x11, y11) ←
+      halfband.downsample_step_fma_f64 coeffs x1 y1 fl fl1
+    let s ← Slice.update output i fl2
+    let i3 ← i + 1#usize
+    ok (cont (x11, y11, s, i3))
+  else ok (done (x1, y1, output))
+
+/-- [conjure_dsp_lib::halfband::downsample_fma_f64]: loop 0:
+    Source: 'src/halfband.rs', lines 765:4-768:5
+    Visibility: public -/
+@[rust_loop]
+def halfband.downsample_fma_f64_loop
+  (coeffs : Slice Float) (x1 : Slice Float) (y1 : Slice Float)
+  (input : Slice Float) (output : Slice Float) (n : Std.Usize) (i : Std.Usize)
+  :
+  Result ((Slice Float) × (Slice Float) × (Slice Float))
+  := do
+  loop
+    (fun (x11, y11, output1, i1) => halfband.downsample_fma_f64_loop.body
+      coeffs input n x11 y11 output1 i1)
+    (x1, y1, output, i)
+
+/-- [conjure_dsp_lib::halfband::downsample_fma_f64]:
+    Source: 'src/halfband.rs', lines 751:0-769:1
+    Visibility: public -/
+def halfband.downsample_fma_f64
+  (coeffs : Slice Float) (x1 : Slice Float) (y1 : Slice Float)
+  (input : Slice Float) (output : Slice Float) :
+  Result ((Slice Float) × (Slice Float) × (Slice Float))
+  := do
+  let i := Slice.len input
+  let half ← i / 2#usize
+  let i1 := Slice.len output
+  let n ← if half < i1
+            then ok half
+            else ok (Slice.len output)
+  halfband.downsample_fma_f64_loop coeffs x1 y1 input output n 0#usize
+
+/-- [conjure_dsp_lib::halfband::downsample_split_fma_f64]: loop body 0:
+    Source: 'src/halfband.rs', lines 784:4-789:5
+    Visibility: public -/
+@[rust_loop_body]
+def halfband.downsample_split_fma_f64_loop.body
+  (coeffs : Slice Float) (input : Slice Float) (n : Std.Usize)
+  (x1 : Slice Float) (y1 : Slice Float) (low : Slice Float)
+  (high : Slice Float) (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float) × (Slice Float) × (Slice Float) ×
+    (Slice Float) × Std.Usize) ((Slice Float) × (Slice Float) × (Slice
+    Float) × (Slice Float)))
+  := do
+  if i < n
+  then
+    let i1 ← 2#usize * i
+    let fl ← Slice.index_usize input i1
+    let i2 ← i1 + 1#usize
+    let fl1 ← Slice.index_usize input i2
+    let ((l, h), x11, y11) ←
+      halfband.downsample_split_step_fma_f64 coeffs x1 y1 fl fl1
+    let s ← Slice.update low i l
+    let s1 ← Slice.update high i h
+    let i3 ← i + 1#usize
+    ok (cont (x11, y11, s, s1, i3))
+  else ok (done (x1, y1, low, high))
+
+/-- [conjure_dsp_lib::halfband::downsample_split_fma_f64]: loop 0:
+    Source: 'src/halfband.rs', lines 784:4-789:5
+    Visibility: public -/
+@[rust_loop]
+def halfband.downsample_split_fma_f64_loop
+  (coeffs : Slice Float) (x1 : Slice Float) (y1 : Slice Float)
+  (input : Slice Float) (low : Slice Float) (high : Slice Float)
+  (n : Std.Usize) (i : Std.Usize) :
+  Result ((Slice Float) × (Slice Float) × (Slice Float) × (Slice Float))
+  := do
+  loop
+    (fun (x11, y11, low1, high1, i1) =>
+      halfband.downsample_split_fma_f64_loop.body coeffs input n x11 y11 low1
+      high1 i1)
+    (x1, y1, low, high, i)
+
+/-- [conjure_dsp_lib::halfband::downsample_split_fma_f64]:
+    Source: 'src/halfband.rs', lines 774:0-790:1
+    Visibility: public -/
+def halfband.downsample_split_fma_f64
+  (coeffs : Slice Float) (x1 : Slice Float) (y1 : Slice Float)
+  (input : Slice Float) (low : Slice Float) (high : Slice Float) :
+  Result ((Slice Float) × (Slice Float) × (Slice Float) × (Slice Float))
+  := do
+  let i := Slice.len input
+  let i1 ← i / 2#usize
+  let i2 := Slice.len low
+  let i3 := Slice.len high
+  let n ← halfband.cell_count i1 i2 i3
+  halfband.downsample_split_fma_f64_loop coeffs x1 y1 input low high n 0#usize
+
+/-- [conjure_dsp_lib::halfband::cell_fma_f32]:
+    Source: 'src/halfband.rs', lines 796:0-798:1 -/
+def halfband.cell_fma_f32
+  (a : Float32) (x1 : Float32) (y1 : Float32) (s : Float32) :
+  Result Float32
+  := do
+  ok (std.f32.mul_add a (Float32.sub s y1) x1)
+
+/-- [conjure_dsp_lib::halfband::step_cell_fma_f32]:
+    Source: 'src/halfband.rs', lines 804:0-809:1 -/
+def halfband.step_cell_fma_f32
+  (coeffs : Slice Float32) (x1 : Slice Float32) (y1 : Slice Float32)
+  (i : Std.Usize) (s : Float32) :
+  Result (Float32 × (Slice Float32) × (Slice Float32))
+  := do
+  let fl ← Slice.index_usize coeffs i
+  let fl1 ← Slice.index_usize x1 i
+  let fl2 ← Slice.index_usize y1 i
+  let t ← halfband.cell_fma_f32 fl fl1 fl2 s
+  let x11 ← Slice.update x1 i s
+  let y11 ← Slice.update y1 i t
+  ok (t, x11, y11)
+
+/-- [conjure_dsp_lib::halfband::run_cells_fma_f32]: loop body 0:
+    Source: 'src/halfband.rs', lines 828:4-832:5 -/
+@[rust_loop_body]
+def halfband.run_cells_fma_f32_loop.body
+  (coeffs : Slice Float32) (pairs : Std.Usize) (x1 : Slice Float32)
+  (y1 : Slice Float32) (p0 : Float32) (p1 : Float32) (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float32) × (Slice Float32) × Float32 × Float32
+    × Std.Usize) ((Slice Float32) × (Slice Float32) × Float32 × Float32))
+  := do
+  if i < pairs
+  then
+    let i1 ← 2#usize * i
+    let (p01, x11, y11) ← halfband.step_cell_fma_f32 coeffs x1 y1 i1 p0
+    let i2 ← i1 + 1#usize
+    let (p11, x12, y12) ← halfband.step_cell_fma_f32 coeffs x11 y11 i2 p1
+    let i3 ← i + 1#usize
+    ok (cont (x12, y12, p01, p11, i3))
+  else ok (done (x1, y1, p0, p1))
+
+/-- [conjure_dsp_lib::halfband::run_cells_fma_f32]: loop 0:
+    Source: 'src/halfband.rs', lines 828:4-832:5 -/
+@[rust_loop]
+def halfband.run_cells_fma_f32_loop
+  (coeffs : Slice Float32) (x1 : Slice Float32) (y1 : Slice Float32)
+  (pairs : Std.Usize) (p0 : Float32) (p1 : Float32) (i : Std.Usize) :
+  Result ((Slice Float32) × (Slice Float32) × Float32 × Float32)
+  := do
+  loop
+    (fun (x11, y11, p01, p11, i1) => halfband.run_cells_fma_f32_loop.body
+      coeffs pairs x11 y11 p01 p11 i1)
+    (x1, y1, p0, p1, i)
+
+/-- [conjure_dsp_lib::halfband::run_cells_fma_f32]:
+    Source: 'src/halfband.rs', lines 815:0-837:1 -/
+def halfband.run_cells_fma_f32
+  (coeffs : Slice Float32) (x1 : Slice Float32) (y1 : Slice Float32)
+  (p0 : Float32) (p1 : Float32) :
+  Result ((Float32 × Float32) × (Slice Float32) × (Slice Float32))
+  := do
+  let i := Slice.len coeffs
+  let i1 := Slice.len x1
+  let i2 := Slice.len y1
+  let n ← halfband.cell_count i i1 i2
+  let pairs ← n / 2#usize
+  let (x11, y11, p01, p11) ←
+    halfband.run_cells_fma_f32_loop coeffs x1 y1 pairs p0 p1 0#usize
+  let i3 ← n % 2#usize
+  if i3 = 1#usize
+  then
+    let i4 ← n - 1#usize
+    let (p02, x12, y12) ← halfband.step_cell_fma_f32 coeffs x11 y11 i4 p01
+    ok ((p02, p11), x12, y12)
+  else ok ((p01, p11), x11, y11)
+
+/-- [conjure_dsp_lib::halfband::upsample_step_fma_f32]:
+    Source: 'src/halfband.rs', lines 843:0-845:1
+    Visibility: public -/
+def halfband.upsample_step_fma_f32
+  (coeffs : Slice Float32) (x1 : Slice Float32) (y1 : Slice Float32)
+  (u : Float32) :
+  Result ((Float32 × Float32) × (Slice Float32) × (Slice Float32))
+  := do
+  halfband.run_cells_fma_f32 coeffs x1 y1 u u
+
+/-- [conjure_dsp_lib::halfband::downsample_step_fma_f32]:
+    Source: 'src/halfband.rs', lines 851:0-860:1
+    Visibility: public -/
+def halfband.downsample_step_fma_f32
+  (coeffs : Slice Float32) (x1 : Slice Float32) (y1 : Slice Float32)
+  (u0 : Float32) (u1 : Float32) :
+  Result (Float32 × (Slice Float32) × (Slice Float32))
+  := do
+  let ((p0, p1), x11, y11) ← halfband.run_cells_fma_f32 coeffs x1 y1 u1 u0
+  ok (Float32.mul (Float32.ofBits 1056964608) (Float32.add p0 p1), x11, y11)
+
+/-- [conjure_dsp_lib::halfband::downsample_split_step_fma_f32]:
+    Source: 'src/halfband.rs', lines 866:0-877:1
+    Visibility: public -/
+def halfband.downsample_split_step_fma_f32
+  (coeffs : Slice Float32) (x1 : Slice Float32) (y1 : Slice Float32)
+  (u0 : Float32) (u1 : Float32) :
+  Result ((Float32 × Float32) × (Slice Float32) × (Slice Float32))
+  := do
+  let ((p0, p1), x11, y11) ← halfband.run_cells_fma_f32 coeffs x1 y1 u1 u0
+  ok ((Float32.mul (Float32.add p0 p1) (Float32.ofBits 1056964608), Float32.sub
+    p0 (Float32.mul (Float32.add p0 p1) (Float32.ofBits 1056964608))), x11,
+    y11)
+
+/-- [conjure_dsp_lib::halfband::upsample_fma_f32]: loop body 0:
+    Source: 'src/halfband.rs', lines 896:4-901:5
+    Visibility: public -/
+@[rust_loop_body]
+def halfband.upsample_fma_f32_loop.body
+  (coeffs : Slice Float32) (input : Slice Float32) (n : Std.Usize)
+  (x1 : Slice Float32) (y1 : Slice Float32) (output : Slice Float32)
+  (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float32) × (Slice Float32) × (Slice Float32) ×
+    Std.Usize) ((Slice Float32) × (Slice Float32) × (Slice Float32)))
+  := do
+  if i < n
+  then
+    let fl ← Slice.index_usize input i
+    let ((a, b), x11, y11) ← halfband.upsample_step_fma_f32 coeffs x1 y1 fl
+    let i1 ← 2#usize * i
+    let output1 ← Slice.update output i1 a
+    let i2 ← i1 + 1#usize
+    let s ← Slice.update output1 i2 b
+    let i3 ← i + 1#usize
+    ok (cont (x11, y11, s, i3))
+  else ok (done (x1, y1, output))
+
+/-- [conjure_dsp_lib::halfband::upsample_fma_f32]: loop 0:
+    Source: 'src/halfband.rs', lines 896:4-901:5
+    Visibility: public -/
+@[rust_loop]
+def halfband.upsample_fma_f32_loop
+  (coeffs : Slice Float32) (x1 : Slice Float32) (y1 : Slice Float32)
+  (input : Slice Float32) (output : Slice Float32) (n : Std.Usize)
+  (i : Std.Usize) :
+  Result ((Slice Float32) × (Slice Float32) × (Slice Float32))
+  := do
+  loop
+    (fun (x11, y11, output1, i1) => halfband.upsample_fma_f32_loop.body coeffs
+      input n x11 y11 output1 i1)
+    (x1, y1, output, i)
+
+/-- [conjure_dsp_lib::halfband::upsample_fma_f32]:
+    Source: 'src/halfband.rs', lines 882:0-902:1
+    Visibility: public -/
+def halfband.upsample_fma_f32
+  (coeffs : Slice Float32) (x1 : Slice Float32) (y1 : Slice Float32)
+  (input : Slice Float32) (output : Slice Float32) :
+  Result ((Slice Float32) × (Slice Float32) × (Slice Float32))
+  := do
+  let i := Slice.len output
+  let half ← i / 2#usize
+  let i1 := Slice.len input
+  let n ← if i1 < half
+            then ok (Slice.len input)
+            else ok half
+  halfband.upsample_fma_f32_loop coeffs x1 y1 input output n 0#usize
+
+/-- [conjure_dsp_lib::halfband::downsample_fma_f32]: loop body 0:
+    Source: 'src/halfband.rs', lines 921:4-924:5
+    Visibility: public -/
+@[rust_loop_body]
+def halfband.downsample_fma_f32_loop.body
+  (coeffs : Slice Float32) (input : Slice Float32) (n : Std.Usize)
+  (x1 : Slice Float32) (y1 : Slice Float32) (output : Slice Float32)
+  (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float32) × (Slice Float32) × (Slice Float32) ×
+    Std.Usize) ((Slice Float32) × (Slice Float32) × (Slice Float32)))
+  := do
+  if i < n
+  then
+    let i1 ← 2#usize * i
+    let fl ← Slice.index_usize input i1
+    let i2 ← i1 + 1#usize
+    let fl1 ← Slice.index_usize input i2
+    let (fl2, x11, y11) ←
+      halfband.downsample_step_fma_f32 coeffs x1 y1 fl fl1
+    let s ← Slice.update output i fl2
+    let i3 ← i + 1#usize
+    ok (cont (x11, y11, s, i3))
+  else ok (done (x1, y1, output))
+
+/-- [conjure_dsp_lib::halfband::downsample_fma_f32]: loop 0:
+    Source: 'src/halfband.rs', lines 921:4-924:5
+    Visibility: public -/
+@[rust_loop]
+def halfband.downsample_fma_f32_loop
+  (coeffs : Slice Float32) (x1 : Slice Float32) (y1 : Slice Float32)
+  (input : Slice Float32) (output : Slice Float32) (n : Std.Usize)
+  (i : Std.Usize) :
+  Result ((Slice Float32) × (Slice Float32) × (Slice Float32))
+  := do
+  loop
+    (fun (x11, y11, output1, i1) => halfband.downsample_fma_f32_loop.body
+      coeffs input n x11 y11 output1 i1)
+    (x1, y1, output, i)
+
+/-- [conjure_dsp_lib::halfband::downsample_fma_f32]:
+    Source: 'src/halfband.rs', lines 907:0-925:1
+    Visibility: public -/
+def halfband.downsample_fma_f32
+  (coeffs : Slice Float32) (x1 : Slice Float32) (y1 : Slice Float32)
+  (input : Slice Float32) (output : Slice Float32) :
+  Result ((Slice Float32) × (Slice Float32) × (Slice Float32))
+  := do
+  let i := Slice.len input
+  let half ← i / 2#usize
+  let i1 := Slice.len output
+  let n ← if half < i1
+            then ok half
+            else ok (Slice.len output)
+  halfband.downsample_fma_f32_loop coeffs x1 y1 input output n 0#usize
+
+/-- [conjure_dsp_lib::halfband::downsample_split_fma_f32]: loop body 0:
+    Source: 'src/halfband.rs', lines 940:4-945:5
+    Visibility: public -/
+@[rust_loop_body]
+def halfband.downsample_split_fma_f32_loop.body
+  (coeffs : Slice Float32) (input : Slice Float32) (n : Std.Usize)
+  (x1 : Slice Float32) (y1 : Slice Float32) (low : Slice Float32)
+  (high : Slice Float32) (i : Std.Usize) :
+  Result (ControlFlow ((Slice Float32) × (Slice Float32) × (Slice Float32) ×
+    (Slice Float32) × Std.Usize) ((Slice Float32) × (Slice Float32) × (Slice
+    Float32) × (Slice Float32)))
+  := do
+  if i < n
+  then
+    let i1 ← 2#usize * i
+    let fl ← Slice.index_usize input i1
+    let i2 ← i1 + 1#usize
+    let fl1 ← Slice.index_usize input i2
+    let ((l, h), x11, y11) ←
+      halfband.downsample_split_step_fma_f32 coeffs x1 y1 fl fl1
+    let s ← Slice.update low i l
+    let s1 ← Slice.update high i h
+    let i3 ← i + 1#usize
+    ok (cont (x11, y11, s, s1, i3))
+  else ok (done (x1, y1, low, high))
+
+/-- [conjure_dsp_lib::halfband::downsample_split_fma_f32]: loop 0:
+    Source: 'src/halfband.rs', lines 940:4-945:5
+    Visibility: public -/
+@[rust_loop]
+def halfband.downsample_split_fma_f32_loop
+  (coeffs : Slice Float32) (x1 : Slice Float32) (y1 : Slice Float32)
+  (input : Slice Float32) (low : Slice Float32) (high : Slice Float32)
+  (n : Std.Usize) (i : Std.Usize) :
+  Result ((Slice Float32) × (Slice Float32) × (Slice Float32) × (Slice
+    Float32))
+  := do
+  loop
+    (fun (x11, y11, low1, high1, i1) =>
+      halfband.downsample_split_fma_f32_loop.body coeffs input n x11 y11 low1
+      high1 i1)
+    (x1, y1, low, high, i)
+
+/-- [conjure_dsp_lib::halfband::downsample_split_fma_f32]:
+    Source: 'src/halfband.rs', lines 930:0-946:1
+    Visibility: public -/
+def halfband.downsample_split_fma_f32
+  (coeffs : Slice Float32) (x1 : Slice Float32) (y1 : Slice Float32)
+  (input : Slice Float32) (low : Slice Float32) (high : Slice Float32) :
+  Result ((Slice Float32) × (Slice Float32) × (Slice Float32) × (Slice
+    Float32))
+  := do
+  let i := Slice.len input
+  let i1 ← i / 2#usize
+  let i2 := Slice.len low
+  let i3 := Slice.len high
+  let n ← halfband.cell_count i1 i2 i3
+  halfband.downsample_split_fma_f32_loop coeffs x1 y1 input low high n 0#usize
+
 /-- [conjure_dsp_lib::linear_smoother::{impl core::clone::Clone for conjure_dsp_lib::linear_smoother::StateF64}::clone]:
     Source: 'src/linear_smoother.rs', lines 53:9-53:14
     Visibility: public -/

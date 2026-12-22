@@ -75,6 +75,17 @@ public import ConjureDSPLib.Svf.BlockF32
 public import ConjureDSPLib.Svf.Fma
 public import ConjureDSPLib.Svf.FmaF64
 public import ConjureDSPLib.Svf.FmaF32
+public import ConjureDSPLib.Halfband.Basic
+public import ConjureDSPLib.Halfband.Spec
+public import ConjureDSPLib.Halfband.SpecF64
+public import ConjureDSPLib.Halfband.SpecF32
+public import ConjureDSPLib.Halfband.DesignF64
+public import ConjureDSPLib.Halfband.Exact
+public import ConjureDSPLib.Halfband.BridgeF64
+public import ConjureDSPLib.Halfband.BridgeF32
+public import ConjureDSPLib.Halfband.Block
+public import ConjureDSPLib.Halfband.BlockF64
+public import ConjureDSPLib.Halfband.BlockF32
 public import ConjureDSPLib.Delay.Basic
 public import ConjureDSPLib.Delay.SpecF64
 public import ConjureDSPLib.Delay.SpecF32

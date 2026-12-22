@@ -16,7 +16,8 @@ and hold under stated conditions and the assumptions listed [below](#what-is-ass
 
 Every module has `f32` and `f64` versions (functions end in `_f32` / `_f64`, types in `F32` /
 `F64`). The exceptions are `noise::LcgState`, `noise::next_u15` and
-`analog::shelf_sections_needed`, integer code shared by both precisions.
+`analog::shelf_sections_needed`, integer code shared by both precisions, and the design functions
+of `halfband`, which are `f64` only.
 
 - `gain`: multiply by a fixed gain (`apply`), or by a gain that moves in a straight line across a
   block (`ramp`).
@@ -38,6 +39,12 @@ Every module has `f32` and `f64` versions (functions end in `_f32` / `_f64`, typ
 - `svf`: trapezoidal state-variable filter, with design functions for eight shapes (low-pass,
   high-pass, band-pass, notch, all-pass, bell, low shelf, high shelf), whose formulas follow
   A. Simper (Cytomic).
+- `halfband`: half-band low-pass filters for doubling and halving the sample rate, as two chains of
+  first-order all-pass cells that run at the lower rate: `upsample`, `downsample`, and
+  `downsample_split`, which also returns the upper half-band; in slices or one sample at a time
+  (the `_step` ones). The design functions, in `f64`, give the coefficients for a stop-band
+  attenuation and a transition width (`design_f64`) or for a number of coefficients
+  (`design_for_count_f64`). A port of HIIR 1.50 by Laurent de Soras.
 - `delay`: delay line of a whole number of samples, in a buffer the caller owns; a block at a time
   (`process`), or one sample at a time, reading before writing, for feedback (`read`, `write`);
   and reads between samples, by four-point cubic Lagrange interpolation (`read_interp`), also
@@ -84,9 +91,9 @@ With the optional cargo feature `std`, `one_pole`, `smoother`, `allpass1`, `biqu
 have fused multiply-add versions (`step_fma_f64`, `process_fma_f64` and the `_f32` ones, and for
 the smoother also `step_coeff_fma_f64` and `process_coeff_fma_f64`, and for the direct form I
 biquad `step_df1_fma_f64`, `process_df1_fma_f64`, `process_df1_cascade_fma_f64` and
-`process_df1_varying_fma_f64`), and `complex` a fused multiplication (`mul_fma_f64`,
-`mul_fma_f32`); see
-[Fused multiply-add](#fused-multiply-add-the-std-feature).
+`process_df1_varying_fma_f64`), `halfband` of its processing functions (`upsample_fma_f64`,
+`upsample_step_fma_f64` and so on), and `complex` a fused multiplication (`mul_fma_f64`,
+`mul_fma_f32`); see [Fused multiply-add](#fused-multiply-add-the-std-feature).
 
 ## How to use it
 
@@ -169,11 +176,13 @@ processor:
   `lp = g.mul_add(bp, s2)`, `s1 = g.mul_add(hp, bp)`, `s2 = g.mul_add(bp, lp)`,
   `y = m_lp.mul_add(lp, m_hp.mul_add(hp, m_bp·bp))`. The coefficients come from the same
   (unfused) `CoeffsF64::new` and design functions.
+- `halfband::*_fma_*`: each cell `t = a.mul_add(s - y1, x1)`. This one is not checked against
+  clang, and no error bound is proved for it.
 - `complex::mul_fma_*`: `re = a.mul_add(c, -(b·d))`, `im = a.mul_add(d, b·c)`, for
   `(a + ib)·(c + id)`. This one is not checked against clang, and no error bound is proved for
   it.
 
-For the other filters, this is how clang contracts the unfused expressions with its default
+For the others, this is how clang contracts the unfused expressions with its default
 `-ffp-contract=on`, so on Apple silicon each fused step computes the same as the same step
 written in C or C++ and built with clang (worked out outside Lean, not proved: checked against
 Apple clang 17, arm64, -O2). For the SVF that is the step only: clang also fuses
@@ -181,11 +190,11 @@ Apple clang 17, arm64, -O2). For the SVF that is the step only: clang also fuses
 this crate's unfused `CoeffsF64::new`, and the whole filter matches only if `d` is computed
 unfused there too (worked out outside Lean, not proved).
 
-The proofs show that each fused function computes exactly this grouping and never fails, and
-that each fused filter meets the same whole-block error bounds (and, for the smoother, the same
-settling bounds) as its unfused version, with the same constants. The `_of_inputs` and settling
-theorems have exactly the unfused ones' conditions; the others replace the no-overflow condition
-`NoOverflow_*` by `NoOverflowFma_*`, which is about the fused function's own intermediate
+The proofs show that each fused function computes exactly this grouping and never fails, and that
+each fused filter except `halfband` meets the same whole-block error bounds (and, for the smoother,
+the same settling bounds) as its unfused version, with the same constants. The `_of_inputs` and
+settling theorems have exactly the unfused ones' conditions; the others replace the no-overflow
+condition `NoOverflow_*` by `NoOverflowFma_*`, which is about the fused function's own intermediate
 results. Tighter bounds for the fused versions are not proved.
 
 Advice on speed (expected, not measured): where the build cannot assume a fused multiply-add
@@ -216,6 +225,7 @@ substitute for them.
 | `biquad` | From a zero state (or one matching a given history), equals the textbook recurrence in exact arithmetic; whole-block error bound (*); the bilinear transform computes exactly the stated operations (libm modeled, see below), and in exact arithmetic (for `a0 ≠ 0` and `K ≠ 0`, `a0` the normalizing term and `K` the prewarping constant) its formula is the analog section's `H(s)` at `s = (1/K)·(1 - z⁻¹)/(1 + z⁻¹)` (`z` the digital frequency variable, where `H`'s denominator is nonzero), keeps the gains at DC, at Nyquist (the analog limit at infinity) and at the chosen frequency (each where the analog denominator there is nonzero), and gives `\|a2\| < 1` and `\|a1\| < 1 + a2` for `K > 0` and a stable analog second-order section; nothing about the stored coefficients' responses |
 | `biquad`, direct form I (`*_df1_*`) | Computes exactly the stated operations; the new state is the last two inputs and outputs, whatever the coefficients; with one set of coefficients per sample, every output is the step's formula applied to the actual previous inputs and outputs; two blocks in turn give the outputs and final state of one (with per-sample coefficients, when the first block has one set per sample); a cascade is its sections in turn; for one section with fixed coefficients, whole-block error bound against the textbook recurrence (*) |
 | `svf` | Design functions compute exactly the stated operations (libm modeled, see below); whole-block error bound (*) |
+| `halfband` | Processing: error bound for every output of a block of any length, from a zero state, against exact arithmetic; when the state holds a constant (finite, not `-0.0`), that input is kept exactly. In exact arithmetic: the two chains are the polyphase form of the half-band filter `H`; the powers of the low and high bands add up to 1; `H` is 1 at 0 and 0 at half the higher sample rate; up then down is an all-pass filter; the poles are inside the unit circle for coefficients below 1 in size. The design functions compute exactly the stated operations (libm modeled, see below); nothing about the filters they give |
 | `delay` | Exact outputs for any buffer, position and delay; splitting a block changes nothing; reading then writing one sample matches a one-sample block when the delay used is at least 1 (a delay of at least 1 and a buffer of at least 2 samples); the interpolated read computes exactly the stated formula, and at a whole-number delay from 2 to `L - 2` returns the value of the sample `read` returns (a buffer of at most 2^53 samples in `f64`, 2^24 in `f32`, the delay and every sample finite); the read from delay 0 returns the input at a delay of 0 or below, `-∞` or NaN (a buffer of at least 5 samples), and from delay 2 up returns exactly what the interpolated read returns (a finite delay of at least 2, or `+∞`) |
 | `complex` | Addition and multiplication commute and conjugating twice gives the number back, bit for bit (a NaN part is only known to stay NaN); for a finite number, multiplying by one gives its value back; for finite parts and a finite result, each part of a product, and of a quotient (given a nonzero divisor, a finite computed denominator, a scaled denominator that is not tiny, and that libm's `scalbn` scales exactly), is within a stated bound of exact arithmetic; in exact arithmetic, the square root formula squares back to its argument and the quadratic's roots solve the equation (`a ≠ 0`); for real coefficients with the computed `b² - 4ac` at least 0 and no more than half the largest finite value, both computed roots have imaginary part `±0` (given no overflow, divisors that are not tiny, and hypotheses about libm) |
 | `analog` | In exact arithmetic, the formulas are `H(jω)` and `\|H(jω)\|²`, for one section and for a cascade (given no denominator zero at `s = jω`); for finite computed results, `power`'s numerator, denominator and quotient are each within a stated bound of exact arithmetic (the quotient when the denominator's bound is below the exact denominator; the numerator's bound relative apart from underflow terms when `n0·n2 ≤ 0`, the denominator's when `d0·d2 ≤ 0`); no error bound for `response` or the cascades |
@@ -228,13 +238,14 @@ substitute for them.
 | `noise` | Each value is exactly `(r - 16384)/16384` for the generator's output `r`, the same `r` as the C standard's example; from a state below `2^31` (every state after `new` or one step), the state repeats after exactly `2^31` steps; exact mean and mean square over those steps; how often each low bit of the state repeats |
 | `special` | `bessel_i0(±0.0)` is exactly 1, and `bessel_i0(-x)` gives the same bits as `bessel_i0(x)` (a NaN is only known to stay NaN); a finite result is at least 1; for a finite `x` with `\|x\| ≤ 700` (`85` in `f32`) the result is finite and within a relative error of `3.1e-13` (`2.7e-5`) of `I₀(x)`, the sum of the series |
 | fused `one_pole`, `smoother`, `allpass1`, `biquad`, `svf` (`std` feature) | Never fail; compute exactly the stated fused operations; the same whole-block error bounds (and, for the smoother, settling bounds) as the unfused version, with the same constants ((*) for the biquad and the SVF) |
+| fused `halfband` (`std` feature) | Never fail; compute exactly the stated fused operations; no error bound proved |
 | fused `complex` multiplication (`std` feature) | Never fails; computes exactly the stated fused operations; no error bound proved |
 
 (†) Every public DSP function. For the SVF design functions, the bilinear transform
-(`biquad::CoeffsF64::bilinear*` and the `f32` ones), `allpass1::coeff_*`, `complex::sqrt_*`,
-`complex::quad_roots_*`, `analog::extrema_*`, `analog::fractional_slope_*`,
-`analog::butterworth_low_shelf_*`, `analog::lp_to_bp_*`, `analog::cookbook` and `prototype`,
-"never fails" assumes libm's functions never panic.
+(`biquad::CoeffsF64::bilinear*` and the `f32` ones), `allpass1::coeff_*`, `complex::sqrt_*`, the
+design functions of `halfband`, `complex::quad_roots_*`, `analog::extrema_*`,
+`analog::fractional_slope_*`, `analog::butterworth_low_shelf_*`, `analog::lp_to_bp_*`,
+`analog::cookbook` and `prototype`, "never fails" assumes libm's functions never panic.
 
 (*) Given a contraction for the stored coefficients: a way of measuring the filter's two state
 values under which each step, without input, multiplies the measure by at most a fixed factor
@@ -303,6 +314,15 @@ In the namespace `conjure_dsp_lib`; each `_f64` theorem here has an `_f32` count
   `biquad.bilinear_real_stable` (and the `bilinear1_real` ones).
 - `svf`: `svf.process_f64_spec`, `svf.CoeffsF64.low_pass_eq` (and one for each other shape),
   `svf.process_f64_block_error`; in exact arithmetic, `svf.complexPolesContraction`.
+- `halfband`: `halfband.upsample_f64_spec`, `halfband.downsample_f64_spec`,
+  `halfband.downsample_split_f64_spec`, `halfband.upsample_step_f64_const`,
+  `halfband.downsample_step_f64_const`, `halfband.upsample_f64_block_error`,
+  `halfband.downsample_f64_block_error`, `halfband.design_f64_spec` and
+  `halfband.design_for_count_f64_spec` (`f64` only); in exact arithmetic,
+  `halfband.upsample_real_polyphase`, `halfband.downsample_split_real_polyphase`,
+  `halfband.round_trip_real`, `halfband.power_complementary_real`, `halfband.transfer_real_dc`,
+  `halfband.transfer_real_nyquist`, `halfband.normSq_transfer_real_quarter`,
+  `halfband.pole_real_norm_lt_one`.
 - `delay`: `delay.process_f64_ok`, `delay.process_f64_spec`, `delay.process_f64_append`;
   one sample at a time, `delay.read_f64_spec`, `delay.write_f64_spec`,
   `delay.read_write_f64_eq_process`; between samples, `delay.read_interp_f64_ok`,
@@ -368,7 +388,8 @@ In the namespace `conjure_dsp_lib`; each `_f64` theorem here has an `_f32` count
   `biquad.process_fma_f64_spec`, `biquad.process_fma_f64_block_error_of_inputs`,
   `biquad.process_df1_fma_f64_spec`, `biquad.process_df1_fma_f64_block_error_of_inputs`,
   `svf.process_fma_f64_spec`, `svf.process_fma_f64_block_error_of_inputs`,
-  `complex.mul_fma_f64_eq`.
+  `halfband.upsample_fma_f64_spec`, `halfband.downsample_fma_f64_spec`,
+  `halfband.downsample_split_fma_f64_spec`, `complex.mul_fma_f64_eq`.
 
 </details>
 
@@ -394,15 +415,16 @@ In brief; the full list is in
   like Lean's `Float.fma` / `Float32.fma`: done by the processor's instruction or by the
   platform's software routine.
 - **libm.** The one dependency, `libm` 0.2.16, is not translated. Its `tan`, `pow`, `sqrt`, `hypot`,
-  `ilogb`, `scalbn`, `cos` and `sin` (and `tanf`, `powf`, `sqrtf`, `hypotf`, `ilogbf`, `scalbnf`,
-  `cosf`, `sinf`) are modeled as unknown functions that always return, and return the same float for
-  the same arguments. The proofs hold whatever values these functions return, so they don't depend
-  on `libm`'s accuracy; that accuracy is not proved here either. The exceptions, each stated as a
-  hypothesis of the theorems that need it: the error bounds of complex division take that `scalbn`
-  scales exactly where the division calls it, and the theorem that real coefficients give roots with
-  imaginary part `±0` takes that `sqrt` is correctly rounded, that `hypot(x, ±0)` is `|x|`, that
-  `scalbn` keeps zeros, and that `scalbn` scales exactly where the division calls it
-  (`ScalesExactly`). That libm gives the same results on every platform is not proved.
+  `ilogb`, `scalbn`, `cos`, `sin`, `ceil`, `exp`, `log` and `log10` (and `tanf`, `powf`, `sqrtf`,
+  `hypotf`, `ilogbf`, `scalbnf`, `cosf`, `sinf`) are modeled as unknown functions that always
+  return, and return the same float for the same arguments. The proofs hold whatever values these
+  functions return, so they don't depend on `libm`'s accuracy; that accuracy is not proved here
+  either. The exceptions, each stated as a hypothesis of the theorems that need it: the error bounds
+  of complex division take that `scalbn` scales exactly where the division calls it, and the theorem
+  that real coefficients give roots with imaginary part `±0` takes that `sqrt` is correctly rounded,
+  that `hypot(x, ±0)` is `|x|`, that `scalbn` keeps zeros, and that `scalbn` scales exactly where
+  the division calls it (`ScalesExactly`). That libm gives the same results on every platform is not
+  proved.
 - **Filter design.** The frequency responses of the SVF design functions' coefficients are not
   proved, nor the all-pass filter's (that its level is the same at every frequency, and that
   `allpass1::coeff_*` gives a 90° phase shift at the corner frequency), nor that those
@@ -419,6 +441,12 @@ In brief; the full list is in
   coefficients of `1/(s² + s/Q + 1)` fail `|a1| < 1 + a2` at 0.5, 1 and 2 Hz for `Q` = 0.5, 1/√2,
   2 and 10 (measured, not proved). That `|a2| < 1` and `|a1| < 1 + a2` put complex poles inside
   the unit circle is a standard result, not proved in Lean.
+- **Half-band filters.** That the coefficients of `halfband::design_*` give the attenuation and the
+  transition width asked for, and that they lie in `[0, 1)`, is measured, not proved; with many
+  coefficients and a very narrow transition the attenuation falls short (24 coefficients at a
+  transition of 0.001 give 99 dB at the edge of the stop band, where `attenuation_f64` gives 141 dB;
+  measured, not proved). The error bound is from a zero state, for the unfused `upsample_*` and
+  `downsample_*`; none is proved for the high band.
 - **Interpolated delay read.** What `delay::read_interp_*` and `delay::read_interp_with_input_*`
   compute is proved exactly, and the size of the formula in exact arithmetic; no bound on the
   rounded result is proved.
@@ -488,13 +516,14 @@ In brief; the full list is in
 
 - Not a plug-in framework: nothing about plug-in formats, hosts, threads, parameters, saved state
   or user interfaces.
-- Not a complete DSP library: no FFT, no resampling, no SIMD.
+- Not a complete DSP library: no FFT, no resampling other than by 2, no SIMD.
 - No performance claims.
 - Not checked for every input: nothing is validated at run time. For example, the SVF design
   functions are meant for `0 < cutoff_hz < sample_rate_hz / 2`, `q > 0` and a finite `gain_db`,
   and outside those ranges their results may be infinite or NaN; `allpass1::coeff_*` is meant for
   `0 < corner_hz < sample_rate_hz / 2`, and `biquad::CoeffsF64::bilinear*` for
-  `0 < freq_hz < sample_rate_hz / 2`.
+  `0 < freq_hz < sample_rate_hz / 2`; the design functions of `halfband` are meant for a transition
+  width between 0 and 1/2 and an attenuation above 0.
 - The proofs cover the translated code under the assumptions above. They say nothing about the
   machine code a compiler produces.
 

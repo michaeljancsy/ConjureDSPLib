@@ -23,8 +23,8 @@ namespace conjure_dsp_lib.halfband
 
 open conjure_dsp_lib.allpass1 (errBound errGrowth outBound)
 
-/-- In exact arithmetic, output `n` of the all-pass filter on a list is sample `n` of the cell on any
-signal that begins with that list. -/
+/-- In exact arithmetic, output `n` of the all-pass filter on a list is sample `n` of the cell on
+any signal that begins with that list. -/
 theorem filt_real_getElem? (a : ℝ) : ∀ (l : List ℝ) (x y : ℝ) (P : ℕ → ℝ),
     (∀ n (h : n < l.length), l[n] = P n) → ∀ n < l.length,
       (allpass1.filt_real a (x, y) l).2[n]? = some (cellSeq cell_real a x y P n)

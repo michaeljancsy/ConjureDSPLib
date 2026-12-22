@@ -53,6 +53,12 @@ public import ConjureDSPLib.MidSide.SpecF64
 public import ConjureDSPLib.MidSide.SpecF32
 public import ConjureDSPLib.MidSide.BridgeF64
 public import ConjureDSPLib.MidSide.BridgeF32
+public import ConjureDSPLib.Clip.Basic
+public import ConjureDSPLib.Clip.Exact
+public import ConjureDSPLib.Clip.SpecF64
+public import ConjureDSPLib.Clip.SpecF32
+public import ConjureDSPLib.Clip.BridgeF64
+public import ConjureDSPLib.Clip.BridgeF32
 public import ConjureDSPLib.Biquad.SpecF64
 public import ConjureDSPLib.Biquad.SpecF32
 public import ConjureDSPLib.Biquad.Textbook
@@ -118,6 +124,9 @@ public import ConjureDSPLib.Analog.SpecF64
 public import ConjureDSPLib.Analog.SpecF32
 public import ConjureDSPLib.Analog.BridgeF64
 public import ConjureDSPLib.Analog.BridgeF32
+public import ConjureDSPLib.Analog.BandExact
+public import ConjureDSPLib.Analog.BandF64
+public import ConjureDSPLib.Analog.BandF32
 public import ConjureDSPLib.Analog.CookbookExact
 public import ConjureDSPLib.Analog.CookbookF64
 public import ConjureDSPLib.Analog.CookbookF32

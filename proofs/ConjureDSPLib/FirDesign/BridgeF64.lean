@@ -40,7 +40,7 @@ theorem mul_inv_n_f64_exact (t : Float) (bits : ℕ) (hbits : bits ≤ 30) (hf :
     rw [hr0, vals_eq _ _ (by simp), List.getElem_replicate]
   have h := rescale_f64_exact x bits hbits hl
   rw [hr, WP.spec_ok] at h
-  have h0 := h.2 0 (by omega)
+  have h0 := h.2 0 (by rw [hl]; positivity)
   rw [hv, hrv] at h0
   exact h0 hf hs
 

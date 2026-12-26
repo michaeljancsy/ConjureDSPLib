@@ -194,6 +194,13 @@ index, no arithmetic overflow on indices, and it terminates.
 | (the SVF and the biquad, exact arithmetic) | `svf.toBiquadCoords_update`, `svf.poleBiquad_a1`, `svf.poleBiquad_a2` | `Svf/Contraction.lean` | Let `a1 = −(A₁₁ + A₂₂)` and `a2 = A₁₁·A₂₂ − A₁₂·A₂₁` (`svf.poleBiquad`): `a1 = 4g²d + 2gdk − 2` and `a2 = 1 − 2gdk`. The change of coordinates `P(v₁, v₂) = (v₁, −A₂₂·v₁ + A₁₂·v₂)` takes the SVF's state-update map to the biquad's with these `a1`, `a2`: `P(A·v) = T(P·v)` for every pair `v`, with `T(w₁, w₂) = (−a1·w₁ + w₂, −a2·w₁)`. That the SVF has the transfer function of any biquad is not proved. |
 | (SVF `Contraction`s from biquad ones) | `svf.ofBiquad` | `Svf/Contraction.lean` | When `A₁₂ = −2gd ≠ 0`: any biquad `Contraction` for `svf.poleBiquad` (for example `biquad.complexPolesContraction`, `realPolesContraction` or `repeatedPoleContraction`, under their conditions on `a1`, `a2`) gives an `svf.Contraction` with the measure `N(P·v)`, the same `ρ`, `cInf' = cInf·(1 + (1 + \|A₂₂\|)/\|A₁₂\|)` and `K' = K·(1 + \|A₂₂\| + \|A₁₂\|)`. The factor `1 + (1 + \|A₂₂\|)/\|A₁₂\|` grows like `1/(g·d)` as `g` shrinks, and the biquad's `cInf` grows too; with `biquad.complexPolesContraction`, `cInf'` grows like about `1/g²` (worked out outside Lean, not proved). |
 | (the SVF with complex poles) | `svf.complexPolesContraction`, `svf.complexPoleNorm_update`, `svf.complexPolesContraction_bounds`, `svf.normCoeffs_a2_of_d` | `Svf/Contraction.lean` | An `svf.Contraction` when `d > 0`, `g·k > 0` and `k² < 4·(1/d − g·(g + k))`: it measures `(v₁, v₂)` by the length of `(p·v₁, v₂ + (k/2)·v₁)` with `p = √(1/d − g·(g + k) − k²/4)` (the biquad's `complexPoleNorm` for `a1 = −k`, `a2 = 1/d − g·(g + k)`); the state-update map multiplies every pair's measure by exactly `√(1 − 2gdk)`, and `ρ = √(1 − 2gdk)`, `cInf = (1 + \|k\|/2)/p + 1`, `K = p + \|k\|/2 + 1`. When `d·(1 + g·(g + k)) = 1`, `1/d − g·(g + k) = 1`, so `p² = 1 − k²/4`, whatever `g`. |
+| (the SVF and the biquad, exact arithmetic) | `svf.filt_real_eq_biquad`, `svf.filt_real_eq_biquad_zero` (and `svf.bilinear_section_real`) | `Svf/Exact.lean` | **The SVF is a biquad.** When `d·(1 + g·(g + k)) = 1`, the outputs of `svf.filt_real` from any state are those of `biquad.filt_real` from the matching state (`svf.toBiquadState`), and from the zero state those from the zero state, with the coefficients of the bilinear transform with `g` of `(m_hp·s² + m_bp·s + m_lp)/(s² + k·s + 1)` (`svf.section_real`). |
+| (the SVF's designs, exact arithmetic) | `svf.design_real_filt`, `svf.design_real_bilinear`, `svf.design_real_transfer`, `svf.design_real_cutoff`, `svf.design_real_stable` | `Svf/Exact.lean` | **The eight designs.** `svf.design_real shape K q a` is the design function's formula on real numbers, with `K` for `tan(π·cutoff/rate)` and `a` for `A`. For `0 < w0 < π`, `K = tan(w0/2)`, `q > 0` and `a > 0`, its outputs from the zero state are those of the bilinear transform with `K` of the Audio EQ Cookbook's analog section of that shape (`svf.cookbook_real`, from `Analog/CookbookExact.lean`). For `K > 0`, that biquad's transfer function at every complex `z ≠ −1` is the analog section's at `(1/K)·(1 − z⁻¹)/(1 + z⁻¹)`, and it is stable (`\|a2\| < 1` and `\|a1\| < 1 + a2`). At `z = e^(j·w0)`, with `K = tan(w0/2)`, it is the analog section's at `j`. |
+| (the SVF for every `g` and `k`) | `svf.uniformContraction`, `svf.skewSq_update_le` | `Svf/Uniform.lean` | An `svf.Contraction` for every `g > 0` and `k > 0` with `d·(1 + g·(g + k)) = 1`, whether the poles are complex, real or repeated: with `θ = 2k/(4 + k²)`, `N(v) = √(v₁² + v₂² + 2θ·v₁·v₂)`, `ρ = √(1 − (2/3)·g·θ·d²)`, `cInf = 3/2` and `K = 1`. |
+| (the SVF with nearby coefficients) | `svf.step_close`, `svf.withinLocalErr_of_close` | `Svf/Perturb.lean` | When two sets of coefficients differ by at most `δg`, `δk`, `δd` and `δm` (each output weight) (`svf.Close`), one exact step with each, from the same state (both values at most `Sb`) on the same input (at most `M`), gives outputs within `svf.outDiff` and new states whose two differences add up to at most `svf.stateDiff`. |
+| `svf::CoeffsF64::design` | `svf.design_close_f64` (with `svf.near_tan_f64`, `svf.near_d_f64`, `svf.near_weights_f64`, `svf.near_sqrt_f64`; on real numbers, `svf.near_tan`, `svf.near_d`) | `Svf/DesignCloseF64.lean`, `Svf/StoredF64.lean`, `Svf/Tan.lean`, `Svf/Near.lean` | **Accuracy of the stored coefficients.** `svf.Near r n x y`: `x` and `y` are positive and each is at most `rⁿ` times the other; here `r = 1 + 2⁻⁵²`. If the computed `tan(PI * cutoff_hz / sample_rate_hz)` is finite and `Near` `K` with exponent `t`, `q` has a value between `2⁻¹⁰⁰` and `2¹⁰⁰`, and, for the bell and the shelves, `libm.powModel_f64 10 (gain_db / 40)` is in that range and `Near` `a` with exponent `p` and libm's `sqrt` is correctly rounded (`complex.SqrtRounded_f64`), then `design` never fails, and if the `g` and `k` it returns are in that range too, all six coefficients are finite, and `g`, `k` and `d` are within the relative error `r^(2t + 4p + 10) − 1` of `svf.design_real shape K q a`'s, and each output weight within that times the sizes of the three exact weights added. |
+| `svf::CoeffsF64::design`, `process_f64` | `svf.design_process_f64_error` (from `svf.process_f64_design_error` and `svf.process_f64_close_block_error`, `Svf/DesignF64.lean`) | `Svf/EndToEndF64.lean` | **From the cutoff to the output.** Let the cutoff, the rate and `q` have values between `2⁻¹⁰⁰` and `2¹⁰⁰`, `a > 0`, `W < π/2` with `2W ≤ κ·sin(2W)` for a natural number `κ`, and `π·cutoff/rate` and its computed value be at most `W`; let libm's `tan` be finite and `Near` the exact one with exponent `m` for every finite argument above 0 and up to `W` (`svf.TanNear_f64`); and, for the bell and the shelves, let `pow` and `sqrt` be as in the row above. Write `e` for `svf.design_real` at `tan(π·cutoff/rate)`, and `ρ` for `svf.uniformContraction`'s. If the `g` and `k` that `design` returns are between `2⁻¹⁰⁰` and `2¹⁰⁰`, the state is finite and of value 0, every input is finite and at most `M` in size, `Sb ≥ 0`, `(3/2)·(G·M/(1 − ρ) + Ê) ≤ Sb` with `G = inputGain e`, and `V` (below the table) is at most the largest finite value, then `process_f64` never fails and every output is within `(3/2)·outGain e·Ê + Ly'` of the exact output of the bilinear transform of the Cookbook's analog section. Here `Ê = Ls'/(1 − ρ)`, and `Ly'` and `Ls'` (`svf.designErrOut_f64`, `svf.designErrState_f64`) are `Ly` and `Ls` plus `svf.outDiff` and `svf.stateDiff` at the differences of the row above, with `t = m + 3κ`. |
+| `svf::CoeffsF32::design`, `process_f32` | the `_f32` versions of the two rows above | `Svf/DesignCloseF32.lean`, `Svf/StoredF32.lean`, `Svf/DesignF32.lean`, `Svf/EndToEndF32.lean` | The same in binary32, with `r = 1 + 2⁻²³` and the range `2⁻²⁰` to `2²⁰`. |
 | (the SVF with changing coefficients, exact arithmetic) | `svf.svfStep_real_sumSq`, `svf.df1RunVarying_svfStep_real_sumSq_le` | `Svf/Varying.lean` | When `d·(1 + g·(g + k)) = 1`, one step of `svf.svfStep_real` on input 0 changes `s1² + s2²` by exactly `−4·g·k·bp²`, with `bp` the step's band-pass value. So on inputs that are all 0, with one set of coefficients per sample, each satisfying that and `g ≥ 0` and `k ≥ 0`, the final state's `s1² + s2²` is at most the starting state's, however the coefficients change. |
 | `svf_smoothed::step_f64`, `process_f64` | `svf_smoothed.step_f64_eq`, `svf_smoothed.process_f64_spec` (and `control_f64_eq`, `design_eq_designOf_f64`) | `SvfSmoothed/SpecF64.lean` | Never fail. One sample is exactly `smoothedStep_f64`: each of the three smoothers takes a step (`linear_smoother.nextValue_f64`); if the countdown is 0, the coefficients become `designOf_f64`, what `svf::CoeffsF64::design` returns for the shape, the three new values and the sample rate, and the countdown becomes `period P`, the control period `P` with 0 read as 1; one is taken off the countdown; and `svf.svfStep_f64` filters the sample. A block gives the final state and outputs of applying it to each sample in turn (`biquad.df1Run`). |
 | `svf_smoothed::process_f64` | `svf_smoothed.process_f64_append` | `SvfSmoothed/SpecF64.lean` | **Blocks join.** Two blocks one after the other, the second from the state the first left, give the final state and the outputs (joined) of one call on their concatenation, with the same sample rate and control period. |
@@ -1115,8 +1122,10 @@ Also measured, not proved:
   `sqrt` returns a finite value of at least 1 for finite arguments of at least 1
   (`analog.SqrtGeOne_f64`), and for the error, that it is correctly rounded
   (`complex.SqrtRounded_f64`); and `compressor.gainReduction_f64_silence` takes that `log10` returns
-  `-∞` for the size of the sample. That libm meets them is not proved. Nothing about the frequency
-  responses of the coefficients the SVF design functions compute is proved.
+  `-∞` for the size of the sample; and the accuracy of the SVF design functions' coefficients takes
+  that `tan` and `pow` are within a stated number of roundings of the exact values
+  (`svf.TanNear_f64`, `svf.Near`) and that `sqrt` is correctly rounded
+  (`complex.SqrtRounded_f64`). That libm meets them is not proved.
 - The processor does `f32`/`f64` arithmetic in its default mode: round to nearest, with subnormal
   results kept (no flush-to-zero) and subnormal inputs read as they are (no denormals-are-zero),
   and in IEEE single and double precision (not x87 extended precision, as 32-bit x86 without SSE2
@@ -1421,18 +1430,18 @@ Also measured, not proved:
   conditions in the table above, for any stored coefficients for which an `svf.Contraction` of the
   state-update map is given (`svf.process_f64_block_error`, `svf.process_f32_block_error` and their
   `_of_inputs` forms), provided a number `Sb` with `cInf·(R + Ê) ≤ Sb` exists. One is supplied for
+  every `g > 0` and `k > 0` with `d·(1 + g·(g + k)) = 1` exactly (`svf.uniformContraction`), one for
   complex poles (`svf.complexPolesContraction`: `d > 0`, `g·k > 0` and `k² < 4·(1/d − g·(g + k))`),
   and any biquad `Contraction` of `svf.poleBiquad` gives one (`svf.ofBiquad`, when `g·d ≠ 0`), whose
   `cInf` is the biquad's `cInf` times `1 + (1 + |A₂₂|)/|A₁₂|`, a factor that grows like `1/(g·d)`
   as `g` shrinks (the growth worked out outside Lean, not proved). Worked examples are proved only
   for the low-pass values in the SVF table above, whose stored coefficients are worked out outside
   Lean, not proved.
-- Not proved for the state-variable filter: its frequency response, or that it equals any biquad's;
-  stability for all coefficients, including that the coefficients the design functions compute meet
-  the conditions above at every cutoff (they depend on libm's `tan`, outside the model); and that
-  the code matches Zavalishin's filter. Nor, for the design functions (`low_pass` to `high_shelf`),
-  whose names and formulas follow A. Simper (Cytomic), that the coefficients give the named
-  responses.
+- For the SVF's design functions (`low_pass` to `high_shelf`, whose names and formulas follow
+  A. Simper (Cytomic)), `svf.design_process_f64_error` and its `f32` version bound the distance from
+  the exact filter of the same shape under the conditions in the table above. Not proved: that an
+  `Sb` meeting them exists at every cutoff; the accuracy of libm's functions; and that the code
+  matches Zavalishin's filter.
 - Not proved for the smoothed state-variable filter (`svf_smoothed::*`): an error bound across runs
   with different coefficients (the bound above applies, under its conditions, to each run by
   itself); that the filter's state dies away once the input stops while its coefficients change,
@@ -1736,6 +1745,14 @@ Also measured, not proved:
   Cookbook sections, `analog.cookbook.normSq_transfer_real_axis`,
   `analog.cookbook.normSq_transfer_real_at_j` and `analog.cookbook.peaking_real_normSq_at_j` from
   `CookbookExact.lean` (and their `f32` versions).
+- `Svf/Exact.lean`, `Uniform.lean`, `Perturb.lean`, `Near.lean` and `Tan.lean` (real numbers only)
+  are, in turn, the SVF as a biquad and its eight exact designs, one `Contraction` for every `g` and
+  `k`, the effect of nearby coefficients, and how rounding spreads through the design formulas and
+  through `tan`. `StoredF64.lean`, `DesignCloseF64.lean`, `DesignF64.lean` and `EndToEndF64.lean`
+  (and the `F32` ones) apply them to the floating-point code. They reuse the bilinear transform's
+  theorems from `Biquad/`, the Cookbook's sections from `Analog/CookbookExact.lean`,
+  `special.rel_err_f64` from `Special/BesselF64.lean` and the values of 0 and 1 from
+  `Delay/InterpF64.lean`.
 - `Svf/Varying.lean` (real numbers only) is about the SVF step with changing coefficients. It reuses
   `biquad.df1RunVarying` from `Biquad/Df1.lean`, as `Svf/SpecF64.lean` and `Svf/FmaF64.lean` do
   `biquad.df1Run` (and their `F32` versions).

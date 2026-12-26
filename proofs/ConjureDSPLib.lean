@@ -112,7 +112,12 @@ public import ConjureDSPLib.Svf.Tan
 public import ConjureDSPLib.Svf.Varying
 public import ConjureDSPLib.Svf.BlockF64
 public import ConjureDSPLib.Svf.DesignF64
+public import ConjureDSPLib.Svf.StoredF64
+public import ConjureDSPLib.Svf.DesignCloseF64
 public import ConjureDSPLib.Svf.BlockF32
+public import ConjureDSPLib.Svf.DesignF32
+public import ConjureDSPLib.Svf.StoredF32
+public import ConjureDSPLib.Svf.DesignCloseF32
 public import ConjureDSPLib.Svf.Fma
 public import ConjureDSPLib.Svf.FmaF64
 public import ConjureDSPLib.Svf.FmaF32

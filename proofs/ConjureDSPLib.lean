@@ -104,8 +104,12 @@ public import ConjureDSPLib.Svf.SpecF64
 public import ConjureDSPLib.Svf.SpecF32
 public import ConjureDSPLib.Svf.Block
 public import ConjureDSPLib.Svf.Contraction
+public import ConjureDSPLib.Svf.Exact
+public import ConjureDSPLib.Svf.Uniform
+public import ConjureDSPLib.Svf.Perturb
 public import ConjureDSPLib.Svf.Varying
 public import ConjureDSPLib.Svf.BlockF64
+public import ConjureDSPLib.Svf.DesignF64
 public import ConjureDSPLib.Svf.BlockF32
 public import ConjureDSPLib.Svf.Fma
 public import ConjureDSPLib.Svf.FmaF64

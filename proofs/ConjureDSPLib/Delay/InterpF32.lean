@@ -9,8 +9,8 @@ public import ConjureDSPLib.Gain.BridgeF32
 # The interpolated delay read for f32 samples
 
 About `read_interp_f32` from `src/delay.rs`, as Aeneas translated it. Its delay is an `f64`, and its
-samples and arithmetic are `f32`. Write `L` for the buffer's length and `p` for the position. This file
-proves:
+samples and arithmetic are `f32`. Write `L` for the buffer's length and `p` for the position. This
+file proves:
 
 1. `read_interp_f32_short_buffer`, `read_interp_f32_ok`: with `L < 5` it returns `0`; it never
    fails, for every buffer, position and delay.
@@ -125,8 +125,8 @@ theorem read_interp_f32_spec (buffer : Slice Float32) (position : Std.Usize) (de
     (by omega))
   rintro r ⟨hr, hrL⟩
   step*
-  apply WP.spec_bind (wrap_index_spec buffer.len i buffer.length (position.val + buffer.length - k.val)
-    hlv hL0 (by omega))
+  apply WP.spec_bind (wrap_index_spec buffer.len i buffer.length
+    (position.val + buffer.length - k.val) hlv hL0 (by omega))
   rintro r1 ⟨hr1, hr1L⟩
   step*
   apply WP.spec_bind (wrap_index_spec buffer.len i1 buffer.length

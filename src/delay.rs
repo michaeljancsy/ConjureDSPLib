@@ -320,12 +320,12 @@ pub fn read_interp_f64(buffer: &[f64], position: usize, delay: f64) -> f64 {
     wm1 * xm1 + w0 * x0 + w1 * x1 + w2 * x2
 }
 
-/// Reads the delay line between samples, for `f32` samples: the same as [`read_interp_f64`], with
-/// the samples, the weights and the sum in `f32` and the delay in `f64`
-/// (`delay.read_interp_f32_spec`). `n` and `t` are computed as there, in `f64`, and then `t` is
-/// rounded to `f32`. With `delay` finite and `L <= 2^53`, that rounding is the only error in `t`,
-/// at any delay (`delay.read_interp_f32_frac`), and the read at a whole-number delay is that of
-/// [`read_f32`], in value (`delay.read_interp_f32_whole_eq_read`).
+/// Reads the delay line between samples, for `f32` samples: as [`read_interp_f64`], with samples,
+/// weights and sum in `f32` and the delay in `f64` (`delay.read_interp_f32_spec`). `n` and `t` are
+/// computed as there, in `f64`, and then `t` is rounded to `f32`; with `delay` finite and
+/// `L <= 2^53`, that is the only error in `t`, at any delay (`delay.read_interp_f32_frac`). At a
+/// whole-number delay from 2 to `L - 2`, with `L <= 2^53` and the buffer's samples finite, it
+/// returns the value [`read_f32`] returns (`delay.read_interp_f32_whole_eq_read`).
 ///
 /// Keep the delay in `f64` in the caller too: an `f32` near 96,000 samples is a multiple of 1/128
 /// of a sample, so a slowly moving delay moves in steps (follows from IEEE 754 rounding, not

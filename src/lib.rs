@@ -17,8 +17,8 @@
 //! first-order all-pass, biquad, SVF and smoothed SVF (`step_fma_f64`, `process_fma_f64` and the
 //! `f32` ones, and for the smoother `step_coeff_fma_*` and `process_coeff_fma_*`, for the direct
 //! form I biquad `step_df1_fma_*`, `process_df1_fma_*`, `process_df1_cascade_fma_*` and
-//! `process_df1_varying_fma_*`, and the `mixed_fma` versions of its `mixed` functions), of the
-//! half-band filters (`halfband::upsample_fma_*` and the others), of the crossfade
+//! `process_df1_varying_fma_*`, and for the biquad's `mixed` functions the `mixed_fma` ones), of
+//! the half-band filters (`halfband::upsample_fma_*` and the others), of the crossfade
 //! (`crossfade::linear_fma_*` and the others), of `interp2` (`process_fma_*`), of complex
 //! multiplication (`complex::mul_fma_*`) and of partitioned convolution
 //! (`convolution::process_fma_*`, `convolution::process_crossfade_fma_*` and

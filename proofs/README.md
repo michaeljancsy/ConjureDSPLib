@@ -1143,9 +1143,9 @@ Also measured, not proved:
   and saturate at the largest `usize`. This is trusted, as the rest of the translation is
   (`delay::read_interp_*`, `svf_smoothed::ramp_steps_*` and `halfband::coeff_count_f64` use it).
   `toUScalar_usize_val_f64` / `_f32` prove what Lean's conversion gives for finite floats.
-- Aeneas translates the float comparison `delay > 0.0` in `delay::read_interp_with_input_*` to
-  Lean's `Float` / `Float32` comparison `0 < delay`; this is trusted, like the rest of the
-  translation. `delay.zero_lt_f64_iff` / `_f32` prove which floats pass Lean's comparison.
+- Aeneas translates the float comparison `delay > 0.0` in `delay::read_interp_with_input_*` (an
+  `f64` in both versions) to Lean's `Float` comparison `0 < delay`; this is trusted, like the rest
+  of the translation. `delay.zero_lt_f64_iff` proves which floats pass Lean's comparison.
   The comparisons of the position in `output_stage::pan_gains_*` are translated and trusted the
   same way; `special.lt_iff_real_f64`, `output_stage.le_iff_real_f64` and the `_f32` ones
   prove that for finite floats Lean's comparisons are those of their values.
@@ -1646,7 +1646,8 @@ Also measured, not proved:
   `prototype.real_f64_negOne` from `Prototype/SpecF64.lean`, `smoother.coeff_f64_exact` from
   `Smoother/BridgeF64.lean`, `mid_side.eq_of_real_f64_eq` and `mid_side.genericFormat_real_f64` from
   `MidSide/BridgeF64.lean`, `delay.unpack_zero_of_real_eq_zero_f64` from `Delay/InterpInputF64.lean`
-  (and their `f32` versions), `clip.le_iff_unpack_f64` from `Clip/BridgeF64.lean`,
+  (and their `f32` versions, the last from `Delay/InterpF32.lean`),
+  `clip.le_iff_unpack_f64` from `Clip/BridgeF64.lean`,
   `compressor.lt_iff_unpack_f64` and `compressor.isFinite_unpack_f64` from
   `Compressor/BridgeF64.lean` (and their `f32` versions), `special.lt_iff_real_f64`,
   `special.lt_iff_real_f32` and `special.unpacked_lt_eq_not_le` from `Special/Basic.lean` and
@@ -1678,7 +1679,8 @@ Also measured, not proved:
   files: the fused product's spec theorem (`complex.mul_fma_f64_eq`) is in the `Spec` files. It
   reuses `mid_side.genericFormat_real_f64` and `mid_side.eq_of_real_f64_eq` from
   `MidSide/BridgeF64.lean`, `delay.unpack_zero_of_real_eq_zero_f64` from
-  `Delay/InterpInputF64.lean`, and `delay.ite_ok` from `Delay/Basic.lean`.
+  `Delay/InterpInputF64.lean` (the `f32` one from `Delay/InterpF32.lean`), and `delay.ite_ok` from
+  `Delay/Basic.lean`.
 - `Analog/` has `SpecF64.lean`/`SpecF32.lean` (what the translated code computes), `Exact.lean`
   (real numbers only: the formulas are `H(jω)`, its squared magnitude, and the cascade's products;
   `H(0)`, the power at `ω = 0`, and the root of `z + P`), `Basic.lean` (the real-number
@@ -1832,8 +1834,9 @@ Also measured, not proved:
   `MidSide/`, `complex.zero_f64`, `complex.one_f64`, `complex.bne_zero_f64` and
   `complex.mul_one_f64` from `Complex/`, `delay.zero_lt_f64_iff_real`,
   `delay.zero_lt_of_toUScalar_f64` and `delay.unpack_zero_of_real_eq_zero_f64` from
-  `Delay/InterpInputF64.lean`, `toUScalar_usize_val_f64` from `Cast.lean`, `real_neg_f64` from
-  `FmaFacts.lean` (and their `f32` versions) and `noise.set_append_drop` from `Noise/Basic.lean`.
+  `Delay/InterpInputF64.lean` (the `f32` one of the last from `Delay/InterpF32.lean`),
+  `toUScalar_usize_val_f64` from `Cast.lean`, `real_neg_f64` from `FmaFacts.lean` (and their
+  `f32` versions) and `noise.set_append_drop` from `Noise/Basic.lean`.
 - `Stft/` has `Basic.lean` (the magnitudes, for any kind of number, the sizes it accepts, and which
   samples the buffer holds between calls), `Spec.lean` (the size check), `SpecF64.lean`/
   `SpecF32.lean` (what the translated code computes, and the framing), `BridgeF64.lean`/
@@ -1894,10 +1897,10 @@ Also measured, not proved:
   exact-arithmetic size of the formula (`delay.lagrange4_real_abs_le`), the samples of the read from
   delay 0 (`delay.tapIn`), and that in exact arithmetic it reproduces cubics and is continuous
   (`delay.interpIn_real_cubic`, `delay.interpIn_real_continuous`);
-  `Delay/InterpF64.lean`/`InterpF32.lean` prove what `read_interp_f64`/`_f32` compute (the `f32`
-  one from the `f64` one's facts about the delay, and `CastToF32.lean`), and
+  `Delay/InterpF64.lean`/`InterpF32.lean` prove what `read_interp_f64`/`_f32` compute and
   `Delay/InterpInputF64.lean`/`InterpInputF32.lean` what `read_interp_with_input_f64`/`_f32`
-  compute.
+  compute. The `f32` files take their facts about the delay from the `f64` ones, and use
+  `CastToF32.lean`.
 - `Limiter/` has `Exact.lean` (real numbers only: the limiter in exact arithmetic, no clipping, the
   overshoot and eq. 16), `Basic.lean` (real numbers only: the argument for no clipping with room for
   rounding errors, shared by `Exact.lean` and both precisions), `Buffer.lean` (lists only: a write

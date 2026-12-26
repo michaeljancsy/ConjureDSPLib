@@ -328,8 +328,8 @@ pub fn read_interp_f64(buffer: &[f64], position: usize, delay: f64) -> f64 {
 /// [`read_f32`], in value (`delay.read_interp_f32_whole_eq_read`).
 ///
 /// Keep the delay in `f64` in the caller too: an `f32` near 96,000 samples is a multiple of 1/128
-/// of a sample (follows from IEEE 754 rounding, not proved), and a slowly moving delay then moves
-/// in steps, which adds noise.
+/// of a sample, so a slowly moving delay moves in steps (follows from IEEE 754 rounding, not
+/// proved).
 pub fn read_interp_f32(buffer: &[f32], position: usize, delay: f64) -> f32 {
     let len = buffer.len();
     if len < 5 {

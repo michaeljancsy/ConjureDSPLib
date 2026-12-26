@@ -155,7 +155,7 @@ structure complex.QuadRootsF32 where
   x2 : complex.ComplexF32
 
 /-- [conjure_dsp_lib::biquad::CoeffsF64]
-    Source: 'src/biquad.rs', lines 382:0-393:1
+    Source: 'src/biquad.rs', lines 381:0-392:1
     Visibility: public -/
 structure biquad.CoeffsF64 where
   b0 : Float
@@ -163,6 +163,13 @@ structure biquad.CoeffsF64 where
   b2 : Float
   a1 : Float
   a2 : Float
+
+/-- [conjure_dsp_lib::biquad::StateF64]
+    Source: 'src/biquad.rs', lines 471:0-476:1
+    Visibility: public -/
+structure biquad.StateF64 where
+  s1 : Float
+  s2 : Float
 
 /-- [conjure_dsp_lib::biquad::CoeffsF32]
     Source: 'src/biquad.rs', lines 501:0-512:1
@@ -174,22 +181,15 @@ structure biquad.CoeffsF32 where
   a1 : Float32
   a2 : Float32
 
-/-- [conjure_dsp_lib::biquad::StateF64]
-    Source: 'src/biquad.rs', lines 472:0-477:1
-    Visibility: public -/
-structure biquad.StateF64 where
-  s1 : Float
-  s2 : Float
-
 /-- [conjure_dsp_lib::biquad::StateF32]
-    Source: 'src/biquad.rs', lines 572:0-577:1
+    Source: 'src/biquad.rs', lines 531:0-536:1
     Visibility: public -/
 structure biquad.StateF32 where
   s1 : Float32
   s2 : Float32
 
 /-- [conjure_dsp_lib::biquad::Df1StateF64]
-    Source: 'src/biquad.rs', lines 671:0-680:1
+    Source: 'src/biquad.rs', lines 630:0-639:1
     Visibility: public -/
 structure biquad.Df1StateF64 where
   x1 : Float
@@ -198,7 +198,7 @@ structure biquad.Df1StateF64 where
   y2 : Float
 
 /-- [conjure_dsp_lib::biquad::Df1StateF32]
-    Source: 'src/biquad.rs', lines 735:0-744:1
+    Source: 'src/biquad.rs', lines 694:0-703:1
     Visibility: public -/
 structure biquad.Df1StateF32 where
   x1 : Float32

@@ -1,8 +1,7 @@
 //! Biquad coefficients from the closed forms of R. Bristow-Johnson's *Audio EQ Cookbook*; the
 //! parent module documents the formulas and what is proved.
 
-use super::{CoeffsF32, CoeffsF64};
-use core::f32::consts::PI as PI_F32;
+use super::CoeffsF64;
 use core::f64::consts::PI as PI_F64;
 
 impl CoeffsF64 {
@@ -37,29 +36,11 @@ impl CoeffsF64 {
     }
 }
 
-impl CoeffsF32 {
-    /// [`CoeffsF64::band_pass`] in `f32`, with `libm::sinf`, `libm::cosf` and
-    /// `core::f32::consts::PI` (`biquad.CoeffsF32.band_pass_eq`).
-    pub fn band_pass(center_hz: f32, sample_rate_hz: f32, q: f32) -> Self {
-        let w0 = 2.0 * PI_F32 * center_hz / sample_rate_hz;
-        let alpha = libm::sinf(w0) / (2.0 * q);
-        let a0 = 1.0 + alpha;
-        let b0 = alpha / a0;
-        Self {
-            b0,
-            b1: 0.0,
-            b2: -b0,
-            a1: (-2.0 * libm::cosf(w0)) / a0,
-            a2: (1.0 - alpha) / a0,
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
-    use super::super::{process_f32, process_f64, StateF32, StateF64};
+    use super::super::{process_f64, StateF64};
     use super::*;
-    use crate::analog::cookbook::{band_pass_peak_f32, band_pass_peak_f64};
+    use crate::analog::cookbook::band_pass_peak_f64;
 
     const FS: f64 = 48000.0;
     const CENTERS: [f64; 5] = [100.0, 440.0, 1000.0, 8000.0, 20000.0];
@@ -90,11 +71,6 @@ mod tests {
         [c.b0, c.b1, c.b2, c.a1, c.a2]
     }
 
-    /// `f32` coefficients widened to `f64` (exactly).
-    fn arr32(c: &CoeffsF32) -> [f64; 5] {
-        [c.b0, c.b1, c.b2, c.a1, c.a2].map(f64::from)
-    }
-
     /// `|H(e^{jw})|` from an impulse response `h`, as `|Σ h[n]·e^{-jwn}|`.
     fn measured(h: impl Iterator<Item = f64>, w: f64) -> f64 {
         let (mut re, mut im) = (0.0, 0.0);
@@ -105,28 +81,24 @@ mod tests {
         libm::sqrt(re * re + im * im)
     }
 
-    /// The response at the center is 1 (magnitude 1 and phase 0) within `1e-11` in `f64` and
-    /// `1e-2` in `f32`, and the magnitude at DC and Nyquist is at most `1e-12` and `1e-3`.
+    /// The response at the center is 1 (magnitude 1 and phase 0) within `1e-11`, and
+    /// the magnitude at DC and Nyquist is at most `1e-12`.
     #[test]
     fn unit_gain_at_center_and_zeros_at_dc_and_nyquist() {
         for f in CENTERS {
             for q in QS {
-                let c64 = arr64(&CoeffsF64::band_pass(f, FS, q));
-                let c32 = arr32(&CoeffsF32::band_pass(f as f32, FS as f32, q as f32));
-                for (c, center_tol, zero_tol) in [(c64, 1e-11, 1e-12), (c32, 1e-2, 1e-3)] {
-                    let (re, im) = response(c, radians(f));
-                    assert!((re - 1.0).abs() <= center_tol, "{f} {q} {re}");
-                    assert!(im.abs() <= center_tol, "{f} {q} {im}");
-                    assert!(magnitude(c, 0.0) <= zero_tol, "{f} {q}");
-                    assert!(magnitude(c, PI_F64) <= zero_tol, "{f} {q}");
-                }
+                let c = arr64(&CoeffsF64::band_pass(f, FS, q));
+                let (re, im) = response(c, radians(f));
+                assert!((re - 1.0).abs() <= 1e-11, "{f} {q} {re}");
+                assert!(im.abs() <= 1e-11, "{f} {q} {im}");
+                assert!(magnitude(c, 0.0) <= 1e-12, "{f} {q}");
+                assert!(magnitude(c, PI_F64) <= 1e-12, "{f} {q}");
             }
         }
     }
 
     /// The same gains measured from 16384 samples of the impulse response, for centers from
-    /// 440 Hz up: 1 at the center and 0 at DC and Nyquist, within `1e-10` in `f64` and `1e-3`
-    /// in `f32`.
+    /// 440 Hz up: 1 at the center and 0 at DC and Nyquist, within `1e-10`.
     #[test]
     fn impulse_response_gains() {
         for f in &CENTERS[1..] {
@@ -135,15 +107,9 @@ mod tests {
                 h64[0] = 1.0;
                 let c = CoeffsF64::band_pass(*f, FS, q);
                 process_f64(&c, &mut StateF64::default(), &mut h64);
-                let mut h32 = [0.0f32; 16384];
-                h32[0] = 1.0;
-                let c = CoeffsF32::band_pass(*f as f32, FS as f32, q as f32);
-                process_f32(&c, &mut StateF32::default(), &mut h32);
                 for (w, gain) in [(radians(*f), 1.0), (0.0, 0.0), (PI_F64, 0.0)] {
                     let g = measured(h64.iter().copied(), w);
                     assert!((g - gain).abs() <= 1e-10, "{f} {q} {w} {g}");
-                    let g = measured(h32.iter().map(|&x| f64::from(x)), w);
-                    assert!((g - gain).abs() <= 1e-3, "{f} {q} {w} {g}");
                 }
             }
         }
@@ -170,7 +136,7 @@ mod tests {
     }
 
     /// The coefficients agree with the bilinear transform of the Cookbook's analog section
-    /// `(s/Q)/(s² + s/Q + 1)`, within 16 times the precision's `EPSILON`.
+    /// `(s/Q)/(s² + s/Q + 1)`, within `16.0 * f64::EPSILON`.
     #[test]
     fn matches_the_bilinear_transform() {
         for f in CENTERS {
@@ -180,115 +146,81 @@ mod tests {
                 for (x, y) in a.iter().zip(b) {
                     assert!((x - y).abs() <= 16.0 * f64::EPSILON, "{f} {q} {x} {y}");
                 }
-                let (f, fs, q) = (f as f32, FS as f32, q as f32);
-                let a = arr32(&CoeffsF32::band_pass(f, fs, q));
-                let b = arr32(&CoeffsF32::bilinear(&band_pass_peak_f32(q), f, fs));
-                for (x, y) in a.iter().zip(b) {
-                    let tol = 16.0 * f64::from(f32::EPSILON);
-                    assert!((x - y).abs() <= tol, "{f} {q} {x} {y}");
-                }
             }
         }
     }
 
-    /// In `f32`, rounding can break the stability conditions at very low frequencies: at
-    /// 48 kHz, the stored coefficients fail `|a1| < 1 + a2` at 0.5 Hz for `Q` = 0.5, 1/√2, 2 and
-    /// 10, and at 1 Hz for `Q` = 1/√2 and 10. Compared in `f64`, where `1 + a2` is exact here.
+    const ODD: [f64; 10] = [
+        0.0,
+        -0.0,
+        -1.0,
+        1000.0,
+        24000.0,
+        48000.0,
+        1e30,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        f64::NAN,
+    ];
+
     #[test]
-    fn stored_f32_coefficients_can_fail_at_low_frequencies() {
-        const Q0: f32 = core::f32::consts::FRAC_1_SQRT_2;
-        let cases: [(f32, &[f32]); 2] = [(0.5, &[0.5, Q0, 2.0, 10.0]), (1.0, &[Q0, 10.0])];
-        for (f, qs) in cases {
-            for &q in qs {
-                let c = CoeffsF32::band_pass(f, 48000.0, q);
-                assert!(f64::from(c.a1.abs()) >= 1.0 + f64::from(c.a2), "{f} {q}");
+    fn matches_its_formula() {
+        for f in CENTERS {
+            for q in QS {
+                let w0 = 2.0 * PI_F64 * f / FS;
+                let alpha = libm::sin(w0) / (2.0 * q);
+                let a0 = 1.0 + alpha;
+                let c = CoeffsF64::band_pass(f, FS, q);
+                assert_eq!(c.b0.to_bits(), (alpha / a0).to_bits());
+                // `b2 = -b0` is also `(-alpha) / a0`.
+                assert_eq!(c.b2.to_bits(), (-alpha / a0).to_bits());
+                assert_eq!(c.a1.to_bits(), (-2.0 * libm::cos(w0) / a0).to_bits());
+                assert_eq!(c.a2.to_bits(), ((1.0 - alpha) / a0).to_bits());
             }
         }
     }
 
-    macro_rules! exact_tests {
-        ($name:ident, $t:ty, $coeffs:ident, $sin:path, $cos:path, $pi:expr) => {
-            mod $name {
-                use super::*;
-
-                const ODD: [$t; 10] = [
-                    0.0,
-                    -0.0,
-                    -1.0,
-                    1000.0,
-                    24000.0,
-                    48000.0,
-                    1e30,
-                    <$t>::INFINITY,
-                    <$t>::NEG_INFINITY,
-                    <$t>::NAN,
-                ];
-
-                #[test]
-                fn matches_its_formula() {
-                    for f in CENTERS {
-                        for q in QS {
-                            let (f, fs, q) = (f as $t, FS as $t, q as $t);
-                            let w0 = 2.0 * $pi * f / fs;
-                            let alpha = $sin(w0) / (2.0 * q);
-                            let a0 = 1.0 + alpha;
-                            let c = $coeffs::band_pass(f, fs, q);
-                            assert_eq!(c.b0.to_bits(), (alpha / a0).to_bits());
-                            // `b2 = -b0` is also `(-alpha) / a0`.
-                            assert_eq!(c.b2.to_bits(), (-alpha / a0).to_bits());
-                            assert_eq!(c.a1.to_bits(), (-2.0 * $cos(w0) / a0).to_bits());
-                            assert_eq!(c.a2.to_bits(), ((1.0 - alpha) / a0).to_bits());
-                        }
+    /// For ordinary and extreme arguments: no panic, `b1` is `+0.0`, and `b2` is
+    /// `-b0`, bit for bit unless `b0` is NaN.
+    #[test]
+    fn numerator_is_exact() {
+        for f in ODD {
+            for fs in ODD {
+                for q in ODD {
+                    let c = CoeffsF64::band_pass(f, fs, q);
+                    assert_eq!(c.b1.to_bits(), 0.0f64.to_bits());
+                    if c.b0.is_nan() {
+                        assert!(c.b2.is_nan());
+                    } else {
+                        assert_eq!(c.b2.to_bits(), (-c.b0).to_bits());
                     }
-                }
-
-                /// For ordinary and extreme arguments: no panic, `b1` is `+0.0`, and `b2` is
-                /// `-b0`, bit for bit unless `b0` is NaN.
-                #[test]
-                fn numerator_is_exact() {
-                    for f in ODD {
-                        for fs in ODD {
-                            for q in ODD {
-                                let c = $coeffs::band_pass(f, fs, q);
-                                assert_eq!(c.b1.to_bits(), (0.0 as $t).to_bits());
-                                if c.b0.is_nan() {
-                                    assert!(c.b2.is_nan());
-                                } else {
-                                    assert_eq!(c.b2.to_bits(), (-c.b0).to_bits());
-                                }
-                            }
-                        }
-                    }
-                }
-
-                #[test]
-                fn outside_the_intended_ranges() {
-                    // `q = 0` makes `alpha` infinite.
-                    let c = $coeffs::band_pass(1000.0, 48000.0, 0.0);
-                    assert!(c.b0.is_nan() && c.b2.is_nan() && c.a2.is_nan());
-                    assert_eq!(c.a1, 0.0);
-                    // A NaN argument makes every coefficient but `b1` NaN.
-                    let nan = <$t>::NAN;
-                    for (f, fs, q) in [
-                        (nan, 48000.0, 1.0),
-                        (1000.0, nan, 1.0),
-                        (1000.0, 48000.0, nan),
-                    ] {
-                        let c = $coeffs::band_pass(f, fs, q);
-                        assert!(c.b0.is_nan() && c.b2.is_nan());
-                        assert!(c.a1.is_nan() && c.a2.is_nan());
-                    }
-                    // Above half the sample rate the coefficients can be finite but unstable.
-                    let c = $coeffs::band_pass(30000.0, 48000.0, 1.0);
-                    assert!((c.a2 - 2.09).abs() < 0.01 && c.a1.is_finite());
-                    // At 0 Hz the numerator is 0 and both poles are at z = 1.
-                    let c = $coeffs::band_pass(0.0, 48000.0, 1.0);
-                    assert_eq!((c.b0, c.b2, c.a1, c.a2), (0.0, 0.0, -2.0, 1.0));
                 }
             }
-        };
+        }
     }
 
-    exact_tests!(f64_exact, f64, CoeffsF64, libm::sin, libm::cos, PI_F64);
-    exact_tests!(f32_exact, f32, CoeffsF32, libm::sinf, libm::cosf, PI_F32);
+    #[test]
+    fn outside_the_intended_ranges() {
+        // `q = 0` makes `alpha` infinite.
+        let c = CoeffsF64::band_pass(1000.0, 48000.0, 0.0);
+        assert!(c.b0.is_nan() && c.b2.is_nan() && c.a2.is_nan());
+        assert_eq!(c.a1, 0.0);
+        // A NaN argument makes every coefficient but `b1` NaN.
+        let nan = f64::NAN;
+        for (f, fs, q) in [
+            (nan, 48000.0, 1.0),
+            (1000.0, nan, 1.0),
+            (1000.0, 48000.0, nan),
+        ] {
+            let c = CoeffsF64::band_pass(f, fs, q);
+            assert!(c.b0.is_nan() && c.b2.is_nan());
+            assert!(c.a1.is_nan() && c.a2.is_nan());
+        }
+        // Above half the sample rate the coefficients can be finite but unstable.
+        let c = CoeffsF64::band_pass(30000.0, 48000.0, 1.0);
+        assert!((c.a2 - 2.09).abs() < 0.01 && c.a1.is_finite());
+        // At 0 Hz the numerator is 0 and both poles are at z = 1.
+        let c = CoeffsF64::band_pass(0.0, 48000.0, 1.0);
+        assert_eq!((c.b0, c.b2, c.a1, c.a2), (0.0, 0.0, -2.0, 1.0));
+    }
 }

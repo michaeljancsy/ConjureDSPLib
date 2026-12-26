@@ -116,33 +116,33 @@ theorem process_f32_close_block_error (c : CoeffsF32) (e : CoeffsReal) (C : Cont
   rw [hbuf, hst]
   exact ⟨List.forall₂_map_left_iff.mp h.1, h.2⟩
 
-/-- **From the design to the output, with rounding.** Let `0 < w0 < π` (the cutoff in radians per
-sample), `q > 0` and `a > 0`, and let `e` be the exact design of a shape, `design_real` at
-`tan(w0/2)`, with `C` the `uniformContraction` for `e`. Let the stored coefficients `c` be finite
-and `Close` to `e`, the state start at zero, every input be finite and at most `M` in size, and
-`Sb ≥ 0` and `stepValueBound_f32 c M Sb` satisfy the conditions of
-`process_f32_close_block_error`. Then `process_f32` never fails, and every output is within
-`outGain e·(3/2)·Ê + closeErrOut_f32 c e δg δk δd δm M Sb`, with
-`Ê = closeErrState_f32 c e δg δk δd M Sb/(1 − ρ)`, of the output that the bilinear transform of the
-Audio EQ Cookbook's analog section gives in exact arithmetic for the same inputs. -/
-theorem process_f32_design_error (shape : Shape) (w0 q a : ℝ) (h0 : 0 < w0) (hπ : w0 < Real.pi)
+/-- **From the design to the output, with rounding.** Let `K > 0` (`tan(w0/2)` for a cutoff of `w0`
+radians per sample), `q > 0` and `a > 0`, and let `e` be the exact design of a shape, `design_real
+shape K q a`, with `C` the `uniformContraction` for `e`. Let the stored coefficients `c` be finite
+and `Close` to `e`, the state start at zero, every input be finite and at most `M` in size, and `Sb
+≥ 0` and `stepValueBound_f32 c M Sb` satisfy the conditions of `process_f32_close_block_error`. Then
+`process_f32` never fails, and every output is within `outGain e·(3/2)·Ê + closeErrOut_f32 c e δg δk
+δd δm M Sb`, with `Ê = closeErrState_f32 c e δg δk δd M Sb/(1 − ρ)`, of the output that the bilinear
+transform of the Audio EQ Cookbook's analog section with `K` gives in exact arithmetic for the same
+inputs. -/
+theorem process_f32_design_error (shape : Shape) (K q a : ℝ) (hK : 0 < K)
     (hq : 0 < q) (ha : 0 < a) (c : CoeffsF32) {δg δk δd δm : ℝ} (state : StateF32)
     (buf : Slice Float32) (M Sb : ℝ) (hc : CoeffsFinite_f32 c)
-    (hclose : Close (realCoeffs_f32 c) (design_real shape (Real.tan (w0 / 2)) q a) δg δk δd δm)
+    (hclose : Close (realCoeffs_f32 c) (design_real shape K q a) δg δk δd δm)
     (hs1 : state.s1.isFinite = true) (hs2 : state.s2.isFinite = true)
     (hz1 : real_f32 state.s1 = 0) (hz2 : real_f32 state.s2 = 0)
     (hin : ∀ x ∈ buf.val, x.isFinite = true ∧ |real_f32 x| ≤ M) (hM0 : 0 ≤ M) (hSb : 0 ≤ Sb) :
-    let e := design_real shape (Real.tan (w0 / 2)) q a
-    let hp := design_real_pos shape (Real.tan (w0 / 2)) q a (tan_half_pos w0 h0 hπ) hq ha
+    let e := design_real shape K q a
+    let hp := design_real_pos shape K q a hK hq ha
     let C := uniformContraction e hp.1 hp.2
-      (design_real_d shape _ q a (tan_half_pos w0 h0 hπ) hq ha)
+      (design_real_d shape _ q a hK hq ha)
     let Ê := closeErrState_f32 c e δg δk δd M Sb / (1 - C.ρ)
     3 / 2 * (inputGain e * M / (1 - C.ρ) + Ê) ≤ Sb →
     stepValueBound_f32 c M Sb ≤ maxFinite_f32 →
     process_f32 c state buf ⦃ fun r =>
       List.Forall₂ (fun y z => |real_f32 y - z| ≤ outGain e * (3 / 2) * Ê +
           closeErrOut_f32 c e δg δk δd δm M Sb) r.2.val
-        (biquad.filt_real (biquad.bilinear_real (cookbook_real shape q a) (Real.tan (w0 / 2)))
+        (biquad.filt_real (biquad.bilinear_real (cookbook_real shape q a) K)
           (0, 0) (buf.val.map real_f32)).2 ⦄ := by
   intro e hp C Ê hS hcap
   have hst : realState_f32 state = (0, 0) := by simp [realState_f32, hz1, hz2]
@@ -154,7 +154,8 @@ theorem process_f32_design_error (shape : Shape) (w0 q a : ℝ) (h0 : 0 < w0) (h
       simpa [C, uniformContraction, Ê] using hS) hcap
   apply WP.spec_mono h
   rintro r ⟨hy, -⟩
-  rw [hst, design_real_filt shape w0 q a h0 hπ hq ha] at hy
+  rw [hst, filt_real_eq_biquad_zero _ (design_real_d shape K q a hK hq ha),
+    design_real_bilinear shape K q a hq ha] at hy
   simpa [stateErrBound, C, uniformContraction, Ê] using hy
 
 end conjure_dsp_lib.svf

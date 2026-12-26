@@ -17,7 +17,8 @@ and hold under stated conditions and the assumptions listed [below](#what-is-ass
 Every module has `f32` and `f64` versions (functions end in `_f32` / `_f64`, types in `F32` /
 `F64`). The exceptions are `noise::LcgState`, `noise::next_u15`, `analog::shelf_sections_needed`,
 `fft_real::trig_len`, `convolution::two_stage_sizes` and `convolution::TwoStageSizes`, integer code
-shared by both precisions, and the design functions of `halfband`, which are `f64` only.
+shared by both precisions; the design functions of `halfband` and `biquad`, which are `f64` only;
+and the `mixed` functions of `biquad`, which filter `f32` audio with `f64` coefficients and state.
 
 - `gain`: multiply by a fixed gain (`apply`), or by a gain that moves in a straight line across a
   block (`ramp`).
@@ -462,8 +463,9 @@ noted.
   `biquad.process_df1_f64_block_error_of_inputs`; `f32` audio with `f64` inside,
   `biquad.process_mixed_f32_spec`, `biquad.process_mixed_f32_block_error_of_inputs`,
   `biquad.process_df1_cascade_mixed_f32_spec`,
-  `biquad.process_df1_mixed_f32_block_error_of_inputs`; bilinear transform,
-  `biquad.CoeffsF64.bilinear_eq`, `biquad.CoeffsF64.bilinear1_eq`; in exact arithmetic,
+  `biquad.process_df1_mixed_f32_block_error_of_inputs`; the coefficient designs (`f64` only, from
+  here to the end of this entry): bilinear transform, `biquad.CoeffsF64.bilinear_eq`,
+  `biquad.CoeffsF64.bilinear1_eq`; in exact arithmetic,
   `biquad.bilinear_real_transfer`, `biquad.bilinear_real_dc`, `biquad.bilinear_real_nyquist`,
   `biquad.bilinear_real_match`, `biquad.bilinear_real_stable` (and the `bilinear1_real` ones);
   first-order sections, `biquad.bilinear_first_order_f64`, `biquad.bilinear1_stable_f64`,

@@ -858,7 +858,9 @@ With the cargo feature `std`, the crate also has `one_pole::step_fma_f64` / `pro
 `crossfade::linear_step_fma_f64` / `linear_fma_f64` and `equal_power_step_fma_f64` /
 `equal_power_fma_f64`, `interp2::process_fma_f64`, `complex::mul_fma_f64`,
 `convolution::process_fma_f64`, `process_crossfade_fma_f64` and `process_two_stage_fma_f64`, and
-their `_f32` versions. They call Rust's `mul_add`, which Aeneas translates to Lean's `Float.fma` /
+their `_f32` versions; and, for `f32` audio only, `biquad::step_mixed_fma_f32`,
+`process_mixed_fma_f32`, `step_df1_mixed_fma_f32`, `process_df1_mixed_fma_f32`,
+`process_df1_cascade_mixed_fma_f32` and `process_df1_varying_mixed_fma_f32`. They call Rust's `mul_add`, which Aeneas translates to Lean's `Float.fma` /
 `Float32.fma`: `x·y + z` computed exactly and rounded once (Lean core's model
 `Float.Model.UnpackedFloat.fma`). Which products are fused is fixed by the code, on every
 processor:

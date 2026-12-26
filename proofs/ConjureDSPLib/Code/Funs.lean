@@ -7230,7 +7230,7 @@ def bypass.set_bypassed_f64
   ok { state with fade := sf }
 
 /-- [conjure_dsp_lib::delay::process_f64]: loop body 0:
-    Source: 'src/delay.rs', lines 114:4-126:5
+    Source: 'src/delay.rs', lines 115:4-127:5
     Visibility: public -/
 @[rust_loop_body]
 def delay.process_f64_loop.body
@@ -7259,7 +7259,7 @@ def delay.process_f64_loop.body
   else ok (done (buffer, w, audio))
 
 /-- [conjure_dsp_lib::delay::process_f64]: loop 0:
-    Source: 'src/delay.rs', lines 114:4-126:5
+    Source: 'src/delay.rs', lines 115:4-127:5
     Visibility: public -/
 @[rust_loop]
 def delay.process_f64_loop
@@ -7273,7 +7273,7 @@ def delay.process_f64_loop
     (buffer, audio, w, r, i)
 
 /-- [conjure_dsp_lib::delay::process_f64]:
-    Source: 'src/delay.rs', lines 93:0-128:1
+    Source: 'src/delay.rs', lines 94:0-129:1
     Visibility: public -/
 def delay.process_f64
   (buffer : Slice Float) (position : Std.Usize) (delay_samples : Std.Usize)
@@ -7514,7 +7514,7 @@ def bypass.set_bypassed_f32
   ok { state with fade := sf }
 
 /-- [conjure_dsp_lib::delay::process_f32]: loop body 0:
-    Source: 'src/delay.rs', lines 153:4-165:5
+    Source: 'src/delay.rs', lines 154:4-166:5
     Visibility: public -/
 @[rust_loop_body]
 def delay.process_f32_loop.body
@@ -7543,7 +7543,7 @@ def delay.process_f32_loop.body
   else ok (done (buffer, w, audio))
 
 /-- [conjure_dsp_lib::delay::process_f32]: loop 0:
-    Source: 'src/delay.rs', lines 153:4-165:5
+    Source: 'src/delay.rs', lines 154:4-166:5
     Visibility: public -/
 @[rust_loop]
 def delay.process_f32_loop
@@ -7557,7 +7557,7 @@ def delay.process_f32_loop
     (buffer, audio, w, r, i)
 
 /-- [conjure_dsp_lib::delay::process_f32]:
-    Source: 'src/delay.rs', lines 132:0-167:1
+    Source: 'src/delay.rs', lines 133:0-168:1
     Visibility: public -/
 def delay.process_f32
   (buffer : Slice Float32) (position : Std.Usize) (delay_samples : Std.Usize)
@@ -13973,7 +13973,7 @@ def crossfade.equal_power_fma_f32
   crossfade.equal_power_fma_f32_loop fade «from» «to» n 0#usize
 
 /-- [conjure_dsp_lib::delay::read_f64]:
-    Source: 'src/delay.rs', lines 183:0-197:1
+    Source: 'src/delay.rs', lines 184:0-198:1
     Visibility: public -/
 def delay.read_f64
   (buffer : Slice Float) (position : Std.Usize) (delay_samples : Std.Usize) :
@@ -13995,7 +13995,7 @@ def delay.read_f64
     Slice.index_usize buffer r
 
 /-- [conjure_dsp_lib::delay::write_f64]:
-    Source: 'src/delay.rs', lines 205:0-214:1
+    Source: 'src/delay.rs', lines 206:0-215:1
     Visibility: public -/
 def delay.write_f64
   (buffer : Slice Float) (position : Std.Usize) (x : Float) :
@@ -14015,7 +14015,7 @@ def delay.write_f64
          ok (buffer1, next)
 
 /-- [conjure_dsp_lib::delay::read_f32]:
-    Source: 'src/delay.rs', lines 218:0-232:1
+    Source: 'src/delay.rs', lines 219:0-233:1
     Visibility: public -/
 def delay.read_f32
   (buffer : Slice Float32) (position : Std.Usize) (delay_samples : Std.Usize) :
@@ -14037,7 +14037,7 @@ def delay.read_f32
     Slice.index_usize buffer r
 
 /-- [conjure_dsp_lib::delay::write_f32]:
-    Source: 'src/delay.rs', lines 236:0-245:1
+    Source: 'src/delay.rs', lines 237:0-246:1
     Visibility: public -/
 def delay.write_f32
   (buffer : Slice Float32) (position : Std.Usize) (x : Float32) :
@@ -14057,7 +14057,7 @@ def delay.write_f32
          ok (buffer1, next)
 
 /-- [conjure_dsp_lib::delay::read_interp_f64]:
-    Source: 'src/delay.rs', lines 286:0-320:1
+    Source: 'src/delay.rs', lines 287:0-321:1
     Visibility: public -/
 def delay.read_interp_f64
   (buffer : Slice Float) (position : Std.Usize) (delay : Float) :
@@ -14118,17 +14118,17 @@ def delay.read_interp_f64
       x2))
 
 /-- [conjure_dsp_lib::delay::read_interp_f32]:
-    Source: 'src/delay.rs', lines 327:0-361:1
+    Source: 'src/delay.rs', lines 333:0-367:1
     Visibility: public -/
 def delay.read_interp_f32
-  (buffer : Slice Float32) (position : Std.Usize) (delay : Float32) :
+  (buffer : Slice Float32) (position : Std.Usize) (delay : Float) :
   Result Float32
   := do
   let len := Slice.len buffer
   if len < 5#usize
   then ok (Float32.ofBits 0)
   else
-    let whole ← lift (Float32.toUScalar .Usize delay)
+    let whole ← lift (Float.toUScalar .Usize delay)
     let (n, t) ←
       if whole < 2#usize
       then ok (2#usize, (Float32.ofBits 0))
@@ -14138,8 +14138,9 @@ def delay.read_interp_f32
         if whole > i
         then ok (i, (Float32.ofBits 1065353216))
         else
-          let fl ← lift (UScalar.toFloat32 whole)
-          ok (whole, Float32.sub delay fl)
+          let fl ← lift (UScalar.toFloat whole)
+          let fl1 ← lift (Float.castToFloat32 (Float.sub delay fl))
+          ok (whole, fl1)
     let w ← position % len
     let k ← n + 2#usize
     let r ← if k <= w
@@ -14178,7 +14179,7 @@ def delay.read_interp_f32
       (Float32.ofBits 1065353216))) (Float32.ofBits 1086324736)) x2))
 
 /-- [conjure_dsp_lib::delay::read_interp_with_input_f64]:
-    Source: 'src/delay.rs', lines 419:0-458:1
+    Source: 'src/delay.rs', lines 425:0-464:1
     Visibility: public -/
 def delay.read_interp_with_input_f64
   (buffer : Slice Float) (position : Std.Usize) (delay : Float) (x : Float) :
@@ -14246,20 +14247,20 @@ def delay.read_interp_with_input_f64
     else ok x
 
 /-- [conjure_dsp_lib::delay::read_interp_with_input_f32]:
-    Source: 'src/delay.rs', lines 466:0-505:1
+    Source: 'src/delay.rs', lines 473:0-512:1
     Visibility: public -/
 def delay.read_interp_with_input_f32
-  (buffer : Slice Float32) (position : Std.Usize) (delay : Float32)
-  (x : Float32) :
+  (buffer : Slice Float32) (position : Std.Usize) (delay : Float) (x : Float32)
+  :
   Result Float32
   := do
   let len := Slice.len buffer
   if len < 5#usize
   then ok (Float32.ofBits 0)
   else
-    if delay > (Float32.ofBits 0)
+    if delay > (Float.ofBits 0)
     then
-      let whole ← lift (Float32.toUScalar .Usize delay)
+      let whole ← lift (Float.toUScalar .Usize delay)
       let i ← len - 3#usize
       let (n, t) ←
         if whole > i
@@ -14269,8 +14270,9 @@ def delay.read_interp_with_input_f32
           let n1 ← if whole = 0#usize
                      then ok 1#usize
                      else ok whole
-          let fl ← lift (UScalar.toFloat32 n1)
-          ok (n1, Float32.sub delay fl)
+          let fl ← lift (UScalar.toFloat n1)
+          let fl1 ← lift (Float.castToFloat32 (Float.sub delay fl))
+          ok (n1, fl1)
       let w ← position % len
       let k ← n + 2#usize
       let r ← if k <= w

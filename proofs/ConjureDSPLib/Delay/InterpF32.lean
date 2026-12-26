@@ -1,15 +1,15 @@
 module
 
 public import ConjureDSPLib.Delay.SpecF32
-public import ConjureDSPLib.Delay.Interp
-public import ConjureDSPLib.Cast
+public import ConjureDSPLib.Delay.InterpF64
+public import ConjureDSPLib.CastToF32
 public import ConjureDSPLib.Gain.BridgeF32
-public import FloatLib.Floats.Formats.BinaryInterchange.Analysis.Sterbenz
 
 /-!
-# The interpolated delay read in f32
+# The interpolated delay read for f32 samples
 
-About `read_interp_f32` from `src/delay.rs`, as Aeneas translated it. Write `L` for the buffer's
+About `read_interp_f32` from `src/delay.rs`, as Aeneas translated it. Its delay is an `f64`, and its
+samples and arithmetic are `f32`. Write `L` for the buffer's
 length and `p` for the position. This file proves:
 
 1. `read_interp_f32_short_buffer`, `read_interp_f32_ok`: with `L < 5` it returns `0`; it never
@@ -19,11 +19,11 @@ length and `p` for the position. This file proves:
    result is exactly `lagrange4_f32 t xm1 x0 x1 x2`, where `xm1`, `x0`, `x1`, `x2` are the buffer's
    elements at `(p + L - k) mod L` for `k = n - 1, n, n + 1, n + 2`: the samples `read_f32` returns
    at those delays (`read_f32_spec`).
-3. `read_interp_f32_frac`: for a finite `delay` of value `D`, `5 ≤ L ≤ 2^24`, the fraction `t` is
-   finite with value between 0 and 1: `n = 2`, `t = 0` when `D < 2`; `n = ⌊D⌋` and `t = D - n`
-   exactly when `2 ≤ D < L - 2`; and `n = L - 3`, `t = 1` when `D ≥ L - 2`.
+3. `read_interp_f32_frac`: for a finite `delay` of value `D`, `5 ≤ L ≤ 2^53`, the fraction `t` is
+   finite with value between 0 and 1: `n = 2`, `t = 0` when `D < 2`; `n = ⌊D⌋` and `t` is `D - n`
+   rounded to binary32 when `2 ≤ D < L - 2`; and `n = L - 3`, `t = 1` when `D ≥ L - 2`.
 4. `read_interp_f32_whole`, `read_interp_f32_whole_eq_read`: at a whole-number delay
-   `2 ≤ D ≤ L - 2`, with `L ≤ 2^24` and every sample in the buffer finite, the result has the same
+   `2 ≤ D ≤ L - 2`, with `L ≤ 2^53` and every sample in the buffer finite, the result has the same
    value as the sample at delay `D`, the one `read_f32` returns.
 -/
 
@@ -31,17 +31,22 @@ length and `p` for the position. This file proves:
 
 open Aeneas Aeneas.Std Result
 open FloatLib.Floats FloatLib.Floats.ExecFloat.Binary FloatLib.Floats.Formats.BinaryInterchange
-open conjure_dsp_lib.gain (castNat_f32 usize_toFloat32_eq_castNat_f32)
+open conjure_dsp_lib.gain (castNat_f64 usize_toFloat_eq_castNat_f64)
 
 namespace conjure_dsp_lib.delay
 
+set_option maxRecDepth 100000 in
+/-- `1.0_f64 as f32` is `1.0_f32`. -/
+theorem castToFloat32_one : Float.castToFloat32 1 = 1 := by rfl
+
+set_option maxRecDepth 100000 in
+/-- `0.0_f64 as f32` is `0.0_f32`. -/
+theorem castToFloat32_pos_zero : Float.castToFloat32 0 = 0 := by rfl
+
 /-- The sample index `n` and the fraction `t` that `read_interp_f32` uses, for a buffer of length
-`L`: with `whole` the translated `delay as usize`, `(2, 0)` if `whole < 2`, `(L - 3, 1)` if
-`whole > L - 3`, and `(whole, delay - castNat_f32 whole)` otherwise. -/
-def interpPoint_f32 (L : ℕ) (delay : Float32) : ℕ × Float32 :=
-  let whole := (Float32.toUScalar .Usize delay).val
-  if whole < 2 then (2, 0) else if L - 3 < whole then (L - 3, 1)
-  else (whole, delay - castNat_f32 whole)
+`L`: those of `read_interp_f64` (`interpPoint_f64`), with `t` converted to `f32`. -/
+def interpPoint_f32 (L : ℕ) (delay : Float) : ℕ × Float32 :=
+  ((interpPoint_f64 L delay).1, Float.castToFloat32 (interpPoint_f64 L delay).2)
 
 /-- The four-point Lagrange formula, as the code computes it in binary32: weights
 `-(t·(t - 1)·(t - 2))/6`, `(t + 1)·(t - 1)·(t - 2)·0.5`, `-((t + 1)·t·(t - 2))·0.5` and
@@ -53,46 +58,44 @@ def lagrange4_f32 (t xm1 x0 x1 x2 : Float32) : Float32 :=
 
 /-- The branch of `read_interp_f32` that computes `(n, t)` never fails and gives
 `interpPoint_f32`. -/
-theorem interpPoint_f32_spec (buffer : Slice Float32) (delay : Float32) (hL : 5 ≤ buffer.length) :
-    (if Float32.toUScalar .Usize delay < 2#usize then ok (2#usize, (Float32.ofBits 0))
+theorem interpPoint_f32_spec (buffer : Slice Float32) (delay : Float) (hL : 5 ≤ buffer.length) :
+    (if Float.toUScalar .Usize delay < 2#usize then ok (2#usize, (Float32.ofBits 0))
       else do
         let i ← Slice.len buffer - 3#usize
-        if Float32.toUScalar .Usize delay > i then ok (i, (Float32.ofBits 1065353216))
-        else ok (Float32.toUScalar .Usize delay,
-          Float32.sub delay (UScalar.toFloat32 (Float32.toUScalar .Usize delay)))) ⦃ nt =>
+        if Float.toUScalar .Usize delay > i then ok (i, (Float32.ofBits 1065353216))
+        else ok (Float.toUScalar .Usize delay, Float.castToFloat32
+          (Float.sub delay (UScalar.toFloat (Float.toUScalar .Usize delay))))) ⦃ nt =>
       nt.1.val = (interpPoint_f32 buffer.length delay).1 ∧
         nt.2 = (interpPoint_f32 buffer.length delay).2 ⦄ := by
   have hlv : (Slice.len buffer).val = buffer.length := Slice.len_val buffer
-  unfold interpPoint_f32
+  unfold interpPoint_f32 interpPoint_f64
   split
   · rename_i h
-    have : (Float32.toUScalar .Usize delay).val < 2 := by scalar_tac
+    have : (Float.toUScalar .Usize delay).val < 2 := by scalar_tac
     simp only [this, ite_true, WP.spec_ok]
-    exact ⟨rfl, rfl⟩
+    exact ⟨rfl, castToFloat32_pos_zero.symm⟩
   · rename_i h
-    have h2 : ¬ (Float32.toUScalar .Usize delay).val < 2 := by scalar_tac
+    have h2 : ¬ (Float.toUScalar .Usize delay).val < 2 := by scalar_tac
     simp only [h2, ite_false]
     step*
-    · have h3 : buffer.length - 3 < (Float32.toUScalar .Usize delay).val := by scalar_tac
+    · have h3 : buffer.length - 3 < (Float.toUScalar .Usize delay).val := by scalar_tac
       simp only [h3, ite_true]
-      exact ⟨by scalar_tac, rfl⟩
-    · have h3 : ¬ buffer.length - 3 < (Float32.toUScalar .Usize delay).val := by scalar_tac
-      simp only [h3, ite_false, usize_toFloat32_eq_castNat_f32]
+      exact ⟨by scalar_tac, castToFloat32_one.symm⟩
+    · have h3 : ¬ buffer.length - 3 < (Float.toUScalar .Usize delay).val := by scalar_tac
+      simp only [h3, ite_false, usize_toFloat_eq_castNat_f64]
       and_intros <;> trivial
 
 /-- `2 ≤ n ≤ L - 3`, for `L ≥ 5`. -/
-theorem interpPoint_f32_fst_le (L : ℕ) (delay : Float32) (hL : 5 ≤ L) :
-    2 ≤ (interpPoint_f32 L delay).1 ∧ (interpPoint_f32 L delay).1 ≤ L - 3 := by
-  unfold interpPoint_f32
-  dsimp only
-  split_ifs <;> simp <;> omega
+theorem interpPoint_f32_fst_le (L : ℕ) (delay : Float) (hL : 5 ≤ L) :
+    2 ≤ (interpPoint_f32 L delay).1 ∧ (interpPoint_f32 L delay).1 ≤ L - 3 :=
+  interpPoint_f64_fst_le L delay hL
 
 /-- **What it reads and computes.** For `L = buffer.length ≥ 5`, with
 `(n, t) = interpPoint_f32 L delay`: `read_interp_f32` never fails, and returns exactly
 `lagrange4_f32 t xm1 x0 x1 x2`, where `xm1`, `x0`, `x1` and `x2` are the buffer's elements at
 `(position + L - k) mod L` for `k = n - 1`, `n`, `n + 1` and `n + 2` (the samples `read_f32`
 returns at those delays, `read_f32_spec`). -/
-theorem read_interp_f32_spec (buffer : Slice Float32) (position : Std.Usize) (delay : Float32)
+theorem read_interp_f32_spec (buffer : Slice Float32) (position : Std.Usize) (delay : Float)
     (hL : 5 ≤ buffer.length) :
     read_interp_f32 buffer position delay ⦃ y =>
       ∃ xm1 x0 x1 x2,
@@ -155,13 +158,13 @@ theorem read_interp_f32_spec (buffer : Slice Float32) (position : Std.Usize) (de
 
 /-- With fewer than 5 samples in the buffer, `read_interp_f32` never fails and returns `0`. -/
 theorem read_interp_f32_short_buffer (buffer : Slice Float32) (position : Std.Usize)
-    (delay : Float32) (hL : buffer.length < 5) : read_interp_f32 buffer position delay = ok 0 := by
+    (delay : Float) (hL : buffer.length < 5) : read_interp_f32 buffer position delay = ok 0 := by
   have h : Slice.len buffer < 5#usize := by scalar_tac
   simp only [read_interp_f32, h, ite_true]
   rfl
 
 /-- `read_interp_f32` never fails, for every buffer, position and delay. -/
-theorem read_interp_f32_ok (buffer : Slice Float32) (position : Std.Usize) (delay : Float32) :
+theorem read_interp_f32_ok (buffer : Slice Float32) (position : Std.Usize) (delay : Float) :
     ∃ y, read_interp_f32 buffer position delay = ok y := by
   rcases Nat.lt_or_ge buffer.length 5 with h | h
   · exact ⟨_, read_interp_f32_short_buffer buffer position delay h⟩
@@ -179,105 +182,56 @@ theorem real_f32_one' : real_f32 1 = 1 := by
     Model.unpackedToReal_finite, Formats.Flocq.bpow_binaryRadix]
   norm_num
 
-/-- **The fraction.** For a finite `delay` of value `D` and `5 ≤ L ≤ 2^24` (and `L` at most the
+/-- The conversion to `f32` of a finite `t` of value between -1 and 1: finite, of value that of `t`
+rounded to binary32, and between any two of -1, 0 and 1 that `t` is between. -/
+theorem castToFloat32_unit (t : Float) (hf : t.isFinite = true) (h1 : -1 ≤ real_f64 t)
+    (h2 : real_f64 t ≤ 1) :
+    (Float.castToFloat32 t).isFinite = true ∧
+      real_f32 (Float.castToFloat32 t) = Model.roundAt FloatFormat.binary32 (real_f64 t) ∧
+      -1 ≤ real_f32 (Float.castToFloat32 t) ∧ real_f32 (Float.castToFloat32 t) ≤ 1 ∧
+      (0 ≤ real_f64 t → 0 ≤ real_f32 (Float.castToFloat32 t)) ∧
+      (real_f64 t ≤ 0 → real_f32 (Float.castToFloat32 t) ≤ 0) := by
+  have hm : (1 : ℝ) ≤ maxFinite_f32 := by
+    have hm := maxFinite_f32_ge
+    have : (1 : ℝ) ≤ 2 ^ 124 := one_le_pow₀ (by norm_num)
+    generalize (2 : ℝ) ^ 124 = B at hm this
+    linarith
+  obtain ⟨f, v⟩ := castToFloat32_real t hf ((abs_le.mpr ⟨h1, h2⟩).trans hm)
+  refine ⟨f, v, ?_, ?_, fun h => ?_, fun h => ?_⟩ <;> rw [v]
+  · have := Model.roundAt_mono FloatFormat.binary32 h1
+    rwa [show Model.roundAt FloatFormat.binary32 (-1) = -Model.roundAt FloatFormat.binary32 1 from
+      Model.roundAt_neg _ _, Model.roundAt_one] at this
+  · have := Model.roundAt_mono FloatFormat.binary32 h2
+    rwa [Model.roundAt_one] at this
+  · have := Model.roundAt_mono FloatFormat.binary32 h
+    rwa [Model.roundAt_zero] at this
+  · have := Model.roundAt_mono FloatFormat.binary32 h
+    rwa [Model.roundAt_zero] at this
+
+/-- **The fraction.** For a finite `delay` of value `D` and `5 ≤ L ≤ 2^53` (and `L` at most the
 number of `usize` values, as every buffer length is), with `(n, t) = interpPoint_f32 L delay`:
 `t` is finite and its value is between 0 and 1. When `D < 2`, `n = 2` and `t` has value 0; when
-`2 ≤ D < L - 2`, `n = ⌊D⌋` and `t` has value exactly `D - n`, the fractional part of `D`; when
-`D ≥ L - 2`, `n = L - 3` and `t` has value 1. -/
-theorem read_interp_f32_frac (L : ℕ) (delay : Float32) (hL : 5 ≤ L) (hL53 : L ≤ 2 ^ 24)
+`2 ≤ D < L - 2`, `n = ⌊D⌋` and `t` has the value of `D - n`, the fractional part of `D`, rounded
+once, to binary32; when `D ≥ L - 2`, `n = L - 3` and `t` has value 1. -/
+theorem read_interp_f32_frac (L : ℕ) (delay : Float) (hL : 5 ≤ L) (hL53 : L ≤ 2 ^ 53)
     (hLs : L ≤ USize.size) (hfin : delay.isFinite = true) :
     (interpPoint_f32 L delay).2.isFinite = true ∧
       0 ≤ real_f32 (interpPoint_f32 L delay).2 ∧ real_f32 (interpPoint_f32 L delay).2 ≤ 1 ∧
-      (real_f32 delay < 2 →
+      (real_f64 delay < 2 →
         (interpPoint_f32 L delay).1 = 2 ∧ real_f32 (interpPoint_f32 L delay).2 = 0) ∧
-      (2 ≤ real_f32 delay → real_f32 delay < (L : ℝ) - 2 →
-        (interpPoint_f32 L delay).1 = ⌊real_f32 delay⌋₊ ∧
-          real_f32 (interpPoint_f32 L delay).2 = real_f32 delay - ⌊real_f32 delay⌋₊) ∧
-      ((L : ℝ) - 2 ≤ real_f32 delay →
+      (2 ≤ real_f64 delay → real_f64 delay < (L : ℝ) - 2 →
+        (interpPoint_f32 L delay).1 = ⌊real_f64 delay⌋₊ ∧
+          real_f32 (interpPoint_f32 L delay).2 =
+            Model.roundAt FloatFormat.binary32 (real_f64 delay - ⌊real_f64 delay⌋₊)) ∧
+      ((L : ℝ) - 2 ≤ real_f64 delay →
         (interpPoint_f32 L delay).1 = L - 3 ∧ real_f32 (interpPoint_f32 L delay).2 = 1) := by
-  have hw := toUScalar_usize_val_f32 delay hfin
-  set D := real_f32 delay with hD
-  set W := ⌊D⌋₊ with hW
-  have hzero : (0 : Float32).isFinite = true := by decide
-  have hone : (1 : Float32).isFinite = true := by decide
-  have hL2 : ((L - 2 : ℕ) : ℝ) = (L : ℝ) - 2 := by rw [Nat.cast_sub (by omega)]; norm_num
-  -- The three cases, by the value of `D`.
-  have low : D < 2 → interpPoint_f32 L delay = (2, 0) := by
-    intro h
-    have : W < 2 := by
-      rcases lt_or_ge D 0 with h0 | h0
-      · rw [hW, Nat.floor_eq_zero.mpr (by linarith)]; omega
-      · exact (Nat.floor_lt h0).mpr (by exact_mod_cast h)
-    unfold interpPoint_f32
-    simp only [hw, show min W (USize.size - 1) < 2 by omega, ite_true]
-  have high : (L : ℝ) - 2 ≤ D → interpPoint_f32 L delay = (L - 3, 1) := by
-    intro h
-    have : L - 2 ≤ W := Nat.le_floor (by rw [hL2]; exact h)
-    unfold interpPoint_f32
-    simp only [hw, show ¬ min W (USize.size - 1) < 2 by omega,
-      show L - 3 < min W (USize.size - 1) by omega, ite_true, ite_false]
-  have mid : 2 ≤ D → D < (L : ℝ) - 2 →
-      interpPoint_f32 L delay = (W, delay - castNat_f32 W) ∧ 2 ≤ W ∧ W ≤ L - 3 := by
-    intro h1 h2
-    have hW2 : 2 ≤ W := Nat.le_floor (by exact_mod_cast h1)
-    have hWL : W < L - 2 := (Nat.floor_lt (by linarith)).mpr (by rw [hL2]; exact h2)
-    refine ⟨?_, hW2, by omega⟩
-    unfold interpPoint_f32
-    simp only [hw, show min W (USize.size - 1) = W by omega, show ¬ W < 2 by omega,
-      show ¬ L - 3 < W by omega, ite_false]
-  -- In the middle case the subtraction is exact (Sterbenz's lemma).
-  have midval : 2 ≤ D → D < (L : ℝ) - 2 →
-      (delay - castNat_f32 W).isFinite = true ∧ real_f32 (delay - castNat_f32 W) = D - W := by
-    intro h1 h2
-    obtain ⟨-, hW2, hWL⟩ := mid h1 h2
-    have hWle : W ≤ 2 ^ 24 := by omega
-    have hcf := gain.isFinite_castNat_f32 W (hWle.trans (by norm_num))
-    have hcr := gain.real_castNat_f32 W hWle
-    have hfl : (W : ℝ) ≤ D := Nat.floor_le (by linarith)
-    have hlt : D < W + 1 := Nat.lt_floor_add_one D
-    have hW2r : (2 : ℝ) ≤ W := by exact_mod_cast hW2
-    have hsf : (delay - castNat_f32 W).isFinite = true := by
-      apply isFinite_sub_f32 _ _ hfin hcf
-      rw [hcr, ← hD, abs_of_nonneg (by linarith)]
-      have hm := maxFinite_f32_ge
-      have h1020 : (1 : ℝ) ≤ 2 ^ 124 := one_le_pow₀ (by norm_num)
-      have hlt1 : D - W ≤ 1 := by linarith
-      generalize (2 : ℝ) ^ 124 = B at hm h1020
-      linarith
-    refine ⟨hsf, ?_⟩
-    have h := isFinite_ofFloat32 _ hsf
-    have hgen : ∀ v : Float32, v.isFinite = true →
-        Formats.Flocq.genericFormat FloatLib.Numerics.binaryRadix
-          (Model.fexpOf FloatFormat.binary32) (real_f32 v) :=
-      fun v hv => Model.toReal_genericFormat_of_isFinite _ (isFinite_ofFloat32 v hv)
-    have e : real_f32 (delay - castNat_f32 W) =
-        Model.roundAt FloatFormat.binary32 (real_f32 delay - real_f32 (castNat_f32 W)) := by
-      unfold real_f32
-      rw [ofFloat32_sub_of_isFinite delay _ hfin hcf] at h ⊢
-      exact toReal_sub_eq_roundAt h
-    rw [e, Model.roundAt_sub_eq_of_sterbenz FloatFormat.binary32 (hgen delay hfin) (hgen _ hcf)
-      (by rw [hcr]; linarith) (by rw [hcr]; linarith), hcr]
-  refine ⟨?_, ?_, ?_, fun h => by rw [low h]; exact ⟨rfl, real_f32_zero⟩, fun h1 h2 => ?_,
-    fun h => by rw [high h]; exact ⟨rfl, real_f32_one'⟩⟩
-  · rcases lt_or_ge D 2 with h1 | h1
-    · rw [low h1]; exact hzero
-    rcases lt_or_ge D ((L : ℝ) - 2) with h2 | h2
-    · rw [(mid h1 h2).1]; exact (midval h1 h2).1
-    · rw [high h2]; exact hone
-  · rcases lt_or_ge D 2 with h1 | h1
-    · rw [low h1, real_f32_zero]
-    rcases lt_or_ge D ((L : ℝ) - 2) with h2 | h2
-    · rw [(mid h1 h2).1, (midval h1 h2).2]; simp only [sub_nonneg]; exact Nat.floor_le (by linarith)
-    · rw [high h2, real_f32_one']; norm_num
-  · rcases lt_or_ge D 2 with h1 | h1
-    · rw [low h1, real_f32_zero]; norm_num
-    rcases lt_or_ge D ((L : ℝ) - 2) with h2 | h2
-    · rw [(mid h1 h2).1, (midval h1 h2).2]
-      have := Nat.lt_floor_add_one D
-      linarith
-    · rw [high h2, real_f32_one']
-  · rw [(mid h1 h2).1]
-    exact ⟨rfl, (midval h1 h2).2⟩
+  obtain ⟨f, h0, h1, hlow, hmid, hhigh⟩ := read_interp_f64_frac L delay hL hL53 hLs hfin
+  obtain ⟨f', v, -, h1', h0', -⟩ := castToFloat32_unit _ f (by linarith) h1
+  refine ⟨f', h0' h0, h1', fun h => ⟨(hlow h).1, ?_⟩, fun h h' => ⟨(hmid h h').1, ?_⟩,
+    fun h => ⟨(hhigh h).1, ?_⟩⟩
+  · exact v.trans (by rw [(hlow h).2, Model.roundAt_zero])
+  · exact v.trans (by rw [(hmid h h').2])
+  · exact v.trans (by rw [(hhigh h).2, Model.roundAt_one])
 
 /-! ### At a whole-number delay -/
 
@@ -423,13 +377,31 @@ theorem lagrange4_f32_one (xm1 x0 x1 x2 : Float32) (hm1 : xm1.isFinite = true)
   rw [r0, ite_eq_right (by norm_num)] at h
   exact h
 
-/-- **At a whole-number delay.** For `5 ≤ L ≤ 2^24`, a finite `delay` whose value is a whole
+/-- A finite binary32 number of value 0 is a zero, of one sign or the other. -/
+theorem unpack_zero_of_real_eq_zero_f32 (t : Float32) (htf : t.isFinite = true)
+    (ht : real_f32 t = 0) : ∃ s, t.toModel.unpack = .zero s := by
+  have hfm : t.toModel.unpack.isFinite = true := by
+    simpa only [Float32.isFinite, Float32.Model.isFinite] using htf
+  rw [real_f32_eq_unpack] at ht
+  cases hu : t.toModel.unpack with
+  | zero s => exact ⟨s, rfl⟩
+  | notANumber => simp [hu, Float.Model.UnpackedFloat.isFinite] at hfm
+  | infinity s => simp [hu, Float.Model.UnpackedFloat.isFinite] at hfm
+  | finite s m e hm =>
+    exfalso
+    rw [hu, Model.unpackedToReal_finite, Formats.Flocq.bpow_binaryRadix] at ht
+    have hm0 : (0 : ℝ) < m := by exact_mod_cast hm
+    have hpos : (0 : ℝ) < m * 2 ^ e := mul_pos hm0 (zpow_pos (by norm_num) e)
+    cases s <;> simp only [Model.modelSignBit, ite_true, ite_false, Bool.false_eq_true,
+      one_mul, neg_mul] at ht <;> linarith
+
+/-- **At a whole-number delay.** For `5 ≤ L ≤ 2^53`, a finite `delay` whose value is a whole
 number `D` with `2 ≤ D ≤ L - 2`, and every sample in the buffer finite: `read_interp_f32` never
 fails, and returns a finite value equal to the value of the buffer's element at
 `(position + L - D) mod L`, the sample at delay `D`. -/
-theorem read_interp_f32_whole (buffer : Slice Float32) (position : Std.Usize) (delay : Float32)
-    (D : ℕ) (hL : 5 ≤ buffer.length) (hL53 : buffer.length ≤ 2 ^ 24)
-    (hfin : delay.isFinite = true) (hD : real_f32 delay = D) (hD2 : 2 ≤ D)
+theorem read_interp_f32_whole (buffer : Slice Float32) (position : Std.Usize) (delay : Float)
+    (D : ℕ) (hL : 5 ≤ buffer.length) (hL53 : buffer.length ≤ 2 ^ 53)
+    (hfin : delay.isFinite = true) (hD : real_f64 delay = D) (hD2 : 2 ≤ D)
     (hDL : D ≤ buffer.length - 2) (hbuf : ∀ x ∈ buffer.val, x.isFinite = true) :
     read_interp_f32 buffer position delay ⦃ y => y.isFinite = true ∧
       ∃ x, buffer.val[(position.val + buffer.length - D) % buffer.length]? = some x ∧
@@ -455,23 +427,9 @@ theorem read_interp_f32_whole (buffer : Slice Float32) (position : Std.Usize) (d
       rw [← this]; exact_mod_cast hlt
     obtain ⟨hn, ht⟩ := hmid hDr hlt'
     rw [Nat.floor_natCast] at hn ht
-    rw [sub_self] at ht
+    rw [sub_self, Model.roundAt_zero] at ht
     have htf := (read_interp_f32_frac buffer.length delay hL hL53 hLs hfin).1
-    obtain ⟨s, hs⟩ : ∃ s, (interpPoint_f32 buffer.length delay).2.toModel.unpack = .zero s := by
-      have hfm : (interpPoint_f32 buffer.length delay).2.toModel.unpack.isFinite = true := by
-        simpa only [Float32.isFinite, Float32.Model.isFinite] using htf
-      rw [real_f32_eq_unpack] at ht
-      cases hu : (interpPoint_f32 buffer.length delay).2.toModel.unpack with
-      | zero s => exact ⟨s, rfl⟩
-      | notANumber => simp [hu, Float.Model.UnpackedFloat.isFinite] at hfm
-      | infinity s => simp [hu, Float.Model.UnpackedFloat.isFinite] at hfm
-      | finite s m e hm =>
-        exfalso
-        rw [hu, Model.unpackedToReal_finite, Formats.Flocq.bpow_binaryRadix] at ht
-        have hm0 : (0 : ℝ) < m := by exact_mod_cast hm
-        have hpos : (0 : ℝ) < m * 2 ^ e := mul_pos hm0 (zpow_pos (by norm_num) e)
-        cases s <;> simp only [Model.modelSignBit, ite_true, ite_false, Bool.false_eq_true,
-          one_mul, neg_mul] at ht <;> linarith
+    obtain ⟨s, hs⟩ := unpack_zero_of_real_eq_zero_f32 _ htf ht
     rw [hn] at e0
     obtain ⟨hf, hv⟩ := lagrange4_f32_zero _ xm1 x0 x1 x2 s hs (fin em1) (fin e0) (fin e1) (fin e2)
     rw [hy]
@@ -482,12 +440,12 @@ theorem read_interp_f32_whole (buffer : Slice Float32) (position : Std.Usize) (d
       rw [hD', Nat.cast_sub (by omega)]; norm_num
     obtain ⟨hn, -⟩ := hhigh hge'
     have ht1 : (interpPoint_f32 buffer.length delay).2 = 1 := by
-      have := Nat.floor_natCast (R := ℝ) D
-      unfold interpPoint_f32
-      have hw := toUScalar_usize_val_f32 delay hfin
+      have hw := toUScalar_usize_val_f64 delay hfin
       rw [hD, Nat.floor_natCast] at hw
+      unfold interpPoint_f32 interpPoint_f64
       simp only [hw, show ¬ min D (USize.size - 1) < 2 by omega,
-        show buffer.length - 3 < min D (USize.size - 1) by omega, ite_true, ite_false]
+        show buffer.length - 3 < min D (USize.size - 1) by omega, ite_true, ite_false,
+        castToFloat32_one]
     rw [hn, show buffer.length - 3 + 1 = D by omega] at e1
     rw [ht1] at hy
     obtain ⟨hf, hv⟩ := lagrange4_f32_one xm1 x0 x1 x2 (fin em1) (fin e0) (fin e1) (fin e2)
@@ -498,8 +456,8 @@ theorem read_interp_f32_whole (buffer : Slice Float32) (position : Std.Usize) (d
 `usize` delay `d` with value `D`: `read_interp_f32` at `delay` and `read_f32` at `d` both never
 fail, and return values that are equal as real numbers. -/
 theorem read_interp_f32_whole_eq_read (buffer : Slice Float32) (position : Std.Usize)
-    (delay : Float32) (d : Std.Usize) (hL : 5 ≤ buffer.length) (hL53 : buffer.length ≤ 2 ^ 24)
-    (hfin : delay.isFinite = true) (hD : real_f32 delay = d.val) (hD2 : 2 ≤ d.val)
+    (delay : Float) (d : Std.Usize) (hL : 5 ≤ buffer.length) (hL53 : buffer.length ≤ 2 ^ 53)
+    (hfin : delay.isFinite = true) (hD : real_f64 delay = d.val) (hD2 : 2 ≤ d.val)
     (hDL : d.val ≤ buffer.length - 2) (hbuf : ∀ x ∈ buffer.val, x.isFinite = true) :
     ∃ y x, read_interp_f32 buffer position delay = ok y ∧ read_f32 buffer position d = ok x ∧
       real_f32 y = real_f32 x := by

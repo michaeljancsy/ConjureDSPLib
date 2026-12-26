@@ -173,6 +173,7 @@ public import ConjureDSPLib.Complex.RootsExact
 public import ConjureDSPLib.Complex.ErrorFree
 public import ConjureDSPLib.Complex.DiscF64
 public import ConjureDSPLib.CastFloat
+public import ConjureDSPLib.CastToF32
 public import ConjureDSPLib.Complex.RootsF64
 public import ConjureDSPLib.Complex.RootsF32
 public import ConjureDSPLib.Analog.Basic

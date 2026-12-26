@@ -107,6 +107,8 @@ public import ConjureDSPLib.Svf.Contraction
 public import ConjureDSPLib.Svf.Exact
 public import ConjureDSPLib.Svf.Uniform
 public import ConjureDSPLib.Svf.Perturb
+public import ConjureDSPLib.Svf.Near
+public import ConjureDSPLib.Svf.Tan
 public import ConjureDSPLib.Svf.Varying
 public import ConjureDSPLib.Svf.BlockF64
 public import ConjureDSPLib.Svf.DesignF64

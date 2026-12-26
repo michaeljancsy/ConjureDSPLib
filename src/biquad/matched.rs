@@ -2,7 +2,7 @@
 //! M. Vicanek, "Matched Second Order Digital Filters"; the parent module documents the formulas
 //! and what is proved.
 
-use super::{CoeffsF32, CoeffsF64};
+use super::CoeffsF64;
 use core::f64::consts::PI;
 
 /// `(a1, a2)` with `a2` kept in `[0, 1 - 2^-53]` and then `a1` in `[-l, l]`, where `l` is the
@@ -17,26 +17,6 @@ fn keep_stable(a1: f64, a2: f64) -> (f64, f64) {
         a2
     };
     let l = (1.0 + a2) - f64::EPSILON;
-    let a1 = if a1 < -l {
-        -l
-    } else if a1 > l {
-        l
-    } else {
-        a1
-    };
-    (a1, a2)
-}
-
-/// [`keep_stable`] in `f32`, with `2^-24` and `2^-23` (`biquad.matched.keep_stable_f32_stable`).
-fn keep_stable_f32(a1: f32, a2: f32) -> (f32, f32) {
-    let a2 = if a2 >= 1.0 {
-        1.0 - 0.5 * f32::EPSILON
-    } else if a2 < 0.0 {
-        0.0
-    } else {
-        a2
-    };
-    let l = (1.0 + a2) - f32::EPSILON;
     let a1 = if a1 < -l {
         -l
     } else if a1 > l {
@@ -129,18 +109,6 @@ fn nyquist_root(f0: f64, q: f64) -> f64 {
     let f2 = f0 * f0;
     let t = 1.0 - f2;
     libm::sqrt(t * t + f2 / (q * q))
-}
-
-/// Each coefficient rounded to `f32`, and then `a1` and `a2` by [`keep_stable_f32`].
-fn round_f32(c: CoeffsF64) -> CoeffsF32 {
-    let (a1, a2) = keep_stable_f32(c.a1 as f32, c.a2 as f32);
-    CoeffsF32 {
-        b0: c.b0 as f32,
-        b1: c.b1 as f32,
-        b2: c.b2 as f32,
-        a1,
-        a2,
-    }
 }
 
 impl CoeffsF64 {
@@ -374,99 +342,9 @@ impl CoeffsF64 {
     }
 }
 
-impl CoeffsF32 {
-    /// [`CoeffsF64::matched_low_pass`] of the arguments converted to `f64`, each coefficient then
-    /// rounded to `f32` and `a1` and `a2` kept in the stable range
-    /// (`biquad.CoeffsF32.matched_low_pass_eq`, `biquad.CoeffsF32.matched_low_pass_stable`). See
-    /// the module documentation for the gain's accuracy at low cutoffs.
-    pub fn matched_low_pass(freq_hz: f32, sample_rate_hz: f32, q: f32) -> Self {
-        round_f32(CoeffsF64::matched_low_pass(
-            freq_hz as f64,
-            sample_rate_hz as f64,
-            q as f64,
-        ))
-    }
-
-    /// [`CoeffsF64::matched_high_pass`] of the arguments converted to `f64`, each coefficient then
-    /// rounded to `f32` and `a1` and `a2` kept in the stable range
-    /// (`biquad.CoeffsF32.matched_high_pass_eq`, `biquad.CoeffsF32.matched_high_pass_stable`). See
-    /// the module documentation for the gain's accuracy at low cutoffs.
-    pub fn matched_high_pass(freq_hz: f32, sample_rate_hz: f32, q: f32) -> Self {
-        round_f32(CoeffsF64::matched_high_pass(
-            freq_hz as f64,
-            sample_rate_hz as f64,
-            q as f64,
-        ))
-    }
-
-    /// [`CoeffsF64::matched_band_pass`] of the arguments converted to `f64`, each coefficient then
-    /// rounded to `f32` and `a1` and `a2` kept in the stable range
-    /// (`biquad.CoeffsF32.matched_band_pass_eq`, `biquad.CoeffsF32.matched_band_pass_stable`). See
-    /// the module documentation for the gain's accuracy at low cutoffs.
-    pub fn matched_band_pass(freq_hz: f32, sample_rate_hz: f32, q: f32) -> Self {
-        round_f32(CoeffsF64::matched_band_pass(
-            freq_hz as f64,
-            sample_rate_hz as f64,
-            q as f64,
-        ))
-    }
-
-    /// [`CoeffsF64::matched_peak`] of the arguments converted to `f64`, each coefficient then
-    /// rounded to `f32` and `a1` and `a2` kept in the stable range
-    /// (`biquad.CoeffsF32.matched_peak_eq`, `biquad.CoeffsF32.matched_peak_stable`). See the module
-    /// documentation for the gain's accuracy at low cutoffs.
-    pub fn matched_peak(freq_hz: f32, sample_rate_hz: f32, q: f32, gain_db: f32) -> Self {
-        round_f32(CoeffsF64::matched_peak(
-            freq_hz as f64,
-            sample_rate_hz as f64,
-            q as f64,
-            gain_db as f64,
-        ))
-    }
-
-    /// [`CoeffsF64::matched_low_pass_simple`] of the arguments converted to `f64`, each coefficient
-    /// then rounded to `f32` and `a1` and `a2` kept in the stable range
-    /// (`biquad.CoeffsF32.matched_low_pass_simple_eq`,
-    /// `biquad.CoeffsF32.matched_low_pass_simple_stable`). See the module documentation for the
-    /// gain's accuracy at low cutoffs.
-    pub fn matched_low_pass_simple(freq_hz: f32, sample_rate_hz: f32, q: f32) -> Self {
-        round_f32(CoeffsF64::matched_low_pass_simple(
-            freq_hz as f64,
-            sample_rate_hz as f64,
-            q as f64,
-        ))
-    }
-
-    /// [`CoeffsF64::matched_high_pass_simple`] of the arguments converted to `f64`, each
-    /// coefficient then rounded to `f32` and `a1` and `a2` kept in the stable range
-    /// (`biquad.CoeffsF32.matched_high_pass_simple_eq`,
-    /// `biquad.CoeffsF32.matched_high_pass_simple_stable`). See the module documentation for the
-    /// gain's accuracy at low cutoffs.
-    pub fn matched_high_pass_simple(freq_hz: f32, sample_rate_hz: f32, q: f32) -> Self {
-        round_f32(CoeffsF64::matched_high_pass_simple(
-            freq_hz as f64,
-            sample_rate_hz as f64,
-            q as f64,
-        ))
-    }
-
-    /// [`CoeffsF64::matched_band_pass_simple`] of the arguments converted to `f64`, each
-    /// coefficient then rounded to `f32` and `a1` and `a2` kept in the stable range
-    /// (`biquad.CoeffsF32.matched_band_pass_simple_eq`,
-    /// `biquad.CoeffsF32.matched_band_pass_simple_stable`). See the module documentation for the
-    /// gain's accuracy at low cutoffs.
-    pub fn matched_band_pass_simple(freq_hz: f32, sample_rate_hz: f32, q: f32) -> Self {
-        round_f32(CoeffsF64::matched_band_pass_simple(
-            freq_hz as f64,
-            sample_rate_hz as f64,
-            q as f64,
-        ))
-    }
-}
-
 #[cfg(test)]
 mod tests {
-    use super::super::{process_f32, process_f64, StateF32, StateF64};
+    use super::super::{process_f64, StateF64};
     use super::*;
     use crate::analog::{cookbook, SectionF64};
 
@@ -476,15 +354,9 @@ mod tests {
     const FS: f64 = 2.0;
 
     type Design = fn(f64, f64, f64) -> CoeffsF64;
-    type DesignF32 = fn(f32, f32, f32) -> CoeffsF32;
 
     fn arr64(c: CoeffsF64) -> [f64; 5] {
         [c.b0, c.b1, c.b2, c.a1, c.a2]
-    }
-
-    /// `f32` coefficients widened to `f64` (exactly).
-    fn arr32(c: CoeffsF32) -> [f64; 5] {
-        [c.b0, c.b1, c.b2, c.a1, c.a2].map(f64::from)
     }
 
     /// `|H(e^{jw})|` of coefficients `[b0, b1, b2, a1, a2]`, evaluated in `f64` so that little
@@ -519,17 +391,12 @@ mod tests {
         CoeffsF64::matched_peak(f, fs, q, -20.0)
     }
 
-    fn matched_peak_20db_cut_f32(f: f32, fs: f32, q: f32) -> CoeffsF32 {
-        CoeffsF32::matched_peak(f, fs, q, -20.0)
-    }
-
     /// The section-4 designs at the settings of figures 2 to 5: design, `Q`, analog prototype,
     /// gain at DC and gain at the cutoff or center.
-    fn section_4() -> [(Design, DesignF32, f64, SectionF64, f64, f64); 4] {
+    fn section_4() -> [(Design, f64, SectionF64, f64, f64); 4] {
         [
             (
                 CoeffsF64::matched_low_pass,
-                CoeffsF32::matched_low_pass,
                 3.0,
                 cookbook::low_pass_f64(3.0),
                 1.0,
@@ -537,7 +404,6 @@ mod tests {
             ),
             (
                 CoeffsF64::matched_high_pass,
-                CoeffsF32::matched_high_pass,
                 3.0,
                 cookbook::high_pass_f64(3.0),
                 0.0,
@@ -545,7 +411,6 @@ mod tests {
             ),
             (
                 CoeffsF64::matched_band_pass,
-                CoeffsF32::matched_band_pass,
                 3.0,
                 cookbook::band_pass_peak_f64(3.0),
                 0.0,
@@ -553,7 +418,6 @@ mod tests {
             ),
             (
                 matched_peak_20db_cut,
-                matched_peak_20db_cut_f32,
                 1.0,
                 cookbook::peaking_f64(1.0, -20.0),
                 1.0,
@@ -580,7 +444,7 @@ mod tests {
         ]
     }
 
-    /// Every design at the precision of `CoeffsF64` that takes a frequency, a rate and `Q`.
+    /// Every design that takes a frequency, a rate and `Q`.
     const ALL: [Design; 7] = [
         CoeffsF64::matched_low_pass,
         CoeffsF64::matched_high_pass,
@@ -591,38 +455,24 @@ mod tests {
         CoeffsF64::matched_band_pass_simple,
     ];
 
-    /// The same in `f32`.
-    const ALL_F32: [DesignF32; 7] = [
-        CoeffsF32::matched_low_pass,
-        CoeffsF32::matched_high_pass,
-        CoeffsF32::matched_band_pass,
-        matched_peak_20db_cut_f32,
-        CoeffsF32::matched_low_pass_simple,
-        CoeffsF32::matched_high_pass_simple,
-        CoeffsF32::matched_band_pass_simple,
-    ];
-
     /// `|a2| < 1` and `|a1| < 1 + a2`, with sums that do not round where the sides are close.
     fn stable(c: [f64; 5]) -> bool {
         c[4].abs() < 1.0 && 1.0 + c[3] + c[4] > 0.0 && 1.0 - c[3] + c[4] > 0.0
     }
 
     /// Vicanek's conditions for the section-4 designs, evaluated at `z = e^{jw}`: the gain at DC,
-    /// and the gain at the cutoff or center, within `1e-12` in `f64` and `1e-5` in `f32`; and for
+    /// and the gain at the cutoff or center, within `1e-12`; and for
     /// the band-pass and the peaking EQ, zero slope there (a central difference).
     #[test]
     fn section_4_conditions() {
-        for (k, (design, design32, q, _, dc, gain)) in section_4().into_iter().enumerate() {
+        for (k, (design, q, _, dc, gain)) in section_4().into_iter().enumerate() {
             for f0 in F0S {
                 let w0 = PI * f0;
                 let c = arr64(design(f0, FS, q));
-                let c32 = arr32(design32(f0 as f32, FS as f32, q as f32));
-                for (c, tol) in [(c, 1e-12), (c32, 1e-5)] {
-                    let g = magnitude(c, 0.0);
-                    assert!((g - dc).abs() <= tol, "{k} {f0} {g}");
-                    let g = magnitude(c, w0);
-                    assert!((g - gain).abs() <= tol, "{k} {f0} {g}");
-                }
+                let g = magnitude(c, 0.0);
+                assert!((g - dc).abs() <= 1e-12, "{k} {f0} {g}");
+                let g = magnitude(c, w0);
+                assert!((g - gain).abs() <= 1e-12, "{k} {f0} {g}");
                 if k >= 2 {
                     let h = 1e-5;
                     let slope = (magnitude(c, w0 + h) - magnitude(c, w0 - h)) / (2.0 * h);
@@ -632,24 +482,17 @@ mod tests {
         }
     }
 
-    /// The same gains measured from 4096 samples of the impulse response, within `1e-11` in
-    /// `f64` and `1e-4` in `f32`.
+    /// The same gains measured from 4096 samples of the impulse response, within `1e-11`.
     #[test]
     fn section_4_impulse_responses() {
-        for (k, (design, design32, q, _, dc, gain)) in section_4().into_iter().enumerate() {
+        for (k, (design, q, _, dc, gain)) in section_4().into_iter().enumerate() {
             for f0 in F0S {
                 let mut h = [0.0f64; 4096];
                 h[0] = 1.0;
                 process_f64(&design(f0, FS, q), &mut StateF64::default(), &mut h);
-                let mut h32 = [0.0f32; 4096];
-                h32[0] = 1.0;
-                let c32 = design32(f0 as f32, FS as f32, q as f32);
-                process_f32(&c32, &mut StateF32::default(), &mut h32);
                 for (w, expected) in [(0.0, dc), (PI * f0, gain)] {
                     let g = measured(h.iter().copied(), w);
                     assert!((g - expected).abs() <= 1e-11, "{k} {f0} {w} {g}");
-                    let g = measured(h32.iter().map(|&x| f64::from(x)), w);
-                    assert!((g - expected).abs() <= 1e-4, "{k} {f0} {w} {g}");
                 }
             }
         }
@@ -696,7 +539,7 @@ mod tests {
     #[test]
     fn close_to_the_analog_magnitude() {
         let limits = [3.2, 2.5, 2.3, 4.0];
-        for (k, (design, _, q, prototype, _, _)) in section_4().into_iter().enumerate() {
+        for (k, (design, q, prototype, _, _)) in section_4().into_iter().enumerate() {
             for f0 in F0S {
                 let d = worst_db(arr64(design(f0, FS, q)), &prototype, f0);
                 assert!(d <= limits[k], "{k} {f0} {d}");
@@ -754,34 +597,6 @@ mod tests {
                     if x >= 1e-6 {
                         assert!((magnitude(c, 0.0) - 1.0).abs() <= 1e-4, "{w} {q} {db}");
                     }
-                }
-            }
-        }
-    }
-
-    /// Cutoffs from 1e-6 to 0.4999 of a 48 kHz rate, dense below 1e-4, `Q` from 0.03 to 10,000 and
-    /// gains from -60 to 60 dB: the `f32` coefficients are finite and the poles are inside the unit
-    /// circle, for every design.
-    #[test]
-    fn f32_finite_and_stable_on_a_grid() {
-        const FS: f32 = 48000.0;
-        const DB: [f32; 9] = [-60.0, -20.0, -6.0, -0.1, 0.0, 0.1, 6.0, 20.0, 60.0];
-        let coarse = (0..=400).map(|i| 1e-6 * libm::pow(499_900.0, i as f64 / 400.0));
-        let dense = (0..=2000).map(|i| 1e-6 * libm::pow(100.0, i as f64 / 2000.0));
-        for x in coarse.chain(dense) {
-            let f = (x * f64::from(FS)) as f32;
-            for j in 0..=40 {
-                let q = (0.03 * libm::pow(1e4 / 0.03, j as f64 / 40.0)) as f32;
-                let check = |k: usize, c: CoeffsF32| {
-                    let c = arr32(c);
-                    assert!(c.iter().all(|x| x.is_finite()), "{k} {x} {q}");
-                    assert!(stable(c), "{k} {x} {q}");
-                };
-                for (k, design) in ALL_F32.into_iter().enumerate() {
-                    check(k, design(f, FS, q));
-                }
-                for db in DB {
-                    check(3, CoeffsF32::matched_peak(f, FS, q, db));
                 }
             }
         }
@@ -983,7 +798,7 @@ mod tests {
         }
     }
 
-    /// `keep_stable` and its `f32` version at and next to every limit, at subnormal, zero and
+    /// `keep_stable` at and next to every limit, at subnormal, zero and
     /// infinite arguments and at a million pseudo-random ones: the results are stable, and
     /// arguments well inside the limits come back unchanged.
     #[test]
@@ -991,10 +806,6 @@ mod tests {
         let near = |x: f64| {
             let b = x.to_bits();
             [x, f64::from_bits(b + 1), f64::from_bits(b.max(1) - 1)]
-        };
-        let near32 = |x: f32| {
-            let b = x.to_bits();
-            [x, f32::from_bits(b + 1), f32::from_bits(b.max(1) - 1)]
         };
         let check = |a1: f64, a2: f64| {
             if a1.is_nan() || a2.is_nan() {
@@ -1009,24 +820,7 @@ mod tests {
                 assert_eq!((a1, a2), (b1, b2));
             }
         };
-        let check32 = |a1: f32, a2: f32| {
-            if a1.is_nan() || a2.is_nan() {
-                return;
-            }
-            let (b1, b2) = keep_stable_f32(a1, a2);
-            let c = arr32(CoeffsF32 {
-                b0: 0.0,
-                b1: 0.0,
-                b2: 0.0,
-                a1: b1,
-                a2: b2,
-            });
-            assert!(stable(c), "{a1:e} {a2:e} {b1:e} {b2:e}");
-            if (0.0..1.0).contains(&a2) && a1.abs() < 1.0 + a2 - 1e-6 {
-                assert_eq!((a1, a2), (b1, b2));
-            }
-        };
-        let (e, e32) = (f64::EPSILON, f32::EPSILON);
+        let e = f64::EPSILON;
         for x in [
             0.0,
             5e-324,
@@ -1049,28 +843,6 @@ mod tests {
                 }
             }
         }
-        for x in [
-            0.0,
-            1e-45,
-            1e-40,
-            0.5 * e32,
-            e32,
-            0.25,
-            0.5,
-            1.0 - e32,
-            1.0,
-            2.0,
-            1e30,
-        ] {
-            for a2 in near32(x).into_iter().chain([-x, f32::INFINITY]) {
-                for y in [0.0, 1e-45, 1.0, (1.0 + a2).abs(), 2.0, 1e30, f32::MAX] {
-                    for a1 in near32(y).into_iter().chain([f32::INFINITY]) {
-                        check32(a1, a2);
-                        check32(-a1, a2);
-                    }
-                }
-            }
-        }
         let mut z = 1u64;
         let mut random = || {
             z = z
@@ -1084,36 +856,6 @@ mod tests {
             let a1 = -(1.0 + a2) + (8.0 * random() - 4.0) * e;
             check(a1, a2);
             check(-a1, a2);
-            let a1 = -(1.0 + a2) + (8.0 * random() - 4.0) * f64::from(e32);
-            check32(a1 as f32, a2 as f32);
-            check32(-a1 as f32, a2 as f32);
-        }
-    }
-
-    /// The cost of rounding to `f32` at 48 kHz: at 10 Hz with `Q = 10`, the gain at the cutoff is
-    /// 0.28 dB too low for the low-pass and 4.6 dB too low for a 20 dB peaking EQ.
-    #[test]
-    fn f32_at_low_cutoffs() {
-        let w = 2.0 * PI * 10.0 / 48000.0;
-        let c = arr32(CoeffsF32::matched_low_pass(10.0, 48000.0, 10.0));
-        let db = 20.0 * libm::log10(magnitude(c, w) / 10.0);
-        assert!((db + 0.28).abs() <= 0.005, "{db}");
-        let c = arr32(CoeffsF32::matched_peak(10.0, 48000.0, 10.0, 20.0));
-        let db = 20.0 * libm::log10(magnitude(c, w) / 10.0);
-        assert!((db + 4.6).abs() <= 0.05, "{db}");
-    }
-
-    /// `f32` coefficients are the `f64` ones of the same arguments, rounded.
-    #[test]
-    fn f32_is_f64_rounded() {
-        for f in [100.0f32, 1000.0, 15000.0] {
-            for (design, design32) in ALL.into_iter().zip(ALL_F32) {
-                let c = arr64(design(f64::from(f), 44100.0, f64::from(0.8f32)));
-                let c32 = arr32(design32(f, 44100.0, 0.8));
-                for (x, y) in c.into_iter().zip(c32) {
-                    assert_eq!(x as f32 as f64, y);
-                }
-            }
         }
     }
 
@@ -1160,13 +902,11 @@ mod tests {
         for f in ODD {
             for fs in ODD {
                 for q in ODD {
-                    for k in 0..7 {
-                        let _ = ALL[k](f, fs, q);
-                        let _ = ALL_F32[k](f as f32, fs as f32, q as f32);
+                    for design in ALL {
+                        let _ = design(f, fs, q);
                     }
                     for db in ODD {
                         let _ = CoeffsF64::matched_peak(f, fs, q, db);
-                        let _ = CoeffsF32::matched_peak(f as f32, fs as f32, q as f32, db as f32);
                     }
                 }
             }

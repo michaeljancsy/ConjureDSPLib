@@ -10,7 +10,7 @@ public import ConjureDSPLib.Clip.Basic
 
 1. `matched_limit_real`: `l` is computed exactly from the rounded `1 + a2`, and `0 ≤ l < 1 + a2`.
 
-`Biquad/MatchedStableF64.lean` and `Biquad/MatchedStableF32.lean` apply it to the Rust functions.
+`Biquad/MatchedStableF64.lean` applies it to the Rust functions.
 -/
 
 @[expose] public section

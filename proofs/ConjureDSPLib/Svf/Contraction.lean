@@ -26,8 +26,7 @@ with the measure `N(P·v)` (`ofBiquad`). Its constants are crude: in
 `cInf' = cInf·(1 + (1 + |a22|)/|a12|)`, the factor `1 + (1 + |a22|)/|a12|` grows like `1/(g·d)`
 as `g` shrinks, on top of the biquad's own `cInf` (worked out outside Lean, not proved).
 
-That the SVF and `poleBiquad c` (with suitable feed-forward coefficients) have the same transfer
-function is not proved.
+That the SVF is a biquad with the poles of `poleBiquad c`, in exact arithmetic, is in `Exact.lean`.
 
 ## Complex poles, measured directly
 

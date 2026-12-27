@@ -1,5 +1,7 @@
 module
 
+public import ConjureDSPLib.Svf.Exact
+public import ConjureDSPLib.Svf.Perturb
 public import ConjureDSPLib.Svf.StoredF32
 public import ConjureDSPLib.Svf.SpecF32
 public import ConjureDSPLib.Complex.RootsF32

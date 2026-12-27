@@ -1,15 +1,15 @@
 module
 
-public import ConjureDSPLib.Svf.Perturb
-public import ConjureDSPLib.Svf.Exact
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # How rounding spreads through the state-variable filter's design formulas
 
 `Near r n x y` says that two positive numbers differ by a factor of at most `rⁿ`, with `r ≥ 1`.
 Products and quotients add the exponents, sums of positive numbers keep the larger one, and square
-roots halve it, so the exponent counts roundings. `near_abs_sub_le` turns the factor into an
-ordinary bound on the difference.
+roots halve it, so the exponent counts roundings. `Near.abs_sub_le` turns the factor into an
+ordinary bound on the difference. (`special.Near` is another relation, which does not ask for
+positive numbers and has no exponent.)
 -/
 
 @[expose] public section
@@ -29,9 +29,6 @@ variable {r : ℝ} {m n : ℕ} {x y z x' y' : ℝ}
 
 /-- A positive number is `Near` itself. -/
 theorem refl (hx : 0 < x) : Near r 0 x x := ⟨hx, hx, by simp, by simp⟩
-
-/-- `Near` is symmetric. -/
-theorem symm (h : Near r n x y) : Near r n y x := ⟨h.pos_right, h.pos_left, h.ge, h.le⟩
 
 /-- A larger exponent allows more. -/
 theorem mono (hr : 1 ≤ r) (h : Near r m x y) (hmn : m ≤ n) : Near r n x y := by

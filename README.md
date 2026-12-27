@@ -382,14 +382,17 @@ below 1, with constants linking the measure to the two values (`biquad.Contracti
 `svf.Contraction`, both the structure `two_state.Contraction` in
 `proofs/ConjureDSPLib/TwoState.lean`), and further conditions.
 One is supplied for biquads whose poles are inside the unit circle (complex, distinct real or
-repeated real), and for the SVF for every `g > 0` and `k > 0`. Direct form I uses the contraction of
-the transposed form with the same coefficients.
+repeated real), and for the SVF with complex poles, or for every `g > 0` and `k > 0` when
+`d·(1 + g·(g + k)) = 1` exactly. A rounded `d` generally does not meet that; the bound from the
+design to the output (`svf.design_process_f64_error`) allows for the rounding. Direct form I uses
+the contraction of the transposed form with the same coefficients.
 
 Things to know before relying on the error bounds:
 
 - They compare the code with the same filter run in exact arithmetic on the stored floats:
   coefficients, starting state and inputs as already rounded. Rounding a decimal coefficient to a
-  float is not covered.
+  float is not covered. The exception is `svf.design_process_f64_error`, which compares with the
+  exact design.
 - For the smoother, the coefficient compared against is `1 - a` as computed in floating point. It
   is exactly `1 - a` when `a` is between 1/2 and 2 (`smoother.coeff_f64_exact`); outside that
   range, the effect of its rounding is not proved. `process_coeff` uses the coefficient as given,
@@ -715,8 +718,10 @@ In brief; the full list is in
   values of the Kaiser window at its center and ends take that `sqrt` gives 1 for 1 and 0 for 0; the
   theorems on the order and the error of `analog::band_edges_*` take, for the order, that `sqrt`
   returns a finite value of at least 1 for every finite argument of at least 1, and for the error,
-  that it is correctly rounded; and the theorem that the compressor does not reduce silence takes
-  that `log10` returns `-∞` for it. That libm gives the same results on every platform is not
+  that it is correctly rounded; the theorem that the compressor does not reduce silence takes that
+  `log10` returns `-∞` for it; and the accuracy of the SVF design functions' coefficients takes that
+  `tan` and `pow` are within a stated number of roundings of the exact values and that `sqrt` is
+  correctly rounded. That libm gives the same results on every platform is not
   proved.
 - **Filter design.** For the SVF design functions, the accuracy of libm's `tan`, `pow` and `sqrt`
   is assumed, and that the conditions of the error bound hold at every cutoff is not proved. It is

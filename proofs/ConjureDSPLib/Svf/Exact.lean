@@ -1,7 +1,8 @@
 module
 
 public import ConjureDSPLib.Svf.Block
-public import ConjureDSPLib.Biquad.CookbookExact
+public import ConjureDSPLib.Analog.CookbookExact
+public import ConjureDSPLib.Biquad.Exact
 public import ConjureDSPLib.Code.Types
 
 /-!
@@ -80,7 +81,8 @@ theorem filt_real_eq_biquad (c : CoeffsReal) (hd : c.d * (1 + c.g * (c.g + c.k))
     (filt_real c s xs).2 =
         (biquad.filt_real (biquad.bilinear_real (section_real c) c.g) (toBiquadState c s) xs).2 ∧
       toBiquadState c (filt_real c s xs).1 =
-        (biquad.filt_real (biquad.bilinear_real (section_real c) c.g) (toBiquadState c s) xs).1 := by
+        (biquad.filt_real (biquad.bilinear_real (section_real c) c.g)
+          (toBiquadState c s) xs).1 := by
   rw [bilinear_section_real c hd]
   induction xs generalizing s with
   | nil => exact ⟨rfl, rfl⟩
@@ -92,7 +94,8 @@ theorem filt_real_eq_biquad (c : CoeffsReal) (hd : c.d * (1 + c.g * (c.g + c.k))
     have hy : (svfStep_real ⟨g, k, d, mh, mb, ml⟩ (s1, s2) x).1 =
         (mh + mb * g + ml * g ^ 2) * d * x + (toBiquadState ⟨g, k, d, mh, mb, ml⟩ (s1, s2)).1 := by
       simp only [svfStep_real, toBiquadState, cs1, cs2]; ring
-    have hs : toBiquadState ⟨g, k, d, mh, mb, ml⟩ (svfStep_real ⟨g, k, d, mh, mb, ml⟩ (s1, s2) x).2 =
+    have hs : toBiquadState ⟨g, k, d, mh, mb, ml⟩
+        (svfStep_real ⟨g, k, d, mh, mb, ml⟩ (s1, s2) x).2 =
         (2 * (ml * g ^ 2 - mh) * d * x -
             2 * (g ^ 2 - 1) * d * ((mh + mb * g + ml * g ^ 2) * d * x +
               (toBiquadState ⟨g, k, d, mh, mb, ml⟩ (s1, s2)).1) +

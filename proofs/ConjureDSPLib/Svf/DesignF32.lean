@@ -117,14 +117,14 @@ theorem process_f32_close_block_error (c : CoeffsF32) (e : CoeffsReal) (C : Cont
   exact ⟨List.forall₂_map_left_iff.mp h.1, h.2⟩
 
 /-- **From the design to the output, with rounding.** Let `K > 0` (`tan(w0/2)` for a cutoff of `w0`
-radians per sample), `q > 0` and `a > 0`, and let `e` be the exact design of a shape, `design_real
-shape K q a`, with `C` the `uniformContraction` for `e`. Let the stored coefficients `c` be finite
-and `Close` to `e`, the state start at zero, every input be finite and at most `M` in size, and `Sb
-≥ 0` and `stepValueBound_f32 c M Sb` satisfy the conditions of `process_f32_close_block_error`. Then
-`process_f32` never fails, and every output is within `outGain e·(3/2)·Ê + closeErrOut_f32 c e δg δk
-δd δm M Sb`, with `Ê = closeErrState_f32 c e δg δk δd M Sb/(1 − ρ)`, of the output that the bilinear
-transform of the Audio EQ Cookbook's analog section with `K` gives in exact arithmetic for the same
-inputs. -/
+radians per sample), `q > 0` and `a > 0`, and let `e` be the exact design of a shape,
+`design_real shape K q a`, with `C` the `uniformContraction` for `e`. Let the stored coefficients
+`c` be finite and `Close` to `e`, the state start at zero, every input be finite and at most `M` in
+size, and `Sb ≥ 0` and `stepValueBound_f32 c M Sb` satisfy the conditions of
+`process_f32_close_block_error`. Then `process_f32` never fails, and every output is within
+`outGain e·(3/2)·Ê + closeErrOut_f32 c e δg δk δd δm M Sb`, with
+`Ê = closeErrState_f32 c e δg δk δd M Sb/(1 − ρ)`, of the output that the bilinear transform of the
+Audio EQ Cookbook's analog section with `K` gives in exact arithmetic for the same inputs. -/
 theorem process_f32_design_error (shape : Shape) (K q a : ℝ) (hK : 0 < K)
     (hq : 0 < q) (ha : 0 < a) (c : CoeffsF32) {δg δk δd δm : ℝ} (state : StateF32)
     (buf : Slice Float32) (M Sb : ℝ) (hc : CoeffsFinite_f32 c)

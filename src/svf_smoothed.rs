@@ -84,8 +84,8 @@
 //!   samples is smaller with a glide of 4096 samples than with a jump, and the energy from 3 to 12
 //!   kHz during that glide is smaller when redesigning every 32 samples than every 512 (measured,
 //!   not proved).
-//! - Anything about the frequency response of the coefficients, during a glide or after it (see
-//!   [`svf`]).
+//! - Anything about the frequency response while the coefficients change. For the exact designs of
+//!   fixed settings, see [`svf`].
 //!
 //! Intended arguments: those of the `svf` design functions at every value the smoothers pass
 //! through (`0 < cutoff_hz < sample_rate_hz / 2`, `q > 0`, a finite `gain_db`). Nothing is checked.

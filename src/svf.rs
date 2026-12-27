@@ -67,7 +67,7 @@
 //! [`CoeffsF32::design`] returns, can be from those exact outputs, for all eight shapes. They
 //! include the rounding of the coefficients. Their conditions are in `proofs/README.md`: the
 //! accuracy of `libm`'s functions, which is assumed, ranges for the arguments and the stored `g`
-//! and `k`, a start from zero, and bounds on the inputs and on `Sb`.
+//! and `k`, a start from zero, bounds on the inputs and on `Sb`, and no overflow.
 //!
 //! Intended arguments: `0 < cutoff_hz < sample_rate_hz / 2`, `q > 0` and a finite `gain_db`.
 //! Nothing is checked, and nothing is claimed outside these ranges (the results may be infinite

@@ -16,8 +16,8 @@ About `CoeffsF32.new`, its design functions (`low_pass` to `high_shelf`), `step_
    `low_shelf_eq`, `high_shelf_eq`: each design function never fails and returns exactly the
    coefficients of its formula, in binary32, in the Rust code's order, with libm's functions as
    the unknown functions `libm.tanModel_f32`, `libm.powModel_f32` and `libm.sqrtModel_f32`. Nothing
-   about the resulting frequency responses is proved. `CoeffsF32.design_eq`: the design by shape
-   is the one of these eight the shape names.
+   about the resulting frequency responses is proved here (see `Exact.lean`).
+   `CoeffsF32.design_eq`: the design by shape is the one of these eight the shape names.
 3. `step_f32_eq`: one Rust step is exactly `svfStep_f32` in binary32, in the Rust code's order,
    and never fails.
 4. `process_f32_spec`: the Rust block loop never fails and produces exactly the outputs and final

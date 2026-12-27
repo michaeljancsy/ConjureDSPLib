@@ -17,12 +17,8 @@ file proves:
    back.
 2. `df1Run_cascadeStep`: taking each sample through all the sections in turn gives the final states
    and outputs of a cascade that runs each section over the whole list, `df1RunCascade`.
-3. `narrow_error`: when a finite binary64 `y` is within `E` of a real number `e` and
-   `|e| + E` is at most the largest finite binary32 value, `y as f32` is finite and within
-   `E + (u·(|e| + E) + η)` of `e`, `u = 2⁻²⁴` and `η = 2⁻¹⁵⁰`.
-4. `filt_real_abs_le`, `df1_real_abs_le`: a bound on every output of the exact filter, for inputs
+3. `filt_real_abs_le`, `df1_real_abs_le`: a bound on every output of the exact filter, for inputs
    at most `M`.
-5. `widen_inputs`: finite binary32 samples keep their values when converted to binary64.
 -/
 
 @[expose] public section
@@ -122,48 +118,6 @@ theorem cascadeStep_set_step {C S F : Type} (step : C → S → F → F × S) (c
     take_succ_set _ _ _ hk]
   simp [cascadeStep, r]
 
-/-! ## Rounding to binary32 -/
-
-/-- **The one rounding to binary32.** Let `y` be a finite binary64 number whose value is within `E`
-of `e`, with `|e| + E` at most the largest finite binary32 value. Then `y as f32` is finite, and
-its value is within `E + (u·(|e| + E) + η)` of `e`, with binary32's `u` and `η`. -/
-theorem narrow_error (y : Float) (e E : ℝ) (hy : y.isFinite = true) (he : |real_f64 y - e| ≤ E)
-    (hmax : |e| + E ≤ maxFinite_f32) :
-    (Float.castToFloat32 y).isFinite = true ∧
-      |real_f32 (Float.castToFloat32 y) - e| ≤
-        E + (unitRoundoff_f32 * (|e| + E) + underflowErr_f32) := by
-  have hb : |real_f64 y| ≤ |e| + E := by
-    have := abs_add_le (real_f64 y - e) e
-    rw [sub_add_cancel] at this
-    linarith
-  obtain ⟨hf, hv⟩ := castToFloat32_real y hy (hb.trans hmax)
-  refine ⟨hf, ?_⟩
-  have hr : |real_f32 (Float.castToFloat32 y) - real_f64 y| ≤
-      unitRoundoff_f32 * |real_f64 y| + underflowErr_f32 := by
-    rw [hv]
-    exact Model.abs_roundAt_sub_le_unitRoundoffAt _ _
-  have hu := mul_le_mul_of_nonneg_left hb (Model.unitRoundoffAt_pos FloatFormat.binary32).le
-  have h3 := abs_add_le (real_f32 (Float.castToFloat32 y) - real_f64 y) (real_f64 y - e)
-  rw [sub_add_sub_cancel] at h3
-  linarith
-
-/-- `narrow_error` for every output of a block: finite binary64 outputs `ys`, each within `E` of
-the exact ones `es`, and `|e| + E` at most the largest finite binary32 value for every `e`. -/
-theorem narrow_errors {ys : List Float} {es : List ℝ} {E B : ℝ}
-    (h : List.Forall₂ (fun y e => |real_f64 y - e| ≤ E) ys es)
-    (hf : ∀ y ∈ ys, y.isFinite = true) (hB : ∀ e ∈ es, |e| ≤ B) (hmax : B + E ≤ maxFinite_f32) :
-    List.Forall₂ (fun y e => y.isFinite = true ∧
-        |real_f32 y - e| ≤ E + (unitRoundoff_f32 * (|e| + E) + underflowErr_f32))
-      (ys.map Float.castToFloat32) es := by
-  induction h with
-  | nil => exact List.Forall₂.nil
-  | @cons y e _ _ h _ ih =>
-    have he : |e| ≤ B := hB e (by simp)
-    exact List.Forall₂.cons
-      (narrow_error _ _ _ (hf y (by simp)) h (by linarith))
-      (ih (fun y hy => hf y (List.mem_cons_of_mem _ hy))
-        (fun e he => hB e (List.mem_cons_of_mem _ he)))
-
 /-! ## The size of the exact outputs -/
 
 /-- **Every exact output is at most `|b0|·M + cInf·R`**, for inputs at most `M` and
@@ -203,22 +157,6 @@ theorem df1_real_abs_le (c : CoeffsReal) (C : Contraction c) (M : ℝ) (hM0 : 0 
   have h2 : 0 ≤ max |h.2.2.1| |h.2.2.2| := (abs_nonneg _).trans (le_max_left _ _)
   unfold df1OutBound
   linarith
-
-/-! ## Converting the inputs -/
-
-/-- Finite binary32 samples at most `M` in size, converted to binary64, are finite, at most `M` in
-size, and of the same values. -/
-theorem widen_inputs {xs : List Float32} {M : ℝ}
-    (hin : ∀ x ∈ xs, x.isFinite = true ∧ |real_f32 x| ≤ M) :
-    (xs.map Float32.castToFloat).map real_f64 = xs.map real_f32 ∧
-      ∀ x ∈ xs.map Float32.castToFloat, x.isFinite = true ∧ |real_f64 x| ≤ M := by
-  constructor
-  · rw [List.map_map]
-    exact List.map_congr_left fun x hx => (castToFloat_real x (hin x hx).1).2
-  · intro y hy
-    obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hy
-    obtain ⟨hf, hv⟩ := castToFloat_real x (hin x hx).1
-    exact ⟨hf, hv ▸ (hin x hx).2⟩
 
 end conjure_dsp_lib.biquad
 

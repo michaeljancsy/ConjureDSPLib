@@ -133,6 +133,89 @@ theorem castToFloat32_zero (x : Float) (hx : x.isFinite = true) (h : real_f64 x 
     rw [h, abs_zero, maxFinite_f32_eq]; positivity)
   exact ⟨f, by rw [v, h]; exact Model.roundAt_zero _⟩
 
+/-- An infinite or NaN `x` stays infinite or NaN as `f64`. -/
+theorem castToFloat_not_finite (x : Float32) (hx : x.isFinite = false) :
+    (Float32.castToFloat x).isFinite = false := by
+  simp only [Float32.isFinite, Float32.Model.isFinite] at hx
+  change (Float.Model.pack (FloatCasts.roundToFormat _ x.toModel.unpack)).unpack.isFinite = false
+  cases hu : x.toModel.unpack with
+  | infinity s => cases s <;> rfl
+  | notANumber => rfl
+  | zero s => simp [hu, Float.Model.UnpackedFloat.isFinite] at hx
+  | finite s m e hm => simp [hu, Float.Model.UnpackedFloat.isFinite] at hx
+
+/-! ## Rounding to binary32 -/
+
+/-- **The one rounding to binary32, for a number known to fit.** Let `y` be a finite binary64 number
+whose value is within `E` of `e` and at most the largest finite binary32 value in size. Then
+`y as f32` is finite, and its value is within `E + (u·(|e| + E) + η)` of `e`, with binary32's `u`
+and `η`. -/
+theorem narrow_error_of_size (y : Float) (e E : ℝ) (hy : y.isFinite = true)
+    (he : |real_f64 y - e| ≤ E) (hmax : |real_f64 y| ≤ maxFinite_f32) :
+    (Float.castToFloat32 y).isFinite = true ∧
+      |real_f32 (Float.castToFloat32 y) - e| ≤
+        E + (unitRoundoff_f32 * (|e| + E) + underflowErr_f32) := by
+  have hb : |real_f64 y| ≤ |e| + E := by
+    have := abs_add_le (real_f64 y - e) e
+    rw [sub_add_cancel] at this
+    linarith
+  obtain ⟨hf, hv⟩ := castToFloat32_real y hy hmax
+  refine ⟨hf, ?_⟩
+  have hr : |real_f32 (Float.castToFloat32 y) - real_f64 y| ≤
+      unitRoundoff_f32 * |real_f64 y| + underflowErr_f32 := by
+    rw [hv]
+    exact Model.abs_roundAt_sub_le_unitRoundoffAt _ _
+  have hu := mul_le_mul_of_nonneg_left hb (Model.unitRoundoffAt_pos FloatFormat.binary32).le
+  have h3 := abs_add_le (real_f32 (Float.castToFloat32 y) - real_f64 y) (real_f64 y - e)
+  rw [sub_add_sub_cancel] at h3
+  linarith
+
+/-- **The one rounding to binary32.** Let `y` be a finite binary64 number whose value is within `E`
+of `e`, with `|e| + E` at most the largest finite binary32 value. Then `y as f32` is finite, and
+its value is within `E + (u·(|e| + E) + η)` of `e`, with binary32's `u` and `η`. -/
+theorem narrow_error (y : Float) (e E : ℝ) (hy : y.isFinite = true) (he : |real_f64 y - e| ≤ E)
+    (hmax : |e| + E ≤ maxFinite_f32) :
+    (Float.castToFloat32 y).isFinite = true ∧
+      |real_f32 (Float.castToFloat32 y) - e| ≤
+        E + (unitRoundoff_f32 * (|e| + E) + underflowErr_f32) := by
+  refine narrow_error_of_size y e E hy he (le_trans ?_ hmax)
+  have := abs_add_le (real_f64 y - e) e
+  rw [sub_add_cancel] at this
+  linarith
+
+/-- `narrow_error` for every output of a block: finite binary64 outputs `ys`, each within `E` of
+the exact ones `es`, and `|e| + E` at most the largest finite binary32 value for every `e`. -/
+theorem narrow_errors {ys : List Float} {es : List ℝ} {E B : ℝ}
+    (h : List.Forall₂ (fun y e => |real_f64 y - e| ≤ E) ys es)
+    (hf : ∀ y ∈ ys, y.isFinite = true) (hB : ∀ e ∈ es, |e| ≤ B) (hmax : B + E ≤ maxFinite_f32) :
+    List.Forall₂ (fun y e => y.isFinite = true ∧
+        |real_f32 y - e| ≤ E + (unitRoundoff_f32 * (|e| + E) + underflowErr_f32))
+      (ys.map Float.castToFloat32) es := by
+  induction h with
+  | nil => exact List.Forall₂.nil
+  | @cons y e _ _ h _ ih =>
+    have he : |e| ≤ B := hB e (by simp)
+    exact List.Forall₂.cons
+      (narrow_error _ _ _ (hf y (by simp)) h (by linarith))
+      (ih (fun y hy => hf y (List.mem_cons_of_mem _ hy))
+        (fun e he => hB e (List.mem_cons_of_mem _ he)))
+
+/-! ## Converting the inputs -/
+
+/-- Finite binary32 samples at most `M` in size, converted to binary64, are finite, at most `M` in
+size, and of the same values. -/
+theorem widen_inputs {xs : List Float32} {M : ℝ}
+    (hin : ∀ x ∈ xs, x.isFinite = true ∧ |real_f32 x| ≤ M) :
+    (xs.map Float32.castToFloat).map real_f64 = xs.map real_f32 ∧
+      ∀ x ∈ xs.map Float32.castToFloat, x.isFinite = true ∧ |real_f64 x| ≤ M := by
+  constructor
+  · rw [List.map_map]
+    exact List.map_congr_left fun x hx => (castToFloat_real x (hin x hx).1).2
+  · intro y hy
+    obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hy
+    obtain ⟨hf, hv⟩ := castToFloat_real x (hin x hx).1
+    exact ⟨hf, hv ▸ (hin x hx).2⟩
+
 end conjure_dsp_lib
 
 end

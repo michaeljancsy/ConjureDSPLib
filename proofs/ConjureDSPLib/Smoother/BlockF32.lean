@@ -1,28 +1,23 @@
 module
 
-public import ConjureDSPLib.Smoother.BridgeF32
-public import ConjureDSPLib.Smoother.Block
+public import ConjureDSPLib.CastFloat
+public import ConjureDSPLib.Smoother.SpecF32
+public import ConjureDSPLib.Smoother.BlockF64
 
 /-!
-# The smoother in f32 over a whole block
+# The smoother on f32 audio: a whole block against exact arithmetic
 
-`process_f32` computes `c = 1 - a` once, rounded, and then runs `s + c * (x - s)` over the
-block. Write `C` for the value of that stored `c` and `A = 1 - C`. The theorems here compare the
-Rust outputs with the exact smoother `filt_real A`, whose coefficient `1 - A` is exactly `C`: the
-same stored coefficient, so the coefficient's own rounding is not in `E`. How far `A` is from
-the value of `a` is `coeff_f32_error` (at most `u·|1 - a| + η`), and when the value of `a` is
-between 1/2 and 2 they are equal (`coeff_f32_exact`).
+`process_f32` and `process_coeff_f32` run the binary64 smoother and round each output once
+(`SpecF32.lean`), so their errors follow from the theorems of `BlockF64.lean`. This file proves:
 
-`process_f32_block_error`: with `|A| + errGrowth A u < 1` (stable, with a little room for
-rounding) and no step overflowing, every output sample and the final state are within `E` of the
-exact smoother, for a block of any length. `process_f32_block_error_of_inputs` proves the
-no-overflow condition from the inputs instead. `process_f32_settle_of_inputs`: with a steady
-input `x`, the final state is within `|A|^n·|S - X| + E` of `X`. The same three theorems for
-`process_coeff_f32`, which takes the coefficient `c` directly, are
-`process_coeff_f32_block_error`, `process_coeff_f32_block_error_of_inputs` and
-`process_coeff_f32_settle_of_inputs`, with `C` the value of `c`.
-
-The last theorems are the f32 rows of the smoother table in `proofs/README.md`.
+1. `process_f32_block_error_of_inputs`, `process_coeff_f32_block_error_of_inputs`: with `E` the
+   binary64 smoother's whole-block bound, the state left is within `E` of the exact smoother, and
+   each output is finite and within `E + (u·(|e| + E) + η)` of the exact output `e`, `u = 2⁻²⁴` and
+   `η = 2⁻¹⁵⁰`, for a block of any length.
+2. `process_f32_settle_of_inputs`, `process_coeff_f32_settle_of_inputs`: with every sample the same,
+   how close the state left and the last output are to it.
+3. `output_row_of_le_0999_f32`: the f32 rows of the smoother table in `proofs/README.md`, and
+   `sizeCondition_of_le_0999_f32`, the size condition of the theorems above for those rows.
 -/
 
 @[expose] public section
@@ -32,452 +27,301 @@ open FloatLib.Floats FloatLib.Floats.ExecFloat.Binary FloatLib.Floats.Formats.Bi
 
 namespace conjure_dsp_lib.smoother
 
-/-- No step overflows: running the smoother with coefficient `c` from state `s` over the inputs,
-every input, every difference `x - state`, every product `c * (x - state)` and every new output
-is finite. -/
-def NoOverflow_f32 (c : Float32) : Float32 → List Float32 → Prop
-  | _, [] => True
-  | s, x :: xs =>
-    x.isFinite = true ∧ (x - s).isFinite = true ∧ (c * (x - s)).isFinite = true ∧
-      (s + c * (x - s)).isFinite = true ∧ NoOverflow_f32 c (s + c * (x - s)) xs
+/-- The samples of a block converted to binary64. -/
+def widenSlice (buf : Slice Float32) : Slice Float :=
+  Slice.from (buf.val.map Float32.castToFloat) (by simp)
 
-/-- Without overflow, each step of `filt_f32` is within the per-step error `step_f32_error`. -/
-theorem filt_f32_withinStepErr (c : Float32) (hc : c.isFinite = true) :
-    ∀ (xs : List Float32) (s : Float32), s.isFinite = true → NoOverflow_f32 c s xs →
-      WithinStepErr (1 - real_f32 c) unitRoundoff_f32 underflowErr_f32 (real_f32 s)
-        (xs.map real_f32) (real_f32 (filt_f32 c s xs).1) ((filt_f32 c s xs).2.map real_f32) := by
+/-- The list of `widenSlice`. -/
+theorem widenSlice_val (buf : Slice Float32) :
+    (widenSlice buf).val = buf.val.map Float32.castToFloat := by
+  simp [widenSlice, Slice.from_val]
+
+/-- binary64's unit roundoff is not negative. -/
+theorem unitRoundoff_f64_nonneg : 0 ≤ unitRoundoff_f64 := (Model.unitRoundoffAt_pos _).le
+
+/-- `errGrowth` is not negative. -/
+theorem errGrowth_nonneg (A u : ℝ) (hu : 0 ≤ u) : 0 ≤ errGrowth A u := by
+  unfold errGrowth; positivity
+
+/-- **The size condition of the binary64 theorems follows from the binary32 one.** When the exact
+outputs plus the error bound fit in binary32, no binary64 step comes near overflow. -/
+theorem sizeCondition_of_le_maxFinite_f32 (C M S : ℝ) (hM0 : 0 ≤ M)
+    (hstab : |1 - C| + errGrowth (1 - C) unitRoundoff_f64 < 1)
+    (hcap : outBound (1 - C) M S + errBound (1 - C) unitRoundoff_f64 underflowErr_f64 M S ≤
+      maxFinite_f32) :
+    let A := 1 - C
+    let W := outBound A M S + errBound A unitRoundoff_f64 underflowErr_f64 M S
+    let G := (1 + unitRoundoff_f64) * (M + W) + underflowErr_f64
+    G + W + (1 + unitRoundoff_f64) * |C| * G + underflowErr_f64 ≤ maxFinite_f64 := by
+  intro A W G
+  have hu0 := unitRoundoff_f64_nonneg
+  have hu1 : unitRoundoff_f64 ≤ 1 := unitRoundoff_f64_le.trans (by norm_num)
+  have hη0 := underflowErr_f64_nonneg
+  have hη1 : underflowErr_f64 ≤ 1 := underflowErr_f64_le.trans (by norm_num)
+  obtain ⟨hE0, -, -, -⟩ := block_constants A _ _ M S hu0 hη0 hM0 hstab
+  have hA : |A| < 1 := by have := errGrowth_nonneg A _ hu0; linarith
+  have hC : |C| ≤ 2 := by
+    have h := abs_sub 1 A
+    simp only [A, sub_sub_cancel, abs_one] at h hA
+    linarith
+  -- `M` is at most the bound on the exact outputs.
+  have hMB : M ≤ outBound A M S := by
+    unfold outBound
+    have h1 : 1 - |A| ≤ |1 - A| := by
+      have := abs_sub_abs_le_abs_sub 1 A
+      rwa [abs_one] at this
+    have h2 : M ≤ |1 - A| * M / (1 - |A|) := by
+      rw [le_div_iff₀ (by linarith), mul_comm]
+      exact mul_le_mul_of_nonneg_right h1 hM0
+    linarith [abs_nonneg S]
+  have hMW : M ≤ W := by simp only [W]; linarith
+  have hW0 : 0 ≤ W := hM0.trans hMW
+  have hG : G ≤ 4 * W + 1 := by simp only [G]; nlinarith
+  have hG0 : 0 ≤ G := by simp only [G]; positivity
+  have hk : (1 + unitRoundoff_f64) * |C| ≤ 4 := by nlinarith [abs_nonneg C]
+  have h4 := mul_le_mul_of_nonneg_right hk hG0
+  have hWm : W ≤ maxFinite_f32 := hcap
+  have hbig : 21 * maxFinite_f32 + 6 ≤ maxFinite_f64 := by
+    rw [maxFinite_f32_eq, maxFinite_f64_eq]
+    have h : (2 : ℝ) ^ 200 ≤ 2 ^ 971 := pow_le_pow_right₀ (by norm_num) (by norm_num)
+    calc (21 : ℝ) * ((2 ^ 24 - 1) * 2 ^ 104) + 6 ≤ (2 ^ 53 - 1) * 2 ^ 200 := by norm_num
+      _ ≤ _ := mul_le_mul_of_nonneg_left h (by norm_num)
+  linarith
+
+/-- Without overflow, the state `filt_f64 c` leaves and every output it writes are finite. -/
+theorem filt_f64_finite (c : Float) : ∀ (xs : List Float) (s : Float), s.isFinite = true →
+    NoOverflow_f64 c s xs →
+      (filt_f64 c s xs).1.isFinite = true ∧ ∀ y ∈ (filt_f64 c s xs).2, y.isFinite = true := by
   intro xs
   induction xs with
-  | nil => intro s _ _; simp [filt_f32, WithinStepErr]
+  | nil => intro s hs _; exact ⟨hs, by simp [filt_f64]⟩
   | cons x xs ih =>
     intro s hs hno
-    obtain ⟨hx, hd, hp, hr, hrest⟩ := hno
-    simp only [filt_f32, List.map_cons, WithinStepErr]
-    refine ⟨?_, ih _ hr hrest⟩
-    rw [sub_sub_cancel]
-    exact step_f32_error c s x hc hs hx hd hp hr
+    obtain ⟨-, -, -, hr, hrest⟩ := hno
+    obtain ⟨h1, h2⟩ := ih _ hr hrest
+    refine ⟨h1, ?_⟩
+    intro y hy
+    simp only [filt_f64, List.mem_cons] at hy
+    rcases hy with rfl | hy
+    · exact hr
+    · exact h2 y hy
 
-/-- **Whole-block error of the f32 smoother.** Let `C`, `S` and the inputs be the values of the
-coefficient `c`, the starting state and the samples, with every input at most `M` in size, and
-`A = 1 - C`. If `c` and the start are finite, no step overflows, and
-`|A| + errGrowth A u < 1` (`u = 2⁻²⁴`), then every output of `filt_f32 c` and its final state
-are within `E = errBound A u η M S` of the exact smoother `filt_real A`. -/
-theorem filt_f32_block_error (c s : Float32) (xs : List Float32) (M : ℝ)
-    (hc : c.isFinite = true) (hs : s.isFinite = true) (hno : NoOverflow_f32 c s xs)
-    (hM0 : 0 ≤ M) (hM : ∀ x ∈ xs, |real_f32 x| ≤ M)
-    (hstab : |1 - real_f32 c| + errGrowth (1 - real_f32 c) unitRoundoff_f32 < 1) :
-    let A := 1 - real_f32 c
-    let E := errBound A unitRoundoff_f32 underflowErr_f32 M (real_f32 s)
-    List.Forall₂ (fun y e => |real_f32 y - e| ≤ E) (filt_f32 c s xs).2
-        (filt_real A (real_f32 s) (xs.map real_f32)).2 ∧
-      |real_f32 (filt_f32 c s xs).1 - (filt_real A (real_f32 s) (xs.map real_f32)).1| ≤ E := by
-  intro A E
-  have h := block_error_real A unitRoundoff_f32 underflowErr_f32 M (real_f32 s)
-    (Model.unitRoundoffAt_pos _).le (Model.underflowErrorAt_pos _).le hM0 hstab (xs.map real_f32)
-    _ _ (by simpa using hM) (filt_f32_withinStepErr c hc xs s hs hno)
-  exact ⟨List.forall₂_map_left_iff.mp h.1, h.2⟩
-
-/-- **Whole-block error of the Rust `process_f32`.** Let `A = 1 - C`, where `C` is the value of
-`1 - a` computed in binary32 (the stored coefficient), and `S` the value of the starting state.
-If `1 - a` and the starting state are finite, no step overflows, every sample is at most `M` in
-size and `|A| + errGrowth A u < 1`, then `process_f32` never fails, and every sample it writes and
-the state it leaves are within `E = errBound A u η M S` of the exact smoother `filt_real A`, run
-from `S` on the samples' values. See `process_f32_block_error_of_inputs` for a version whose
-conditions are on the inputs only. -/
-theorem process_f32_block_error (a state : Float32) (buf : Slice Float32) (M : ℝ)
-    (hc : (1 - a).isFinite = true) (hs : state.isFinite = true)
-    (hno : NoOverflow_f32 (1 - a) state buf.val)
-    (hM0 : 0 ≤ M) (hM : ∀ x ∈ buf.val, |real_f32 x| ≤ M)
-    (hstab : |1 - real_f32 (1 - a)| + errGrowth (1 - real_f32 (1 - a)) unitRoundoff_f32 < 1) :
-    let A := 1 - real_f32 (1 - a)
-    let E := errBound A unitRoundoff_f32 underflowErr_f32 M (real_f32 state)
-    process_f32 a state buf ⦃ fun r =>
-      List.Forall₂ (fun y e => |real_f32 y - e| ≤ E) r.2.val
-          (filt_real A (real_f32 state) (buf.val.map real_f32)).2 ∧
-        |real_f32 r.1 - (filt_real A (real_f32 state) (buf.val.map real_f32)).1| ≤ E ⦄ := by
-  intro A E
-  have hblock := filt_f32_block_error (1 - a) state buf.val M hc hs hno hM0 hM hstab
-  apply WP.spec_mono (process_f32_spec a state buf)
-  rintro r ⟨hbuf, hst⟩
-  rw [hbuf, hst]
-  exact hblock
-
-/-- **No overflow, from the inputs alone.** Let `C` be the value of the stored `c`, `A = 1 - C`,
-and `u`, `η` binary32's rounding constants. Suppose `c` and every input are finite, every input is
-at most `M` in size, and the bounds `B` and `E` satisfy the two inequalities of `block_step`.
-Start from any finite state `s` within `E` of a real state `r` with `|r| ≤ B` (for the smoother's
-own start, `r` is the state's value). If, with `W = B + E` and `G = (1 + u)·(M + W) + η`,
-`G + W + (1 + u)·|C|·G + η` is at most the largest finite binary32 value, then no step of the
-smoother overflows. -/
-theorem noOverflow_f32_of_inputs (c : Float32) (hc : c.isFinite = true) (M B E : ℝ)
-    (hB : |real_f32 c| * M + |1 - real_f32 c| * B ≤ B)
-    (hE : stepBound (1 - real_f32 c) unitRoundoff_f32 underflowErr_f32 M (B + E) +
-        |1 - real_f32 c| * E ≤ E)
-    (hcap : (1 + unitRoundoff_f32) * (M + (B + E)) + underflowErr_f32 + (B + E) +
-        (1 + unitRoundoff_f32) * |real_f32 c| *
-          ((1 + unitRoundoff_f32) * (M + (B + E)) + underflowErr_f32) + underflowErr_f32 ≤
-      maxFinite_f32) :
-    ∀ (xs : List Float32) (s : Float32) (r : ℝ), s.isFinite = true →
-      (∀ x ∈ xs, x.isFinite = true ∧ |real_f32 x| ≤ M) →
-      |real_f32 s - r| ≤ E → |r| ≤ B → NoOverflow_f32 c s xs := by
-  have hu : 0 ≤ unitRoundoff_f32 := (Model.unitRoundoffAt_pos _).le
-  have hη : 0 ≤ underflowErr_f32 := (Model.underflowErrorAt_pos _).le
-  have hB' : |1 - (1 - real_f32 c)| * M + |1 - real_f32 c| * B ≤ B := by rwa [sub_sub_cancel]
+/-- The last output of `filt_f64 c` is the state it leaves. -/
+theorem filt_f64_getLast? (c : Float) : ∀ (xs : List Float) (s : Float), xs ≠ [] →
+    (filt_f64 c s xs).2.getLast? = some (filt_f64 c s xs).1 := by
   intro xs
   induction xs with
-  | nil => intro _ _ _ _ _ _; trivial
+  | nil => intro s h; exact absurd rfl h
   | cons x xs ih =>
-    intro s r hs hin hsr hr
-    obtain ⟨hx, hxM⟩ := hin x (by simp)
-    set u := unitRoundoff_f32
-    set η := underflowErr_f32
-    set C := real_f32 c
-    set W := B + E
-    have hE0 : 0 ≤ E := (abs_nonneg _).trans hsr
-    have hB0 : 0 ≤ B := (abs_nonneg _).trans hr
-    have hM0 : 0 ≤ M := (abs_nonneg _).trans hxM
-    have hS : |real_f32 s| ≤ W := by
-      calc |real_f32 s| = |(real_f32 s - r) + r| := by ring_nf
-        _ ≤ |real_f32 s - r| + |r| := abs_add_le _ _
-        _ ≤ W := by linarith
-    have hC := abs_nonneg C
-    set G := (1 + u) * (M + W) + η
-    have hG : M + W ≤ G := by
-      have : 0 ≤ u * (M + W) := by positivity
-      linarith
-    have hCG : 0 ≤ (1 + u) * |C| * G := by positivity
-    -- The difference: finite, and within `G` in size.
-    have hXS : |real_f32 x - real_f32 s| ≤ M + W := (abs_sub _ _).trans (add_le_add hxM hS)
-    have hd : (x - s).isFinite = true := isFinite_sub_f32 x s hx hs (by linarith)
-    have hD : |real_f32 (x - s)| ≤ G := by
-      have h1 := abs_real_sub_sub_le_f32 x s hx hs hd
-      calc |real_f32 (x - s)|
-          = |(real_f32 x - real_f32 s) + (real_f32 (x - s) - (real_f32 x - real_f32 s))| := by
-            ring_nf
-        _ ≤ |real_f32 x - real_f32 s| + |real_f32 (x - s) - (real_f32 x - real_f32 s)| :=
-            abs_add_le _ _
-        _ ≤ (M + W) + (u * (M + W) + η) := by
-            have := mul_le_mul_of_nonneg_left hXS hu
-            linarith
-        _ = G := by ring
-    -- The product: finite, and within `(1 + u)·|C|·G + η` in size.
-    have hCD : |C * real_f32 (x - s)| ≤ |C| * G := by
-      rw [abs_mul]; exact mul_le_mul_of_nonneg_left hD hC
-    have hp : (c * (x - s)).isFinite = true := by
-      refine isFinite_mul_f32 c (x - s) hc hd ?_
-      have : |C| * G ≤ (1 + u) * |C| * G := by nlinarith
-      linarith
-    have hP : |real_f32 (c * (x - s))| ≤ (1 + u) * |C| * G + η := by
-      have h2 := abs_real_mul_sub_le_f32 c (x - s) hc hd hp
-      calc |real_f32 (c * (x - s))|
-          = |C * real_f32 (x - s) + (real_f32 (c * (x - s)) - C * real_f32 (x - s))| := by
-            ring_nf
-        _ ≤ |C * real_f32 (x - s)| + |real_f32 (c * (x - s)) - C * real_f32 (x - s)| :=
-            abs_add_le _ _
-        _ ≤ |C| * G + (u * (|C| * G) + η) := by
-            have := mul_le_mul_of_nonneg_left hCD hu
-            linarith
-        _ = (1 + u) * |C| * G + η := by ring
-    -- So the sum is finite too.
-    have hsum : (s + c * (x - s)).isFinite = true := by
-      refine isFinite_add_f32 s (c * (x - s)) hs hp ?_
-      calc |real_f32 s + real_f32 (c * (x - s))|
-          ≤ |real_f32 s| + |real_f32 (c * (x - s))| := abs_add_le _ _
-        _ ≤ W + ((1 + u) * |C| * G + η) := add_le_add hS hP
-        _ ≤ maxFinite_f32 := by linarith
-    -- The step is within its error bound, so both bounds carry on to the next step.
-    have hstep : |real_f32 (s + c * (x - s)) -
-        (real_f32 s + (1 - (1 - C)) * (real_f32 x - real_f32 s))| ≤
-        stepErr (1 - C) u η (real_f32 s) (real_f32 x) := by
-      rw [sub_sub_cancel]; exact step_f32_error c s x hc hs hx hd hp hsum
-    obtain ⟨herr, hr'⟩ := block_step (1 - C) u η M B E (real_f32 x) (real_f32 s) r
-      (real_f32 (s + c * (x - s))) hu hη hB' hE hxM hsr hr hstep
-    exact ⟨hx, hd, hp, hsum, ih (s + c * (x - s)) _ hsum
-      (fun z hz => hin z (List.mem_cons_of_mem _ hz)) herr hr'⟩
+    intro s _
+    cases xs with
+    | nil => simp [filt_f64]
+    | cons x' xs' =>
+      have h := ih (s + c * (x - s)) (by simp)
+      simp only [filt_f64] at h ⊢
+      rw [List.getLast?_cons_cons]
+      exact h
 
-/-- **Whole-block error of `process_f32`, with conditions on the inputs only.** Let `A = 1 - C`,
-where `C` is the value of `1 - a` computed in binary32, `S` the value of the starting state, and
-`u`, `η` binary32's rounding constants. If `a`, the starting state and every sample are finite,
-the value of `a` is at most 1 in size, every sample is at most `M` in size,
-`|A| + errGrowth A u < 1`, and, with `B = outBound A M S`, `E = errBound A u η M S`, `W = B + E`
-and `G = (1 + u)·(M + W) + η`, `G + W + (1 + u)·|C|·G + η` is at most the largest finite binary32
-value (about 3.4 × 10³⁸), then no step overflows, `process_f32` never fails, and every sample it
-writes and the state it leaves are within `E` of the exact smoother `filt_real A`. -/
-theorem process_f32_block_error_of_inputs (a state : Float32) (buf : Slice Float32) (M : ℝ)
-    (ha : a.isFinite = true) (ha1 : |real_f32 a| ≤ 1) (hs : state.isFinite = true)
+/-- **Whole-block error of `process_coeff_f32`.** Let `C` be the value of `c`, `A = 1 - C`, `S` the value
+of the starting state, `B = outBound A M S`, and `E = errBound A u₆₄ η₆₄ M S` with binary64's
+rounding constants. If `c`, the starting state and every sample are finite, every sample is at most
+`M` in size, `|A| + errGrowth A u₆₄ < 1`, and `B + E` is at most the largest finite binary32 value,
+then `process_coeff_f32` never fails, the state it leaves is finite and within `E` of the exact smoother
+`filt_real A`, and each output is finite and within `E + (u·(|e| + E) + η)` of the exact output `e`,
+with `u = 2⁻²⁴` and `η = 2⁻¹⁵⁰`. -/
+theorem process_coeff_f32_block_error_of_inputs (c state : Float) (buf : Slice Float32) (M : ℝ)
+    (hc : c.isFinite = true) (hs : state.isFinite = true)
     (hin : ∀ x ∈ buf.val, x.isFinite = true ∧ |real_f32 x| ≤ M) (hM0 : 0 ≤ M)
-    (hstab : |1 - real_f32 (1 - a)| + errGrowth (1 - real_f32 (1 - a)) unitRoundoff_f32 < 1)
-    (hcap :
-      let A := 1 - real_f32 (1 - a)
-      let W := outBound A M (real_f32 state) +
-        errBound A unitRoundoff_f32 underflowErr_f32 M (real_f32 state)
-      let G := (1 + unitRoundoff_f32) * (M + W) + underflowErr_f32
-      G + W + (1 + unitRoundoff_f32) * |real_f32 (1 - a)| * G + underflowErr_f32 ≤
+    (hstab : |1 - real_f64 c| + errGrowth (1 - real_f64 c) unitRoundoff_f64 < 1)
+    (hcap : outBound (1 - real_f64 c) M (real_f64 state) +
+      errBound (1 - real_f64 c) unitRoundoff_f64 underflowErr_f64 M (real_f64 state) ≤
         maxFinite_f32) :
-    let A := 1 - real_f32 (1 - a)
-    let E := errBound A unitRoundoff_f32 underflowErr_f32 M (real_f32 state)
-    NoOverflow_f32 (1 - a) state buf.val ∧
-      process_f32 a state buf ⦃ fun r =>
-        List.Forall₂ (fun y e => |real_f32 y - e| ≤ E) r.2.val
-          (filt_real A (real_f32 state) (buf.val.map real_f32)).2 ∧
-        |real_f32 r.1 - (filt_real A (real_f32 state) (buf.val.map real_f32)).1| ≤ E ⦄ := by
+    let A := 1 - real_f64 c
+    let E := errBound A unitRoundoff_f64 underflowErr_f64 M (real_f64 state)
+    process_coeff_f32 c state buf ⦃ fun r =>
+      List.Forall₂ (fun y e => y.isFinite = true ∧
+          |real_f32 y - e| ≤ E + (unitRoundoff_f32 * (|e| + E) + underflowErr_f32)) r.2.val
+        (filt_real A (real_f64 state) (buf.val.map real_f32)).2 ∧
+      r.1.isFinite = true ∧
+      |real_f64 r.1 - (filt_real A (real_f64 state) (buf.val.map real_f32)).1| ≤ E ⦄ := by
   intro A E
-  have hc : (1 - a).isFinite = true := isFinite_one_sub_f32_of_abs_le_one a ha ha1
-  obtain ⟨hE0, hSB, hB, hE⟩ := block_constants A unitRoundoff_f32 underflowErr_f32 M
-    (real_f32 state) (Model.unitRoundoffAt_pos _).le (Model.underflowErrorAt_pos _).le hM0 hstab
-  have hB' : |real_f32 (1 - a)| * M + |1 - real_f32 (1 - a)| * outBound A M (real_f32 state) ≤
-      outBound A M (real_f32 state) := by
-    have := hB; simp only [A, sub_sub_cancel] at this; exact this
-  have hno := noOverflow_f32_of_inputs (1 - a) hc M _ _ hB' hE hcap buf.val state (real_f32 state)
-    hs hin (by simpa using hE0) hSB
-  exact ⟨hno, process_f32_block_error a state buf M hc hs hno hM0
-    (fun x hx => (hin x hx).2) hstab⟩
+  obtain ⟨hw, hin'⟩ := widen_inputs hin
+  obtain ⟨hno, hspec⟩ := process_coeff_f64_block_error_of_inputs c state (widenSlice buf) M hc hs
+    (by rw [widenSlice_val]; exact hin') hM0
+    hstab (sizeCondition_of_le_maxFinite_f32 _ M _ hM0 hstab hcap)
+  obtain ⟨r, e, h1, h2⟩ := delay.exists_ok_of_spec hspec
+  obtain ⟨r', e', h3, h4⟩ := delay.exists_ok_of_spec (process_coeff_f64_spec c state (widenSlice buf))
+  obtain rfl : r = r' := by rw [e] at e'; simpa using e'
+  rw [h3] at h1
+  rw [h4] at h2
+  rw [widenSlice_val] at h1 h2 hno
+  rw [hw] at h1 h2
+  obtain ⟨f1, f2⟩ := filt_f64_finite c _ state hs hno
+  have hA : |A| < 1 := by
+    have : 0 ≤ errGrowth A unitRoundoff_f64 := errGrowth_nonneg _ _ unitRoundoff_f64_nonneg
+    linarith
+  have hB := (filt_real_abs_le_outBound A M (real_f64 state) hA hM0 (buf.val.map real_f32) (by
+    intro x hx
+    obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx
+    exact (hin y hy).2)).1
+  apply WP.spec_mono (process_coeff_f32_spec c state buf)
+  rintro r ⟨hout, hst⟩
+  rw [hout, hst]
+  exact ⟨narrow_errors h1 f2 hB hcap, f1, h2⟩
 
-/-- **Settling on a steady input, f32.** Let `A = 1 - C`, where `C` is the value of `1 - a`
-computed in binary32, `S` the value of the starting state, `X` the value of the input `x`, and
-`n` the length of the block. If every sample in the buffer is `x`, `|X| ≤ M`, and the
-conditions of `process_f32_block_error_of_inputs` hold, then `process_f32` never fails, and the
-state it leaves is within `|A|^n·|S - X| + E` of `X`, where `E = errBound A u η M S`. The first
-term is how far the exact smoother still is from `X` after `n` samples; the second is rounding.
-So the state need not land exactly on `X`, but stays within that distance of it. -/
-theorem process_f32_settle_of_inputs (a state x : Float32) (buf : Slice Float32) (M : ℝ)
-    (ha : a.isFinite = true) (ha1 : |real_f32 a| ≤ 1) (hs : state.isFinite = true)
+/-- **Settling on a steady input, `process_coeff_f32`.** With `C`, `A`, `S` and `E` as in
+`process_coeff_f32_block_error_of_inputs`, `X` the value of the input `x` and `n` the length of the
+block: if every sample in the buffer is `x`, `|X| ≤ M`, and that theorem's conditions hold, then the
+state left is within `D = |A|^n·|S - X| + E` of `X`, and the last output is within
+`D + (u·(|X| + D) + η)` of `X`, with `u = 2⁻²⁴` and `η = 2⁻¹⁵⁰`. -/
+theorem process_coeff_f32_settle_of_inputs (c state : Float) (x : Float32) (buf : Slice Float32) (M : ℝ)
+    (hc : c.isFinite = true) (hs : state.isFinite = true)
     (hx : x.isFinite = true) (hbuf : ∀ y ∈ buf.val, y = x) (hXM : |real_f32 x| ≤ M)
-    (hstab : |1 - real_f32 (1 - a)| + errGrowth (1 - real_f32 (1 - a)) unitRoundoff_f32 < 1)
-    (hcap :
-      let A := 1 - real_f32 (1 - a)
-      let W := outBound A M (real_f32 state) +
-        errBound A unitRoundoff_f32 underflowErr_f32 M (real_f32 state)
-      let G := (1 + unitRoundoff_f32) * (M + W) + underflowErr_f32
-      G + W + (1 + unitRoundoff_f32) * |real_f32 (1 - a)| * G + underflowErr_f32 ≤
+    (hstab : |1 - real_f64 c| + errGrowth (1 - real_f64 c) unitRoundoff_f64 < 1)
+    (hcap : outBound (1 - real_f64 c) M (real_f64 state) +
+      errBound (1 - real_f64 c) unitRoundoff_f64 underflowErr_f64 M (real_f64 state) ≤
         maxFinite_f32) :
-    let A := 1 - real_f32 (1 - a)
+    let A := 1 - real_f64 c
+    let D := |A| ^ buf.val.length * |real_f64 state - real_f32 x| +
+      errBound A unitRoundoff_f64 underflowErr_f64 M (real_f64 state)
+    process_coeff_f32 c state buf ⦃ fun r =>
+      |real_f64 r.1 - real_f32 x| ≤ D ∧
+      ∀ y ∈ r.2.val.getLast?, y.isFinite = true ∧
+        |real_f32 y - real_f32 x| ≤
+          D + (unitRoundoff_f32 * (|real_f32 x| + D) + underflowErr_f32) ⦄ := by
+  intro A D
+  have hM0 : 0 ≤ M := (abs_nonneg _).trans hXM
+  have hin : ∀ y ∈ buf.val, y.isFinite = true ∧ |real_f32 y| ≤ M := by
+    intro y hy; rw [hbuf y hy]; exact ⟨hx, hXM⟩
+  obtain ⟨hfx, hvx⟩ := castToFloat_real x hx
+  obtain ⟨r, e, h2⟩ := delay.exists_ok_of_spec (process_coeff_f64_settle_of_inputs c state
+    (Float32.castToFloat x) (widenSlice buf) M hc hs hfx
+    (by
+      intro y hy
+      rw [widenSlice_val] at hy
+      obtain ⟨z, hz, rfl⟩ := List.mem_map.mp hy
+      rw [hbuf z hz])
+    (by rw [hvx]; exact hXM) hstab (sizeCondition_of_le_maxFinite_f32 _ M _ hM0 hstab hcap))
+  obtain ⟨r', e', -, h4⟩ := delay.exists_ok_of_spec (process_coeff_f64_spec c state (widenSlice buf))
+  obtain rfl : r = r' := by rw [e] at e'; simpa using e'
+  rw [h4, hvx] at h2
+  rw [widenSlice_val, List.length_map] at h2
+  obtain ⟨r3, e3, -, hf, hE⟩ := delay.exists_ok_of_spec
+    (process_coeff_f32_block_error_of_inputs c state buf M hc hs hin hM0 hstab hcap)
+  obtain ⟨r4, e4, hout, hst⟩ := delay.exists_ok_of_spec (process_coeff_f32_spec c state buf)
+  obtain rfl : r3 = r4 := by rw [e3] at e4; simpa using e4
+  rw [e3]
+  simp only [WP.spec_ok]
+  rw [← hst] at h2
+  refine ⟨h2, ?_⟩
+  intro y hy
+  -- The last output is the state left, rounded once.
+  have hne : buf.val.map Float32.castToFloat ≠ [] := by
+    rintro h
+    rw [hout, h] at hy
+    simp [filt_f64] at hy
+  rw [hout, List.getLast?_map, filt_f64_getLast? c _ state hne, ← hst] at hy
+  obtain rfl : Float.castToFloat32 r3.1 = y := by simpa using hy
+  -- The state left is at most the largest finite binary32 value.
+  have hA : |A| < 1 := by
+    have : 0 ≤ errGrowth A unitRoundoff_f64 := errGrowth_nonneg _ _ unitRoundoff_f64_nonneg
+    linarith
+  have hB := (filt_real_abs_le_outBound A M (real_f64 state) hA hM0 (buf.val.map real_f32) (by
+    intro x hx
+    obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx
+    exact (hin y hy).2)).2
+  have hsize : |real_f64 r3.1| ≤ maxFinite_f32 := by
+    have h := abs_add_le (real_f64 r3.1 -
+      (filt_real A (real_f64 state) (buf.val.map real_f32)).1)
+      (filt_real A (real_f64 state) (buf.val.map real_f32)).1
+    rw [sub_add_cancel] at h
+    exact h.trans (by linarith)
+  exact narrow_error_of_size _ _ _ hf h2 hsize
+
+/-- `process_coeff_f32_block_error_of_inputs` for `process_f32`: `C` is the value of `1 - a` as computed in
+binary64, for a finite `a` at most 1 in size. -/
+theorem process_f32_block_error_of_inputs (a state : Float) (buf : Slice Float32) (M : ℝ)
+    (ha : a.isFinite = true) (ha1 : |real_f64 a| ≤ 1) (hs : state.isFinite = true)
+    (hin : ∀ x ∈ buf.val, x.isFinite = true ∧ |real_f32 x| ≤ M) (hM0 : 0 ≤ M)
+    (hstab : |1 - real_f64 (1 - a)| + errGrowth (1 - real_f64 (1 - a)) unitRoundoff_f64 < 1)
+    (hcap : outBound (1 - real_f64 (1 - a)) M (real_f64 state) +
+      errBound (1 - real_f64 (1 - a)) unitRoundoff_f64 underflowErr_f64 M (real_f64 state) ≤
+        maxFinite_f32) :
+    let A := 1 - real_f64 (1 - a)
+    let E := errBound A unitRoundoff_f64 underflowErr_f64 M (real_f64 state)
     process_f32 a state buf ⦃ fun r =>
-      |real_f32 r.1 - real_f32 x| ≤ |A| ^ buf.val.length * |real_f32 state - real_f32 x| +
-        errBound A unitRoundoff_f32 underflowErr_f32 M (real_f32 state) ⦄ := by
-  intro A
-  have hin : ∀ y ∈ buf.val, y.isFinite = true ∧ |real_f32 y| ≤ M := by
-    intro y hy; rw [hbuf y hy]; exact ⟨hx, hXM⟩
-  obtain ⟨hno, -⟩ := process_f32_block_error_of_inputs a state buf M ha ha1 hs hin
-    ((abs_nonneg _).trans hXM) hstab hcap
-  have hc : (1 - a).isFinite = true := isFinite_one_sub_f32_of_abs_le_one a ha ha1
-  have hrep : buf.val = List.replicate buf.val.length x := List.eq_replicate_iff.mpr ⟨rfl, hbuf⟩
-  have hw := filt_f32_withinStepErr (1 - a) hc buf.val state hs hno
-  rw [hrep, List.map_replicate] at hw
-  have h := settle_real A unitRoundoff_f32 underflowErr_f32 M (real_f32 x) (real_f32 state)
-    (Model.unitRoundoffAt_pos _).le (Model.underflowErrorAt_pos _).le hXM hstab _ _ _ hw
-  apply WP.spec_mono (process_f32_spec a state buf)
-  rintro r ⟨-, hst⟩
-  rw [hst]
-  rw [← hrep] at h
-  exact h
+      List.Forall₂ (fun y e => y.isFinite = true ∧
+          |real_f32 y - e| ≤ E + (unitRoundoff_f32 * (|e| + E) + underflowErr_f32)) r.2.val
+        (filt_real A (real_f64 state) (buf.val.map real_f32)).2 ∧
+      r.1.isFinite = true ∧
+      |real_f64 r.1 - (filt_real A (real_f64 state) (buf.val.map real_f32)).1| ≤ E ⦄ := by
+  rw [process_f32_eq_process_coeff]
+  exact process_coeff_f32_block_error_of_inputs (1 - a) state buf M
+    (isFinite_one_sub_f64_of_abs_le_one a ha ha1) hs hin hM0 hstab hcap
 
-/-! ## The smoother with the coefficient given directly
-
-`process_coeff_f32 c` runs the same loop as `process_f32` with the stored coefficient `c` as
-given, so the whole-block theorems above hold for it with `C` the value of `c`. -/
-
-/-- **Whole-block error of `process_coeff_f32`.** Let `C` be the value of `c`, `A = 1 - C` and
-`S` the value of the starting state. If `c` and the starting state are finite, no step overflows,
-every sample is at most `M` in size and `|A| + errGrowth A u < 1`, then `process_coeff_f32`
-never fails, and every sample it writes and the state it leaves are within
-`E = errBound A u η M S` of the exact smoother `filt_real A`, run from `S` on the samples'
-values. -/
-theorem process_coeff_f32_block_error (c state : Float32) (buf : Slice Float32) (M : ℝ)
-    (hc : c.isFinite = true) (hs : state.isFinite = true)
-    (hno : NoOverflow_f32 c state buf.val)
-    (hM0 : 0 ≤ M) (hM : ∀ x ∈ buf.val, |real_f32 x| ≤ M)
-    (hstab : |1 - real_f32 c| + errGrowth (1 - real_f32 c) unitRoundoff_f32 < 1) :
-    let A := 1 - real_f32 c
-    let E := errBound A unitRoundoff_f32 underflowErr_f32 M (real_f32 state)
-    process_coeff_f32 c state buf ⦃ fun r =>
-      List.Forall₂ (fun y e => |real_f32 y - e| ≤ E) r.2.val
-          (filt_real A (real_f32 state) (buf.val.map real_f32)).2 ∧
-        |real_f32 r.1 - (filt_real A (real_f32 state) (buf.val.map real_f32)).1| ≤ E ⦄ := by
-  intro A E
-  have hblock := filt_f32_block_error c state buf.val M hc hs hno hM0 hM hstab
-  apply WP.spec_mono (process_coeff_f32_spec c state buf)
-  rintro r ⟨hbuf, hst⟩
-  rw [hbuf, hst]
-  exact hblock
-
-/-- **Whole-block error of `process_coeff_f32`, with conditions on the inputs only.** Let `C`
-be the value of `c`, `A = 1 - C`, `S` the value of the starting state, and `u`, `η` binary32's
-rounding constants. If `c`, the starting state and every sample are finite, every sample is at
-most `M` in size, `|A| + errGrowth A u < 1`, and, with `B = outBound A M S`,
-`E = errBound A u η M S`, `W = B + E` and `G = (1 + u)·(M + W) + η`,
-`G + W + (1 + u)·|C|·G + η` is at most the largest finite binary32 value, then no step
-overflows, `process_coeff_f32` never fails, and every sample it writes and the state it leaves
-are within `E` of the exact smoother `filt_real A`. -/
-theorem process_coeff_f32_block_error_of_inputs (c state : Float32) (buf : Slice Float32) (M : ℝ)
-    (hc : c.isFinite = true) (hs : state.isFinite = true)
-    (hin : ∀ x ∈ buf.val, x.isFinite = true ∧ |real_f32 x| ≤ M) (hM0 : 0 ≤ M)
-    (hstab : |1 - real_f32 c| + errGrowth (1 - real_f32 c) unitRoundoff_f32 < 1)
-    (hcap :
-      let A := 1 - real_f32 c
-      let W := outBound A M (real_f32 state) +
-        errBound A unitRoundoff_f32 underflowErr_f32 M (real_f32 state)
-      let G := (1 + unitRoundoff_f32) * (M + W) + underflowErr_f32
-      G + W + (1 + unitRoundoff_f32) * |real_f32 c| * G + underflowErr_f32 ≤
-        maxFinite_f32) :
-    let A := 1 - real_f32 c
-    let E := errBound A unitRoundoff_f32 underflowErr_f32 M (real_f32 state)
-    NoOverflow_f32 c state buf.val ∧
-      process_coeff_f32 c state buf ⦃ fun r =>
-        List.Forall₂ (fun y e => |real_f32 y - e| ≤ E) r.2.val
-          (filt_real A (real_f32 state) (buf.val.map real_f32)).2 ∧
-        |real_f32 r.1 - (filt_real A (real_f32 state) (buf.val.map real_f32)).1| ≤ E ⦄ := by
-  intro A E
-  obtain ⟨hE0, hSB, hB, hE⟩ := block_constants A unitRoundoff_f32 underflowErr_f32 M
-    (real_f32 state) (Model.unitRoundoffAt_pos _).le (Model.underflowErrorAt_pos _).le hM0 hstab
-  have hB' : |real_f32 c| * M + |1 - real_f32 c| * outBound A M (real_f32 state) ≤
-      outBound A M (real_f32 state) := by
-    have := hB; simp only [A, sub_sub_cancel] at this; exact this
-  have hno := noOverflow_f32_of_inputs c hc M _ _ hB' hE hcap buf.val state (real_f32 state)
-    hs hin (by simpa using hE0) hSB
-  exact ⟨hno, process_coeff_f32_block_error c state buf M hc hs hno hM0
-    (fun x hx => (hin x hx).2) hstab⟩
-
-/-- **Settling on a steady input, `process_coeff_f32`.** Let `C` be the value of `c`,
-`A = 1 - C`, `S` the value of the starting state, `X` the value of the input `x`, and `n` the
-length of the block. If every sample in the buffer is `x`, `|X| ≤ M`, and the conditions of
-`process_coeff_f32_block_error_of_inputs` hold, then `process_coeff_f32` never fails, and the
-state it leaves is within `|A|^n·|S - X| + E` of `X`, where `E = errBound A u η M S`. -/
-theorem process_coeff_f32_settle_of_inputs (c state x : Float32) (buf : Slice Float32) (M : ℝ)
-    (hc : c.isFinite = true) (hs : state.isFinite = true)
+/-- `process_coeff_f32_settle_of_inputs` for `process_f32`: `C` is the value of `1 - a` as computed in
+binary64, for a finite `a` at most 1 in size. -/
+theorem process_f32_settle_of_inputs (a state : Float) (x : Float32) (buf : Slice Float32) (M : ℝ)
+    (ha : a.isFinite = true) (ha1 : |real_f64 a| ≤ 1) (hs : state.isFinite = true)
     (hx : x.isFinite = true) (hbuf : ∀ y ∈ buf.val, y = x) (hXM : |real_f32 x| ≤ M)
-    (hstab : |1 - real_f32 c| + errGrowth (1 - real_f32 c) unitRoundoff_f32 < 1)
-    (hcap :
-      let A := 1 - real_f32 c
-      let W := outBound A M (real_f32 state) +
-        errBound A unitRoundoff_f32 underflowErr_f32 M (real_f32 state)
-      let G := (1 + unitRoundoff_f32) * (M + W) + underflowErr_f32
-      G + W + (1 + unitRoundoff_f32) * |real_f32 c| * G + underflowErr_f32 ≤
+    (hstab : |1 - real_f64 (1 - a)| + errGrowth (1 - real_f64 (1 - a)) unitRoundoff_f64 < 1)
+    (hcap : outBound (1 - real_f64 (1 - a)) M (real_f64 state) +
+      errBound (1 - real_f64 (1 - a)) unitRoundoff_f64 underflowErr_f64 M (real_f64 state) ≤
         maxFinite_f32) :
-    let A := 1 - real_f32 c
-    process_coeff_f32 c state buf ⦃ fun r =>
-      |real_f32 r.1 - real_f32 x| ≤ |A| ^ buf.val.length * |real_f32 state - real_f32 x| +
-        errBound A unitRoundoff_f32 underflowErr_f32 M (real_f32 state) ⦄ := by
-  intro A
-  have hin : ∀ y ∈ buf.val, y.isFinite = true ∧ |real_f32 y| ≤ M := by
-    intro y hy; rw [hbuf y hy]; exact ⟨hx, hXM⟩
-  obtain ⟨hno, -⟩ := process_coeff_f32_block_error_of_inputs c state buf M hc hs hin
-    ((abs_nonneg _).trans hXM) hstab hcap
-  have hrep : buf.val = List.replicate buf.val.length x := List.eq_replicate_iff.mpr ⟨rfl, hbuf⟩
-  have hw := filt_f32_withinStepErr c hc buf.val state hs hno
-  rw [hrep, List.map_replicate] at hw
-  have h := settle_real A unitRoundoff_f32 underflowErr_f32 M (real_f32 x) (real_f32 state)
-    (Model.unitRoundoffAt_pos _).le (Model.underflowErrorAt_pos _).le hXM hstab _ _ _ hw
-  apply WP.spec_mono (process_coeff_f32_spec c state buf)
-  rintro r ⟨-, hst⟩
-  rw [hst]
-  rw [← hrep] at h
-  exact h
+    let A := 1 - real_f64 (1 - a)
+    let D := |A| ^ buf.val.length * |real_f64 state - real_f32 x| +
+      errBound A unitRoundoff_f64 underflowErr_f64 M (real_f64 state)
+    process_f32 a state buf ⦃ fun r =>
+      |real_f64 r.1 - real_f32 x| ≤ D ∧
+      ∀ y ∈ r.2.val.getLast?, y.isFinite = true ∧
+        |real_f32 y - real_f32 x| ≤
+          D + (unitRoundoff_f32 * (|real_f32 x| + D) + underflowErr_f32) ⦄ := by
+  rw [process_f32_eq_process_coeff]
+  exact process_coeff_f32_settle_of_inputs (1 - a) state x buf M
+    (isFinite_one_sub_f64_of_abs_le_one a ha ha1) hs hx hbuf hXM hstab hcap
 
 /-! ## The f32 rows of the smoother table -/
 
--- The dB step checks a power of 10 with up to 1400 digits; norm_num needs a higher limit for that.
-set_option exponentiation.threshold 4000 in
-/-- **Row `a = 0.99` of the smoother table in `proofs/README.md`, f32.** For every real `A` with
-`0 ≤ A ≤ 0.990001` (`A = 1 - C`, `C` the value of the stored coefficient), inputs at most `M = 1`
-in size and a starting state of value `S = 0`, in binary32: the stability condition holds,
-`B = outBound A 1 0 = 1`, `E = errBound A u η 1 0 ≤ 6.2 × 10⁻⁶` and `20·log₁₀ E ≤ −104.1`.
-f32 stores 0.99 as 0.9900000095 (worked out outside Lean, not proved); since that is between 1/2
-and 2, `1 - a` is computed exactly (`coeff_f32_exact`), so `A` is that stored value, and the
-bound 0.990001 leaves room for it. -/
-theorem table_row_le_of_le_099_f32 (A : ℝ) (hA0 : 0 ≤ A) (hA : A ≤ 0.990001) :
-    |A| + errGrowth A unitRoundoff_f32 < 1 ∧ outBound A 1 0 = 1 ∧
-      errBound A unitRoundoff_f32 underflowErr_f32 1 0 ≤ 6.2 * 10 ^ (-6 : ℤ) ∧
-      20 * Real.logb 10 (errBound A unitRoundoff_f32 underflowErr_f32 1 0) ≤ -104.1 := by
-  have hu : 0 < unitRoundoff_f32 := by rw [unitRoundoff_f32_eq]; positivity
-  have hη : 0 ≤ underflowErr_f32 := underflowErr_f32_nonneg
-  obtain ⟨h1, h2, h3, h4⟩ := table_row_le_of_le A 0.990001 _ _ (2 ^ (-150 : ℤ)) 62 7 200 1041
-    hu (by rw [unitRoundoff_f32_eq]; norm_num) hη underflowErr_f32_eq.le hA0 hA
-    (by
-      unfold errGrowth
-      rw [abs_of_pos (by norm_num : (0 : ℝ) < 0.990001),
-        abs_of_pos (by norm_num : (0 : ℝ) < 1 - 0.990001), unitRoundoff_f32_eq]
-      norm_num)
-    (by norm_num) (by rw [unitRoundoff_f32_eq]; norm_num) (by norm_num)
-  exact ⟨h1, h2, h3.trans (by norm_num), h4.trans (by norm_num)⟩
+-- The dB step checks a power of 10 with 361 digits; norm_num needs a higher limit for that.
+set_option exponentiation.threshold 1000 in
+/-- **The f32 rows of the smoother table in `proofs/README.md`.** For every real `A` with
+`0 ≤ A ≤ 0.999` (`A = 1 - C`, `C` the value of the stored binary64 coefficient), inputs at most 1 in
+size and a starting state of value 0: the stability condition holds, `outBound A 1 0 = 1`, and the
+bound of `process_f32_block_error_of_inputs` for an exact output at most 1 in size,
+`T = E + (u·(1 + E) + η)`, satisfies `T ≤ 5.97 × 10⁻⁸` and `20·log₁₀ T ≤ -144.4`. -/
+theorem output_row_of_le_0999_f32 (A : ℝ) (hA0 : 0 ≤ A) (hA : A ≤ 0.999) :
+    let E := errBound A unitRoundoff_f64 underflowErr_f64 1 0
+    let T := E + (unitRoundoff_f32 * (1 + E) + underflowErr_f32)
+    |A| + errGrowth A unitRoundoff_f64 < 1 ∧ outBound A 1 0 = 1 ∧ T ≤ 5.97 * 10 ^ (-8 : ℤ) ∧
+      20 * Real.logb 10 T ≤ -144.4 := by
+  intro E T
+  obtain ⟨h1, h2, h3, -⟩ := table_row_le_of_le_0999_f64 A hA0 hA
+  obtain ⟨hE0, -, -, -⟩ := block_constants A _ _ 1 0 unitRoundoff_f64_nonneg
+    underflowErr_f64_nonneg zero_le_one h1
+  have hT : T ≤ 5.97 * 10 ^ (-8 : ℤ) := by
+    have hE : E ≤ 1.12 * 10 ^ (-13 : ℤ) := h3
+    simp only [T]
+    rw [unitRoundoff_f32_eq, underflowErr_f32_eq]
+    norm_num at hE ⊢
+    linarith
+  have hT0 : 0 < T := by
+    have h : 0 < unitRoundoff_f32 := by rw [unitRoundoff_f32_eq]; positivity
+    have := underflowErr_f32_nonneg
+    have hE0' : 0 ≤ E := hE0
+    simp only [T]
+    positivity
+  refine ⟨h1, h2, hT, ?_⟩
+  have h := twenty_logb_le_of_pow_le T _ 50 361 hT0 hT (by norm_num) (by norm_num)
+  norm_num at h ⊢
+  exact h
 
-set_option exponentiation.threshold 4000 in
-/-- **Row `a = 0.999` of the smoother table in `proofs/README.md`, f32.** For every real `A` with
-`0 ≤ A ≤ 0.999001` (`A = 1 - C`, `C` the value of the stored coefficient), inputs at most `M = 1`
-in size and a starting state of value `S = 0`, in binary32: the stability condition holds,
-`B = outBound A 1 0 = 1`, `E = errBound A u η 1 0 ≤ 6 × 10⁻⁵` and `20·log₁₀ E ≤ −84.4`.
-f32 stores 0.999 as 0.9990000129 (worked out outside Lean, not proved); since that is between 1/2
-and 2, `1 - a` is computed exactly (`coeff_f32_exact`), so `A` is that stored value, and the
-bound 0.999001 leaves room for it. -/
-theorem table_row_le_of_le_0999_f32 (A : ℝ) (hA0 : 0 ≤ A) (hA : A ≤ 0.999001) :
-    |A| + errGrowth A unitRoundoff_f32 < 1 ∧ outBound A 1 0 = 1 ∧
-      errBound A unitRoundoff_f32 underflowErr_f32 1 0 ≤ 6 * 10 ^ (-5 : ℤ) ∧
-      20 * Real.logb 10 (errBound A unitRoundoff_f32 underflowErr_f32 1 0) ≤ -84.4 := by
-  have hu : 0 < unitRoundoff_f32 := by rw [unitRoundoff_f32_eq]; positivity
-  have hη : 0 ≤ underflowErr_f32 := underflowErr_f32_nonneg
-  obtain ⟨h1, h2, h3, h4⟩ := table_row_le_of_le A 0.999001 _ _ (2 ^ (-150 : ℤ)) 6 5 50 211
-    hu (by rw [unitRoundoff_f32_eq]; norm_num) hη underflowErr_f32_eq.le hA0 hA
-    (by
-      unfold errGrowth
-      rw [abs_of_pos (by norm_num : (0 : ℝ) < 0.999001),
-        abs_of_pos (by norm_num : (0 : ℝ) < 1 - 0.999001), unitRoundoff_f32_eq]
-      norm_num)
-    (by norm_num) (by rw [unitRoundoff_f32_eq]; norm_num) (by norm_num)
-  exact ⟨h1, h2, h3.trans (by norm_num), h4.trans (by norm_num)⟩
-
-/-- **The size condition of `process_f32_block_error_of_inputs` and
-`process_f32_settle_of_inputs` holds for row `0.99` of the smoother table, f32.** For every
-real `A` with `0 ≤ A ≤ 0.990001`, `M = 1` and a starting state of value `S = 0`, in binary32: with
-`W = B + E` (`B = outBound A 1 0`, `E = errBound A u η 1 0`) and `G = (1 + u)·(M + W) + η`,
-`G + W + (1 + u)·|1 - A|·G + η` is at most the largest finite binary32 value. In those theorems
-`A = 1 - C` with `C` the value of the stored coefficient, so `|1 - A|` is `|C|`. -/
-theorem sizeCondition_of_le_099_f32 (A : ℝ) (hA0 : 0 ≤ A) (hA : A ≤ 0.990001) :
-    let W := outBound A 1 0 + errBound A unitRoundoff_f32 underflowErr_f32 1 0
-    let G := (1 + unitRoundoff_f32) * (1 + W) + underflowErr_f32
-    G + W + (1 + unitRoundoff_f32) * |1 - A| * G + underflowErr_f32 ≤ maxFinite_f32 := by
-  intro W G
-  obtain ⟨hstab, hB, hE, -⟩ := table_row_le_of_le_099_f32 A hA0 hA
-  have hu0 : 0 ≤ unitRoundoff_f32 := (Model.unitRoundoffAt_pos _).le
-  have hη0 : 0 ≤ underflowErr_f32 := (Model.underflowErrorAt_pos _).le
-  obtain ⟨hE0, -, -, -⟩ := block_constants A _ _ 1 0 hu0 hη0 zero_le_one hstab
-  have h24 := sizeCondition_le_24 A unitRoundoff_f32 underflowErr_f32
-    (errBound A unitRoundoff_f32 underflowErr_f32 1 0) hu0
-    (by rw [unitRoundoff_f32_eq]; norm_num) hη0 (by rw [underflowErr_f32_eq]; norm_num) hA0
-    (by linarith) hE0 (hE.trans (by norm_num))
-  have hmax : (24 : ℝ) ≤ maxFinite_f32 := by
-    rw [maxFinite_f32_eq]
-    have : (1 : ℝ) ≤ 2 ^ 104 := one_le_pow₀ (by norm_num)
-    calc (24 : ℝ) ≤ ((2 ^ 24 - 1)) * 1 := by norm_num
-      _ ≤ (2 ^ 24 - 1) * 2 ^ 104 := mul_le_mul_of_nonneg_left this (by norm_num)
-  simp only [W, G, hB]
-  linarith
-
-/-- **The size condition of `process_f32_block_error_of_inputs` and
-`process_f32_settle_of_inputs` holds for row `0.999` of the smoother table, f32.** For every
-real `A` with `0 ≤ A ≤ 0.999001`, `M = 1` and a starting state of value `S = 0`, in binary32: with
-`W = B + E` (`B = outBound A 1 0`, `E = errBound A u η 1 0`) and `G = (1 + u)·(M + W) + η`,
-`G + W + (1 + u)·|1 - A|·G + η` is at most the largest finite binary32 value. In those theorems
-`A = 1 - C` with `C` the value of the stored coefficient, so `|1 - A|` is `|C|`. -/
-theorem sizeCondition_of_le_0999_f32 (A : ℝ) (hA0 : 0 ≤ A) (hA : A ≤ 0.999001) :
-    let W := outBound A 1 0 + errBound A unitRoundoff_f32 underflowErr_f32 1 0
-    let G := (1 + unitRoundoff_f32) * (1 + W) + underflowErr_f32
-    G + W + (1 + unitRoundoff_f32) * |1 - A| * G + underflowErr_f32 ≤ maxFinite_f32 := by
-  intro W G
-  obtain ⟨hstab, hB, hE, -⟩ := table_row_le_of_le_0999_f32 A hA0 hA
-  have hu0 : 0 ≤ unitRoundoff_f32 := (Model.unitRoundoffAt_pos _).le
-  have hη0 : 0 ≤ underflowErr_f32 := (Model.underflowErrorAt_pos _).le
-  obtain ⟨hE0, -, -, -⟩ := block_constants A _ _ 1 0 hu0 hη0 zero_le_one hstab
-  have h24 := sizeCondition_le_24 A unitRoundoff_f32 underflowErr_f32
-    (errBound A unitRoundoff_f32 underflowErr_f32 1 0) hu0
-    (by rw [unitRoundoff_f32_eq]; norm_num) hη0 (by rw [underflowErr_f32_eq]; norm_num) hA0
-    (by linarith) hE0 (hE.trans (by norm_num))
-  have hmax : (24 : ℝ) ≤ maxFinite_f32 := by
-    rw [maxFinite_f32_eq]
-    have : (1 : ℝ) ≤ 2 ^ 104 := one_le_pow₀ (by norm_num)
-    calc (24 : ℝ) ≤ ((2 ^ 24 - 1)) * 1 := by norm_num
-      _ ≤ (2 ^ 24 - 1) * 2 ^ 104 := mul_le_mul_of_nonneg_left this (by norm_num)
-  simp only [W, G, hB]
-  linarith
+/-- **The size condition holds for the f32 rows of the smoother table**: for `0 ≤ A ≤ 0.999`,
+inputs at most 1 in size and a starting state of value 0. -/
+theorem sizeCondition_of_le_0999_f32 (A : ℝ) (hA0 : 0 ≤ A) (hA : A ≤ 0.999) :
+    outBound A 1 0 + errBound A unitRoundoff_f64 underflowErr_f64 1 0 ≤ maxFinite_f32 := by
+  obtain ⟨-, h2, h3, -⟩ := table_row_le_of_le_0999_f64 A hA0 hA
+  rw [h2, maxFinite_f32_eq]
+  exact (add_le_add_right h3 1).trans (by norm_num)
 
 end conjure_dsp_lib.smoother
 

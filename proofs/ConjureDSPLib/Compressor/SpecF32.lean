@@ -1,26 +1,25 @@
 module
 
-public import ConjureDSPLib.Code.Funs
-public import ConjureDSPLib.Delay.Basic
+public import ConjureDSPLib.Compressor.SpecF64
 
 /-!
-# The compressor in f32: what the translated Rust does
+# The compressor on f32 audio: what the translated Rust does
 
-About the `f32` functions of `src/compressor.rs`, as Aeneas translated them. libm's `expf`,
-`log10f` and `exp10f` are the unknown functions `libm.expModel_f32`, `libm.log10Model_f32` and
-`libm.exp10Model_f32`. This file proves:
+About the `f32` functions of `src/compressor.rs`, as Aeneas translated them. The level, the static
+curve and the gain are in binary32; the detector, its state and its coefficients are those of
+`SpecF64.lean`, in binary64. libm's `log10f` and `exp10f` are the unknown functions
+`libm.log10Model_f32` and `libm.exp10Model_f32`. This file proves:
 
-1. `coeff_f32_eq`, `level_db_f32_eq`, `gain_computer_f32_eq`, `gain_reduction_f32_eq`,
-   `finite_or_f32_eq`, `one_pole_f32_eq`, `detector_step_f32_eq`,
-   `detector_branching_step_f32_eq`, `step_f32_eq` and `ParamsF32.new_eq`: each function is exactly
-   the formula stated here (`coeffOut_f32`, `levelDb_f32`, `gainComputer_f32`,
-   `gainReduction_f32`, `finiteOr_f32`, `onePole_f32`, `detectorStep_f32`, `branchingStep_f32`,
-   `gainStep_f32`) in Lean's `Float32` (IEEE binary32), and never fails.
+1. `level_db_f32_eq`, `gain_computer_f32_eq`, `gain_reduction_f32_eq`, `finite_or_f32_eq`,
+   `step_f32_eq` and `ParamsF32.new_eq`: each function is exactly the formula stated here
+   (`levelDb_f32`, `gainComputer_f32`, `gainReduction_f32`, `finiteOr_f32`, `gainStep_f32`), and
+   never fails.
 2. `process_f32_spec`, `process_sidechain_f32_spec`: the block functions never fail, and produce
    exactly the outputs and final state of `filt_f32`, which applies `gainStep_f32` to each
    side-chain sample in turn and multiplies the audio sample by the gain.
-3. `filt_f32_eq_detectorRun`: that is the detector `detectorRun_f32` run over the gain reductions
-   of the side chain, each audio sample multiplied by `gain_f32` of the smoothed gain reduction.
+3. `filt_f32_eq_detectorRun`: that is the binary64 detector `detectorRun_f64` run over the gain
+   reductions of the side chain converted to binary64, each audio sample multiplied by `gain_f32` of
+   the smoothed gain reduction rounded to binary32.
 -/
 
 @[expose] public section
@@ -30,11 +29,6 @@ open Aeneas Aeneas.Std Result
 namespace conjure_dsp_lib.compressor
 
 /-! ## The formulas in binary32 -/
-
-/-- The coefficient of a time constant: `exp (-1 / (time_s * sample_rate_hz))` if the product is
-above 0, and `+0` otherwise. -/
-def coeffOut_f32 (time_s sample_rate_hz : Float32) : Float32 :=
-  if 0 < time_s * sample_rate_hz then libm.expModel_f32 (-1 / (time_s * sample_rate_hz)) else 0
 
 /-- The level in decibels: `20 * log10 a`, with `a` the size of `x`. -/
 def levelDb_f32 (x : Float32) : Float32 := 20 * libm.log10Model_f32 (if x < 0 then -x else x)
@@ -61,27 +55,6 @@ def gainReduction_f32 (T R W x_g : Float32) : Float32 :=
 def finiteOr_f32 (v w : Float32) : Float32 :=
   if -core.f32.F32.MAX ≤ v then if v ≤ core.f32.F32.MAX then v else w else w
 
-/-- One step of the one-pole smoother (eq. 5): `α * y + (1 - α) * x`, or `x` where that is not
-finite. -/
-def onePole_f32 (α y x : Float32) : Float32 := finiteOr_f32 (α * y + (1 - α) * x) x
-
-/-- The peak stage of the decoupled detector: the larger of the input `x` and the released value
-`t = onePole_f32 αR y1 x`, chosen by the test `t < x`. -/
-def peak_f32 (αR y1 x : Float32) : Float32 :=
-  if onePole_f32 αR y1 x < x then x else onePole_f32 αR y1 x
-
-/-- One step of the smooth decoupled detector (eq. 17), an input that is not finite counting as 0:
-the new state. -/
-def detectorStep_f32 (αA αR : Float32) (s : StateF32) (x : Float32) : StateF32 :=
-  { y1 := peak_f32 αR s.y1 (finiteOr_f32 x 0),
-    y_l := onePole_f32 αA s.y_l (peak_f32 αR s.y1 (finiteOr_f32 x 0)) }
-
-/-- One step of the smooth branching detector (eq. 16), an input that is not finite counting as 0:
-the new state. -/
-def branchingStep_f32 (αA αR : Float32) (s : StateF32) (x : Float32) : StateF32 :=
-  { y1 := s.y1,
-    y_l := onePole_f32 (if s.y_l < finiteOr_f32 x 0 then αA else αR) s.y_l (finiteOr_f32 x 0) }
-
 /-- The linear gain for a smoothed gain reduction `y_l` and a make-up gain `M`, both in decibels:
 `exp10 ((-y_l + M) / 20)`. -/
 def gain_f32 (M y_l : Float32) : Float32 := libm.exp10Model_f32 ((-y_l + M) / 20)
@@ -90,58 +63,45 @@ def gain_f32 (M y_l : Float32) : Float32 := libm.exp10Model_f32 ((-y_l + M) / 20
 def reduction_f32 (p : ParamsF32) (side : Float32) : Float32 :=
   gainReduction_f32 p.threshold_db p.ratio p.knee_db (levelDb_f32 side)
 
-/-- One sample of the side chain: the gain, and the new state. -/
-def gainStep_f32 (p : ParamsF32) (s : StateF32) (side : Float32) : Float32 × StateF32 :=
-  let s' := detectorStep_f32 p.alpha_a p.alpha_r s (reduction_f32 p side)
-  (gain_f32 p.makeup_db s'.y_l, s')
+/-- One sample of the side chain: the gain, and the new state. The gain reduction is converted to
+binary64 for the detector, and the smoothed one rounded to binary32 for the gain. -/
+def gainStep_f32 (p : ParamsF32) (s : StateF64) (side : Float32) : Float32 × StateF64 :=
+  let s' := detectorStep_f64 p.alpha_a p.alpha_r s (Float32.castToFloat (reduction_f32 p side))
+  (gain_f32 p.makeup_db (Float.castToFloat32 s'.y_l), s')
 
 /-- The compressor on lists: for each side-chain sample in turn, one `gainStep_f32`, and the audio
 sample at the same position times the gain. When the side chain ends, the rest of the audio is
 unchanged; when the audio ends, the rest of the side chain is not used. Returns the final state
 and the outputs. -/
-def filt_f32 (p : ParamsF32) : StateF32 → List Float32 → List Float32 → StateF32 × List Float32
+def filt_f32 (p : ParamsF32) : StateF64 → List Float32 → List Float32 → StateF64 × List Float32
   | s, side :: sides, x :: xs =>
     let r := gainStep_f32 p s side
     let t := filt_f32 p r.2 sides xs
     (t.1, x * r.1 :: t.2)
   | s, _, xs => (s, xs)
 
-/-- The decoupled detector run over a list of gain reductions: the final state, and the list of
-the smoothed values `y_l`. -/
-def detectorRun_f32 (αA αR : Float32) : StateF32 → List Float32 → StateF32 × List Float32
-  | s, [] => (s, [])
-  | s, x :: xs =>
-    let s' := detectorStep_f32 αA αR s x
-    let t := detectorRun_f32 αA αR s' xs
-    (t.1, s'.y_l :: t.2)
-
 /-- **The compressor is the detector run over the gain reductions.** With `n` the shorter of the
-two lengths, `filt_f32` leaves the state that `detectorRun_f32` leaves after the gain reductions of
-the first `n` side-chain samples, and output sample `i < n` is audio sample `i` times `gain_f32` of
-the detector's output `i`; the rest of the audio is unchanged. -/
-theorem filt_f32_eq_detectorRun (p : ParamsF32) (s : StateF32) (side audio : List Float32) :
+two lengths, `filt_f32` leaves the state that `detectorRun_f64` leaves after the gain reductions of
+the first `n` side-chain samples, converted to binary64, and output sample `i < n` is audio sample
+`i` times `gain_f32` of the detector's output `i` rounded to binary32; the rest of the audio is
+unchanged. -/
+theorem filt_f32_eq_detectorRun (p : ParamsF32) (s : StateF64) (side audio : List Float32) :
+    let r := detectorRun_f64 p.alpha_a p.alpha_r s
+      ((side.take audio.length).map fun x => Float32.castToFloat (reduction_f32 p x))
     filt_f32 p s side audio =
-      ((detectorRun_f32 p.alpha_a p.alpha_r s
-          ((side.take audio.length).map (reduction_f32 p))).1,
-        List.zipWith (fun x y_l => x * gain_f32 p.makeup_db y_l) audio
-          (detectorRun_f32 p.alpha_a p.alpha_r s
-            ((side.take audio.length).map (reduction_f32 p))).2 ++ audio.drop side.length) := by
+      (r.1, List.zipWith (fun x y_l => x * gain_f32 p.makeup_db (Float.castToFloat32 y_l)) audio r.2
+        ++ audio.drop side.length) := by
   induction side generalizing s audio with
-  | nil => cases audio <;> simp [filt_f32, detectorRun_f32]
+  | nil => cases audio <;> simp [filt_f32, detectorRun_f64]
   | cons x side ih =>
     cases audio with
-    | nil => simp [filt_f32, detectorRun_f32]
-    | cons a audio => simp [filt_f32, detectorRun_f32, ih, gainStep_f32]
+    | nil => simp [filt_f32, detectorRun_f64]
+    | cons a audio =>
+      have h := ih (gainStep_f32 p s x).2 audio
+      simp only [gainStep_f32] at h
+      simp [filt_f32, detectorRun_f64, h, gainStep_f32]
 
 /-! ## The Rust functions are these formulas -/
-
-/-- `coeff_f32` never fails, and is exactly `coeffOut_f32`. -/
-theorem coeff_f32_eq (time_s sample_rate_hz : Float32) :
-    coeff_f32 time_s sample_rate_hz = ok (coeffOut_f32 time_s sample_rate_hz) := by
-  unfold coeffOut_f32
-  change (if 0 < time_s * sample_rate_hz then
-    ok (libm.expModel_f32 (-1 / (time_s * sample_rate_hz))) else ok 0) = _
-  rw [delay.ite_ok]
 
 /-- `level_db_f32` never fails, and is exactly `levelDb_f32`. -/
 theorem level_db_f32_eq (x : Float32) : level_db_f32 x = ok (levelDb_f32 x) := by
@@ -184,66 +144,42 @@ theorem finite_or_f32_eq (v w : Float32) : finite_or_f32 v w = ok (finiteOr_f32 
   change (if -core.f32.F32.MAX ≤ v then if v ≤ core.f32.F32.MAX then ok v else ok w else ok w) = _
   split_ifs <;> rfl
 
-/-- `one_pole_f32` never fails, and is exactly `onePole_f32`. -/
-theorem one_pole_f32_eq (alpha y x : Float32) :
-    one_pole_f32 alpha y x = ok (onePole_f32 alpha y x) :=
-  finite_or_f32_eq _ _
-
-/-- `detector_step_f32` never fails; the new state is `detectorStep_f32`, and it returns its
-`y_l`. -/
-theorem detector_step_f32_eq (alpha_a alpha_r : Float32) (state : StateF32) (x_l : Float32) :
-    detector_step_f32 alpha_a alpha_r state x_l =
-      ok ((detectorStep_f32 alpha_a alpha_r state x_l).y_l,
-        detectorStep_f32 alpha_a alpha_r state x_l) := by
-  unfold detector_step_f32
-  simp only [finite_or_f32_eq, one_pole_f32_eq, delay.ite_ok, bind_ok]
-  rfl
-
-/-- `detector_branching_step_f32` never fails; the new state is `branchingStep_f32`, and it returns
-its `y_l`. -/
-theorem detector_branching_step_f32_eq (alpha_a alpha_r : Float32) (state : StateF32)
-    (x_l : Float32) :
-    detector_branching_step_f32 alpha_a alpha_r state x_l =
-      ok ((branchingStep_f32 alpha_a alpha_r state x_l).y_l,
-        branchingStep_f32 alpha_a alpha_r state x_l) := by
-  unfold detector_branching_step_f32
-  simp only [finite_or_f32_eq, one_pole_f32_eq, delay.ite_ok, bind_ok]
-  rfl
-
-/-- `ParamsF32::new` never fails: the four settings as given, and the coefficients of the two
-times. -/
+/-- `ParamsF32::new` never fails: the four settings as given, and the binary64
+coefficients of the two times, with the times and the sample rate converted to binary64. -/
 theorem ParamsF32.new_eq (threshold_db ratio knee_db makeup_db attack_s release_s
     sample_rate_hz : Float32) :
     ParamsF32.new threshold_db ratio knee_db makeup_db attack_s release_s sample_rate_hz =
       ok { threshold_db, ratio, knee_db, makeup_db,
-           alpha_a := coeffOut_f32 attack_s sample_rate_hz,
-           alpha_r := coeffOut_f32 release_s sample_rate_hz } := by
+           alpha_a := coeffOut_f64 (Float32.castToFloat attack_s)
+             (Float32.castToFloat sample_rate_hz),
+           alpha_r := coeffOut_f64 (Float32.castToFloat release_s)
+             (Float32.castToFloat sample_rate_hz) } := by
   unfold ParamsF32.new
-  simp only [coeff_f32_eq, bind_ok]
+  simp only [coeff_f64_eq, lift, bind_ok]
 
 /-- `step_f32` never fails, and is exactly `gainStep_f32`: the gain, and the new state. -/
-theorem step_f32_eq (p : ParamsF32) (state : StateF32) (side : Float32) :
+theorem step_f32_eq (p : ParamsF32) (state : StateF64) (side : Float32) :
     step_f32 p state side = ok (gainStep_f32 p state side) := by
   unfold step_f32
-  simp only [level_db_f32_eq, gain_reduction_f32_eq, detector_step_f32_eq, bind_ok,
+  simp only [level_db_f32_eq, gain_reduction_f32_eq, detector_step_f64_eq, lift, bind_ok,
     libm.math.exp10f.exp10f]
   rfl
 
 /-! ## The block functions -/
 
 /-- With no side chain left, the audio is unchanged. -/
-theorem filt_f32_nil_left (p : ParamsF32) (s : StateF32) (xs : List Float32) :
+theorem filt_f32_nil_left (p : ParamsF32) (s : StateF64) (xs : List Float32) :
     filt_f32 p s [] xs = (s, xs) := by
   cases xs <;> rfl
 
 /-- With no audio left, there are no outputs. -/
-theorem filt_f32_nil_right (p : ParamsF32) (s : StateF32) (side : List Float32) :
+theorem filt_f32_nil_right (p : ParamsF32) (s : StateF64) (side : List Float32) :
     filt_f32 p s side [] = (s, []) := by
   cases side <;> rfl
 
 /-- One loop iteration on plain lists: writing output `j` and running `filt_f32` on from there is
 running it from `j`. -/
-theorem filt_f32_set_step (p : ParamsF32) (s : StateF32) (side l : List Float32) (j : ℕ)
+theorem filt_f32_set_step (p : ParamsF32) (s : StateF64) (side l : List Float32) (j : ℕ)
     (hs : j < side.length) (hj : j < l.length) :
     (l.set j (l[j] * (gainStep_f32 p s side[j]).1)).take (j + 1) ++
         (filt_f32 p (gainStep_f32 p s side[j]).2 (side.drop (j + 1)) (l.drop (j + 1))).2 =
@@ -260,7 +196,7 @@ theorem filt_f32_set_step (p : ParamsF32) (s : StateF32) (side l : List Float32)
 
 /-- The loop of `process_f32`, started at position `i`, leaves the first `i` samples alone and
 compresses the rest. -/
-theorem process_f32_loop_spec (p : ParamsF32) (state : StateF32) (audio : Slice Float32)
+theorem process_f32_loop_spec (p : ParamsF32) (state : StateF64) (audio : Slice Float32)
     (i : Std.Usize) (hi : i.val ≤ audio.length) :
     process_f32_loop p state audio i ⦃ fun r =>
       r.2.val = audio.val.take i.val ++
@@ -304,7 +240,7 @@ theorem process_f32_loop_spec (p : ParamsF32) (state : StateF32) (audio : Slice 
 
 /-- **`process_f32` never fails**, and its output samples and final state are exactly those of
 `filt_f32` with the audio, as it was before the call, as its own side chain. -/
-theorem process_f32_spec (p : ParamsF32) (state : StateF32) (audio : Slice Float32) :
+theorem process_f32_spec (p : ParamsF32) (state : StateF64) (audio : Slice Float32) :
     process_f32 p state audio ⦃ fun r =>
       r.2.val = (filt_f32 p state audio.val audio.val).2 ∧
       r.1 = (filt_f32 p state audio.val audio.val).1 ⦄ := by
@@ -314,7 +250,7 @@ theorem process_f32_spec (p : ParamsF32) (state : StateF32) (audio : Slice Float
 
 /-- The loop of `process_sidechain_f32`, started at position `i` with `n` the shorter of the two
 lengths, leaves the first `i` samples alone and compresses the rest. -/
-theorem process_sidechain_f32_loop_spec (p : ParamsF32) (state : StateF32)
+theorem process_sidechain_f32_loop_spec (p : ParamsF32) (state : StateF64)
     (side audio : Slice Float32) (n i : Std.Usize) (hn : n.val = min side.length audio.length)
     (hi : i.val ≤ n.val) :
     process_sidechain_f32_loop p state side audio n i ⦃ fun r =>
@@ -366,7 +302,7 @@ theorem process_sidechain_f32_loop_spec (p : ParamsF32) (state : StateF32)
 
 /-- **`process_sidechain_f32` never fails**, and its output samples and final state are exactly
 those of `filt_f32` with the side chain `side`. -/
-theorem process_sidechain_f32_spec (p : ParamsF32) (state : StateF32)
+theorem process_sidechain_f32_spec (p : ParamsF32) (state : StateF64)
     (side audio : Slice Float32) :
     process_sidechain_f32 p state side audio ⦃ fun r =>
       r.2.val = (filt_f32 p state side.val audio.val).2 ∧

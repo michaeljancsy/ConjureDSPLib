@@ -128,7 +128,7 @@ structure ProcessedBlock_f64 (latency : Std.Usize) (state : BypassStateF64)
     (buffer : Slice Float) (dry wet : Slice Float)
     (r : BypassStateF64 × Slice Float × Slice Float × Slice Float) : Prop where
   delay_eq : ∃ x y : Slice Float, x.val = dry.val.take (min dry.length wet.length) ∧
-    delay.process_f64 buffer state.dry_position latency x = ok (r.2.1, r.1.dry_position, y) ∧
+    delay.process_f64 latency buffer state.dry_position x = ok (r.2.1, r.1.dry_position, y) ∧
     r.2.2.1.val = y.val ++ dry.val.drop (min dry.length wet.length)
   mixed : MixedBlock_f64 (fun f d w => curveMix_f64 state.curve f w d) state.fade r.2.2.1 wet
     (r.1.fade, r.2.2.2)
@@ -151,7 +151,7 @@ theorem process_f64_spec (latency : Std.Usize) (state : BypassStateF64) (buffer 
     { «end» := n } dry (by scalar_tac))
   rintro ⟨x, back⟩ ⟨hx, hxl, hback⟩
   simp only [List.slice_zero_j] at hx
-  obtain ⟨⟨b, p, y⟩, hd⟩ := delay.process_f64_ok buffer state.dry_position latency x
+  obtain ⟨⟨b, p, y⟩, hd⟩ := delay.process_f64_ok latency buffer state.dry_position x
   have hy := delay.process_f64_length hd
   have hyl : y.val.length = n.val := by rw [hy]; exact hxl
   have hdry : (back y).val = y.val ++ dry.val.drop n.val := by
@@ -230,7 +230,7 @@ theorem ProcessedBlock_f64.delays {state : BypassStateF64} {buffer : Slice Float
     · rw [hfirst j hj, ← hy, hnil, delayed_nil, hx, List.getElem?_take_of_lt hj]
     · rw [← hb, hnil]
       simp
-  · have hs := delay.process_f64_spec buffer state.dry_position latency x hL
+  · have hs := delay.process_f64_spec latency buffer state.dry_position x hL
     rw [hd] at hs
     simp only [WP.spec_ok, WP.uncurry'_pair] at hs
     obtain ⟨-, hout, hbl, hpos, hrot⟩ := hs
@@ -432,7 +432,7 @@ theorem process_f64_append (latency : Std.Usize) (state : BypassStateF64) (buffe
   rw [hn, hdry, List.take_length_add_append] at hx
   rw [hn, hdry, List.drop_length_add_append] at he
   -- The delay line.
-  have hj := delay.process_f64_append buffer state.dry_position latency x₁ x₂ x
+  have hj := delay.process_f64_append latency buffer state.dry_position x₁ x₂ x
     (by rw [hx, hx₁, hx₂])
   simp only [hd₁, hd₂, hd, WP.spec_ok, WP.uncurry'_pair] at hj
   obtain ⟨hb, hp, hy⟩ := hj

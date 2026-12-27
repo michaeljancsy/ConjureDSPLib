@@ -134,7 +134,7 @@ pub fn set_bypassed_f64(state: &mut BypassStateF64, bypassed: bool, fade_samples
 }
 
 /// Processes a block, in `f64`: over the first `n = min(dry.len(), wet.len())` samples, delays
-/// `dry` in place by `delay::process_f64(dry_buffer, &mut state.dry_position, latency, &mut
+/// `dry` in place by `delay::process_f64(latency, dry_buffer, &mut state.dry_position, &mut
 /// dry[..n])`; then, for each `i < n` in order, `f = linear_smoother::step_f64(&mut state.fade)`
 /// and `wet[i]` is set to `crossfade::linear_step_f64(f, wet[i], dry[i])`, or to
 /// `crossfade::equal_power_step_f64(f, wet[i], dry[i])` on the equal-power curve. The other samples
@@ -151,7 +151,7 @@ pub fn process_f64(
     } else {
         wet.len()
     };
-    delay::process_f64(dry_buffer, &mut state.dry_position, latency, &mut dry[..n]);
+    delay::process_f64(latency, dry_buffer, &mut state.dry_position, &mut dry[..n]);
     match state.curve {
         Curve::Linear => mix_linear_f64(&mut state.fade, dry, wet),
         Curve::EqualPower => mix_equal_power_f64(&mut state.fade, dry, wet),
@@ -211,7 +211,7 @@ pub fn process_f32(
     } else {
         wet.len()
     };
-    delay::process_f32(dry_buffer, &mut state.dry_position, latency, &mut dry[..n]);
+    delay::process_f32(latency, dry_buffer, &mut state.dry_position, &mut dry[..n]);
     match state.curve {
         Curve::Linear => mix_linear_f32(&mut state.fade, dry, wet),
         Curve::EqualPower => mix_equal_power_f32(&mut state.fade, dry, wet),
@@ -503,7 +503,7 @@ mod tests {
 
                         // `delay`, then `crossfade` from `wet` to the delayed dry signal.
                         let (mut p, mut b2, mut mix) = (3, start_buffer, x);
-                        delay::$delay(&mut b2, &mut p, LATENCY, &mut mix);
+                        delay::$delay(LATENCY, &mut b2, &mut p, &mut mix);
                         assert_eq!(dry, mix);
                         let mut fade = start.fade;
                         match curve {

@@ -7211,7 +7211,7 @@ def delay.process_f64_loop
     Source: 'src/delay.rs', lines 94:0-129:1
     Visibility: public -/
 def delay.process_f64
-  (buffer : Slice Float) (position : Std.Usize) (delay_samples : Std.Usize)
+  (delay_samples : Std.Usize) (buffer : Slice Float) (position : Std.Usize)
   (audio : Slice Float) :
   Result ((Slice Float) × Std.Usize × (Slice Float))
   := do
@@ -7393,7 +7393,7 @@ def bypass.process_f64
     core.slice.index.Slice.index_mut
       (core.slice.index.SliceIndexRangeToUsizeSlice Float) dry { «end» := n }
   let (dry_buffer1, i2, s1) ←
-    delay.process_f64 dry_buffer state.dry_position latency s
+    delay.process_f64 latency dry_buffer state.dry_position s
   match state.curve with
   | bypass.Curve.Linear =>
     let dry1 := index_mut_back s1
@@ -7495,7 +7495,7 @@ def delay.process_f32_loop
     Source: 'src/delay.rs', lines 133:0-168:1
     Visibility: public -/
 def delay.process_f32
-  (buffer : Slice Float32) (position : Std.Usize) (delay_samples : Std.Usize)
+  (delay_samples : Std.Usize) (buffer : Slice Float32) (position : Std.Usize)
   (audio : Slice Float32) :
   Result ((Slice Float32) × Std.Usize × (Slice Float32))
   := do
@@ -7682,7 +7682,7 @@ def bypass.process_f32
       (core.slice.index.SliceIndexRangeToUsizeSlice Float32) dry
       { «end» := n }
   let (dry_buffer1, i2, s1) ←
-    delay.process_f32 dry_buffer state.dry_position latency s
+    delay.process_f32 latency dry_buffer state.dry_position s
   match state.curve with
   | bypass.Curve.Linear =>
     let dry1 := index_mut_back s1

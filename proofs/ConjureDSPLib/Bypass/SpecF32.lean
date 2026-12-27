@@ -128,7 +128,7 @@ structure ProcessedBlock_f32 (latency : Std.Usize) (state : BypassStateF32)
     (buffer : Slice Float32) (dry wet : Slice Float32)
     (r : BypassStateF32 × Slice Float32 × Slice Float32 × Slice Float32) : Prop where
   delay_eq : ∃ x y : Slice Float32, x.val = dry.val.take (min dry.length wet.length) ∧
-    delay.process_f32 buffer state.dry_position latency x = ok (r.2.1, r.1.dry_position, y) ∧
+    delay.process_f32 latency buffer state.dry_position x = ok (r.2.1, r.1.dry_position, y) ∧
     r.2.2.1.val = y.val ++ dry.val.drop (min dry.length wet.length)
   mixed : MixedBlock_f32 (fun f d w => curveMix_f32 state.curve f w d) state.fade r.2.2.1 wet
     (r.1.fade, r.2.2.2)
@@ -151,7 +151,7 @@ theorem process_f32_spec (latency : Std.Usize) (state : BypassStateF32) (buffer 
     { «end» := n } dry (by scalar_tac))
   rintro ⟨x, back⟩ ⟨hx, hxl, hback⟩
   simp only [List.slice_zero_j] at hx
-  obtain ⟨⟨b, p, y⟩, hd⟩ := delay.process_f32_ok buffer state.dry_position latency x
+  obtain ⟨⟨b, p, y⟩, hd⟩ := delay.process_f32_ok latency buffer state.dry_position x
   have hy := delay.process_f32_length hd
   have hyl : y.val.length = n.val := by rw [hy]; exact hxl
   have hdry : (back y).val = y.val ++ dry.val.drop n.val := by
@@ -230,7 +230,7 @@ theorem ProcessedBlock_f32.delays {state : BypassStateF32} {buffer : Slice Float
     · rw [hfirst j hj, ← hy, hnil, delayed_nil, hx, List.getElem?_take_of_lt hj]
     · rw [← hb, hnil]
       simp
-  · have hs := delay.process_f32_spec buffer state.dry_position latency x hL
+  · have hs := delay.process_f32_spec latency buffer state.dry_position x hL
     rw [hd] at hs
     simp only [WP.spec_ok, WP.uncurry'_pair] at hs
     obtain ⟨-, hout, hbl, hpos, hrot⟩ := hs
@@ -432,7 +432,7 @@ theorem process_f32_append (latency : Std.Usize) (state : BypassStateF32) (buffe
   rw [hn, hdry, List.take_length_add_append] at hx
   rw [hn, hdry, List.drop_length_add_append] at he
   -- The delay line.
-  have hj := delay.process_f32_append buffer state.dry_position latency x₁ x₂ x
+  have hj := delay.process_f32_append latency buffer state.dry_position x₁ x₂ x
     (by rw [hx, hx₁, hx₂])
   simp only [hd₁, hd₂, hd, WP.spec_ok, WP.uncurry'_pair] at hj
   obtain ⟨hb, hp, hy⟩ := hj

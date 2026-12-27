@@ -23,7 +23,9 @@ About `panGains_f64` and `process_f64` of `SpecF64.lean`. This file proves:
 3. The constant-power gains: at the ends `constantPower_f64_left`, `constantPower_f64_right`; for
    every `p` that is not NaN, `constantPower_f64_range` (finite and in `[0, 1]`, given that libm's
    `sin` is) and `constantPower_f64_neg` (the gains at `-p` are those at `p` exchanged).
-4. `process_f64_polarity`, `process_f64_transparent`: at rest, with gain `1` and a balance position
+4. `blendGains_f64_range`: the gains of a blend of the two laws are finite and in `[0, 1]` for every
+   blend and position that are not NaN, under the same assumption.
+5. `process_f64_polarity`, `process_f64_transparent`: at rest, with gain `1` and a balance position
    of `±0`, a channel of polarity `1` comes out unchanged and one of polarity `-1` negated.
 -/
 
@@ -425,6 +427,85 @@ theorem constantPower_f64_range (p : Float) (hp : p.isNaN = false)
   · exact ⟨h0, h1⟩
   · exact ⟨hsin _ a1 a2 a3, hsin _ b1 b2 b3⟩
 
+/-! ## Blending the laws -/
+
+/-- `1 + 2^-54` rounds to `1`, by computing the binary64 sum. -/
+theorem roundAt_one_add_f64 :
+    Model.roundAt FloatFormat.binary64
+      (1 + 2 ^ (-((FloatFormat.binary64.fracWidth + 1 : ℕ) : ℤ)) / 2) = 1 := by
+  have ht : (Float.ofBits 4363988038922010624).isFinite = true := by decide
+  have hv : real_f64 (Float.ofBits 4363988038922010624) = 2 ^ 52 / 2 ^ 106 := by
+    rw [special.real_f64_of_unpack (m := 2 ^ 52) (e := -106) (h := by norm_num) rfl]
+    norm_num
+  have hs : one_f64 + Float.ofBits 4363988038922010624 = one_f64 := by decide
+  have h := real_add_f64 one_f64 (Float.ofBits 4363988038922010624) one_isFinite_f64 ht
+    (by rw [hs]; exact one_isFinite_f64)
+  rw [hs, real_f64_one, hv] at h
+  refine Eq.trans ?_ h.symm
+  congr 1
+  norm_num [FloatFormat.binary64]
+
+/-- **The blended gains stay in range.** For every `p` and `blend` that are not NaN, infinities
+included, both gains are finite and in `[0, 1]`, if libm's `sin` is on every finite number from 0
+to 2. -/
+theorem blendGains_f64_range (blend p : Float) (hb : blend.isNaN = false) (hp : p.isNaN = false)
+    (hsin : ∀ x : Float, x.isFinite = true → 0 ≤ real_f64 x → real_f64 x ≤ 2 →
+      (libm.sinModel_f64 x).isFinite = true ∧ 0 ≤ real_f64 (libm.sinModel_f64 x) ∧
+        real_f64 (libm.sinModel_f64 x) ≤ 1) :
+    ((blendGains_f64 blend p).1.isFinite = true ∧ 0 ≤ real_f64 (blendGains_f64 blend p).1 ∧
+      real_f64 (blendGains_f64 blend p).1 ≤ 1) ∧
+    ((blendGains_f64 blend p).2.isFinite = true ∧ 0 ≤ real_f64 (blendGains_f64 blend p).2 ∧
+      real_f64 (blendGains_f64 blend p).2 ≤ 1) := by
+  have hB := balance_f64_range p hp
+  have hC := constantPower_f64_range p hp hsin
+  unfold blendGains_f64
+  by_cases h1 : blend ≤ zero_f64
+  · rw [ite_eq_left h1]; exact hB
+  rw [ite_eq_right h1]
+  by_cases h2 : one_f64 ≤ blend
+  · rw [ite_eq_left h2]; exact hC
+  rw [ite_eq_right h2]
+  -- The blend is finite and strictly between 0 and 1.
+  have hm : blend.isFinite = true := by
+    rcases float_cases_f64 blend with h | h | h | h
+    · exact h
+    · rw [hb] at h; cases h
+    · exact absurd ((le_iff_unpack_f64 _ _).2 (by rw [h, unpack_one_f64]; rfl)) h2
+    · exact absurd ((le_iff_unpack_f64 _ _).2 (by rw [h, unpack_zero_f64]; rfl)) h1
+  have hm0 : 0 ≤ real_f64 blend := by
+    rw [le_iff_real_f64 _ _ hm zero_isFinite_f64, real_f64_zero] at h1; linarith
+  have hm1 : real_f64 blend ≤ 1 := by
+    rw [le_iff_real_f64 _ _ one_isFinite_f64 hm, real_f64_one] at h2; linarith
+  have key : ∀ x y : Float, x.isFinite = true ∧ 0 ≤ real_f64 x ∧ real_f64 x ≤ 1 →
+      y.isFinite = true ∧ 0 ≤ real_f64 y ∧ real_f64 y ≤ 1 →
+      (x + blend * (y - x)).isFinite = true ∧ 0 ≤ real_f64 (x + blend * (y - x)) ∧
+        real_f64 (x + blend * (y - x)) ≤ 1 := by
+    rintro x y ⟨hx, x0, x1⟩ ⟨hy, y0, y1⟩
+    have hmax := maxFinite_f64_ge
+    have hB1 : (4 : ℝ) ≤ 2 ^ 1020 := by
+      calc (4 : ℝ) = 2 ^ 2 := by norm_num
+        _ ≤ 2 ^ 1020 := pow_le_pow_right₀ (by norm_num) (by norm_num)
+    generalize (2 : ℝ) ^ 1020 = B at hB1 hmax
+    have a1 : |real_f64 y - real_f64 x| ≤ 1 := abs_le.2 ⟨by linarith, by linarith⟩
+    have hd := isFinite_sub_f64 y x hy hx (by linarith)
+    have ed := real_sub_f64 y x hy hx hd
+    have a2 : |real_f64 (y - x)| ≤ 1 := by rw [ed]; exact clip.abs_roundAt_le_one _ _ a1
+    have a3 : |real_f64 blend * real_f64 (y - x)| ≤ 1 := by
+      rw [abs_mul, abs_of_nonneg hm0]; exact (mul_le_of_le_one_left (abs_nonneg _) hm1).trans a2
+    have he := isFinite_mul_f64 blend (y - x) hm hd (by linarith)
+    have ee := real_mul_f64 blend (y - x) hm hd he
+    have a4 : |real_f64 (blend * (y - x))| ≤ 1 := by
+      rw [ee]; exact clip.abs_roundAt_le_one _ _ a3
+    have hf := isFinite_add_f64 x (blend * (y - x)) hx he (by
+      have := abs_add_le (real_f64 x) (real_f64 (blend * (y - x)))
+      rw [abs_of_nonneg x0] at this; linarith)
+    refine ⟨hf, ?_⟩
+    rw [real_add_f64 _ _ hx he hf]
+    exact blend_unit_real FloatFormat.binary64 _ _ _ _ _ x0 x1 y0 y1 hm0 hm1
+      (complex.roundAt_real_f64 x hx) ed (complex.roundAt_real_f64 _ hd) ee (by decide)
+      roundAt_one_add_f64.le
+  exact ⟨key _ _ hB.1 hC.1, key _ _ hB.2 hC.2⟩
+
 /-- Subtracting a negated number is adding it, bit for bit. -/
 theorem sub_neg_f64 (x y : Float) : x - -y = x + y := by
   change Float.ofModel (Float.Model.pack (UnpackedFloat.sub _ x.toModel.unpack
@@ -492,12 +573,14 @@ theorem neg_one_mul_f64 (x : Float) : negOne_f64 * x = -x := by
       obtain ⟨s', hs'⟩ := delay.unpack_zero_of_real_eq_zero_f64 x hf h0
       rw [hx] at hs'; cases hs'
 
-/-- **At rest, unchanged or negated.** With no glide in progress, the balance law, the gain at `1`
-and the position at `+0` or `-0`, `process_f64` never fails and leaves the state exactly as it was.
+/-- **At rest, unchanged or negated.** With no glide in progress, the blend at `0` (the balance
+law), the gain at `1` and the position at `+0` or `-0`, `process_f64` never fails and leaves the
+state exactly as it was.
 A channel whose polarity is `1` comes out unchanged, and one whose polarity is `-1` with each of its
 first `min(l.length, r.length)` samples replaced by exactly its negation (Lean's `=`, which counts
 all NaNs as equal). -/
-theorem process_f64_polarity (s : OutputStateF64) (l r : Slice Float) (hlaw : s.law = .Balance)
+theorem process_f64_polarity (s : OutputStateF64) (l r : Slice Float)
+    (hb0 : s.blend.remaining.val = 0) (hb : s.blend.value = zero_f64)
     (hg0 : s.gain.remaining.val = 0) (hp0 : s.pan.remaining.val = 0)
     (hl0 : s.sign_left.remaining.val = 0) (hr0 : s.sign_right.remaining.val = 0)
     (hg : s.gain.value = one_f64) (hp : s.pan.value = zero_f64 ∨ s.pan.value = -zero_f64) :
@@ -513,32 +596,34 @@ theorem process_f64_polarity (s : OutputStateF64) (l r : Slice Float) (hlaw : s.
     · exact balance_f64_center.1
     · exact balance_f64_center.2
   have hw : ∀ k, weightsAt_f64 s k = (s.sign_left.value, s.sign_right.value) := fun k => by
-    simp only [weightsAt_f64, linear_smoother.valueAfter_f64, hg0, hp0, hl0, hr0, ite_true,
-      weights_f64, hlaw, hpg, hg, one_mul_f64]
+    simp only [weightsAt_f64, linear_smoother.valueAfter_f64, hb0, hg0, hp0, hl0, hr0,
+      ite_true, weights_f64, hb, blendGains_f64_zero, hpg, hg, one_mul_f64]
   have hone : ∀ (n : ℕ) (xs : List Float),
       (xs.mapIdx fun j x => if j < n then one_f64 * x else x) = xs := fun n xs =>
     List.ext_getElem (by simp) (by simp [one_mul_f64])
   apply WP.spec_mono (process_f64_spec s l r)
   rintro res ⟨hs, hl, hr⟩
   simp only [hw, scaled] at hl hr
-  refine ⟨hs.unique ⟨rfl, .of_rest hg0 _, .of_rest hp0 _, .of_rest hl0 _, .of_rest hr0 _⟩,
+  refine ⟨hs.unique ⟨.of_rest hb0 _, .of_rest hg0 _, .of_rest hp0 _, .of_rest hl0 _,
+      .of_rest hr0 _⟩,
     fun h => ?_, fun h => ?_, fun h => ?_, fun h => ?_⟩
   · rw [Slice.eq_iff, hl, h, hone]
   · rw [Slice.eq_iff, hr, h, hone]
   · simp only [hl, h, neg_one_mul_f64]
   · simp only [hr, h, neg_one_mul_f64]
 
-/-- **Transparent at rest.** With no glide in progress, the balance law, gain and both polarities at
-`1` and the position at `+0` or `-0`, `process_f64` never fails and returns the state and both
-slices exactly as they were (Lean's `=`, which counts all NaNs as equal). -/
-theorem process_f64_transparent (s : OutputStateF64) (l r : Slice Float) (hlaw : s.law = .Balance)
+/-- **Transparent at rest.** With no glide in progress, the blend at `0` (the balance law), gain and
+both polarities at `1` and the position at `+0` or `-0`, `process_f64` never fails and returns the
+state and both slices exactly as they were (Lean's `=`, which counts all NaNs as equal). -/
+theorem process_f64_transparent (s : OutputStateF64) (l r : Slice Float)
+    (hb0 : s.blend.remaining.val = 0) (hb : s.blend.value = zero_f64)
     (hg0 : s.gain.remaining.val = 0) (hp0 : s.pan.remaining.val = 0)
     (hl0 : s.sign_left.remaining.val = 0) (hr0 : s.sign_right.remaining.val = 0)
     (hg : s.gain.value = one_f64) (hp : s.pan.value = zero_f64 ∨ s.pan.value = -zero_f64)
     (hl : s.sign_left.value = one_f64) (hr : s.sign_right.value = one_f64) :
     process_f64 s l r = ok (s, l, r) := by
   obtain ⟨⟨t, a, b⟩, h, h1, h2, h3, -⟩ := delay.exists_ok_of_spec
-    (process_f64_polarity s l r hlaw hg0 hp0 hl0 hr0 hg hp)
+    (process_f64_polarity s l r hb0 hb hg0 hp0 hl0 hr0 hg hp)
   rw [h]
   simp only at h1 h2 h3
   rw [h1, h2 hl, h3 hr]

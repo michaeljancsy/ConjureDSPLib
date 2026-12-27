@@ -15,7 +15,8 @@ file proves:
 1. `pan_gains_f64_eq`: `pan_gains_f64` never fails and returns exactly `panGains_f64 law p`, in
    Lean's `Float` (IEEE binary64): the balance gains (`balanceGains_f64`) or the constant-power
    gains (`constantPowerGains_f64`, with libm's `sin` as an unknown function) at the
-   clamped position (`clampPan_f64`).
+   clamped position (`clampPan_f64`). `blend_gains_f64_eq`: `blend_gains_f64` never fails and
+   returns exactly `blendGains_f64 blend p`.
 2. `process_f64_spec`, `process_f64_ok`: `process_f64` never fails. Sample `j` of each channel, for
    `j` below the shorter slice's length, is multiplied by that channel's factor at step `j + 1` of
    the smoothers (`weightsAt_f64 s (j + 1)`, `((gain * g) * sign)`), and the other samples are
@@ -94,16 +95,56 @@ theorem pan_gains_f64_eq (law : PanLaw) (p : Float) :
         simp only [libm.math.sin.sin, bind_ok]
         rfl
 
+/-- The gains of a blend of the two laws, in binary64: those of `Balance` if `blend ≤ 0`, those of
+`ConstantPower` if `1 ≤ blend`, else `b + blend * (c - b)` for each channel, `b` and `c` its gains
+under `Balance` and `ConstantPower`. -/
+def blendGains_f64 (blend p : Float) : Float × Float :=
+  if blend ≤ zero_f64 then panGains_f64 .Balance p
+  else if one_f64 ≤ blend then panGains_f64 .ConstantPower p
+  else
+    ((panGains_f64 .Balance p).1 +
+        blend * ((panGains_f64 .ConstantPower p).1 - (panGains_f64 .Balance p).1),
+      (panGains_f64 .Balance p).2 +
+        blend * ((panGains_f64 .ConstantPower p).2 - (panGains_f64 .Balance p).2))
+
+/-- **The blended gains.** `blend_gains_f64` never fails, for any blend and position, and returns
+exactly `blendGains_f64 blend p`. -/
+theorem blend_gains_f64_eq (blend p : Float) :
+    blend_gains_f64 blend p = ok (blendGains_f64 blend p) := by
+  unfold blendGains_f64
+  by_cases h1 : blend ≤ zero_f64
+  · rw [ite_eq_left h1]
+    exact (ite_eq_left h1).trans (pan_gains_f64_eq _ _)
+  · rw [ite_eq_right h1]
+    refine (ite_eq_right h1).trans ?_
+    by_cases h2 : one_f64 ≤ blend
+    · rw [ite_eq_left h2]
+      exact (ite_eq_left h2).trans (pan_gains_f64_eq _ _)
+    · rw [ite_eq_right h2]
+      refine (ite_eq_right h2).trans ?_
+      simp only [pan_gains_f64_eq, bind_ok]
+      rfl
+
+/-- With `blend = 0` the gains are those of `Balance`. -/
+theorem blendGains_f64_zero (p : Float) : blendGains_f64 zero_f64 p = panGains_f64 .Balance p :=
+  ite_eq_left (by decide)
+
+/-- With `blend = 1` the gains are those of `ConstantPower`. -/
+theorem blendGains_f64_one (p : Float) :
+    blendGains_f64 one_f64 p = panGains_f64 .ConstantPower p :=
+  (ite_eq_right (by decide)).trans (ite_eq_left (by decide))
+
 /-! ## The factors at one step -/
 
 /-- The factors `((gain * g_left) * sign_left, (gain * g_right) * sign_right)` in binary64, with
-`(g_left, g_right)` the gains of `law` at position `pan`. -/
-def weights_f64 (law : PanLaw) (gain pan signLeft signRight : Float) : Float × Float :=
-  ((gain * (panGains_f64 law pan).1) * signLeft, (gain * (panGains_f64 law pan).2) * signRight)
+`(g_left, g_right)` the gains of `blend` at position `pan`. -/
+def weights_f64 (blend gain pan signLeft signRight : Float) : Float × Float :=
+  ((gain * (blendGains_f64 blend pan).1) * signLeft,
+    (gain * (blendGains_f64 blend pan).2) * signRight)
 
-/-- The factors after `k` steps of the four smoothers. -/
+/-- The factors after `k` steps of the five smoothers. -/
 def weightsAt_f64 (s : OutputStateF64) (k : ℕ) : Float × Float :=
-  weights_f64 s.law (valueAfter_f64 s.gain k) (valueAfter_f64 s.pan k)
+  weights_f64 (valueAfter_f64 s.blend k) (valueAfter_f64 s.gain k) (valueAfter_f64 s.pan k)
     (valueAfter_f64 s.sign_left k) (valueAfter_f64 s.sign_right k)
 
 /-- `t` is the smoother state after `n` steps from `s`: the same step and target, `remaining` less
@@ -114,10 +155,10 @@ structure SmootherAfter_f64 (s t : linear_smoother.StateF64) (n : ℕ) : Prop wh
   remaining : t.remaining.val = s.remaining.val - n
   value : t.value = if n = 0 then s.value else valueAfter_f64 s n
 
-/-- `t` is the output stage's state after `n` samples from `s`: the same law, and each smoother
-`n` steps on. -/
+/-- `t` is the output stage's state after `n` samples from `s`: each smoother is `n` steps
+on. -/
 structure AfterSteps_f64 (s t : OutputStateF64) (n : ℕ) : Prop where
-  law : t.law = s.law
+  blend : SmootherAfter_f64 s.blend t.blend n
   gain : SmootherAfter_f64 s.gain t.gain n
   pan : SmootherAfter_f64 s.pan t.pan n
   sign_left : SmootherAfter_f64 s.sign_left t.sign_left n
@@ -175,18 +216,18 @@ theorem AfterSteps_f64.unique {s t u : OutputStateF64} {n : ℕ}
   obtain ⟨b1, b2, b3, b4, b5⟩ := hu
   cases t; cases u
   simp only at a1 a2 a3 a4 a5 b1 b2 b3 b4 b5
-  rw [a1, b1, a2.unique b2, a3.unique b3, a4.unique b4, a5.unique b5]
+  rw [a1.unique b1, a2.unique b2, a3.unique b3, a4.unique b4, a5.unique b5]
 
 theorem AfterSteps_f64.trans {s t u : OutputStateF64} {n m : ℕ}
     (h : AfterSteps_f64 s t n) (h' : AfterSteps_f64 t u m) : AfterSteps_f64 s u (n + m) :=
-  ⟨h'.law.trans h.law, h.gain.trans h'.gain, h.pan.trans h'.pan, h.sign_left.trans h'.sign_left,
+  ⟨h.blend.trans h'.blend, h.gain.trans h'.gain, h.pan.trans h'.pan, h.sign_left.trans h'.sign_left,
     h.sign_right.trans h'.sign_right⟩
 
 /-- The factors `k` steps after the state after `n` steps are those after `n + k` steps. -/
 theorem AfterSteps_f64.weightsAt {s t : OutputStateF64} {n : ℕ} (h : AfterSteps_f64 s t n)
     (k : ℕ) : weightsAt_f64 t k = weightsAt_f64 s (n + k) := by
-  simp only [weightsAt_f64, h.law, h.gain.valueAfter, h.pan.valueAfter, h.sign_left.valueAfter,
-    h.sign_right.valueAfter]
+  simp only [weightsAt_f64, h.blend.valueAfter, h.gain.valueAfter, h.pan.valueAfter,
+    h.sign_left.valueAfter, h.sign_right.valueAfter]
 
 /-! ## A block -/
 
@@ -222,18 +263,20 @@ theorem process_f64_loop_spec (s₀ : OutputStateF64) (l r : Slice Float) (n : S
       have hjr : j.val < r.val.length := lt_of_lt_of_le hjn' (hn ▸ min_le_right _ _)
       have hla : a.length = l.length := by simp [Slice.length, ha]
       have hlb : b.length = r.length := by simp [Slice.length, hb]
+      apply WP.spec_bind (step_f64_after ht.blend); rintro ⟨m, t0⟩ ⟨hm, hs0⟩
       apply WP.spec_bind (step_f64_after ht.gain); rintro ⟨g, t1⟩ ⟨hg, hs1⟩
       apply WP.spec_bind (step_f64_after ht.pan); rintro ⟨p, t2⟩ ⟨hp, hs2⟩
       apply WP.spec_bind (step_f64_after ht.sign_left); rintro ⟨sl, t3⟩ ⟨hsl, hs3⟩
       apply WP.spec_bind (step_f64_after ht.sign_right); rintro ⟨sr, t4⟩ ⟨hsr, hs4⟩
-      simp only [pan_gains_f64_eq, bind_ok, gain.apply_f64_eq]
-      subst hg hp hsl hsr
-      have hw : weightsAt_f64 s₀ (j.val + 1) = weights_f64 t.law
-          (valueAfter_f64 s₀.gain (j.val + 1)) (valueAfter_f64 s₀.pan (j.val + 1))
-          (valueAfter_f64 s₀.sign_left (j.val + 1))
-          (valueAfter_f64 s₀.sign_right (j.val + 1)) := by rw [ht.law]; rfl
+      simp only [blend_gains_f64_eq, bind_ok, gain.apply_f64_eq]
+      subst hm hg hp hsl hsr
+      have hw : weightsAt_f64 s₀ (j.val + 1) = weights_f64
+          (valueAfter_f64 s₀.blend (j.val + 1)) (valueAfter_f64 s₀.gain (j.val + 1))
+          (valueAfter_f64 s₀.pan (j.val + 1)) (valueAfter_f64 s₀.sign_left (j.val + 1))
+          (valueAfter_f64 s₀.sign_right (j.val + 1)) := rfl
       unfold weights_f64 at hw
-      generalize panGains_f64 t.law (valueAfter_f64 s₀.pan (j.val + 1)) = G at hw
+      generalize blendGains_f64 (valueAfter_f64 s₀.blend (j.val + 1))
+        (valueAfter_f64 s₀.pan (j.val + 1)) = G at hw
       obtain ⟨gl, gr⟩ := G
       simp only at hw
       have hra : ∀ h, a.val[j.val]'h = l.val[j.val] := fun h =>
@@ -244,7 +287,7 @@ theorem process_f64_loop_spec (s₀ : OutputStateF64) (l r : Slice Float) (n : S
       subst s_post s1_post fl_post fl2_post
       refine ⟨by scalar_tac, ?_, ?_, ?_, by scalar_tac⟩
       · rw [i1_post]
-        exact ⟨ht.law, hs1, hs2, hs3, hs4⟩
+        exact ⟨hs0, hs1, hs2, hs3, hs4⟩
       · rw [i1_post, Slice.set_val_eq, hra, ha, ← scaled_set _ _ _ hjl]
         simp only [hw]; rfl
       · rw [i1_post, Slice.set_val_eq, hrb, hb, ← scaled_set _ _ _ hjr]
@@ -254,7 +297,7 @@ theorem process_f64_loop_spec (s₀ : OutputStateF64) (l r : Slice Float) (n : S
         rw [← Slice.length, ← Slice.length, ← hn]; scalar_tac
       simp only [WP.spec_ok]
       exact ⟨hjn' ▸ ht, hjn' ▸ ha, hjn' ▸ hb⟩
-  · exact ⟨by simp, ⟨rfl, .zero _, .zero _, .zero _, .zero _⟩, by simp [scaled_zero],
+  · exact ⟨by simp, ⟨.zero _, .zero _, .zero _, .zero _, .zero _⟩, by simp [scaled_zero],
       by simp [scaled_zero]⟩
 
 /-- **A block.** `process_f64` never fails, for any state and any two slices, empty or of different
@@ -292,29 +335,31 @@ theorem set_target_f64_landedValue (s : linear_smoother.StateF64) (target : Floa
     simp [landedValue_f64, hr, hs, ht]
 
 /-- Once every glide has ended (`k` at least every `remaining`), the factors after `k` steps are
-exactly those of the values the four smoothers end on. -/
-theorem weightsAt_f64_lands (s : OutputStateF64) (k : ℕ) (hg : s.gain.remaining.val ≤ k)
+exactly those of the values the five smoothers end on. -/
+theorem weightsAt_f64_lands (s : OutputStateF64) (k : ℕ) (hb : s.blend.remaining.val ≤ k)
+    (hg : s.gain.remaining.val ≤ k)
     (hp : s.pan.remaining.val ≤ k) (hl : s.sign_left.remaining.val ≤ k)
     (hr : s.sign_right.remaining.val ≤ k) :
-    weightsAt_f64 s k = weights_f64 s.law (landedValue_f64 s.gain) (landedValue_f64 s.pan)
-      (landedValue_f64 s.sign_left) (landedValue_f64 s.sign_right) := by
-  simp only [weightsAt_f64, landedValue_f64, linear_smoother.process_f64_lands _ _ hg,
-    linear_smoother.process_f64_lands _ _ hp, linear_smoother.process_f64_lands _ _ hl,
-    linear_smoother.process_f64_lands _ _ hr]
+    weightsAt_f64 s k = weights_f64 (landedValue_f64 s.blend) (landedValue_f64 s.gain)
+      (landedValue_f64 s.pan) (landedValue_f64 s.sign_left) (landedValue_f64 s.sign_right) := by
+  simp only [weightsAt_f64, landedValue_f64, linear_smoother.process_f64_lands _ _ hb,
+    linear_smoother.process_f64_lands _ _ hg, linear_smoother.process_f64_lands _ _ hp,
+    linear_smoother.process_f64_lands _ _ hl, linear_smoother.process_f64_lands _ _ hr]
 
-/-- **Landing.** `process_f64` never fails, and every sample pair `j` at which all four glides have
+/-- **Landing.** `process_f64` never fails, and every sample pair `j` at which all five glides have
 ended (`j + 1` at least every `remaining`) is multiplied by exactly the factors of the values the
 smoothers end on: the targets (`set_target_f64_landedValue`). -/
 theorem process_f64_lands (s : OutputStateF64) (l r : Slice Float) :
     process_f64 s l r ⦃ fun res => ∀ j, (hjl : j < l.val.length) → (hjr : j < r.val.length) →
-      s.gain.remaining.val ≤ j + 1 → s.pan.remaining.val ≤ j + 1 →
-      s.sign_left.remaining.val ≤ j + 1 → s.sign_right.remaining.val ≤ j + 1 →
-      let w := weights_f64 s.law (landedValue_f64 s.gain) (landedValue_f64 s.pan)
-        (landedValue_f64 s.sign_left) (landedValue_f64 s.sign_right)
+      s.blend.remaining.val ≤ j + 1 → s.gain.remaining.val ≤ j + 1 →
+      s.pan.remaining.val ≤ j + 1 → s.sign_left.remaining.val ≤ j + 1 →
+      s.sign_right.remaining.val ≤ j + 1 →
+      let w := weights_f64 (landedValue_f64 s.blend) (landedValue_f64 s.gain)
+        (landedValue_f64 s.pan) (landedValue_f64 s.sign_left) (landedValue_f64 s.sign_right)
       res.2.1.val[j]? = some (w.1 * l.val[j]) ∧ res.2.2.val[j]? = some (w.2 * r.val[j]) ⦄ := by
   apply WP.spec_mono (process_f64_spec s l r)
-  rintro res h j hjl hjr hg hp hsl hsr
-  simp only [← weightsAt_f64_lands s (j + 1) hg hp hsl hsr, h.left, h.right, scaled]
+  rintro res h j hjl hjr hb hg hp hsl hsr
+  simp only [← weightsAt_f64_lands s (j + 1) hb hg hp hsl hsr, h.left, h.right, scaled]
   simp [hjl, hjr]
 
 /-! ## Blocks join -/

@@ -56,9 +56,10 @@
 //!
 //! **Setting up.** Give each smoother its starting `value`, then start glides with
 //! [`crate::linear_smoother::set_target_f64`] (and its `f32` version), which takes the length in
-//! samples; a few milliseconds is typical. Give `pan` finite targets: a glide to `+∞` or `-∞` over
-//! several steps makes the position NaN until it lands (follows from IEEE 754 rounding, not
-//! proved).
+//! samples; a few milliseconds is typical. `blend` is `0.0` for `Balance` and `1.0` for
+//! `ConstantPower`, so changing the law is a glide between the two. Give `pan` and `blend` finite
+//! targets: a glide to `+∞` or `-∞` over several steps makes the control NaN until it lands
+//! (follows from IEEE 754 rounding, not proved).
 //!
 //! ```
 //! use conjure_dsp_lib::linear_smoother::{set_target_f32, StateF32};
@@ -87,7 +88,8 @@
 //!
 //! - **Never panics**, given that libm's `sin` never panics, for any arguments, any
 //!   state and any slice lengths, empty slices included
-//!   (`output_stage.pan_gains_f64_eq`, `output_stage.process_f64_ok`).
+//!   (`output_stage.pan_gains_f64_eq`, `output_stage.blend_gains_f64_eq`,
+//!   `output_stage.process_f64_ok`).
 //! - **Balance.** The gains are exactly `(1, 1)` at `p = ±0`, `(0, 1)` for `p >= 1` and `(1, 0)`
 //!   for `p <= -1`, infinities included (`output_stage.balance_f64_center`,
 //!   `output_stage.balance_f64_right`, `output_stage.balance_f64_left`). For every `p` that is not
@@ -105,12 +107,15 @@
 //!   number from 0 to 2 (`output_stage.constantPower_f64_range`). For every `p` that is
 //!   not NaN the gains at `-p` are those at `p` exchanged, bit for bit
 //!   (`output_stage.constantPower_f64_neg`).
-//! - **Transparent at rest.** With no glide in progress, the gain at `1.0`, both polarities at
-//!   `1.0` and a `Balance` position of `±0.0`, `process_f64` leaves the state and every sample as
-//!   they were, bit for bit (a NaN sample is only known to stay NaN)
-//!   (`output_stage.process_f64_transparent`). With a channel's polarity at `-1.0` instead,
-//!   that channel's first `min(left.len(), right.len())` samples come out exactly negated, in the
-//!   same sense, and the rest unchanged (`output_stage.process_f64_polarity`).
+//! - **Between the laws.** For every `blend` and `p` that are not NaN both blended gains are
+//!   finite and in `[0, 1]`, under the same assumption about libm's `sin`
+//!   (`output_stage.blendGains_f64_range`).
+//! - **Transparent at rest.** With no glide in progress, `blend` at `0.0`, the gain at `1.0`,
+//!   both polarities at `1.0` and the position at `±0.0`, `process_f64` leaves the state and every
+//!   sample as they were, bit for bit (a NaN sample is only known to stay NaN)
+//!   (`output_stage.process_f64_transparent`). With a channel's polarity at `-1.0` instead, that
+//!   channel's first `min(left.len(), right.len())` samples come out exactly negated, in the same
+//!   sense, and the rest unchanged (`output_stage.process_f64_polarity`).
 //! - **Lands exactly.** From the sample at which every glide has ended, the factors applied are
 //!   exactly those computed from the values the controls end on: a glide's target, or the value a
 //!   control holds (`output_stage.process_f64_lands`, `output_stage.set_target_f64_landedValue`).
@@ -129,7 +134,7 @@
 //! **NaN.** With `Balance`, a NaN position gives the gains `(1, 1)`
 //! (`output_stage.balance_f64_nan`). With `ConstantPower` it gives NaN gains, because
 //! libm's `sin` of NaN is NaN (a property of the code, not proved). A NaN
-//! gain or polarity gives NaN output (follows from IEEE 754 rounding, not proved).
+//! gain, polarity or `blend` gives NaN output (follows from IEEE 754 rounding, not proved).
 //!
 //! Call these through the module, as `output_stage::process_f32`.
 
@@ -215,11 +220,12 @@ pub fn pan_gains_f64(law: PanLaw, p: f64) -> (f64, f64) {
     }
 }
 
-/// The position gains `(g_left, g_right)` at position `p`, in `f64`, of a blend of the two laws. With
-/// `blend <= 0.0` they are those of [`PanLaw::Balance`], with `blend >= 1.0` those of
+/// The position gains `(g_left, g_right)` at position `p`, in `f64`, of a blend of the two laws.
+/// With `blend <= 0.0` they are those of [`PanLaw::Balance`], with `blend >= 1.0` those of
 /// [`PanLaw::ConstantPower`], both exactly as [`pan_gains_f64`] gives them. Otherwise each is
 /// `b + blend * (c - b)`, with `b` its gain under `Balance` and `c` under `ConstantPower`
-/// (`output_stage.blend_gains_f64_eq`). A NaN `blend` gives NaN gains.
+/// (`output_stage.blend_gains_f64_eq`). A NaN `blend` gives NaN gains (follows from IEEE 754
+/// rounding, not proved).
 #[inline]
 pub fn blend_gains_f64(blend: f64, p: f64) -> (f64, f64) {
     if blend <= 0.0 {
@@ -298,11 +304,12 @@ pub fn pan_gains_f32(law: PanLaw, p: f32) -> (f32, f32) {
     }
 }
 
-/// The position gains `(g_left, g_right)` at position `p`, in `f32`, of a blend of the two laws. With
-/// `blend <= 0.0` they are those of [`PanLaw::Balance`], with `blend >= 1.0` those of
+/// The position gains `(g_left, g_right)` at position `p`, in `f32`, of a blend of the two laws.
+/// With `blend <= 0.0` they are those of [`PanLaw::Balance`], with `blend >= 1.0` those of
 /// [`PanLaw::ConstantPower`], both exactly as [`pan_gains_f32`] gives them. Otherwise each is
 /// `b + blend * (c - b)`, with `b` its gain under `Balance` and `c` under `ConstantPower`
-/// (`output_stage.blend_gains_f32_eq`). A NaN `blend` gives NaN gains.
+/// (`output_stage.blend_gains_f32_eq`). A NaN `blend` gives NaN gains (follows from IEEE 754
+/// rounding, not proved).
 #[inline]
 pub fn blend_gains_f32(blend: f32, p: f32) -> (f32, f32) {
     if blend <= 0.0 {

@@ -25,8 +25,9 @@
 //!
 //! [`step_f64`] returns `gain`; [`process_f64`] and [`process_sidechain_f64`] multiply the audio by
 //! it. [`detector_branching_step_f64`] is the paper's alternative detector (eq. 16). The `f32`
-//! functions compute the level, the curve and the gain in `f32`, and run the same `f64` detector;
-//! the facts below about the curve, the gain reduction and the state have `_f32` theorems too.
+//! functions compute the level, the curve and the gain in `f32`, and run the same `f64` detector.
+//! The facts below about the computed curve and gain reduction, and that a block leaves a finite
+//! state, have `_f32` theorems too; those about one detector step are the `f64` ones.
 //!
 //! **Attack and release.** `alpha = e^(-1/(τ·fs))` (eq. 7), with `fs` the sample rate. `τ` is the
 //! paper's time constant: the time in which eq. (5), `y = alpha·y + (1 - alpha)·x`, covers

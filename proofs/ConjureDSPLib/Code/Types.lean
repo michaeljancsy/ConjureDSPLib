@@ -249,7 +249,7 @@ structure bypass.BypassStateF32 where
   dry_position : Std.Usize
 
 /-- [conjure_dsp_lib::compressor::ParamsF64]
-    Source: 'src/compressor.rs', lines 119:0-132:1
+    Source: 'src/compressor.rs', lines 120:0-133:1
     Visibility: public -/
 structure compressor.ParamsF64 where
   threshold_db : Float
@@ -260,14 +260,14 @@ structure compressor.ParamsF64 where
   alpha_r : Float
 
 /-- [conjure_dsp_lib::compressor::StateF64]
-    Source: 'src/compressor.rs', lines 162:0-168:1
+    Source: 'src/compressor.rs', lines 163:0-169:1
     Visibility: public -/
 structure compressor.StateF64 where
   y1 : Float
   y_l : Float
 
 /-- [conjure_dsp_lib::compressor::ParamsF32]
-    Source: 'src/compressor.rs', lines 369:0-382:1
+    Source: 'src/compressor.rs', lines 370:0-383:1
     Visibility: public -/
 structure compressor.ParamsF32 where
   threshold_db : Float32

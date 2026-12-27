@@ -128,7 +128,7 @@ structure ProcessedBlock_f32 (latency : Std.Usize) (state : BypassStateF32)
     (buffer : Slice Float32) (dry wet : Slice Float32)
     (r : BypassStateF32 × Slice Float32 × Slice Float32 × Slice Float32) : Prop where
   delay_eq : ∃ x y : Slice Float32, x.val = dry.val.take (min dry.length wet.length) ∧
-    delay.process_f32 buffer state.dry_position latency x = ok (r.2.1, r.1.dry_position, y) ∧
+    delay.process_f32 latency buffer state.dry_position x = ok (r.2.1, r.1.dry_position, y) ∧
     r.2.2.1.val = y.val ++ dry.val.drop (min dry.length wet.length)
   mixed : MixedBlock_f32 (fun f d w => curveMix_f32 state.curve f w d) state.fade r.2.2.1 wet
     (r.1.fade, r.2.2.2)

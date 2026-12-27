@@ -206,7 +206,7 @@ satisfies:
   is the last `L` elements of `H`. -/
 theorem process_f32_spec (buffer : Slice Float32) (position delay_samples : Std.Usize)
     (audio : Slice Float32) (hL : 0 < buffer.length) :
-    process_f32 buffer position delay_samples audio ⦃ buffer' position' audio' =>
+    process_f32 delay_samples buffer position audio ⦃ buffer' position' audio' =>
       audio'.length = audio.length ∧
       (∀ j < audio.length, audio'.val[j]? =
         (buffer.val.rotate position.val ++ audio.val)[buffer.length + j -
@@ -230,7 +230,7 @@ samples earlier); `buffer'` has length `L`; `position' = (position + n) mod L`; 
 `buffer'.rotate position' = H.drop n`, the last `L` elements of `H`. -/
 theorem process_f32_spec_of_lt (buffer : Slice Float32) (position delay_samples : Std.Usize)
     (audio : Slice Float32) (hL : 0 < buffer.length) (hd : delay_samples.val < buffer.length) :
-    process_f32 buffer position delay_samples audio ⦃ buffer' position' audio' =>
+    process_f32 delay_samples buffer position audio ⦃ buffer' position' audio' =>
       audio'.length = audio.length ∧
       (∀ j < audio.length, audio'.val[j]? =
         (buffer.val.rotate position.val ++ audio.val)[buffer.length + j - delay_samples.val]?) ∧
@@ -248,7 +248,7 @@ indices are in range, as the statement's index proofs show: `j < n`, the length 
 `L + j - d < L + n`, the length of `H`. -/
 theorem process_f32_getElem (buffer : Slice Float32) (position delay_samples : Std.Usize)
     (audio : Slice Float32) (hL : 0 < buffer.length) :
-    process_f32 buffer position delay_samples audio ⦃ _ _ audio' =>
+    process_f32 delay_samples buffer position audio ⦃ _ _ audio' =>
       ∃ hn : audio'.length = audio.length, ∀ (j : ℕ) (hj : j < audio.length),
         audio'.val[j]'(by simp only [Slice.length] at hn hj ⊢; omega) =
           (buffer.val.rotate position.val ++ audio.val)[buffer.length + j -
@@ -269,7 +269,7 @@ theorem process_f32_getElem (buffer : Slice Float32) (position delay_samples : S
 (`audio'[j]? = some 0`). -/
 theorem process_f32_zero_prefix (buffer : Slice Float32) (position delay_samples : Std.Usize)
     (audio : Slice Float32) (hL : 0 < buffer.length) (hz : ∀ x ∈ buffer.val, x = 0) :
-    process_f32 buffer position delay_samples audio ⦃ _ _ audio' =>
+    process_f32 delay_samples buffer position audio ⦃ _ _ audio' =>
       ∀ j < min (min delay_samples.val (buffer.length - 1)) audio.length,
         audio'.val[j]? = some 0 ⦄ := by
   apply WP.spec_mono (process_f32_spec buffer position delay_samples audio hL)
@@ -283,14 +283,14 @@ theorem process_f32_zero_prefix (buffer : Slice Float32) (position delay_samples
 position and audio unchanged. -/
 theorem process_f32_empty_buffer (buffer : Slice Float32) (position delay_samples : Std.Usize)
     (audio : Slice Float32) (hL : buffer.length = 0) :
-    process_f32 buffer position delay_samples audio = ok (buffer, position, audio) := by
+    process_f32 delay_samples buffer position audio = ok (buffer, position, audio) := by
   have h : Slice.len buffer = 0#usize := UScalar.eq_of_val_eq (by simp [hL])
   simp [process_f32, h]
 
 /-- `process_f32` keeps the number of samples, for any buffer. -/
 theorem process_f32_length {buffer buffer' x y : Slice Float32}
     {position latency position' : Std.Usize}
-    (h : process_f32 buffer position latency x = ok (buffer', position', y)) :
+    (h : process_f32 latency buffer position x = ok (buffer', position', y)) :
     y.val.length = x.val.length := by
   rcases Nat.eq_zero_or_pos buffer.length with hL | hL
   · rw [process_f32_empty_buffer _ _ _ _ hL] at h
@@ -309,9 +309,9 @@ and their output samples, joined, are its output samples. For any buffer, includ
 one. -/
 theorem process_f32_append (buffer : Slice Float32) (position delay_samples : Std.Usize)
     (audio₁ audio₂ audio : Slice Float32) (haudio : audio.val = audio₁.val ++ audio₂.val) :
-    process_f32 buffer position delay_samples audio₁ ⦃ buffer₁ position₁ out₁ =>
-      process_f32 buffer₁ position₁ delay_samples audio₂ ⦃ buffer₂ position₂ out₂ =>
-        process_f32 buffer position delay_samples audio ⦃ buffer' position' out =>
+    process_f32 delay_samples buffer position audio₁ ⦃ buffer₁ position₁ out₁ =>
+      process_f32 delay_samples buffer₁ position₁ audio₂ ⦃ buffer₂ position₂ out₂ =>
+        process_f32 delay_samples buffer position audio ⦃ buffer' position' out =>
           buffer₂ = buffer' ∧ position₂ = position' ∧ out₁.val ++ out₂.val = out.val ⦄ ⦄ ⦄ := by
   rcases Nat.eq_zero_or_pos buffer.length with hL | hL
   · simp [process_f32_empty_buffer _ _ _ _ hL, haudio]
@@ -341,7 +341,7 @@ theorem process_f32_append (buffer : Slice Float32) (position delay_samples : St
 /-- `process_f32` never fails, for every buffer, position, delay and audio: it returns a result,
 with no panic, out-of-bounds index or index overflow, and it terminates. -/
 theorem process_f32_ok (buffer : Slice Float32) (position delay_samples : Std.Usize)
-    (audio : Slice Float32) : ∃ r, process_f32 buffer position delay_samples audio = ok r := by
+    (audio : Slice Float32) : ∃ r, process_f32 delay_samples buffer position audio = ok r := by
   rcases Nat.eq_zero_or_pos buffer.length with h | h
   · exact ⟨_, process_f32_empty_buffer buffer position delay_samples audio h⟩
   · obtain ⟨r, hr, -⟩ := exists_ok_of_spec (process_f32_spec buffer position delay_samples audio h)
@@ -353,8 +353,8 @@ the same buffer, position and audio, both never fail and return the same new buf
 new position. Only their output samples may differ. -/
 theorem process_f32_state_indep (buffer : Slice Float32) (position d₁ d₂ : Std.Usize)
     (audio : Slice Float32) :
-    process_f32 buffer position d₁ audio ⦃ buffer₁ position₁ _ =>
-      process_f32 buffer position d₂ audio ⦃ buffer₂ position₂ _ =>
+    process_f32 d₁ buffer position audio ⦃ buffer₁ position₁ _ =>
+      process_f32 d₂ buffer position audio ⦃ buffer₂ position₂ _ =>
         buffer₁ = buffer₂ ∧ position₁ = position₂ ⦄ ⦄ := by
   rcases Nat.eq_zero_or_pos buffer.length with hL | hL
   · simp [process_f32_empty_buffer _ _ _ _ hL]
@@ -541,7 +541,7 @@ both never fail and return the same new buffer and the same new position. -/
 theorem write_f32_eq_process_state (buffer : Slice Float32) (position delay_samples : Std.Usize)
     (x : Float32) (audio : Slice Float32) (haudio : audio.val = [x]) :
     write_f32 buffer position x ⦃ buffer' position' =>
-      process_f32 buffer position delay_samples audio ⦃ buffer'' position'' _ =>
+      process_f32 delay_samples buffer position audio ⦃ buffer'' position'' _ =>
         buffer' = buffer'' ∧ position' = position'' ⦄ ⦄ := by
   rcases Nat.eq_zero_or_pos buffer.length with hL | hL
   · simp [write_f32_empty_buffer _ _ _ hL, process_f32_empty_buffer _ _ _ _ hL]
@@ -566,7 +566,7 @@ theorem read_write_f32_eq_process (buffer : Slice Float32) (position delay_sampl
     (hd : 1 ≤ min delay_samples.val (buffer.length - 1)) :
     read_f32 buffer position delay_samples ⦃ y =>
       write_f32 buffer position x ⦃ buffer' position' =>
-        process_f32 buffer position delay_samples audio ⦃ buffer'' position'' audio' =>
+        process_f32 delay_samples buffer position audio ⦃ buffer'' position'' audio' =>
           audio'.val = [y] ∧ buffer' = buffer'' ∧ position' = position'' ⦄ ⦄ ⦄ := by
   have hL : 0 < buffer.length := by omega
   have hn : audio.length = 1 := by simp [Slice.length, haudio]

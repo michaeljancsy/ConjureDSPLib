@@ -92,9 +92,9 @@
 /// Delays `audio` in place by `delay_samples` samples, in `f64`, using `buffer` and `position`
 /// as the delay line's state (see the module documentation for the exact steps and limits).
 pub fn process_f64(
+    delay_samples: usize,
     buffer: &mut [f64],
     position: &mut usize,
-    delay_samples: usize,
     audio: &mut [f64],
 ) {
     let len = buffer.len();
@@ -131,9 +131,9 @@ pub fn process_f64(
 /// Delays `audio` in place by `delay_samples` samples, in `f32`, using `buffer` and `position`
 /// as the delay line's state (see the module documentation for the exact steps and limits).
 pub fn process_f32(
+    delay_samples: usize,
     buffer: &mut [f32],
     position: &mut usize,
-    delay_samples: usize,
     audio: &mut [f32],
 ) {
     let len = buffer.len();
@@ -555,7 +555,7 @@ mod tests {
                     let mut audio = input;
                     let mut buffer: [$t; 4] = [0.0; 4];
                     let mut position = 0;
-                    $process(&mut buffer, &mut position, 0, &mut audio);
+                    $process(0, &mut buffer, &mut position, &mut audio);
                     assert_eq!(audio, input);
                     assert_eq!(position, 1);
                 }
@@ -565,7 +565,7 @@ mod tests {
                     let mut audio: [$t; 6] = [1.0, 0.0, 0.0, 0.0, 0.0, 0.0];
                     let mut buffer: [$t; 8] = [0.0; 8];
                     let mut position = 0;
-                    $process(&mut buffer, &mut position, 3, &mut audio);
+                    $process(3, &mut buffer, &mut position, &mut audio);
                     assert_eq!(audio, [0.0, 0.0, 0.0, 1.0, 0.0, 0.0]);
                     assert_eq!(position, 6);
                 }
@@ -579,7 +579,7 @@ mod tests {
                     let mut whole = input;
                     let mut whole_buffer: [$t; 7] = [0.0; 7];
                     let mut whole_position = 0;
-                    $process(&mut whole_buffer, &mut whole_position, 5, &mut whole);
+                    $process(5, &mut whole_buffer, &mut whole_position, &mut whole);
 
                     let mut split = input;
                     let mut split_buffer: [$t; 7] = [0.0; 7];
@@ -588,7 +588,7 @@ mod tests {
                     let (b, rest) = rest.split_at_mut(9);
                     let (c, d) = rest.split_at_mut(0);
                     for block in [a, b, c, d] {
-                        $process(&mut split_buffer, &mut split_position, 5, block);
+                        $process(5, &mut split_buffer, &mut split_position, block);
                     }
 
                     assert_eq!(whole, split);
@@ -607,7 +607,7 @@ mod tests {
                     let mut buffer: [$t; 4] = [10.0, 11.0, 12.0, 13.0];
                     let mut position = 2;
                     let mut audio: [$t; 6] = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0];
-                    $process(&mut buffer, &mut position, 3, &mut audio);
+                    $process(3, &mut buffer, &mut position, &mut audio);
                     // The history before the block, oldest first, is 12, 13, 10, 11.
                     assert_eq!(audio, [13.0, 10.0, 11.0, 1.0, 2.0, 3.0]);
                     assert_eq!(position, 0);
@@ -621,12 +621,12 @@ mod tests {
                     let mut audio = input;
                     let mut buffer: [$t; 3] = [7.0, 8.0, 9.0];
                     let mut position = 7; // 7 mod 3 = 1
-                    $process(&mut buffer, &mut position, 100, &mut audio);
+                    $process(100, &mut buffer, &mut position, &mut audio);
 
                     let mut want = input;
                     let mut want_buffer: [$t; 3] = [7.0, 8.0, 9.0];
                     let mut want_position = 1;
-                    $process(&mut want_buffer, &mut want_position, 2, &mut want);
+                    $process(2, &mut want_buffer, &mut want_position, &mut want);
 
                     assert_eq!(audio, want);
                     assert_eq!(buffer, want_buffer);
@@ -641,7 +641,7 @@ mod tests {
                     let mut buffer: [$t; 4] = [10.0, 11.0, 12.0, 13.0];
                     let mut position = 0;
                     let mut audio: [$t; 5] = [1.0, 2.0, 3.0, 4.0, 5.0];
-                    $process(&mut buffer, &mut position, 4, &mut audio);
+                    $process(4, &mut buffer, &mut position, &mut audio);
                     // History 10, 11, 12, 13, then the input; a delay of 3.
                     assert_eq!(audio, [11.0, 12.0, 13.0, 1.0, 2.0]);
                     assert_eq!(position, 1);
@@ -654,7 +654,7 @@ mod tests {
                     let mut buffer: [$t; 8] = [10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0, 17.0];
                     let mut position = 5;
                     let mut audio: [$t; 3] = [1.0, 2.0, 3.0];
-                    $process(&mut buffer, &mut position, 2, &mut audio);
+                    $process(2, &mut buffer, &mut position, &mut audio);
                     assert_eq!(audio, [13.0, 14.0, 1.0]);
                     assert_eq!(position, 0);
                     assert_eq!(buffer, [10.0, 11.0, 12.0, 13.0, 14.0, 1.0, 2.0, 3.0]);
@@ -668,7 +668,7 @@ mod tests {
                         let mut audio = input;
                         let mut buffer: [$t; 1] = [7.0];
                         let mut position = 0;
-                        $process(&mut buffer, &mut position, delay_samples, &mut audio);
+                        $process(delay_samples, &mut buffer, &mut position, &mut audio);
                         assert_eq!(audio, input);
                         assert_eq!(position, 0);
                         assert_eq!(buffer, [3.0]);
@@ -680,7 +680,7 @@ mod tests {
                     let input: [$t; 3] = [1.0, -2.0, 3.0];
                     let mut audio = input;
                     let mut position = 5;
-                    $process(&mut [], &mut position, 2, &mut audio);
+                    $process(2, &mut [], &mut position, &mut audio);
                     assert_eq!(audio, input);
                     assert_eq!(position, 5);
                 }
@@ -689,7 +689,7 @@ mod tests {
                 fn empty_audio_leaves_state_unchanged() {
                     let mut buffer: [$t; 3] = [1.0, 2.0, 3.0];
                     let mut position = 2;
-                    $process(&mut buffer, &mut position, 1, &mut []);
+                    $process(1, &mut buffer, &mut position, &mut []);
                     assert_eq!(buffer, [1.0, 2.0, 3.0]);
                     assert_eq!(position, 2);
                 }
@@ -708,9 +708,9 @@ mod tests {
                         let mut want_buffer = start;
                         let mut want_position = 7; // 7 mod 5 = 2
                         $process(
+                            delay_samples,
                             &mut want_buffer,
                             &mut want_position,
-                            delay_samples,
                             &mut want,
                         );
 

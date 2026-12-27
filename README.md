@@ -18,7 +18,10 @@ Every module has `f32` and `f64` versions (functions end in `_f32` / `_f64`, typ
 `F64`). The exceptions are `noise::LcgState`, `noise::next_u15`, `analog::shelf_sections_needed`,
 `fft_real::trig_len`, `convolution::two_stage_sizes` and `convolution::TwoStageSizes`, integer code
 shared by both precisions; the design functions of `halfband` and `biquad`, which are `f64` only;
-and the `mixed` functions of `biquad`, which filter `f32` audio with `f64` coefficients and state.
+the `mixed` functions of `biquad`, which filter `f32` audio with `f64` coefficients and state; and
+`smoother`, `compressor` and `limiter`, whose `f32` functions keep their level and its coefficients
+in `f64`, so the coefficient functions, the smoother's steps and the compressor's detector steps are
+`f64` only.
 
 - `gain`: multiply by a fixed gain (`apply`), or by a gain that moves in a straight line across a
   block (`ramp`).
@@ -168,16 +171,16 @@ and the `mixed` functions of `biquad`, which filter `f32` audio with `f64` coeff
 
 With the optional cargo feature `std`, `one_pole`, `smoother`, `allpass1`, `biquad`, `svf` and
 `svf_smoothed` also have fused multiply-add versions (`step_fma_f64`, `process_fma_f64` and the
-`_f32` ones, and for the smoother also `step_coeff_fma_f64` and `process_coeff_fma_f64`, and for the
-direct form I biquad `step_df1_fma_f64`, `process_df1_fma_f64`, `process_df1_cascade_fma_f64` and
-`process_df1_varying_fma_f64`, and `mixed_fma` versions of the biquad's `mixed` functions),
-`halfband` of its processing functions (`upsample_fma_f64`,
+`_f32` ones, for the smoother also `step_coeff_fma_f64` and `process_coeff_fma_f64` and no `f32`
+steps, and for the direct form I biquad `step_df1_fma_f64`, `process_df1_fma_f64`,
+`process_df1_cascade_fma_f64` and `process_df1_varying_fma_f64`, and `mixed_fma` versions of the
+biquad's `mixed` functions), `halfband` of its processing functions (`upsample_fma_f64`,
 `upsample_step_fma_f64` and so on), `crossfade` fused versions of its functions (`linear_fma_f64`,
 `linear_step_fma_f64` and the others), `interp2` a fused `process` (`process_fma_f64`,
 `process_fma_f32`), `complex` a fused multiplication (`mul_fma_f64`, `mul_fma_f32`) and
 `convolution` fused products of spectra (`process_fma_f64`, `process_crossfade_fma_f64`,
-`process_two_stage_fma_f64` and the `_f32` ones); see
-[Fused multiply-add](#fused-multiply-add-the-std-feature).
+`process_two_stage_fma_f64` and the `_f32` ones); see [Fused
+multiply-add](#fused-multiply-add-the-std-feature).
 
 ## How to use it
 
@@ -248,7 +251,7 @@ The fused functions use `mul_add`, one rounding of `a·b + c`, in a fixed groupi
 processor:
 
 - `one_pole::step_fma_*`: `y = a.mul_add(state, x)`.
-- `smoother::step_coeff_fma_*`: `y = c.mul_add(x - state, state)`; `smoother::step_fma_*` the
+- `smoother::step_coeff_fma_f64`: `y = c.mul_add(x - state, state)`; `smoother::step_fma_f64` the
   same with `c = 1.0 - a` (computed once per block by `process_fma_*`).
 - `allpass1::step_fma_*`: `y = c.mul_add(x - y1, x1)`.
 - `biquad::step_fma_*`: `y = b0.mul_add(x, s1)`, `s1 = b1.mul_add(x, -(a1·y)) + s2`,
@@ -335,7 +338,7 @@ substitute for them.
 | `svf_smoothed` | With `P` the control period (1 if it is 0): two blocks in turn, with the same sample rate and control period, give the outputs and final state of one; the coefficients are recomputed only at the sample that finds the countdown at 0, then every `P` samples; each run between two redesigns is exactly `svf::process` with that run's coefficients; from the first redesign at which every smoother has landed, the coefficients are those designed at the targets, bit for bit (a NaN is only known to stay NaN), when every smoother at rest at the start has its value equal to its target bit for bit; `ramp_steps` is at most `max_steps`. In exact arithmetic, without input, the sum of the squares of the filter's two state values never grows, however the coefficients change, when at every sample `g ≥ 0`, `k ≥ 0` and `d` is exact. No error bound across redesigns |
 | `halfband` | Processing: error bound for every output of a block of any length, from a zero state, against exact arithmetic; with finite coefficients, when the state holds a constant `v` (finite, not `-0.0`), an input of `v` is kept exactly (down, also when `v + v` is finite). In exact arithmetic: the two chains are the polyphase form of the half-band filter `H`; the powers of the low and high bands add up to 1; `H` is 1 at 0 and 0 at half the higher sample rate; up then down is an all-pass filter; the poles are inside the unit circle for coefficients below 1 in size. The design functions compute exactly the stated operations (libm modeled, see below); in exact arithmetic, for a transition width between 0 and 1/2, their formulas give coefficients in `(0, 1)`, in increasing order, so the poles are inside the unit circle |
 | `delay` | Exact outputs for any buffer, position and delay; splitting a block changes nothing; reading then writing one sample matches a one-sample block when the delay used is at least 1 (a delay of at least 1 and a buffer of at least 2 samples); the interpolated read computes exactly the stated formula, and at a whole-number delay from 2 to `L - 2` returns the value of the sample `read` returns (a buffer of at most 2^53 samples, the delay and every sample finite); the read from delay 0 returns the input at a delay of 0 or below, `-∞` or NaN (a buffer of at least 5 samples), and from delay 2 up returns exactly what the interpolated read returns (a finite delay of at least 2, or `+∞`) |
-| `compressor` | Computes exactly the stated operations (libm modeled, see below); below the knee, the curve returns its input and the gain reduction is exactly 0, for every input level, `-∞` included; with an infinite ratio, above the knee, the curve returns exactly the threshold (a threshold other than `-0`, and a finite difference from it); with a ratio of at least 1, the gain reduction is never NaN or below 0, and it is 0 with a ratio of 1 (finite levels, sizes up to a stated limit); one step of either detector leaves a finite smoothed gain reduction, whatever the settings, state and input, NaN included, and keeps a state of at least 0 at least 0 (inputs of at least 0, coefficients in `[0, 1]`); over a run of any length, every value of the smoothed gain reduction is within a stated bound of the same detector in exact arithmetic (coefficients in `[0, 1)`, sizes up to a stated limit, and a condition that links the coefficients and the sizes, which in `f32` fails for very long times). In exact arithmetic, for a ratio of at least 1 or infinite: the curve never decreases and is at most its input (a knee width of at least 0), and has a continuous slope when the knee width is above 0; one smoother reaches `1 - 1/e` of a step after its time constant; both detectors settle on a constant input; nothing about the accuracy of the decibel conversions or the gain |
+| `compressor` | Computes exactly the stated operations (libm modeled, see below); below the knee, the curve returns its input and the gain reduction is exactly 0, for every input level, `-∞` included; with an infinite ratio, above the knee, the curve returns exactly the threshold (a threshold other than `-0`, and a finite difference from it); with a ratio of at least 1, the gain reduction is never NaN or below 0, and it is 0 with a ratio of 1 (finite levels, sizes up to a stated limit); one step of either detector leaves a finite smoothed gain reduction, whatever the settings, state and input, NaN included, and keeps a state of at least 0 at least 0 (inputs of at least 0, coefficients in `[0, 1]`); over a run of any length, every value of the smoothed gain reduction is within a stated bound of the same detector in exact arithmetic (coefficients in `[0, 1)`, sizes up to a stated limit, and a condition that links the coefficients and the sizes). In exact arithmetic, for a ratio of at least 1 or infinite: the curve never decreases and is at most its input (a knee width of at least 0), and has a continuous slope when the knee width is above 0; one smoother reaches `1 - 1/e` of a step after its time constant; both detectors settle on a constant input; nothing about the accuracy of the decibel conversions or the gain |
 | `limiter` | **No clipping:** no computed output is above the threshold `T` in size, exactly, for samples that are not NaN, a finite `T ≥ 0`, and any other settings and any state, so the settings may change at any sample; an infinite sample comes out as `T` or `-T`. The level and the detector's buffer stay finite, whatever the samples and settings, NaN included. With settings that belong together and a start from silence, the smoothed level has reached every sample when it comes out, up to a stated rounding factor (ranges for `a`, `a_release`, `β`, `N` and the inputs). Each output is made from the input `N` samples earlier, exactly that input when `T = +∞` (buffers not empty; a NaN is only known to stay NaN), and is never larger than it (finite samples and `T ≥ 0`); splitting a block changes nothing |
 | `interp2` | Exact outputs, for any filter, history, position and block lengths; splitting a block changes nothing, when the first block's output is exactly twice as long as its input; for finite taps and a history of at least half as many samples as the filter has taps, rounded up, each output is the float that the whole filter gives, term by term, on the signal with a zero after every sample, or both are zeros; each finite output is within a stated bound of the exact sum, when it has fewer than `2^53` terms (`2^24` in `f32`) |
 | `complex` | Addition and multiplication commute and conjugating twice gives the number back, bit for bit (a NaN part is only known to stay NaN); for a finite number, multiplying by one gives its value back; for finite parts and a finite result, each part of a product, and of a quotient (given a nonzero divisor, a finite computed denominator, a scaled denominator that is not tiny, and that libm's `scalbn` scales exactly), is within a stated bound of exact arithmetic; in exact arithmetic, the square root formula squares back to its argument and the quadratic's roots solve the equation (`a ≠ 0`); for real coefficients with the computed `b² - 4ac` at least 0 and no more than half the largest finite value, both computed roots have imaginary part `±0` (given no overflow, divisors that are not tiny, and hypotheses about libm); the computed `b² - 4ac` is within a stated bound of the exact one, `u` times itself plus a term of order `u²` (`u = 2⁻⁵³`), however much cancels, for scaled coefficients whose parts are 0 or of size `2⁻⁴⁸⁰` to `2⁴⁸⁰` |
@@ -368,7 +371,7 @@ substitute for them.
 (`biquad::CoeffsF64::bilinear*`), `biquad::CoeffsF64::band_pass`,
 `biquad::CoeffsF64::matched_*`, `allpass1::coeff_*`, `crossfade::equal_power_*`,
 `compressor` (except its curve and detectors alone), `bypass::process_*`, the `tanh`, algebraic and
-`arctan` functions of `clip`, `limiter::coeff_*`, `output_stage`, `complex::sqrt_*`,
+`arctan` functions of `clip`, `limiter::coeff_f64`, `output_stage`, `complex::sqrt_*`,
 `complex::quad_roots_*`, `analog::extrema_*`, `analog::fractional_slope_*`,
 `analog::butterworth_low_shelf_*`, `analog::lp_to_bp_*`, `analog::band_edges_*`,
 `analog::q_from_edges_*`, `analog::octaves_from_q_*`, `analog::q_from_octaves_*`,
@@ -419,7 +422,9 @@ noted.
 - `smoother`: `smoother.process_f64_spec`, `smoother.process_f64_block_error`,
   `smoother.process_f64_settle_of_inputs`; with the coefficient given directly,
   `smoother.process_coeff_f64_spec`, `smoother.process_coeff_f64_block_error`,
-  `smoother.process_f64_eq_process_coeff`.
+  `smoother.process_f64_eq_process_coeff`. For `f32` audio the block bounds are
+  `smoother.process_f32_block_error_of_inputs` and
+  `smoother.process_coeff_f32_block_error_of_inputs`.
 - `linear_smoother`: `linear_smoother.process_f64_spec`,
   `linear_smoother.set_target_process_f64_lands`, `linear_smoother.valueAfter_set_target_f64`,
   `linear_smoother.rampValue_f64_error`.
@@ -532,7 +537,9 @@ noted.
   `compressor.sub_gainComputer_real_one_div`,
   `compressor.gainComputer_real_hasDerivAt`, `compressor.curveSlope_real_continuous`,
   `compressor.stepResponse_real_time_constant`, `compressor.detectorStep_real_tendsto`,
-  `compressor.branchingStep_real_tendsto`.
+  `compressor.branchingStep_real_tendsto`. For `f32` audio, whose detector is the `f64` one, the
+  theorems about the detector and its coefficients are the `f64` ones, and
+  `compressor.levelRun_f32_error` adds the rounding to `f32`.
 - `limiter`: `limiter.process_f64_no_clipping`, `limiter.process_f64_no_clipping_each`,
   `limiter.process_f64_state_finite`, `limiter.process_f64_level_ge`,
   `limiter.stepMem_f64_not_finite`, `limiter.limitOut_f64_abs_le`,
@@ -541,7 +548,8 @@ noted.
   `limiter.process_f64_spec`, `limiter.process_f64_history`, `limiter.process_f64_inf_threshold`,
   `limiter.process_f64_append`, `limiter.levelStep_f64_nonneg`; in exact arithmetic,
   `limiter.out_real_abs_le`, `limiter.out_real_eq_paper`, `limiter.clip_real_le`,
-  `limiter.coeff_real_overshoot`.
+  `limiter.coeff_real_overshoot`. For `f32` audio the detector and its coefficients are the `f64`
+  ones (`limiter.runMem_f32_widen`).
 - `interp2`: `interp2.process_f64_ok`, `interp2.process_f64_eq`, `interp2.process_f64_append`,
   `interp2.process_f64_eq_zero_stuffed`, `interp2.process_f64_error`.
 - `complex`: `complex.mul_f64_eq`, `complex.div_f64_eq`, `complex.cconj_cconj_f64`,
@@ -697,7 +705,7 @@ In brief; the full list is in
 - **libm.** The one dependency, `libm` 0.2.16, is not translated. Its `tan`, `pow`, `sqrt`, `hypot`,
   `ilogb`, `scalbn`, `cos`, `sin`, `ceil`, `expm1`, `asinh`, `sinh`, `cosh`, `tanh`, `atan`, `exp`,
   `log10` and `exp10` (and `tanf`, `powf`, `sqrtf`, `hypotf`, `ilogbf`, `scalbnf`, `cosf`, `sinf`,
-  `ceilf`, `asinhf`, `sinhf`, `coshf`, `tanhf`, `atanf`, `expf`, `log10f`, `exp10f`) are modeled as
+  `ceilf`, `asinhf`, `sinhf`, `coshf`, `tanhf`, `atanf`, `log10f`, `exp10f`) are modeled as
   unknown functions that always return, and return the same float for the same arguments. The proofs
   hold whatever values these functions return, so they don't depend on `libm`'s accuracy; that
   accuracy is not proved here either. The exceptions, each stated as a hypothesis of the theorems
@@ -757,8 +765,7 @@ In brief; the full list is in
   `exp10`: the attack and release coefficients, the decibel conversions and the gain. No error bound
   is proved for the static curve, or for the branching detector. The time constant is the time in
   which the smoother alone covers `1 - 1/e` of a step, not a 10 % to 90 % time or the time to come
-  within 1 dB; what the times mean for the whole compressor is not proved. Long `f32`
-  releases stop short of their target (figures in the module documentation; measured, not proved).
+  within 1 dB; what the times mean for the whole compressor is not proved.
 - **Interpolation to twice the rate.** Nothing is proved about the frequency response of the filter
   given to `interp2::process_*`: that it suppresses the images above the original band is a property
   of the caller's filter.
@@ -770,7 +777,7 @@ In brief; the full list is in
   result, not proved in Lean.
 - **Bypass.** Not proved: that a toggle makes no audible click, and anything about a `latency` that
   is not the processor's.
-- **Limiter.** How close `limiter::coeff_*` comes to the exact coefficient is not proved. That the
+- **Limiter.** How close `limiter::coeff_f64` comes to the exact coefficient is not proved. That the
   smoothed level is there in time is proved only for a `beta` that belongs to `a` and `N`,
   `a_release <= a`, and settings that stay the same; otherwise the output is still held at the
   threshold, but sample by sample, without the smoothing.

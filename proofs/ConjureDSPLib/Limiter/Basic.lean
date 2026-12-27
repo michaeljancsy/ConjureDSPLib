@@ -6,8 +6,8 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 # The limiter: the no-clipping argument, on real numbers
 
 The argument of P. Hämäläinen (DAFx-02, §3.2, eqs. 8–14), with room for a rounding error in every
-operation. `Exact.lean` uses it with no error, `BoundF64.lean` and `BoundF32.lean` with the
-errors of binary64 and binary32.
+operation. `Exact.lean` uses it with no error, `BoundF64.lean` with the errors of
+binary64.
 
 A sample of size `X` enters with the detector input `C`, and stays in the max filter for the next
 `N + 1` updates of the level `e`. `guard a r h C e i` is a lower bound of what `e` can be after

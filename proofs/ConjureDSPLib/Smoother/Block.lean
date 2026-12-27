@@ -7,20 +7,21 @@ public import ConjureDSPLib.FloatFacts
 # The smoother over a whole block: the real-number argument
 
 Each floating-point step of the smoother `y = s + c * (x - s)` rounds three times: the
-difference `x - s`, the product `c * (x - s)` and the sum (the per-step bounds in `BridgeF64.lean`
-and `BridgeF32.lean`, not imported here). The coefficient `c = 1 - a` is rounded once per block,
+difference `x - s`, the product `c * (x - s)` and the sum (the per-step bounds in
+`BridgeF64.lean`, not imported here). The coefficient `c = 1 - a` is rounded once per block,
 before the first sample, so it is the same in every step; this file compares the computed
 smoother with the exact smoother `filt_real A` whose coefficient is that stored `c`, that is with
-`A = 1 - c` (`BridgeF64.lean` and `BridgeF32.lean` bound how far that `A` is from `a`).
+`A = 1 - c` (`BridgeF64.lean` bounds how far that `A` is from `a`).
 
 This file shows, on real numbers only, that with a stable `A` (`|A| < 1`, with a little room to
 spare) the per-step errors do not pile up: over a block of any length, every computed output stays
 within one fixed distance `E` of the exact smoother's output. For a steady input `X` it follows
 that the computed state is within `|A|^n·|S - X| + E` of `X` after `n` samples.
 
-It uses real numbers only, so it serves both precisions: `BlockF64.lean` and `BlockF32.lean`
-apply it to the Rust functions. The last part bounds `E` for inputs at most 1 in size, a start
-from 0 and `0 ≤ A ≤ a`, and gives the tool for stating `E` in decibels.
+It uses real numbers only. `BlockF64.lean` applies it to the Rust functions, and `BlockF32.lean`
+uses those results for `f32` audio, which runs the same binary64 smoother. The last part bounds `E`
+for inputs at most 1 in size, a start from 0 and `0 ≤ A ≤ a`, and gives the tool for stating `E` in
+decibels.
 -/
 
 @[expose] public section
@@ -37,11 +38,10 @@ plus the product's own rounding, `u·|1 - A|·|computed difference| + η`. -/
 def prodErr (A u η y x : ℝ) : ℝ :=
   u * |1 - A| * (|x - y| + diffErr u η y x) + η + |1 - A| * diffErr u η y x
 
-/-- The per-step error bound of `step_f64_error` / `step_f32_error`, for state `y` (the previous
+/-- The per-step error bound of `step_f64_error`, for state `y` (the previous
 output) and input `x`, with coefficient `1 - A`, unit roundoff `u` and underflow error `η`: the
 sum's rounding, `u·|computed sum| + η`, plus the product's error `prodErr`. It must stay exactly
-the right-hand side of those theorems: `filt_f64_withinStepErr` and `filt_f32_withinStepErr`
-check that it does. -/
+the right-hand side of that theorem: `filt_f64_withinStepErr` checks that it does. -/
 def stepErr (A u η y x : ℝ) : ℝ :=
   u * (|y + (1 - A) * (x - y)| + prodErr A u η y x) + η + prodErr A u η y x
 
@@ -161,7 +161,7 @@ theorem block_error_core (A u η M B E : ℝ) (hu : 0 ≤ u) (hη : 0 ≤ η)
         (fun z hz => hM z (List.mem_cons_of_mem _ hz)) herr hr' hrest
       exact ⟨List.Forall₂.cons herr h1, h2⟩
 
-/-- `B` of `block_error_real` (and of `process_f64_block_error` and the f32 version): when
+/-- `B` of `block_error_real` (and of `process_f64_block_error`): when
 `|A| < 1`, a bound on the exact smoother's outputs from state `S` with inputs at most `M` in size.
 When `0 ≤ A < 1` it is `|S| + M` (`outBound_eq_of_nonneg`). -/
 noncomputable def outBound (A M S : ℝ) : ℝ := |S| + |1 - A| * M / (1 - |A|)
@@ -175,8 +175,7 @@ theorem filt_real_abs_le_outBound (A M S : ℝ) (hA : |A| < 1) (hM0 : 0 ≤ M) (
       |(filt_real A S xs).1| ≤ outBound A M S :=
   filt_real_abs_le A M S hA hM0 xs hM
 
-/-- `E` of `block_error_real` (and of `process_f64_block_error` and the f32 version): the
-whole-block error bound. -/
+/-- `E` of `block_error_real` (and of `process_f64_block_error`): the whole-block error bound. -/
 noncomputable def errBound (A u η M S : ℝ) : ℝ :=
   stepBound A u η M (outBound A M S) / (1 - |A| - errGrowth A u)
 

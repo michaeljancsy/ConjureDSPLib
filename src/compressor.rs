@@ -25,7 +25,9 @@
 //!
 //! [`step_f64`] returns `gain`; [`process_f64`] and [`process_sidechain_f64`] multiply the audio by
 //! it. [`detector_branching_step_f64`] is the paper's alternative detector (eq. 16). The `f32`
-//! functions are the same in `f32` (the `_f32` theorems).
+//! functions compute the level, the curve and the gain in `f32`, and run the same `f64` detector.
+//! The facts below about the computed curve and gain reduction, and that a block leaves a finite
+//! state, have `_f32` theorems too; those about one detector step are the `f64` ones.
 //!
 //! **Attack and release.** `alpha = e^(-1/(τ·fs))` (eq. 7), with `fs` the sample rate. `τ` is the
 //! paper's time constant: the time in which eq. (5), `y = alpha·y + (1 - alpha)·x`, covers
@@ -76,22 +78,19 @@
 //!   least 0 (`compressor.gainReduction_f64_nonneg`). With `R = 1` it returns 0
 //!   (`compressor.gainReduction_f64_ratio_one`).
 //! - **Accuracy of the detector.** Let both coefficients be in `[0, 1)`, and the starting state and
-//!   every `x_l` at most `X` in size, all finite. If `X + E <= B` for some `0 <= B <= 2^1020`
-//!   (`2^124`), with `E = 4·(u·B + η)·(1/(1 - alpha_a) + 1/(1 - alpha_r))`, `u = 2^-53` and
-//!   `η = 2^-1075` (`2^-24` and `2^-150`), then over a run of any length every `y_l` is finite and
-//!   within `E` of the detector run in exact arithmetic on the same stored coefficients, state and
-//!   inputs (`compressor.detectorRun_f64_error`). For example, for coefficients up to 0.9999 and
-//!   sizes up to 100 dB, `E` with `B = 101` is at most `1e-9` dB (`0.5` dB in `f32`)
+//!   every `x_l` at most `X` in size, all finite. If `X + E <= B` for some `0 <= B <= 2^1020`, with
+//!   `E = 4·(u·B + η)·(1/(1 - alpha_a) + 1/(1 - alpha_r))`, `u = 2^-53` and `η = 2^-1075`, then
+//!   over a run of any length every `y_l` is finite and within `E` of the detector run in exact
+//!   arithmetic on the same stored coefficients, state and inputs
+//!   (`compressor.detectorRun_f64_error`). For example, for coefficients up to 0.9999 and sizes up
+//!   to 100 dB, `E` with `B = 101` is at most `1e-9` dB
 //!   (`compressor.detectorRun_f64_error_example`).
 //!
-//!   `E` grows with the times. A coefficient of 0.9999 is `τ·fs = 10,000`, a release of only 0.21 s
-//!   at 48 kHz. In `f32` at 48 kHz, an attack of 5 ms and a release of 1 s give 0.23 dB for
-//!   `X = 20`, and no `B` meets the condition once `1/(1 - alpha_a) + 1/(1 - alpha_r)` reaches
-//!   `2^22`, a release of about 78 s (worked out outside Lean, not proved; checked by the tests).
-//!
-//!   Long `f32` releases also stop short of their target: at 48 kHz, with an attack of 5 ms, a gain
-//!   reduction going from 20 to 12 dB stops 0.046 dB above 12 with a release of 1 s, and 2.7 dB
-//!   above it with 60 s (measured, not proved). Use `f64` for long releases.
+//!   For `f32` audio, with `B` at most `f32::MAX`, each `y_l` as rounded to `f32` for the gain is
+//!   within `E + 2^-24·(X + E) + 2^-150` of the same exact detector
+//!   (`compressor.levelRun_f32_error`): at most `7e-6` dB for sizes up to 100 dB and coefficients
+//!   up to 0.9999999, a time constant of 208 s at 48 kHz (`compressor.levelRun_f32_error_example`;
+//!   the time worked out outside Lean, not proved).
 //! - **The curve in exact arithmetic**, for `R >= 1` or `R = +∞` (`1/R` taken as 0): it never
 //!   decreases, for `W >= 0` (`compressor.gainComputer_real_mono`), and `y_g <= x_g`, so `x_l >= 0`
 //!   (`compressor.gainComputer_real_le`). For `W > 0` it is continuous and has a continuous slope,
@@ -158,7 +157,7 @@ impl ParamsF64 {
     }
 }
 
-/// The detector's state for one channel, in `f64`, in decibels of gain reduction.
+/// The detector's state for one channel, in decibels of gain reduction, for `f64` and `f32` audio.
 /// `StateF64::default()` is no gain reduction.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct StateF64 {
@@ -365,7 +364,8 @@ pub fn process_sidechain_f64(p: &ParamsF64, state: &mut StateF64, side: &[f64], 
     }
 }
 
-/// The settings of the compressor, in `f32`: the same as [`ParamsF64`].
+/// The settings of the compressor for `f32` audio: the same as [`ParamsF64`], with the static curve
+/// in `f32` and the detector's coefficients in `f64`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ParamsF32 {
     /// Threshold `T`, in decibels.
@@ -376,17 +376,17 @@ pub struct ParamsF32 {
     pub knee_db: f32,
     /// Make-up gain `M`, in decibels.
     pub makeup_db: f32,
-    /// Attack coefficient, in `[0, 1)`; 0 is instant (see [`coeff_f32`]).
-    pub alpha_a: f32,
-    /// Release coefficient, in `[0, 1)`; 0 is instant (see [`coeff_f32`]).
-    pub alpha_r: f32,
+    /// Attack coefficient, in `[0, 1)`; 0 is instant (see [`coeff_f64`]).
+    pub alpha_a: f64,
+    /// Release coefficient, in `[0, 1)`; 0 is instant (see [`coeff_f64`]).
+    pub alpha_r: f64,
 }
 
 impl ParamsF32 {
     /// Settings with the attack and release given as times in seconds:
-    /// `alpha_a = coeff_f32(attack_s, sample_rate_hz)`,
-    /// `alpha_r = coeff_f32(release_s, sample_rate_hz)`, and the other fields as given
-    /// (`compressor.ParamsF32.new_eq`).
+    /// `alpha_a = coeff_f64(attack_s, sample_rate_hz)`,
+    /// `alpha_r = coeff_f64(release_s, sample_rate_hz)`, with the times and the sample rate
+    /// converted to `f64`, and the other fields as given (`compressor.ParamsF32.new_eq`).
     pub fn new(
         threshold_db: f32,
         ratio: f32,
@@ -401,32 +401,9 @@ impl ParamsF32 {
             ratio,
             knee_db,
             makeup_db,
-            alpha_a: coeff_f32(attack_s, sample_rate_hz),
-            alpha_r: coeff_f32(release_s, sample_rate_hz),
+            alpha_a: coeff_f64(attack_s as f64, sample_rate_hz as f64),
+            alpha_r: coeff_f64(release_s as f64, sample_rate_hz as f64),
         }
-    }
-}
-
-/// The detector's state for one channel, in `f32`, in decibels of gain reduction: the same as
-/// [`StateF64`].
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct StateF32 {
-    /// The output of the peak stage (instant attack, smooth release). Used by [`detector_step_f32`]
-    /// only.
-    pub y1: f32,
-    /// The smoothed gain reduction.
-    pub y_l: f32,
-}
-
-/// The coefficient of a time constant, in `f32`: the same as [`coeff_f64`], with `libm::expf`
-/// (`compressor.coeff_f32_eq`). It gives exactly 1 from `τ·fs` of about `2^25` (700 s at 48 kHz) (a
-/// property of the code, not proved; checked by the tests).
-pub fn coeff_f32(time_s: f32, sample_rate_hz: f32) -> f32 {
-    let samples = time_s * sample_rate_hz;
-    if samples > 0.0 {
-        libm::expf(-1.0 / samples)
-    } else {
-        0.0
     }
 }
 
@@ -483,54 +460,24 @@ pub(crate) fn finite_or_f32(v: f32, other: f32) -> f32 {
     }
 }
 
-/// One step of eq. (5), `alpha * y + (1.0 - alpha) * x`, or `x` where that is infinite or NaN.
+/// One sample of the side chain, for `f32` audio: the same as [`step_f64`], with the level, the
+/// static curve and the gain in `f32`, and the detector and its state in `f64`.
+///
+/// Computes `x_g = level_db_f32(side)`,
+/// `x_l = gain_reduction_f32(p.threshold_db, p.ratio, p.knee_db, x_g)`,
+/// `y_l = detector_step_f64(p.alpha_a, p.alpha_r, state, x_l as f64)`, and returns
+/// `libm::exp10f((-(y_l as f32) + p.makeup_db) / 20.0)` (`compressor.step_f32_eq`).
 #[inline]
-fn one_pole_f32(alpha: f32, y: f32, x: f32) -> f32 {
-    finite_or_f32(alpha * y + (1.0 - alpha) * x, x)
-}
-
-/// One step of the smooth decoupled peak detector, in `f32`: the same as [`detector_step_f64`]
-/// (`compressor.detector_step_f32_eq`).
-#[inline]
-pub fn detector_step_f32(alpha_a: f32, alpha_r: f32, state: &mut StateF32, x_l: f32) -> f32 {
-    let x = finite_or_f32(x_l, 0.0);
-    let t = one_pole_f32(alpha_r, state.y1, x);
-    let y1 = if x > t { x } else { t };
-    let y_l = one_pole_f32(alpha_a, state.y_l, y1);
-    state.y1 = y1;
-    state.y_l = y_l;
-    y_l
-}
-
-/// One step of the smooth branching peak detector, in `f32`: the same as
-/// [`detector_branching_step_f64`] (`compressor.detector_branching_step_f32_eq`).
-#[inline]
-pub fn detector_branching_step_f32(
-    alpha_a: f32,
-    alpha_r: f32,
-    state: &mut StateF32,
-    x_l: f32,
-) -> f32 {
-    let x = finite_or_f32(x_l, 0.0);
-    let alpha = if x > state.y_l { alpha_a } else { alpha_r };
-    let y_l = one_pole_f32(alpha, state.y_l, x);
-    state.y_l = y_l;
-    y_l
-}
-
-/// One sample of the side chain, in `f32`: the same as [`step_f64`], with `libm::exp10f`
-/// (`compressor.step_f32_eq`).
-#[inline]
-pub fn step_f32(p: &ParamsF32, state: &mut StateF32, side: f32) -> f32 {
+pub fn step_f32(p: &ParamsF32, state: &mut StateF64, side: f32) -> f32 {
     let x_g = level_db_f32(side);
     let x_l = gain_reduction_f32(p.threshold_db, p.ratio, p.knee_db, x_g);
-    let y_l = detector_step_f32(p.alpha_a, p.alpha_r, state, x_l);
+    let y_l = detector_step_f64(p.alpha_a, p.alpha_r, state, x_l as f64) as f32;
     libm::exp10f((-y_l + p.makeup_db) / 20.0)
 }
 
-/// Compresses `audio` in place, in `f32`: the same as [`process_f64`]
-/// (`compressor.process_f32_spec`).
-pub fn process_f32(p: &ParamsF32, state: &mut StateF32, audio: &mut [f32]) {
+/// Compresses the `f32` samples `audio` in place, as [`process_f64`] does, with the gain of
+/// [`step_f32`] (`compressor.process_f32_spec`).
+pub fn process_f32(p: &ParamsF32, state: &mut StateF64, audio: &mut [f32]) {
     // An index loop rather than an iterator, so that Aeneas can translate it.
     let mut i = 0;
     while i < audio.len() {
@@ -540,9 +487,10 @@ pub fn process_f32(p: &ParamsF32, state: &mut StateF32, audio: &mut [f32]) {
     }
 }
 
-/// Compresses `audio` in place, in `f32`, with the gain taken from `side`: the same as
-/// [`process_sidechain_f64`] (`compressor.process_sidechain_f32_spec`).
-pub fn process_sidechain_f32(p: &ParamsF32, state: &mut StateF32, side: &[f32], audio: &mut [f32]) {
+/// Compresses the `f32` samples `audio` in place with the gain taken from `side`, as
+/// [`process_sidechain_f64`] does, with the gain of [`step_f32`]
+/// (`compressor.process_sidechain_f32_spec`).
+pub fn process_sidechain_f32(p: &ParamsF32, state: &mut StateF64, side: &[f32], audio: &mut [f32]) {
     let n = if side.len() < audio.len() {
         side.len()
     } else {
@@ -587,9 +535,8 @@ mod tests {
     /// The same tests for both precisions. `$tol` is a tolerance in decibels for levels up to
     /// about 100 dB, a few hundred rounding errors.
     macro_rules! compressor_tests {
-        ($name:ident, $t:ident, $params:ident, $state:ident, $coeff:ident, $level:ident,
-            $curve:ident, $reduction:ident, $detector:ident, $branching:ident, $step:ident,
-            $process:ident, $sidechain:ident, $tol:expr) => {
+        ($name:ident, $t:ident, $params:ident, $level:ident, $curve:ident, $reduction:ident,
+            $step:ident, $process:ident, $sidechain:ident, $tol:expr) => {
             mod $name {
                 use super::*;
 
@@ -655,10 +602,10 @@ mod tests {
                         assert_eq!($level(side), -INF);
                         for knee in [0.0, 6.0] {
                             let p = $params::new(-20.0, 4.0, knee, 6.0, 0.01, 0.1, 48_000.0);
-                            let mut s = $state::default();
+                            let mut s = StateF64::default();
                             let g = $step(&p, &mut s, side) as f64;
                             close(g, 10f64.powf(0.3), 1e3 * $t::EPSILON as f64);
-                            assert_eq!(s, $state::default());
+                            assert_eq!(s, StateF64::default());
                         }
                     }
                 }
@@ -671,89 +618,6 @@ mod tests {
                 }
 
                 #[test]
-                fn the_time_constant_is_the_time_to_reach_1_minus_1_over_e() {
-                    // tau * fs = 480 samples (eqs. 6 and 7).
-                    let a = $coeff(0.01, 48_000.0);
-                    close(a as f64, (-1.0f64 / 480.0).exp(), 1e-7);
-                    // The attack stage alone: an instant release and a constant input.
-                    let mut s = $state::default();
-                    let mut last = 0.0;
-                    let (mut t10, mut t90) = (0.0, 0.0);
-                    for n in 1..=2000 {
-                        let y = $detector(a, 0.0, &mut s, 1.0) as f64;
-                        // Every step against the closed form 1 - e^(-n/480).
-                        close(y, 1.0 - (-(n as f64) / 480.0).exp(), 2e-5);
-                        if n == 480 {
-                            close(y, 1.0 - (-1.0f64).exp(), 2e-5);
-                        }
-                        // The times of 10 % and 90 %, interpolated between samples.
-                        for (level, time) in [(0.1, &mut t10), (0.9, &mut t90)] {
-                            if last < level && y >= level {
-                                *time = (n - 1) as f64 + (level - last) / (y - last);
-                            }
-                        }
-                        last = y;
-                    }
-                    // Eq. (8): tau * ln 9.
-                    close(t90 - t10, 480.0 * 9f64.ln(), 0.2);
-                    assert_eq!($coeff(0.0, 48_000.0), 0.0);
-                }
-
-                #[test]
-                fn the_detectors_follow_their_equations_up_and_down() {
-                    // Closed forms of eqs. (17) and (16) for a step from 0 to `top` held for `up`
-                    // samples, then down to the plateau `low`.
-                    let (aa, ar): ($t, $t) = (0.9, 0.99);
-                    let (a, r) = (aa as f64, ar as f64);
-                    let (top, low, up) = (12.0, 5.0, 30);
-                    let mut s = $state::default();
-                    let mut b = $state::default();
-                    for n in 1..=up {
-                        let want = top * (1.0 - a.powi(n));
-                        close($detector(aa, ar, &mut s, 12.0) as f64, want, $tol);
-                        close(s.y1 as f64, top, $tol);
-                        close($branching(aa, ar, &mut b, 12.0) as f64, want, $tol);
-                    }
-                    let y0 = top * (1.0 - a.powi(up));
-                    let mut last = y0;
-                    for n in 1..=3000 {
-                        let (an, rn) = (a.powi(n), r.powi(n));
-                        let y = $detector(aa, ar, &mut s, 5.0) as f64;
-                        let peak = (1.0 - a) * (top - low) * r * (rn - an) / (r - a);
-                        close(y, low + an * (y0 - low) + peak, $tol);
-                        close(s.y1 as f64, low + (top - low) * rn, $tol);
-                        // No jump: no step is larger than the attack's first one would be.
-                        assert!((y - last).abs() <= (1.0 - a) * (top - low));
-                        last = y;
-                        let z = $branching(aa, ar, &mut b, 5.0) as f64;
-                        close(z, low + (y0 - low) * rn, $tol);
-                    }
-                    // Both end on the plateau.
-                    close(s.y_l as f64, low, $tol);
-                    close(b.y_l as f64, low, $tol);
-                    assert_eq!(b.y1, 0.0);
-                }
-
-                #[test]
-                fn the_detector_stays_at_or_above_0_and_y1_at_or_above_its_input() {
-                    let mut rng = Rng(0x9E37_79B9_7F4A_7C15);
-                    let mut s = $state::default();
-                    let mut b = $state::default();
-                    for i in 0..100_000 {
-                        let aa = rng.unit() as $t;
-                        let ar = rng.unit() as $t;
-                        let x = if i % 7 == 0 {
-                            0.0
-                        } else {
-                            40.0 * rng.unit() as $t
-                        };
-                        let y = $detector(aa, ar, &mut s, x);
-                        assert!(y >= 0.0 && s.y1 >= x, "{y} {} {x}", s.y1);
-                        assert!($branching(aa, ar, &mut b, x) >= 0.0);
-                    }
-                }
-
-                #[test]
                 fn a_steady_sine_settles_on_the_static_curve() {
                     // 1 kHz at 48 kHz: 48 samples a period, so sample 12 is the exact peak. An
                     // attack of 1 ms and a release of 1 s, over 1 s.
@@ -761,7 +625,7 @@ mod tests {
                     let p = $params::new(t, r, w, m, 0.001, 1.0, 48_000.0);
                     for db in [-30.0, -20.0, -6.0] {
                         let amp = 10f64.powf(db / 20.0);
-                        let mut s = $state::default();
+                        let mut s = StateF64::default();
                         let mut peak = 0.0f64;
                         for n in 0..1000 {
                             let mut block: [$t; 48] = core::array::from_fn(|i| {
@@ -794,12 +658,12 @@ mod tests {
                     let audio: [$t; 12] = core::array::from_fn(|_| (2.0 * rng.unit() - 1.0) as $t);
                     let p = $params::new(-20.0, 4.0, 6.0, 2.0, 0.0005, 0.002, 48_000.0);
 
-                    let mut s = $state::default();
+                    let mut s = StateF64::default();
                     let mut want = audio;
                     for i in 0..9 {
                         want[i] = audio[i] * $step(&p, &mut s, side[i]);
                     }
-                    let mut s2 = $state::default();
+                    let mut s2 = StateF64::default();
                     let mut got = audio;
                     $sidechain(&p, &mut s2, &side, &mut got);
                     assert_eq!((got, s2), (want, s));
@@ -807,17 +671,17 @@ mod tests {
                     assert!((0..9).all(|i| got[i] != audio[i]));
 
                     // A side chain longer than the audio: the extra samples are not used.
-                    let mut s3 = $state::default();
+                    let mut s3 = StateF64::default();
                     let mut short: [$t; 4] = [audio[0], audio[1], audio[2], audio[3]];
                     $sidechain(&p, &mut s3, &side, &mut short);
                     assert_eq!(short[..], want[..4]);
 
                     // Each sample as its own side chain, in one block or two.
                     let mut a = audio;
-                    let mut sa = $state::default();
+                    let mut sa = StateF64::default();
                     $sidechain(&p, &mut sa, &audio, &mut a);
                     let mut b = audio;
-                    let mut sb = $state::default();
+                    let mut sb = StateF64::default();
                     let (b1, b2) = b.split_at_mut(5);
                     $process(&p, &mut sb, b1);
                     $process(&p, &mut sb, &mut []);
@@ -841,7 +705,7 @@ mod tests {
                                     got[i] = bad;
                                     want[i] = 0.0;
                                 }
-                                let (mut s, mut s0) = ($state::default(), $state::default());
+                                let (mut s, mut s0) = (StateF64::default(), StateF64::default());
                                 $process(&p, &mut s, &mut got);
                                 $process(&p, &mut s0, &mut want);
                                 assert!(s.y1.is_finite() && s.y_l.is_finite());
@@ -861,26 +725,6 @@ mod tests {
                 }
 
                 #[test]
-                fn a_step_leaves_a_finite_state_whatever_the_arguments() {
-                    let v = [0.0, 0.7, -3.0, 1.0, $t::MAX, $t::MIN, INF, -INF, $t::NAN];
-                    for &aa in &v {
-                        for &ar in &v {
-                            for &y1 in &v {
-                                for &y_l in &v {
-                                    for &x in &v {
-                                        let mut s = $state { y1, y_l };
-                                        assert!($detector(aa, ar, &mut s, x).is_finite());
-                                        assert!(s.y1.is_finite() && s.y_l.is_finite());
-                                        let mut s = $state { y1, y_l };
-                                        assert!($branching(aa, ar, &mut s, x).is_finite());
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                #[test]
                 fn a_ratio_of_1_gives_no_gain_reduction() {
                     let mut rng = Rng(1);
                     for knee in [0.0, 0.3, 7.0, 50.0] {
@@ -890,7 +734,7 @@ mod tests {
                         }
                     }
                     let p = $params::new(-40.1, 1.0, 7.0, 0.0, 0.001, 0.01, 48_000.0);
-                    let mut s = $state::default();
+                    let mut s = StateF64::default();
                     for _ in 0..1000 {
                         assert_eq!($step(&p, &mut s, rng.unit() as $t), 1.0);
                     }
@@ -935,12 +779,13 @@ mod tests {
                 #[test]
                 fn a_time_that_is_not_above_0_is_instant() {
                     for time in [0.0, -0.0, -0.1, $t::NAN] {
-                        assert_eq!($coeff(time, 48_000.0).to_bits(), (0.0 as $t).to_bits());
+                        let p = $params::new(0.0, 1.0, 0.0, 0.0, time, time, 48_000.0);
+                        assert_eq!((p.alpha_a.to_bits(), p.alpha_r.to_bits()), (0, 0));
                     }
                     // The same gains as with a time of 0.
                     let run = |attack, release| {
                         let p = $params::new(-21.0, 3.0, 6.0, 0.0, attack, release, 48_000.0);
-                        let mut s = $state::default();
+                        let mut s = StateF64::default();
                         [0.0, 0.7, 0.01, 0.9].map(|side| $step(&p, &mut s, side))
                     };
                     for (attack, release) in [(-0.0, 0.1), (0.01, -0.0), (-0.0, -0.0)] {
@@ -948,22 +793,6 @@ mod tests {
                         assert!(gains.iter().all(|g| g.is_finite()));
                         assert_eq!(gains, run(attack + 0.0, release + 0.0));
                         assert!(gains[1] < 1.0);
-                    }
-                }
-
-                #[test]
-                fn a_very_long_release_never_happens() {
-                    // The coefficient is exactly 1 from tau * fs = 4 / epsilon, and below 1 at half
-                    // of that.
-                    assert!($coeff(2.0 / $t::EPSILON, 1.0) < 1.0);
-                    let ar = $coeff(4.0 / $t::EPSILON, 1.0);
-                    assert_eq!(ar, 1.0);
-                    let mut s = $state {
-                        y1: 12.0,
-                        y_l: 12.0,
-                    };
-                    for _ in 0..100_000 {
-                        assert_eq!($detector(0.0, ar, &mut s, 0.0), 12.0);
                     }
                 }
 
@@ -983,14 +812,14 @@ mod tests {
                     ];
                     for &a in &v {
                         for &b in &v {
-                            $coeff(a, b);
                             for &c in &v {
                                 for &d in &v {
                                     $curve(b, c, d, a);
                                     $reduction(b, c, d, a);
-                                    let mut s = $state { y1: a, y_l: b };
-                                    $detector(d, a, &mut s, c);
-                                    $branching(d, a, &mut s, c);
+                                    let mut s = StateF64 {
+                                        y1: a as f64,
+                                        y_l: b as f64,
+                                    };
                                     let p = $params::new(a, b, c, d, a, b, c);
                                     $process(&p, &mut s, &mut [a, b, c, d]);
                                     $sidechain(&p, &mut s, &[a, b], &mut [c, d, a]);
@@ -1003,17 +832,162 @@ mod tests {
         };
     }
 
+    #[test]
+    fn the_time_constant_is_the_time_to_reach_1_minus_1_over_e() {
+        // tau * fs = 480 samples (eqs. 6 and 7).
+        let a = coeff_f64(0.01, 48_000.0);
+        close(a, (-1.0f64 / 480.0).exp(), 1e-12);
+        // The attack stage alone: an instant release and a constant input.
+        let mut s = StateF64::default();
+        let mut last = 0.0;
+        let (mut t10, mut t90) = (0.0, 0.0);
+        for n in 1..=2000 {
+            let y = detector_step_f64(a, 0.0, &mut s, 1.0);
+            // Every step against the closed form 1 - e^(-n/480).
+            close(y, 1.0 - (-(n as f64) / 480.0).exp(), 1e-12);
+            if n == 480 {
+                close(y, 1.0 - (-1.0f64).exp(), 1e-12);
+            }
+            // The times of 10 % and 90 %, interpolated between samples.
+            for (level, time) in [(0.1, &mut t10), (0.9, &mut t90)] {
+                if last < level && y >= level {
+                    *time = (n - 1) as f64 + (level - last) / (y - last);
+                }
+            }
+            last = y;
+        }
+        // Eq. (8): tau * ln 9.
+        close(t90 - t10, 480.0 * 9f64.ln(), 0.2);
+        assert_eq!(coeff_f64(0.0, 48_000.0), 0.0);
+    }
+
+    #[test]
+    fn the_detectors_follow_their_equations_up_and_down() {
+        // Closed forms of eqs. (17) and (16) for a step from 0 to `top` held for `up`
+        // samples, then down to the plateau `low`.
+        let (a, r) = (0.9_f64, 0.99_f64);
+        let (top, low, up) = (12.0, 5.0, 30);
+        let mut s = StateF64::default();
+        let mut b = StateF64::default();
+        for n in 1..=up {
+            let want = top * (1.0 - a.powi(n));
+            close(detector_step_f64(a, r, &mut s, 12.0), want, 1e-11);
+            close(s.y1, top, 1e-11);
+            close(detector_branching_step_f64(a, r, &mut b, 12.0), want, 1e-11);
+        }
+        let y0 = top * (1.0 - a.powi(up));
+        let mut last = y0;
+        for n in 1..=3000 {
+            let (an, rn) = (a.powi(n), r.powi(n));
+            let y = detector_step_f64(a, r, &mut s, 5.0);
+            let peak = (1.0 - a) * (top - low) * r * (rn - an) / (r - a);
+            close(y, low + an * (y0 - low) + peak, 1e-11);
+            close(s.y1, low + (top - low) * rn, 1e-11);
+            // No jump: no step is larger than the attack's first one would be.
+            assert!((y - last).abs() <= (1.0 - a) * (top - low));
+            last = y;
+            let z = detector_branching_step_f64(a, r, &mut b, 5.0);
+            close(z, low + (y0 - low) * rn, 1e-11);
+        }
+        // Both end on the plateau.
+        close(s.y_l, low, 1e-11);
+        close(b.y_l, low, 1e-11);
+        assert_eq!(b.y1, 0.0);
+    }
+
+    #[test]
+    fn the_detector_stays_at_or_above_0_and_y1_at_or_above_its_input() {
+        let mut rng = Rng(0x9E37_79B9_7F4A_7C15);
+        let mut s = StateF64::default();
+        let mut b = StateF64::default();
+        for i in 0..100_000 {
+            let aa = rng.unit();
+            let ar = rng.unit();
+            let x = if i % 7 == 0 { 0.0 } else { 40.0 * rng.unit() };
+            let y = detector_step_f64(aa, ar, &mut s, x);
+            assert!(y >= 0.0 && s.y1 >= x, "{y} {} {x}", s.y1);
+            assert!(detector_branching_step_f64(aa, ar, &mut b, x) >= 0.0);
+        }
+    }
+
+    #[test]
+    fn a_step_leaves_a_finite_state_whatever_the_arguments() {
+        let v = [
+            0.0,
+            0.7,
+            -3.0,
+            1.0,
+            f64::MAX,
+            f64::MIN,
+            f64::INFINITY,
+            -f64::INFINITY,
+            f64::NAN,
+        ];
+        for &aa in &v {
+            for &ar in &v {
+                for &y1 in &v {
+                    for &y_l in &v {
+                        for &x in &v {
+                            let mut s = StateF64 { y1, y_l };
+                            assert!(detector_step_f64(aa, ar, &mut s, x).is_finite());
+                            assert!(s.y1.is_finite() && s.y_l.is_finite());
+                            let mut s = StateF64 { y1, y_l };
+                            assert!(detector_branching_step_f64(aa, ar, &mut s, x).is_finite());
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_very_long_release_never_happens() {
+        // The coefficient is exactly 1 from tau * fs = 4 / epsilon, and below 1 at half
+        // of that.
+        assert!(coeff_f64(2.0 / f64::EPSILON, 1.0) < 1.0);
+        let ar = coeff_f64(4.0 / f64::EPSILON, 1.0);
+        assert_eq!(ar, 1.0);
+        let mut s = StateF64 {
+            y1: 12.0,
+            y_l: 12.0,
+        };
+        for _ in 0..100_000 {
+            assert_eq!(detector_step_f64(0.0, ar, &mut s, 0.0), 12.0);
+        }
+    }
+
+    #[test]
+    fn extreme_arguments_do_not_panic_in_the_detectors() {
+        let v = [
+            0.0,
+            -0.0,
+            1.0,
+            -1.0,
+            f64::MAX,
+            f64::MIN,
+            f64::MIN_POSITIVE,
+            f64::INFINITY,
+            f64::NAN,
+        ];
+        for &a in &v {
+            for &b in &v {
+                coeff_f64(a, b);
+                for &c in &v {
+                    let mut s = StateF64 { y1: a, y_l: b };
+                    detector_step_f64(c, a, &mut s, b);
+                    detector_branching_step_f64(c, a, &mut s, b);
+                }
+            }
+        }
+    }
+
     compressor_tests!(
         f64_tests,
         f64,
         ParamsF64,
-        StateF64,
-        coeff_f64,
         level_db_f64,
         gain_computer_f64,
         gain_reduction_f64,
-        detector_step_f64,
-        detector_branching_step_f64,
         step_f64,
         process_f64,
         process_sidechain_f64,
@@ -1023,13 +997,9 @@ mod tests {
         f32_tests,
         f32,
         ParamsF32,
-        StateF32,
-        coeff_f32,
         level_db_f32,
         gain_computer_f32,
         gain_reduction_f32,
-        detector_step_f32,
-        detector_branching_step_f32,
         step_f32,
         process_f32,
         process_sidechain_f32,
@@ -1037,58 +1007,26 @@ mod tests {
     );
 
     #[test]
-    fn the_f32_detector_is_within_its_proved_bound() {
-        // The bound of `compressor.detectorRun_f32_error`, checked against the same detector in
-        // f64 on the stored coefficients, with X = 60 and B = 61.
-        let (aa, ar): (f32, f32) = (0.99, 0.9999);
-        let (a, r) = (aa as f64, ar as f64);
-        let bound = 4.0 * (2f64.powi(-24) * 61.0) * (1.0 / (1.0 - a) + 1.0 / (1.0 - r));
-        assert!(bound < 1.0);
-        let mut rng = Rng(77);
-        let mut s = StateF32::default();
-        let (mut y1, mut y_l) = (0.0f64, 0.0f64);
-        for i in 0..200_000 {
-            // Bursts of 1000 samples, quiet for the next 1000.
-            let top = if i % 2000 < 1000 { 60.0 } else { 5.0 };
-            let x = (top * rng.unit()) as f32;
-            let got = detector_step_f32(aa, ar, &mut s, x) as f64;
-            y1 = (r * y1 + (1.0 - r) * x as f64).max(x as f64);
-            y_l = a * y_l + (1.0 - a) * y1;
-            close(got, y_l, bound);
-        }
-    }
-
-    #[test]
-    fn the_f32_bound_at_long_times() {
-        // The figures of the module documentation on `E`, for tau * fs in samples.
-        let n = |time: f32| 1.0 / (1.0 - coeff_f32(time, 48_000.0) as f64);
-        close(0.9999f64.ln().recip() / -48_000.0, 0.21, 0.005);
-        // The least `B` is `X + E`: with k = 4 u (1/(1 - alpha_a) + 1/(1 - alpha_r)), E = k B.
-        let k = |release: f32| 4.0 * 2f64.powi(-24) * (n(0.005) + n(release));
-        close(20.0 * k(1.0) / (1.0 - k(1.0)), 0.23, 0.005);
-        // No `B` is left once k = 1, the sum at 2^22.
-        assert!(k(77.0) < 1.0 && k(78.0) >= 1.0);
-    }
-
-    #[test]
-    fn long_f32_releases_stop_short() {
-        // From 20 to 12 dB at 48 kHz, until the state no longer changes.
-        for (release, short, tol) in [(1.0, 0.046, 0.0005), (60.0, 2.7, 0.05)] {
-            let aa = coeff_f32(0.005, 48_000.0);
-            let ar = coeff_f32(release, 48_000.0);
-            let mut s = StateF32 {
-                y1: 20.0,
-                y_l: 20.0,
+    fn long_f32_releases_reach_their_target() {
+        // At 48 kHz, an attack of 5 ms: the level goes from a gain reduction of 24 dB to one of 12.
+        // After 25 release times every gain is that of a new state holding exactly 12 dB.
+        for release in [0.2, 1.0, 3.0] {
+            let p = ParamsF32::new(-40.0, 4.0, 0.0, 0.0, 0.005, release, 48_000.0);
+            let side = 10f64.powf(-24.0 / 20.0) as f32;
+            let x_l = gain_reduction_f32(-40.0, 4.0, 0.0, level_db_f32(side)) as f64;
+            close(x_l, 12.0, 1e-5);
+            let mut s = StateF64 {
+                y1: 24.0,
+                y_l: 24.0,
             };
-            let mut last = StateF32::default();
-            let mut steps = 0;
-            while s != last {
-                last = s;
-                detector_step_f32(aa, ar, &mut s, 12.0);
-                steps += 1;
-                assert!(steps < 3_000_000);
+            let mut gain = 0.0;
+            for _ in 0..(25.0 * release * 48_000.0) as usize {
+                gain = step_f32(&p, &mut s, side);
             }
-            close(s.y_l as f64 - 12.0, short, tol);
+            assert_eq!(s.y_l as f32, x_l as f32);
+            let mut there = StateF64 { y1: x_l, y_l: x_l };
+            assert_eq!(gain, step_f32(&p, &mut there, side));
+            assert!(gain < 0.26);
         }
     }
 }

@@ -414,29 +414,25 @@ fn looseness_of_block_error_bounds() {
         });
     }
 
-    // Smoother: the rows of the smoother table. The reference uses the stored c = 1 - a.
+    // Smoother: the rows of the smoother table. The reference uses the stored c = 1 - a, in
+    // f64 for both, and the f32 bound is on the outputs, rounded to f32.
     for &(prec, a, bound, text) in &[
-        ("f32", 0.99, 6.2e-6, "6.2 × 10⁻⁶"),
-        ("f32", 0.999, 6e-5, "6 × 10⁻⁵"),
+        ("f32", 0.99, 5.97e-8, "5.97 × 10⁻⁸"),
+        ("f32", 0.999, 5.97e-8, "5.97 × 10⁻⁸"),
         ("f64", 0.99, 1.16e-14, "1.16 × 10⁻¹⁴"),
         ("f64", 0.999, 1.12e-13, "1.12 × 10⁻¹³"),
     ] {
-        let c_stored = if prec == "f32" {
-            f64::from(1.0 - a as f32)
-        } else {
-            1.0 - a
-        };
+        let c_stored = 1.0 - a;
         let reference = move |xs: &[f64]| ref_smoother(c_stored, xs);
         let h = impulse(&reference, 1 << 16);
         let sigs = signals(n, seeds, (1.0 - a) / (2.0 * PI), &h);
         let (plain, fused) = if prec == "f32" {
-            let a32 = a as f32;
             both!(
                 &sigs,
                 r32,
                 &reference,
-                |b: &mut [f32]| smoother::process_f32(a32, &mut 0.0, b),
-                smoother::process_fma_f32(a32, &mut 0.0, b)
+                |b: &mut [f32]| smoother::process_f32(a, &mut 0.0, b),
+                smoother::process_fma_f32(a, &mut 0.0, b)
             )
         } else {
             both!(

@@ -204,7 +204,7 @@ satisfies:
 - `buffer'` has length `L`, and `position' = (position + n) mod L`;
 - `buffer'.rotate position' = H.drop n`: the new buffer read in time order from the new position
   is the last `L` elements of `H`. -/
-theorem process_f64_spec (buffer : Slice Float) (position delay_samples : Std.Usize)
+theorem process_f64_spec (delay_samples : Std.Usize) (buffer : Slice Float) (position : Std.Usize)
     (audio : Slice Float) (hL : 0 < buffer.length) :
     process_f64 delay_samples buffer position audio ⦃ buffer' position' audio' =>
       audio'.length = audio.length ∧
@@ -228,7 +228,8 @@ theorem process_f64_spec (buffer : Slice Float) (position delay_samples : Std.Us
 `audio'[j]? = H[L + j - delay_samples]?` for every `j < n` (the sample written `delay_samples`
 samples earlier); `buffer'` has length `L`; `position' = (position + n) mod L`; and
 `buffer'.rotate position' = H.drop n`, the last `L` elements of `H`. -/
-theorem process_f64_spec_of_lt (buffer : Slice Float) (position delay_samples : Std.Usize)
+theorem process_f64_spec_of_lt (delay_samples : Std.Usize) (buffer : Slice Float)
+    (position : Std.Usize)
     (audio : Slice Float) (hL : 0 < buffer.length) (hd : delay_samples.val < buffer.length) :
     process_f64 delay_samples buffer position audio ⦃ buffer' position' audio' =>
       audio'.length = audio.length ∧
@@ -239,22 +240,22 @@ theorem process_f64_spec_of_lt (buffer : Slice Float) (position delay_samples : 
       buffer'.val.rotate position'.val =
         (buffer.val.rotate position.val ++ audio.val).drop audio.length ⦄ := by
   have hmin : min delay_samples.val (buffer.length - 1) = delay_samples.val := by omega
-  simpa only [hmin] using process_f64_spec buffer position delay_samples audio hL
+  simpa only [hmin] using process_f64_spec delay_samples buffer position audio hL
 
 /-- **Output samples, with `getElem`.** For `L = buffer.length > 0`, `n = audio.length`,
 `d = min delay_samples (L - 1)` and `H = buffer.rotate position ++ audio`: `process_f64` never
 fails, `audio'` has `n` samples (`hn`), and for every `j < n`, `audio'[j] = H[L + j - d]`. Both
 indices are in range, as the statement's index proofs show: `j < n`, the length of `audio'`, and
 `L + j - d < L + n`, the length of `H`. -/
-theorem process_f64_getElem (buffer : Slice Float) (position delay_samples : Std.Usize)
-    (audio : Slice Float) (hL : 0 < buffer.length) :
+theorem process_f64_getElem (delay_samples : Std.Usize) (buffer : Slice Float)
+    (position : Std.Usize) (audio : Slice Float) (hL : 0 < buffer.length) :
     process_f64 delay_samples buffer position audio ⦃ _ _ audio' =>
       ∃ hn : audio'.length = audio.length, ∀ (j : ℕ) (hj : j < audio.length),
         audio'.val[j]'(by simp only [Slice.length] at hn hj ⊢; omega) =
           (buffer.val.rotate position.val ++ audio.val)[buffer.length + j -
             min delay_samples.val (buffer.length - 1)]'(by
               simp only [Slice.length] at hj ⊢; simp [List.length_rotate]; omega) ⦄ := by
-  apply WP.spec_mono (process_f64_spec buffer position delay_samples audio hL)
+  apply WP.spec_mono (process_f64_spec delay_samples buffer position audio hL)
   rintro ⟨buffer', position', audio'⟩ ⟨hn, hout, -⟩
   refine ⟨hn, fun j hj => ?_⟩
   have h := hout j hj
@@ -267,12 +268,13 @@ theorem process_f64_getElem (buffer : Slice Float) (position delay_samples : Std
 `d = min delay_samples (L - 1)`. If every element of `buffer` is the float `0`, then
 `process_f64` never fails and, for every `j < min d n`, output sample `j` is `0`
 (`audio'[j]? = some 0`). -/
-theorem process_f64_zero_prefix (buffer : Slice Float) (position delay_samples : Std.Usize)
+theorem process_f64_zero_prefix (delay_samples : Std.Usize) (buffer : Slice Float)
+    (position : Std.Usize)
     (audio : Slice Float) (hL : 0 < buffer.length) (hz : ∀ x ∈ buffer.val, x = 0) :
     process_f64 delay_samples buffer position audio ⦃ _ _ audio' =>
       ∀ j < min (min delay_samples.val (buffer.length - 1)) audio.length,
         audio'.val[j]? = some 0 ⦄ := by
-  apply WP.spec_mono (process_f64_spec buffer position delay_samples audio hL)
+  apply WP.spec_mono (process_f64_spec delay_samples buffer position audio hL)
   rintro ⟨buffer', position', audio'⟩ ⟨-, hout, -⟩ j hj
   have hR : (buffer.val.rotate position.val).length = buffer.length := by
     simp [List.length_rotate]
@@ -281,8 +283,8 @@ theorem process_f64_zero_prefix (buffer : Slice Float) (position delay_samples :
 
 /-- With an empty buffer (`buffer.length = 0`), `process_f64` never fails and returns the buffer,
 position and audio unchanged. -/
-theorem process_f64_empty_buffer (buffer : Slice Float) (position delay_samples : Std.Usize)
-    (audio : Slice Float) (hL : buffer.length = 0) :
+theorem process_f64_empty_buffer (delay_samples : Std.Usize) (buffer : Slice Float)
+    (position : Std.Usize) (audio : Slice Float) (hL : buffer.length = 0) :
     process_f64 delay_samples buffer position audio = ok (buffer, position, audio) := by
   have h : Slice.len buffer = 0#usize := UScalar.eq_of_val_eq (by simp [hL])
   simp [process_f64, h]
@@ -296,7 +298,7 @@ theorem process_f64_length {buffer buffer' x y : Slice Float}
   · rw [process_f64_empty_buffer _ _ _ _ hL] at h
     simp only [ok.injEq, Prod.mk.injEq] at h
     rw [h.2.2]
-  · have := process_f64_spec buffer position latency x hL
+  · have := process_f64_spec latency buffer position x hL
     rw [h] at this
     simp only [WP.spec_ok, WP.uncurry'_pair] at this
     exact this.1
@@ -307,7 +309,7 @@ neither does one call on `audio` from the same starting buffer and position (eve
 same `delay_samples`); and the two calls end with the same buffer and position as the one call,
 and their output samples, joined, are its output samples. For any buffer, including an empty
 one. -/
-theorem process_f64_append (buffer : Slice Float) (position delay_samples : Std.Usize)
+theorem process_f64_append (delay_samples : Std.Usize) (buffer : Slice Float) (position : Std.Usize)
     (audio₁ audio₂ audio : Slice Float) (haudio : audio.val = audio₁.val ++ audio₂.val) :
     process_f64 delay_samples buffer position audio₁ ⦃ buffer₁ position₁ out₁ =>
       process_f64 delay_samples buffer₁ position₁ audio₂ ⦃ buffer₂ position₂ out₂ =>
@@ -316,11 +318,11 @@ theorem process_f64_append (buffer : Slice Float) (position delay_samples : Std.
   rcases Nat.eq_zero_or_pos buffer.length with hL | hL
   · simp [process_f64_empty_buffer _ _ _ _ hL, haudio]
   obtain ⟨⟨b₁, p₁, o₁⟩, e₁, hn₁, hout₁, hb₁, hp₁, hrot₁⟩ :=
-    exists_ok_of_spec (process_f64_spec buffer position delay_samples audio₁ hL)
+    exists_ok_of_spec (process_f64_spec delay_samples buffer position audio₁ hL)
   obtain ⟨⟨b₂, p₂, o₂⟩, e₂, hn₂, hout₂, hb₂, hp₂, hrot₂⟩ :=
-    exists_ok_of_spec (process_f64_spec b₁ p₁ delay_samples audio₂ (by omega))
+    exists_ok_of_spec (process_f64_spec delay_samples b₁ p₁ audio₂ (by omega))
   obtain ⟨⟨b, p, o⟩, e, hn, hout, hb, hp, hrot⟩ :=
-    exists_ok_of_spec (process_f64_spec buffer position delay_samples audio hL)
+    exists_ok_of_spec (process_f64_spec delay_samples buffer position audio hL)
   have hlen : audio.length = audio₁.length + audio₂.length := by
     simp only [Slice.length, haudio, List.length_append]
   rw [hb₁] at hout₂ hp₂
@@ -340,18 +342,18 @@ theorem process_f64_append (buffer : Slice Float) (position delay_samples : Std.
 
 /-- `process_f64` never fails, for every buffer, position, delay and audio: it returns a result,
 with no panic, out-of-bounds index or index overflow, and it terminates. -/
-theorem process_f64_ok (buffer : Slice Float) (position delay_samples : Std.Usize)
+theorem process_f64_ok (delay_samples : Std.Usize) (buffer : Slice Float) (position : Std.Usize)
     (audio : Slice Float) : ∃ r, process_f64 delay_samples buffer position audio = ok r := by
   rcases Nat.eq_zero_or_pos buffer.length with h | h
-  · exact ⟨_, process_f64_empty_buffer buffer position delay_samples audio h⟩
-  · obtain ⟨r, hr, -⟩ := exists_ok_of_spec (process_f64_spec buffer position delay_samples audio h)
+  · exact ⟨_, process_f64_empty_buffer delay_samples buffer position audio h⟩
+  · obtain ⟨r, hr, -⟩ := exists_ok_of_spec (process_f64_spec delay_samples buffer position audio h)
     exact ⟨r, hr⟩
 
 /-- **The delay does not change the stored history.** For any buffer (empty or not), position and
 audio, and any two delays `d₁` and `d₂`: `process_f64` with `d₁` and `process_f64` with `d₂`, from
 the same buffer, position and audio, both never fail and return the same new buffer and the same
 new position. Only their output samples may differ. -/
-theorem process_f64_state_indep (buffer : Slice Float) (position d₁ d₂ : Std.Usize)
+theorem process_f64_state_indep (d₁ d₂ : Std.Usize) (buffer : Slice Float) (position : Std.Usize)
     (audio : Slice Float) :
     process_f64 d₁ buffer position audio ⦃ buffer₁ position₁ _ =>
       process_f64 d₂ buffer position audio ⦃ buffer₂ position₂ _ =>
@@ -359,9 +361,9 @@ theorem process_f64_state_indep (buffer : Slice Float) (position d₁ d₂ : Std
   rcases Nat.eq_zero_or_pos buffer.length with hL | hL
   · simp [process_f64_empty_buffer _ _ _ _ hL]
   obtain ⟨⟨b₁, p₁, o₁⟩, e₁, -, -, -, hp₁, hrot₁⟩ :=
-    exists_ok_of_spec (process_f64_spec buffer position d₁ audio hL)
+    exists_ok_of_spec (process_f64_spec d₁ buffer position audio hL)
   obtain ⟨⟨b₂, p₂, o₂⟩, e₂, -, -, -, hp₂, hrot₂⟩ :=
-    exists_ok_of_spec (process_f64_spec buffer position d₂ audio hL)
+    exists_ok_of_spec (process_f64_spec d₂ buffer position audio hL)
   have hpos : p₁ = p₂ := UScalar.eq_of_val_eq (by rw [hp₁, hp₂])
   simp only [e₁, e₂, WP.spec_ok, WP.uncurry'_pair]
   refine ⟨(Slice.eq_iff _ _).mpr ?_, hpos⟩
@@ -548,7 +550,7 @@ theorem write_f64_eq_process_state (buffer : Slice Float) (position delay_sample
   have hn : audio.length = 1 := by simp [Slice.length, haudio]
   obtain ⟨⟨b', p'⟩, ew, hb', hp'⟩ := exists_ok_of_spec (write_f64_spec buffer position x hL)
   obtain ⟨⟨b'', p'', o⟩, ep, -, -, -, hp'', hrot⟩ :=
-    exists_ok_of_spec (process_f64_spec buffer position delay_samples audio hL)
+    exists_ok_of_spec (process_f64_spec delay_samples buffer position audio hL)
   have hpp : p''.val = (position.val + 1) % buffer.length := by rw [hp'', hn]
   simp only [ew, ep, WP.spec_ok, WP.uncurry'_pair]
   refine ⟨?_, UScalar.eq_of_val_eq (by rw [hp', hpp])⟩
@@ -576,7 +578,7 @@ theorem read_write_f64_eq_process (buffer : Slice Float) (position delay_samples
   obtain ⟨⟨b', p'⟩, ew, hstate⟩ :=
     exists_ok_of_spec (write_f64_eq_process_state buffer position delay_samples x audio haudio)
   obtain ⟨⟨b'', p'', o⟩, ep, hno, hout, -⟩ :=
-    exists_ok_of_spec (process_f64_spec buffer position delay_samples audio hL)
+    exists_ok_of_spec (process_f64_spec delay_samples buffer position audio hL)
   simp only [ep, WP.spec_ok, WP.uncurry'_pair] at hstate
   simp only [ey, ew, ep, WP.spec_ok, WP.uncurry'_pair]
   refine ⟨?_, hstate⟩

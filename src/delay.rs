@@ -72,8 +72,9 @@
 //! `position`, and writes nothing; it is used like `read`, before `write`. The delay is clamped to
 //! the range from 2 to `L - 2` samples, and a buffer shorter than 5 samples gives `0.0` (exact
 //! rules in its documentation). It never panics (`read_interp_f64_ok`), and at a whole-number
-//! delay from 2 to `L - 2`, with `L <= 2^53` (`2^24` in `f32`) and the buffer's samples finite,
-//! it returns the sample `read` returns, in value (`read_interp_f64_whole_eq_read`).
+//! delay from 2 to `L - 2`, with `L <= 2^53` and the buffer's samples finite, it returns the
+//! sample `read` returns, in value (`read_interp_f64_whole_eq_read`). The delay is an `f64` in both
+//! versions.
 //!
 //! **Reading between samples from delay 0.** `read_interp_with_input(buffer, position, delay, x)`
 //! reads the same way, but at any delay from 0 to `L - 2` samples: `x` is the sample about to be
@@ -319,12 +320,17 @@ pub fn read_interp_f64(buffer: &[f64], position: usize, delay: f64) -> f64 {
     wm1 * xm1 + w0 * x0 + w1 * x1 + w2 * x2
 }
 
-/// Reads the delay line between samples, in `f32`: the same as [`read_interp_f64`], in `f32`
-/// (`delay.read_interp_f32_spec`). Its theorems about the fraction and whole-number delays
-/// (`delay.read_interp_f32_frac`, `delay.read_interp_f32_whole`) need `L <= 2^24` in place of
-/// `L <= 2^53`. In `f32` the fraction of a long delay is coarse: near 96,000 samples, delays are
-/// stored to about 1/128 of a sample (follows from IEEE 754 rounding, not proved).
-pub fn read_interp_f32(buffer: &[f32], position: usize, delay: f32) -> f32 {
+/// Reads the delay line between samples, for `f32` samples: as [`read_interp_f64`], with samples,
+/// weights and sum in `f32` and the delay in `f64` (`delay.read_interp_f32_spec`). `n` and `t` are
+/// computed as there, in `f64`, and then `t` is rounded to `f32`; with `delay` finite and
+/// `L <= 2^53`, that is the only error in `t`, at any delay (`delay.read_interp_f32_frac`). At a
+/// whole-number delay from 2 to `L - 2`, with `L <= 2^53` and the buffer's samples finite, it
+/// returns the value [`read_f32`] returns (`delay.read_interp_f32_whole_eq_read`).
+///
+/// Keep the delay in `f64` in the caller too: an `f32` near 96,000 samples is a multiple of 1/128
+/// of a sample, so a slowly moving delay moves in steps (follows from IEEE 754 rounding, not
+/// proved).
+pub fn read_interp_f32(buffer: &[f32], position: usize, delay: f64) -> f32 {
     let len = buffer.len();
     if len < 5 {
         return 0.0;
@@ -337,7 +343,7 @@ pub fn read_interp_f32(buffer: &[f32], position: usize, delay: f32) -> f32 {
     } else if whole > len - 3 {
         (len - 3, 1.0)
     } else {
-        (whole, delay - whole as f32)
+        (whole, (delay - whole as f64) as f32)
     };
     // The index of the sample at delay `n + 2`, then one newer sample at a time.
     let w = position % len;
@@ -457,13 +463,14 @@ pub fn read_interp_with_input_f64(buffer: &[f64], position: usize, delay: f64, x
     }
 }
 
-/// Reads the delay line between samples at any delay from 0 samples up, in `f32`: the same as
-/// [`read_interp_with_input_f64`], in `f32` (`delay.read_interp_with_input_f32_spec`). Its
-/// theorems about the fraction and whole-number delays (`delay.read_interp_with_input_f32_frac`,
-/// `delay.read_interp_with_input_f32_whole`) need `L <= 2^24` in place of `L <= 2^53`. In `f32`
-/// the fraction of a long delay is coarse: near 96,000 samples, delays are stored to about 1/128
-/// of a sample (follows from IEEE 754 rounding, not proved).
-pub fn read_interp_with_input_f32(buffer: &[f32], position: usize, delay: f32, x: f32) -> f32 {
+/// Reads the delay line between samples at any delay from 0 samples up, for `f32` samples: the same
+/// as [`read_interp_with_input_f64`], with the samples, the weights and the sum in `f32` and the
+/// delay in `f64` (`delay.read_interp_with_input_f32_spec`). `n` and `t` are computed as there, in
+/// `f64`, and then `t` is rounded to `f32`. With `delay` finite and at least 0 and `L <= 2^53`,
+/// that rounding is the only error in `t` from a delay of 1 up
+/// (`delay.read_interp_with_input_f32_frac`). As for [`read_interp_f32`], keep the delay in `f64`
+/// in the caller too.
+pub fn read_interp_with_input_f32(buffer: &[f32], position: usize, delay: f64, x: f32) -> f32 {
     let len = buffer.len();
     if len < 5 {
         return 0.0;
@@ -477,7 +484,7 @@ pub fn read_interp_with_input_f32(buffer: &[f32], position: usize, delay: f32, x
             // Below a delay of 1 there is no sample at delay `whole - 1`: use the cubic of
             // `n = 1`, through the samples at delays 0 to 3, with `t` below 0.
             let n = if whole == 0 { 1 } else { whole };
-            (n, delay - n as f32)
+            (n, (delay - n as f64) as f32)
         };
         // The index of the sample at delay `n + 2`, then one newer sample at a time; the sample
         // at delay 0 is `x`.
@@ -762,7 +769,7 @@ mod tests {
                         // Delays 2 to L - 2 = 9.
                         for d in 2..=9 {
                             let want = $read(&buffer, position, d);
-                            let got = $read_interp(&buffer, position, d as $t);
+                            let got = $read_interp(&buffer, position, d as f64);
                             assert_eq!(got, want, "delay {d} at position {position}");
                         }
                     }
@@ -780,7 +787,7 @@ mod tests {
                     // The last write was k = 39, so delay j (j >= 1) holds x(40 - j).
                     for step in 0..=120 {
                         let d = 2.0 + (step as f64) * 0.1;
-                        let got = $read_interp(&buffer, position, d as $t) as f64;
+                        let got = $read_interp(&buffer, position, d) as f64;
                         let want = f(40.0 - d);
                         assert!((got - want).abs() < 1e-4, "delay {d}: {got} vs {want}");
                     }
@@ -792,10 +799,10 @@ mod tests {
                     let position = 3;
                     let lo = $read(&buffer, position, 2);
                     let hi = $read(&buffer, position, 6);
-                    for d in [-1.0, 0.0, 1.5, 2.0, <$t>::NAN, <$t>::NEG_INFINITY, -0.0] {
+                    for d in [-1.0, 0.0, 1.5, 2.0, f64::NAN, f64::NEG_INFINITY, -0.0] {
                         assert_eq!($read_interp(&buffer, position, d), lo, "delay {d}");
                     }
-                    for d in [6.0, 6.5, 1.0e30, <$t>::INFINITY] {
+                    for d in [6.0, 6.5, 1.0e30, 1.0e300, f64::INFINITY] {
                         assert_eq!($read_interp(&buffer, position, d), hi, "delay {d}");
                     }
                     // Positions past the end are reduced mod L, as for read.
@@ -810,7 +817,7 @@ mod tests {
                     // Size bound (exact arithmetic gives at most 1.25 times the largest sample).
                     let ones: [$t; 8] = [1.0, -1.0, 1.0, -1.0, 1.0, -1.0, 1.0, -1.0];
                     for step in 0..=40 {
-                        let d = 2.0 + (step as $t) * 0.1;
+                        let d = 2.0 + (step as f64) * 0.1;
                         assert!($read_interp(&ones, 0, d).abs() <= 1.2501);
                     }
                 }
@@ -842,7 +849,7 @@ mod tests {
                         <$t>::NEG_INFINITY,
                         <$t>::MIN_POSITIVE,
                     ];
-                    let delays: [$t; 6] = [0.0, -0.0, -0.5, -7.0, <$t>::NEG_INFINITY, <$t>::NAN];
+                    let delays = [0.0, -0.0, -0.5, -7.0, f64::NEG_INFINITY, f64::NAN];
                     for x in inputs {
                         for d in delays {
                             let y = $read_interp_in(&buffer, position, d, x);
@@ -863,7 +870,7 @@ mod tests {
                         // Delays 1 to L - 2 = 9.
                         for d in 1..=9 {
                             let want = $read(&buffer, position, d);
-                            let got = $read_interp_in(&buffer, position, d as $t, x);
+                            let got = $read_interp_in(&buffer, position, d as f64, x);
                             assert_eq!(got, want, "delay {d} at position {position}");
                         }
                         $write(&mut buffer, &mut position, x);
@@ -876,14 +883,14 @@ mod tests {
                     for _ in 0..200 {
                         let (buffer, position) = random_line::<12>(&mut rng);
                         let x = rng.sample() as $t;
-                        for d in [1.0 as $t, 2.0] {
+                        for d in [1.0, 2.0] {
                             let at = $read_interp_in(&buffer, position, d, x) as f64;
-                            for eps in [1.0e-3 as $t, 1.0e-2] {
+                            for eps in [1.0e-3, 1.0e-2] {
                                 for e in [d - eps, d + eps] {
                                     let y = $read_interp_in(&buffer, position, e, x) as f64;
                                     // The slope is at most a few times the largest sample (4).
                                     assert!(
-                                        (y - at).abs() <= 40.0 * (eps as f64) + 1.0e-5,
+                                        (y - at).abs() <= 40.0 * eps + 1.0e-5,
                                         "delay {e}: {y} vs {at} at {d}"
                                     );
                                 }
@@ -900,13 +907,12 @@ mod tests {
                         let x = rng.sample() as $t;
                         for _ in 0..50 {
                             // Delays from 2 to past the top of the range, L - 2 = 11.
-                            let d = (2.0 + (rng.next() >> 11) as f64 / (1u64 << 53) as f64 * 14.0)
-                                as $t;
+                            let d = 2.0 + (rng.next() >> 11) as f64 / (1u64 << 53) as f64 * 14.0;
                             let want = $read_interp(&buffer, position, d);
                             let got = $read_interp_in(&buffer, position, d, x);
                             assert_eq!(got.to_bits(), want.to_bits(), "delay {d}");
                         }
-                        for d in [2.0, 3.0, 11.0, 1.0e30, <$t>::MAX, <$t>::INFINITY] {
+                        for d in [2.0, 3.0, 11.0, 1.0e30, f64::MAX, f64::INFINITY] {
                             let want = $read_interp(&buffer, position, d);
                             let got = $read_interp_in(&buffer, position, d, x);
                             assert_eq!(got.to_bits(), want.to_bits(), "delay {d}");
@@ -929,8 +935,8 @@ mod tests {
                             $read(&buffer, position, 3) as f64,
                         ];
                         for step in 0..=33 {
-                            let d = ((step as f64) * 0.06) as $t;
-                            let z = d as f64;
+                            let d = (step as f64) * 0.06;
+                            let z = d;
                             let want = -(z - 1.0) * (z - 2.0) * (z - 3.0) / 6.0 * s[0]
                                 + z * (z - 2.0) * (z - 3.0) / 2.0 * s[1]
                                 - z * (z - 1.0) * (z - 3.0) / 2.0 * s[2]
@@ -953,7 +959,7 @@ mod tests {
                     let x = f(40.0) as $t;
                     for step in 0..=140 {
                         let d = (step as f64) * 0.1;
-                        let got = $read_interp_in(&buffer, position, d as $t, x) as f64;
+                        let got = $read_interp_in(&buffer, position, d, x) as f64;
                         let want = f(40.0 - d);
                         // The largest sample is about 44.
                         let tol = 400.0 * <$t>::EPSILON as f64;
@@ -968,7 +974,7 @@ mod tests {
                     let ones: [$t; 8] = [1.0, -1.0, 1.0, -1.0, 1.0, -1.0, 1.0, -1.0];
                     let mut largest: $t = 0.0;
                     for step in 0..=100 {
-                        let y = $read_interp_in(&ones, 0, (step as $t) * 0.01, -1.0).abs();
+                        let y = $read_interp_in(&ones, 0, (step as f64) * 0.01, -1.0).abs();
                         assert!(y <= 1.64, "{y}");
                         largest = if y > largest { y } else { largest };
                     }
@@ -988,8 +994,8 @@ mod tests {
                         let x2 = $read(&buffer, position, 2) as f64;
                         let x3 = $read(&buffer, position, 3) as f64;
                         for step in 1..=19 {
-                            let d = (1.0 + (step as f64) * 0.05) as $t;
-                            let t = d as f64 - 1.0;
+                            let d = 1.0 + (step as f64) * 0.05;
+                            let t = d - 1.0;
                             let want = -(t * (t - 1.0) * (t - 2.0)) / 6.0 * xf
                                 + (t + 1.0) * (t - 1.0) * (t - 2.0) / 2.0 * x1
                                 - (t + 1.0) * t * (t - 2.0) / 2.0 * x2
@@ -1006,10 +1012,10 @@ mod tests {
                     let position = 3;
                     let x = 9.5;
                     let hi = $read(&buffer, position, 6);
-                    for d in [6.0, 6.5, 7.0, 1.0e30, <$t>::MAX, <$t>::INFINITY] {
+                    for d in [6.0, 6.5, 7.0, 1.0e30, f64::MAX, f64::INFINITY] {
                         assert_eq!($read_interp_in(&buffer, position, d, x), hi, "delay {d}");
                     }
-                    for d in [-1.0, -0.0, 0.0, <$t>::NAN, <$t>::NEG_INFINITY, -1.0e30] {
+                    for d in [-1.0, -0.0, 0.0, f64::NAN, f64::NEG_INFINITY, -1.0e30] {
                         assert_eq!($read_interp_in(&buffer, position, d, x), x, "delay {d}");
                     }
                     // Positions past the end are reduced mod L, as for read.
@@ -1021,7 +1027,7 @@ mod tests {
                     }
                     // Too short: 0, at every delay.
                     for len in 0..5 {
-                        for d in [0.0, 0.5, 1.0, 2.5, <$t>::NAN, <$t>::INFINITY] {
+                        for d in [0.0, 0.5, 1.0, 2.5, f64::NAN, f64::INFINITY] {
                             assert_eq!($read_interp_in(&buffer[..len], 2, d, x), 0.0);
                         }
                     }
@@ -1029,7 +1035,7 @@ mod tests {
                     let mut rng = Rng(7);
                     for _ in 0..2000 {
                         let p = rng.next() as usize;
-                        let d = <$t>::from_bits(rng.next() as _);
+                        let d = f64::from_bits(rng.next());
                         let _ = $read_interp_in(&buffer[..5], p, d, x);
                         let _ = $read_interp_in(&buffer, usize::MAX - (p % 4), d, x);
                     }
@@ -1064,4 +1070,37 @@ mod tests {
         read_interp_f32,
         read_interp_with_input_f32
     );
+
+    #[test]
+    fn interpolated_read_in_f32_is_as_accurate_at_long_delays_as_at_short_ones() {
+        const L: usize = 100_000;
+        let mut rng = Rng(0x1234_5678_9abc_def1);
+        let mut buffer = [0.0_f32; L];
+        for x in buffer.iter_mut() {
+            *x = rng.sample() as f32;
+        }
+        for base in [3.0, 100.0, 24_000.0, 96_000.0] {
+            for k in 0..20_000 {
+                // A slowly moving delay.
+                let (position, d) = (k * 7, base + k as f64 * 0.000_37);
+                let n = d as usize;
+                // The same four samples at delays 2 to 5 of a short `f64` line, read at the same
+                // fraction.
+                let mut short = [0.0_f64; 8];
+                for j in 2..=5 {
+                    short[8 - j] = f64::from(read_f32(&buffer, position, n + j - 3));
+                }
+                let want = read_interp_f64(&short, 0, 3.0 + (d - n as f64));
+                let x = rng.sample() as f32;
+                for got in [
+                    read_interp_f32(&buffer, position, d),
+                    read_interp_with_input_f32(&buffer, position, d, x),
+                ] {
+                    // The samples are at most 4 in size, so one rounding is about 2.4e-7.
+                    let e = (f64::from(got) - want).abs();
+                    assert!(e <= 3.0e-6, "delay {d}: {got} vs {want}");
+                }
+            }
+        }
+    }
 }

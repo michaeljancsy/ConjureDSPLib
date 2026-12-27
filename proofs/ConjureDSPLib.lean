@@ -6,6 +6,7 @@ public import ConjureDSPLib.Code.Funs
 public import ConjureDSPLib.FloatFacts
 public import ConjureDSPLib.FmaFacts
 public import ConjureDSPLib.Cast
+public import ConjureDSPLib.CastToF32
 public import ConjureDSPLib.Gain.SpecF64
 public import ConjureDSPLib.Gain.SpecF32
 public import ConjureDSPLib.Gain.Line

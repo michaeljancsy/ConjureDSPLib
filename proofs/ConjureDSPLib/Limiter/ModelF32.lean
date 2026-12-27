@@ -147,7 +147,7 @@ at the end and the oldest leaves. -/
 theorem stepMem_f32_c (T : Float32) (a ar β : Float) {L : ℕ} (hL : 0 < L) (m : MemoryF32)
     (hl : L ≤ m.c.length) (x : Float32) :
     ((stepMem_f32 T a ar β L m x).2.c.take L).rotate (stepMem_f32 T a ar β L m x).2.position =
-      ((m.c.take L).rotate m.position ++ 
+      ((m.c.take L).rotate m.position ++
         [clipControl_f64 (input_f64 (Aeneas.Std.Float32.castToFloat x)) m.e β]).drop 1 := by
   simp only [stepMem_f32, hL.ne', ↓reduceIte]
   exact set_take_rotate _ _ _ _ hL hl
@@ -279,8 +279,8 @@ theorem runMem_f32_inf {T : Float32} (hT : T.toModel.unpack = .infinity .positiv
 
 /-- The memory with the audio converted to binary64. -/
 def MemoryF32.widen (m : MemoryF32) : MemoryF64 :=
-  { e := m.e, position := m.position, audio := m.audio.map Aeneas.Std.Float32.castToFloat, c := m.c
-      }
+  { e := m.e, position := m.position, audio := m.audio.map Aeneas.Std.Float32.castToFloat,
+    c := m.c }
 
 /-- One sample moves the memory as the binary64 limiter does on the sample converted to binary64,
 for any two thresholds. -/

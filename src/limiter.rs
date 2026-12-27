@@ -91,7 +91,7 @@
 //!
 //! For `f32` audio the detector and its level `e` are in `f64`, and the gain is computed in `f32`
 //! from `e` rounded to `f32`, or `f32::MAX` where that is infinite or NaN
-//! (`limiter.narrowLevel_f32_ge`).
+//! (`limiter.narrow_level_f32_eq`).
 //!
 //! Where the level is late, after a change of `a`, `beta` or `N`, the output is held at `T` sample
 //! by sample, without the smoothing.
@@ -347,7 +347,7 @@ fn limit_f32(threshold: f32, e: f32, x: f32) -> f32 {
 /// The level `e` rounded to `f32`, and `f32::MAX` where that is infinite or NaN: a level can be
 /// above `f32::MAX` when the samples are close to it, and an infinite one would silence the output.
 #[inline]
-fn narrow_level(e: f64) -> f32 {
+fn narrow_level_f32(e: f64) -> f32 {
     finite_or_f32(e as f32, f32::MAX)
 }
 
@@ -378,7 +378,7 @@ pub fn step_f32(
     if len == 0 {
         // No storage: a look-ahead of 0.
         state.e = level_f64(p.a, p.a_release, c, state.e);
-        return limit_f32(p.threshold, narrow_level(state.e), x);
+        return limit_f32(p.threshold, narrow_level_f32(state.e), x);
     }
     let w = state.position % len;
     audio_buf[w] = x;
@@ -387,7 +387,7 @@ pub fn step_f32(
     let next = if w + 1 == len { 0 } else { w + 1 };
     state.position = next;
     state.e = level_f64(p.a, p.a_release, window_max_f64(c_buf, len), state.e);
-    limit_f32(p.threshold, narrow_level(state.e), audio_buf[next])
+    limit_f32(p.threshold, narrow_level_f32(state.e), audio_buf[next])
 }
 
 /// Limits `f32` audio in place: [`step_f32`] on each sample in order (`limiter.process_f32_spec`).
@@ -418,7 +418,8 @@ mod tests {
 
     /// The same tests for both precisions. `$u` is the unit roundoff.
     macro_rules! limiter_tests {
-        ($name:ident, $t:ident, $params:ident, $limit:ident, $step:ident, $process:ident, $fill:ident, $u:expr) => {
+        ($name:ident, $t:ident, $params:ident, $limit:ident, $step:ident, $process:ident,
+            $fill:ident, $u:expr) => {
             mod $name {
                 use super::*;
 

@@ -136,8 +136,8 @@ theorem process_fma_f32_eq_process_coeff_fma (a state : Float) (buf : Slice Floa
 /-- Without overflow, the state `filt_fma_f64 c` leaves and every output it writes are finite. -/
 theorem filt_fma_f64_finite (c : Float) : ∀ (xs : List Float) (s : Float), s.isFinite = true →
     NoOverflowFma_f64 c s xs →
-      (filt_fma_f64 c s xs).1.isFinite = true ∧ ∀ y ∈ (filt_fma_f64 c s xs).2, y.isFinite = true :=
-        by
+      (filt_fma_f64 c s xs).1.isFinite = true ∧
+        ∀ y ∈ (filt_fma_f64 c s xs).2, y.isFinite = true := by
   intro xs
   induction xs with
   | nil => intro s hs _; exact ⟨hs, by simp [filt_fma_f64]⟩

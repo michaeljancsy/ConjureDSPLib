@@ -157,8 +157,8 @@ theorem process_f32_level_ge (p : ParamsF32) (s : StateF64)
           (real_f64 s'.e + 6 * ((lookahead.val + 1 : ℕ) : ℝ) * underflowErr_f64) *
             (1 + 20 * ((lookahead.val + 1 : ℕ) : ℝ) * unitRoundoff_f64) ⦄ := by
   -- The binary64 limiter on the same buffers and samples, converted.
-  have hl : ∀ l : Slice Float32, (l.val.map Float32.castToFloat).length ≤ Std.Usize.max := fun l =>
-      by
+  have hl : ∀ l : Slice Float32,
+      (l.val.map Float32.castToFloat).length ≤ Std.Usize.max := fun l => by
     rw [List.length_map]; exact l.property
   let A : Slice Float := Slice.from _ (hl audio_buf)
   let X : Slice Float := Slice.from _ (hl audio)

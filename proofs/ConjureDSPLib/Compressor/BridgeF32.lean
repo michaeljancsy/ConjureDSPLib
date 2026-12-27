@@ -4,7 +4,7 @@ public import ConjureDSPLib.CastFloat
 public import ConjureDSPLib.Compressor.SpecF32
 public import ConjureDSPLib.Compressor.BridgeF64
 public import ConjureDSPLib.Clip.BridgeF32
-public import ConjureDSPLib.Special.BesselF32
+public import ConjureDSPLib.Special.Basic
 
 /-!
 # The compressor on f32 audio: exact facts and the detector's error bound
@@ -136,7 +136,7 @@ theorem gainComputer_f32_limiter (T R W x_g : Float32) (hR : R.toModel.unpack = 
   obtain ⟨s, hs⟩ := div_inf_f32 _ R hd hR
   exact add_zero_of_ne_negZero_f32 T _ s hs hT
 
-/-! ## The coefficients -/
+/-! ## The test for finite numbers -/
 
 /-- The value of `f32::MAX`. -/
 theorem real_max_f32 : Aeneas.Std.core.f32.F32.MAX.isFinite = true ∧

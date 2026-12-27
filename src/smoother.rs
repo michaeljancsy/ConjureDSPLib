@@ -25,9 +25,11 @@
 //! the value `f64` stores for 0.999, worked out outside Lean, not proved).
 //!
 //! **`f32` audio.** The `f32` functions keep the state and the coefficient in `f64`, so the bound
-//! on the state is the same, and round each output once to `f32`. With `a = 0.999`, inputs at most
-//! 1 in size and a start from 0, every output is within `5.97e-8` of exact arithmetic
-//! (`smoother.process_f32_block_error_of_inputs`, `smoother.output_row_of_le_0999_f32`).
+//! on the state is the same, and round each output once to `f32`: under the conditions in
+//! `proofs/README.md`, an output with the exact value `e` is within `E + 2^-24*(|e| + E) + 2^-150`
+//! of it (`smoother.process_f32_block_error_of_inputs`). With `a = 0.999`, inputs at most 1 in size
+//! and a start from 0, that is at most `5.97e-8` (`smoother.output_row_of_le_0999_f32`; the value
+//! `f64` stores for 0.999 worked out outside Lean, not proved).
 //!
 //! **Stability.** In exact arithmetic it is stable for `|a| < 1`: with every input at most `M` in
 //! size, every output is at most `|state| + |1 - a| * M / (1 - |a|)` in size, where `state` is the

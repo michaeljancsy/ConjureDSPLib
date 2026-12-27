@@ -25,7 +25,8 @@
 //!
 //! [`step_f64`] returns `gain`; [`process_f64`] and [`process_sidechain_f64`] multiply the audio by
 //! it. [`detector_branching_step_f64`] is the paper's alternative detector (eq. 16). The `f32`
-//! functions compute the level, the curve and the gain in `f32`, and run the same `f64` detector.
+//! functions compute the level, the curve and the gain in `f32`, and run the same `f64` detector;
+//! the facts below about the curve, the gain reduction and the state have `_f32` theorems too.
 //!
 //! **Attack and release.** `alpha = e^(-1/(τ·fs))` (eq. 7), with `fs` the sample rate. `τ` is the
 //! paper's time constant: the time in which eq. (5), `y = alpha·y + (1 - alpha)·x`, covers
@@ -901,11 +902,7 @@ mod tests {
         for i in 0..100_000 {
             let aa = rng.unit();
             let ar = rng.unit();
-            let x = if i % 7 == 0 {
-                0.0
-            } else {
-                40.0 * rng.unit()
-            };
+            let x = if i % 7 == 0 { 0.0 } else { 40.0 * rng.unit() };
             let y = detector_step_f64(aa, ar, &mut s, x);
             assert!(y >= 0.0 && s.y1 >= x, "{y} {} {x}", s.y1);
             assert!(detector_branching_step_f64(aa, ar, &mut b, x) >= 0.0);

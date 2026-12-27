@@ -370,7 +370,7 @@ substitute for them.
 (`biquad::CoeffsF64::bilinear*`), `biquad::CoeffsF64::band_pass`,
 `biquad::CoeffsF64::matched_*`, `allpass1::coeff_*`, `crossfade::equal_power_*`,
 `compressor` (except its curve and detectors alone), `bypass::process_*`, the `tanh`, algebraic and
-`arctan` functions of `clip`, `limiter::coeff_*`, `output_stage`, `complex::sqrt_*`,
+`arctan` functions of `clip`, `limiter::coeff_f64`, `output_stage`, `complex::sqrt_*`,
 `complex::quad_roots_*`, `analog::extrema_*`, `analog::fractional_slope_*`,
 `analog::butterworth_low_shelf_*`, `analog::lp_to_bp_*`, `analog::band_edges_*`,
 `analog::q_from_edges_*`, `analog::octaves_from_q_*`, `analog::q_from_octaves_*`,
@@ -421,7 +421,9 @@ noted.
 - `smoother`: `smoother.process_f64_spec`, `smoother.process_f64_block_error`,
   `smoother.process_f64_settle_of_inputs`; with the coefficient given directly,
   `smoother.process_coeff_f64_spec`, `smoother.process_coeff_f64_block_error`,
-  `smoother.process_f64_eq_process_coeff`.
+  `smoother.process_f64_eq_process_coeff`. For `f32` audio the block bounds are
+  `smoother.process_f32_block_error_of_inputs` and
+  `smoother.process_coeff_f32_block_error_of_inputs`.
 - `linear_smoother`: `linear_smoother.process_f64_spec`,
   `linear_smoother.set_target_process_f64_lands`, `linear_smoother.valueAfter_set_target_f64`,
   `linear_smoother.rampValue_f64_error`.
@@ -533,7 +535,9 @@ noted.
   `compressor.sub_gainComputer_real_one_div`,
   `compressor.gainComputer_real_hasDerivAt`, `compressor.curveSlope_real_continuous`,
   `compressor.stepResponse_real_time_constant`, `compressor.detectorStep_real_tendsto`,
-  `compressor.branchingStep_real_tendsto`.
+  `compressor.branchingStep_real_tendsto`. For `f32` audio, whose detector is the `f64` one, the
+  theorems about the detector and its coefficients are the `f64` ones, and
+  `compressor.levelRun_f32_error` adds the rounding to `f32`.
 - `limiter`: `limiter.process_f64_no_clipping`, `limiter.process_f64_no_clipping_each`,
   `limiter.process_f64_state_finite`, `limiter.process_f64_level_ge`,
   `limiter.stepMem_f64_not_finite`, `limiter.limitOut_f64_abs_le`,
@@ -542,7 +546,8 @@ noted.
   `limiter.process_f64_spec`, `limiter.process_f64_history`, `limiter.process_f64_inf_threshold`,
   `limiter.process_f64_append`, `limiter.levelStep_f64_nonneg`; in exact arithmetic,
   `limiter.out_real_abs_le`, `limiter.out_real_eq_paper`, `limiter.clip_real_le`,
-  `limiter.coeff_real_overshoot`.
+  `limiter.coeff_real_overshoot`. For `f32` audio the detector and its coefficients are the `f64`
+  ones (`limiter.runMem_f32_widen`).
 - `interp2`: `interp2.process_f64_ok`, `interp2.process_f64_eq`, `interp2.process_f64_append`,
   `interp2.process_f64_eq_zero_stuffed`, `interp2.process_f64_error`.
 - `complex`: `complex.mul_f64_eq`, `complex.div_f64_eq`, `complex.cconj_cconj_f64`,
@@ -769,7 +774,7 @@ In brief; the full list is in
   result, not proved in Lean.
 - **Bypass.** Not proved: that a toggle makes no audible click, and anything about a `latency` that
   is not the processor's.
-- **Limiter.** How close `limiter::coeff_*` comes to the exact coefficient is not proved. That the
+- **Limiter.** How close `limiter::coeff_f64` comes to the exact coefficient is not proved. That the
   smoothed level is there in time is proved only for a `beta` that belongs to `a` and `N`,
   `a_release <= a`, and settings that stay the same; otherwise the output is still held at the
   threshold, but sample by sample, without the smoothing.

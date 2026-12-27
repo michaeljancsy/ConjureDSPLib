@@ -448,10 +448,10 @@ index, no arithmetic overflow on indices, and it terminates.
 
 For the SVF design functions (`low_pass` to `high_shelf`, and `design`), `svf_smoothed::*`,
 `biquad::CoeffsF64::band_pass`, `biquad::CoeffsF64::matched_*`, the design
-functions of `halfband`, `crossfade::equal_power_*`, `compressor::coeff_*`, `level_db_*`, `step_*`,
-`process_*`, `process_sidechain_*` and its `Params*::new`, `bypass::process_*`, `output_stage::*`,
-the `tanh`, algebraic and `arctan` functions of `clip`, `limiter::coeff_*`, `complex::sqrt_*`,
-`complex::quad_roots_*`, `analog::extrema_*`, `analog::fractional_slope_*`,
+functions of `halfband`, `crossfade::equal_power_*`, `compressor::coeff_f64`, `level_db_*`,
+`step_*`, `process_*`, `process_sidechain_*` and its `Params*::new`, `bypass::process_*`,
+`output_stage::*`, the `tanh`, algebraic and `arctan` functions of `clip`, `limiter::coeff_f64`,
+`complex::sqrt_*`, `complex::quad_roots_*`, `analog::extrema_*`, `analog::fractional_slope_*`,
 `analog::butterworth_low_shelf_*`, `analog::lp_to_bp_*`, `analog::band_edges_*`,
 `analog::q_from_edges_*`, `analog::octaves_from_q_*`, `analog::q_from_octaves_*`, the functions of
 `analog::cookbook`, `prototype` and `kaiser`, `fft_real::init_trig_*`,
@@ -1417,12 +1417,12 @@ Also measured, not proved:
   `read_interp_with_input_*`, continuity is proved only in exact arithmetic
   (`delay.interpIn_real_continuous`); no bound on the rounded result's jump is proved.
 - For the compressor, not proved: anything that depends on the accuracy of libm's `exp`, `log10` and
-  `exp10` (that `coeff_*` is close to `e^(-1/(τ·fs))`, the decibel conversions, the gain); an error
-  bound for the static curve or for the branching detector, in floating point; and what the attack
-  and release times mean for the whole compressor (the time constant's theorems are about one
+  `exp10` (that `coeff_f64` is close to `e^(-1/(τ·fs))`, the decibel conversions, the gain); an
+  error bound for the static curve or for the branching detector, in floating point; and what the
+  attack and release times mean for the whole compressor (the time constant's theorems are about one
   smoother). That a threshold of `-0` with an infinite ratio gives `+0` above the knee follows from
   IEEE 754 rounding, not proved; checked by the tests.
-- For the limiter (`limiter::*`), not proved: how close `limiter::coeff_*` comes to the exact
+- For the limiter (`limiter::*`), not proved: how close `limiter::coeff_f64` comes to the exact
   coefficient, or that the `β` made from it is at most 1/2 (both depend on libm's `pow`, an unknown
   function here); and that the level is there in time when `β` is below `(1 - a)^(N+1)` by more than
   `SettingsF64` allows, or `aᵣ > a`, or the settings change during the run.
@@ -1537,7 +1537,8 @@ Also measured, not proved:
   used as `analog::fractional_slope_f64`); otherwise it is public (`analog::cookbook`). A submodule
   that only adds methods to its parent's types is private, with nothing to re-export (`biquad`'s
   `cookbook` and `matched`). Inside a folder: `SpecF64.lean`/`SpecF32.lean` say what the translated
-  code computes; `BridgeF64.lean`/`BridgeF32.lean` relate one step to real numbers; `Block.lean`
+  code computes; `BridgeF64.lean`/`BridgeF32.lean` relate one step to real numbers (the smoother's
+  `f32` one has only `1 - a`); `Block.lean`
   holds the whole-block argument on real numbers only, shared by both precisions, and
   `BlockF64.lean`/`BlockF32.lean` apply it to the Rust functions; `Exact.lean` (real numbers only,
   `OnePole/`, `Smoother/`, `Crossfade/`, `MidSide/`, `OutputStage/`, `Clip/`, `Compressor/`,
@@ -1584,7 +1585,9 @@ Also measured, not proved:
   snake case, keeping the casing of any definition they mention, except that a capitalized one
   starts lowercase (`filt_f64_withinStepErr`, `noOverflow_f64_of_inputs`).
 - `CastToF32.lean` relates Rust's `as f32` from `f64`, and `CastFloat.lean` its `as f64` from `f32`,
-  to real numbers, through FloatLib's conversion between formats.
+  to real numbers, through FloatLib's conversion between formats. `CastFloat.lean` also has the
+  error of rounding binary64 results once to binary32 (`narrow_error`, `narrow_errors`), for the
+  functions that filter `f32` audio in `f64`.
 - `FmaFacts.lean` relates Lean's `Float.fma` / `Float32.fma` to FloatLib's rounding (one
   rounding of `x·y + z`), with its error bound and finiteness, and holds the facts about exact
   negation the fused filters use. `OnePole/FmaF64.lean`, `Smoother/FmaF64.lean`,
@@ -1921,13 +1924,14 @@ Also measured, not proved:
   (one operation at a time, for values that are `+∞` or at least 0), `BoundF64.lean` (the output,
   what stays finite, and what holds between samples) and `NoClipF64.lean` (the computed `β`, and the
   theorems for `process_f64`), and their `F32` versions, which take the detector's facts from the
-  `F64` ones. It reuses `delay.exists_ok_of_spec`, `delay.ite_ok`, `delay.succ_mod_eq` and the list
-  facts `delay.rotate_set_eq_drop` and `delay.drop_append_drop` from `Delay/Basic.lean`,
-  `special.eq_ok_of_spec` and `special.lt_iff_real_f64` from `Special/Basic.lean`,
-  `compressor.div_inf_f64` from `Compressor/BridgeF64.lean`, `special.roundAt_nonneg_f64` from
-  `Special/BesselF64.lean`, `complex.neg_neg_f64`, `complex.isFinite_of_add_f64` and
-  `complex.roundAt_real_f64` from `Complex/`, `smoother.coeff_f64_exact` from
-  `Smoother/BridgeF64.lean`, and `finiteOr_f64` and its theorems from `Compressor/`.
+  `F64` ones and use `CastFloat.lean` and `CastToF32.lean`. It reuses `delay.exists_ok_of_spec`,
+  `delay.ite_ok`, `delay.succ_mod_eq` and the list facts `delay.rotate_set_eq_drop` and
+  `delay.drop_append_drop` from `Delay/Basic.lean`, `special.eq_ok_of_spec` and
+  `special.lt_iff_real_f64` from `Special/Basic.lean`, `compressor.div_inf_f64` from
+  `Compressor/BridgeF64.lean`, `special.roundAt_nonneg_f64` from `Special/BesselF64.lean`,
+  `complex.neg_neg_f64`, `complex.isFinite_of_add_f64` and `complex.roundAt_real_f64` from
+  `Complex/`, `smoother.coeff_f64_exact` from `Smoother/BridgeF64.lean`, and `finiteOr_f64` and its
+  theorems from `Compressor/`.
 - `Interp2/` has `Basic.lean` (for any number type: the sum of products in the code's order
   (`interp2.dot`), one branch against the whole filter on the zero-stuffed signal, splitting a
   block, and the rounding-error argument of a sum of products; and the circular buffer's indices),

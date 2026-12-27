@@ -40,9 +40,9 @@ theorem limit_f32_eq (T e x : Float32) : limit_f32 T e x = ok (limitOut_f32 T e 
   simp only [delay.ite_ok, bind_ok, compressor.finite_or_f32_eq]
   rfl
 
-/-- `narrow_level` never fails and returns `narrowLevel_f32`. -/
-theorem narrow_level_f32_eq (e : Float) : narrow_level e = ok (narrowLevel_f32 e) := by
-  simp only [narrow_level, lift, bind_ok, compressor.finite_or_f32_eq, narrowLevel_f32]
+/-- `narrow_level_f32` never fails and returns `narrowLevel_f32`. -/
+theorem narrow_level_f32_eq (e : Float) : narrow_level_f32 e = ok (narrowLevel_f32 e) := by
+  simp only [narrow_level_f32, lift, bind_ok, compressor.finite_or_f32_eq, narrowLevel_f32]
 
 /-! ## One sample and a block -/
 
@@ -320,9 +320,8 @@ theorem process_f32_empty_buffer (p : ParamsF32) (s : StateF64)
     (audio : Slice Float32) (hL : min audio_buf.length c_buf.length = 0) :
     process_f32 p s audio_buf c_buf audio ⦃ s' audio_buf' c_buf' audio' =>
       (∀ j < audio.length, audio'.val[j]? = some (limitOut_f32 p.threshold
-        (narrowLevel_f32 (runMem_f32 p.threshold p.a p.a_release p.beta 0 (mem_f32 s audio_buf
-          c_buf)
-          (audio.val.take (j + 1))).2.e) (audio.val.getD j zero_f32))) ∧
+        (narrowLevel_f32 (runMem_f32 p.threshold p.a p.a_release p.beta 0
+          (mem_f32 s audio_buf c_buf) (audio.val.take (j + 1))).2.e) (audio.val.getD j zero_f32))) ∧
       s'.position = s.position ∧ audio_buf' = audio_buf ∧ c_buf' = c_buf ⦄ := by
   apply WP.spec_mono (process_f32_spec p s audio_buf c_buf audio)
   rintro ⟨s', A', C', a'⟩ ⟨h, -, -⟩

@@ -3,7 +3,7 @@ module
 public import ConjureDSPLib.Compressor.Exact
 
 /-!
-# The compressor: facts shared by both precisions
+# The compressor: the detector's rounding error, on real numbers
 
 The rounding-error argument for the decoupled detector (eq. 17), on real numbers:
 `detectorRun_real` (the detector run over a list of inputs), `poleErr` (a bound on the rounding

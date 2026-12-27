@@ -48,15 +48,15 @@
 //! use conjure_dsp_lib::limiter;
 //!
 //! const N: usize = 64; // look-ahead, and latency, in samples
-//! let a = limiter::coeff_f32(N, 1.01);
+//! let a = limiter::coeff_f64(N, 1.01);
 //! let params = limiter::ParamsF32 {
 //!     threshold: 0.5,
 //!     a,
 //!     a_release: a / 50.0,
-//!     beta: limiter::beta_f32(a, N),
+//!     beta: limiter::beta_f64(a, N),
 //! };
-//! let mut state = limiter::StateF32::default();
-//! let (mut audio_buf, mut c_buf) = ([0.0_f32; N + 1], [0.0_f32; N + 1]);
+//! let mut state = limiter::StateF64::default();
+//! let (mut audio_buf, mut c_buf) = ([0.0_f32; N + 1], [0.0_f64; N + 1]);
 //!
 //! let mut block = [0.0_f32; 256]; // your audio
 //! limiter::process_f32(&params, &mut state, &mut audio_buf, &mut c_buf, &mut block);
@@ -139,7 +139,7 @@ pub struct ParamsF64 {
     pub beta: f64,
 }
 
-/// The state of one limiter channel besides its two buffers, in `f64`. `StateF64::default()` is
+/// The state of one limiter channel besides its two buffers, for `f64` and `f32` audio. `StateF64::default()` is
 /// the start: level 0, position 0.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct StateF64 {
@@ -213,12 +213,8 @@ fn window_max_f64(buf: &[f64], len: usize) -> f64 {
 /// The detector: the new level from the max filter's output `xmax` and the level `e` before it, or
 /// the larger of the two where that is infinite or NaN.
 #[inline]
-fn level_f64(p: &ParamsF64, xmax: f64, e: f64) -> f64 {
-    let (k, larger) = if xmax < e {
-        (p.a_release, e)
-    } else {
-        (p.a, xmax)
-    };
+fn level_f64(a: f64, a_release: f64, xmax: f64, e: f64) -> f64 {
+    let (k, larger) = if xmax < e { (a_release, e) } else { (a, xmax) };
     finite_or_f64(k * xmax + (1.0 - k) * e, larger)
 }
 
@@ -275,7 +271,7 @@ pub fn step_f64(
     };
     if len == 0 {
         // No storage: a look-ahead of 0.
-        state.e = level_f64(p, c, state.e);
+        state.e = level_f64(p.a, p.a_release, c, state.e);
         return limit_f64(p.threshold, state.e, x);
     }
     let w = state.position % len;
@@ -284,7 +280,7 @@ pub fn step_f64(
     // The next index holds the oldest sample, `len - 1` samples back.
     let next = if w + 1 == len { 0 } else { w + 1 };
     state.position = next;
-    state.e = level_f64(p, window_max_f64(c_buf, len), state.e);
+    state.e = level_f64(p.a, p.a_release, window_max_f64(c_buf, len), state.e);
     limit_f64(p.threshold, state.e, audio_buf[next])
 }
 
@@ -306,101 +302,19 @@ pub fn process_f64(
     }
 }
 
-/// The limiter's settings, in `f32`.
+/// The limiter's settings for `f32` audio: the threshold in `f32`, and the detector's coefficients in
+/// `f64`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ParamsF32 {
     /// The largest output size, at least 0; `+∞` turns the limiter into a pure delay.
     pub threshold: f32,
-    /// The detector's coefficient `a`, usually from [`coeff_f32`].
-    pub a: f32,
+    /// The detector's coefficient `a`, usually from [`coeff_f64`].
+    pub a: f64,
     /// The detector's coefficient while its level falls: `a` for the paper's limiter, or a smaller
     /// one (at least 0) for a slower release.
-    pub a_release: f32,
-    /// `(1 - a)^(N + 1)` for the look-ahead `N` in use, from [`beta_f32`].
-    pub beta: f32,
-}
-
-/// The state of one limiter channel besides its two buffers, in `f32`. `StateF32::default()` is
-/// the start: level 0, position 0.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct StateF32 {
-    /// The detector's level `e` after the last sample.
-    pub e: f32,
-    /// Where the next sample goes in both buffers.
-    pub position: usize,
-}
-
-/// The coefficient `a` for the look-ahead `N` = `lookahead` and the largest overshoot
-/// `α` = `overshoot`: `a = 1 - ((α - 1)/α)^(1/(N + 1))` (eq. 16), computed as
-/// `1.0 - pow((overshoot - 1.0)/overshoot, 1.0/(lookahead + 1.0))` with `lookahead` converted to
-/// `f32` (`limiter.coeff_f32_eq`).
-///
-/// For `overshoot > 1`. In exact arithmetic `0 < a < 1`, and `1/(1 - β)` with
-/// `β = (1 - a)^(N + 1)` is `α` (`limiter.coeff_real_overshoot`). The accuracy of libm's `pow` is
-/// not proved. Ask for less than 2 and check that `beta` is at most 1/2: that is where the level is
-/// proved to come in time.
-pub fn coeff_f32(lookahead: usize, overshoot: f32) -> f32 {
-    1.0 - libm::powf(
-        (overshoot - 1.0) / overshoot,
-        1.0 / (lookahead as f32 + 1.0),
-    )
-}
-
-/// `β = (1 - a)^(N + 1)` (eq. 13) for the look-ahead `N` = `lookahead`: `1.0 - a`, multiplied by
-/// `1.0 - a` another `N` times (`limiter.beta_f32_eq`).
-///
-/// For a finite `a` with `0 <= a <= 1` the result is between 0 and 1, and not below the exact power
-/// by more than `(3N + 2)·2^-24 + N·2^-150` (`limiter.betaPow_f32_ge`). For `a = 1` it is 0
-/// (`limiter.beta_f32_one`): then `c` is `|x|` itself for a finite `x` and a finite level at least
-/// 0 (`limiter.clipControl_f32_zero`). It takes `N` multiplications, so compute it when the
-/// settings change, not for every sample.
-pub fn beta_f32(a: f32, lookahead: usize) -> f32 {
-    let m = 1.0 - a;
-    let mut beta = m;
-    let mut i = 0;
-    while i < lookahead {
-        beta *= m;
-        i += 1;
-    }
-    beta
-}
-
-/// The clipping control: the detector input `c` for a sample of size `ax`, from the level `e`
-/// before it. A quotient that is infinite or NaN is not used.
-#[inline]
-fn clip_control_f32(ax: f32, e: f32, beta: f32) -> f32 {
-    let c = finite_or_f32((ax - beta * e) / (1.0 - beta), ax);
-    if c > ax {
-        c
-    } else {
-        ax
-    }
-}
-
-/// The max filter: the largest of `buf[0]`, …, `buf[len - 1]`, for `1 <= len <= buf.len()`.
-#[inline]
-fn window_max_f32(buf: &[f32], len: usize) -> f32 {
-    let mut m = buf[0];
-    let mut i = 1;
-    while i < len {
-        if buf[i] > m {
-            m = buf[i];
-        }
-        i += 1;
-    }
-    m
-}
-
-/// The detector: the new level from the max filter's output `xmax` and the level `e` before it, or
-/// the larger of the two where that is infinite or NaN.
-#[inline]
-fn level_f32(p: &ParamsF32, xmax: f32, e: f32) -> f32 {
-    let (k, larger) = if xmax < e {
-        (p.a_release, e)
-    } else {
-        (p.a, xmax)
-    };
-    finite_or_f32(k * xmax + (1.0 - k) * e, larger)
+    pub a_release: f64,
+    /// `(1 - a)^(N + 1)` for the look-ahead `N` in use, from [`beta_f64`].
+    pub beta: f64,
 }
 
 /// The output for the sample `x` and the level `e`: with `l` the larger of `e` and the size of `x`,
@@ -426,29 +340,31 @@ fn limit_f32(threshold: f32, e: f32, x: f32) -> f32 {
     }
 }
 
-/// One sample, in `f32`: takes the input `x` and returns the output for the input from `N`
-/// samples earlier. Changes the state and both buffers. See the module documentation.
+/// The level `e` rounded to `f32`, and `f32::MAX` where that is infinite or NaN: a level can be above
+/// `f32::MAX` when the samples are close to it, and an infinite one would silence the output.
+#[inline]
+fn narrow_level(e: f64) -> f32 {
+    finite_or_f32(e as f32, f32::MAX)
+}
+
+/// One sample of `f32` audio: takes the input `x` and returns the output for the input from `N`
+/// samples earlier. Changes the state and both buffers.
 ///
-/// With `L = min(audio_buf.len(), c_buf.len()) >= 1` and `w = position mod L`, it computes `c`,
-/// writes `x` at `audio_buf[w]` and `c` at `c_buf[w]`, moves `position` on to `(w + 1) mod L`,
-/// updates the level from the largest of `c_buf[0]`, …, `c_buf[L - 1]`, and takes the delayed
-/// sample `v = audio_buf[(w + 1) mod L]`. With `L = 0` it writes nothing and takes `v = x`. With
-/// `l` the larger of the level and `|v|`, it returns `v * (threshold / l)` (`v` where that is
-/// infinite or NaN), limited to `-threshold … threshold`, if `l > threshold`, and `v` otherwise
-/// (`limiter.step_f32_spec`). The maximum looks at all `L` elements for every sample.
-///
-/// In `c`, the size of an infinite or NaN `x` counts as 0, and an infinite or NaN quotient is
-/// replaced by that size; an infinite or NaN level is replaced by the larger of the maximum and the
-/// level before it.
+/// The detector is that of [`step_f64`] on `x as f64`: the state and `c_buf` become what
+/// [`step_f64`] makes them with the same coefficients. The delayed sample `v` stays in `f32`, and with
+/// `l` the larger of the level rounded to `f32` (`f32::MAX` where that is infinite) and `|v|`, it returns `v * (threshold / l)` (`v`
+/// where that is infinite or NaN), limited to `-threshold … threshold`, if `l > threshold`, and `v`
+/// otherwise (`limiter.step_f32_spec`).
 pub fn step_f32(
     p: &ParamsF32,
-    state: &mut StateF32,
+    state: &mut StateF64,
     audio_buf: &mut [f32],
-    c_buf: &mut [f32],
+    c_buf: &mut [f64],
     x: f32,
 ) -> f32 {
-    let ax = finite_or_f32(if x < 0.0 { -x } else { x }, 0.0);
-    let c = clip_control_f32(ax, state.e, p.beta);
+    let v = x as f64;
+    let ax = finite_or_f64(if v < 0.0 { -v } else { v }, 0.0);
+    let c = clip_control_f64(ax, state.e, p.beta);
     let len = if audio_buf.len() < c_buf.len() {
         audio_buf.len()
     } else {
@@ -456,8 +372,8 @@ pub fn step_f32(
     };
     if len == 0 {
         // No storage: a look-ahead of 0.
-        state.e = level_f32(p, c, state.e);
-        return limit_f32(p.threshold, state.e, x);
+        state.e = level_f64(p.a, p.a_release, c, state.e);
+        return limit_f32(p.threshold, narrow_level(state.e), x);
     }
     let w = state.position % len;
     audio_buf[w] = x;
@@ -465,18 +381,18 @@ pub fn step_f32(
     // The next index holds the oldest sample, `len - 1` samples back.
     let next = if w + 1 == len { 0 } else { w + 1 };
     state.position = next;
-    state.e = level_f32(p, window_max_f32(c_buf, len), state.e);
-    limit_f32(p.threshold, state.e, audio_buf[next])
+    state.e = level_f64(p.a, p.a_release, window_max_f64(c_buf, len), state.e);
+    limit_f32(p.threshold, narrow_level(state.e), audio_buf[next])
 }
 
-/// Limits `audio` in place, in `f32`: [`step_f32`] on each sample in order
-/// (`limiter.process_f32_spec`). The output is `N` samples behind the input. See the module
-/// documentation for the storage, the settings and the guarantee.
+/// Limits `f32` audio in place: [`step_f32`] on each sample in order (`limiter.process_f32_spec`).
+/// The output is `N` samples behind the input. See the module documentation for the storage, the
+/// settings and the guarantee.
 pub fn process_f32(
     p: &ParamsF32,
-    state: &mut StateF32,
+    state: &mut StateF64,
     audio_buf: &mut [f32],
-    c_buf: &mut [f32],
+    c_buf: &mut [f64],
     audio: &mut [f32],
 ) {
     // An index loop rather than an iterator, so that Aeneas can translate it.
@@ -492,10 +408,12 @@ mod tests {
     use super::*;
     use crate::noise;
 
+    /// The detector's unit roundoff.
+    const U: f64 = 1.0 / (1u64 << 53) as f64;
+
     /// The same tests for both precisions. `$u` is the unit roundoff.
     macro_rules! limiter_tests {
-        ($name:ident, $t:ident, $params:ident, $state:ident, $coeff:ident, $beta:ident,
-            $limit:ident, $step:ident, $process:ident, $fill:ident, $u:expr) => {
+        ($name:ident, $t:ident, $params:ident, $limit:ident, $step:ident, $process:ident, $fill:ident, $u:expr) => {
             mod $name {
                 use super::*;
 
@@ -506,19 +424,19 @@ mod tests {
 
                 /// Settings from a look-ahead and an overshoot, with the release at `release`
                 /// times `a`.
-                fn settings(threshold: $t, n: usize, overshoot: $t, release: $t) -> $params {
-                    let a = $coeff(n, overshoot);
+                fn settings(threshold: $t, n: usize, overshoot: f64, release: f64) -> $params {
+                    let a = coeff_f64(n, overshoot);
                     $params {
                         threshold,
                         a,
                         a_release: a * release,
-                        beta: $beta(a, n),
+                        beta: beta_f64(a, n),
                     }
                 }
 
                 /// Runs `audio` from the start state and zeroed buffers with look-ahead `n`.
-                fn run(p: &$params, n: usize, audio: &mut [$t]) -> $state {
-                    let mut state = $state::default();
+                fn run(p: &$params, n: usize, audio: &mut [$t]) -> StateF64 {
+                    let mut state = StateF64::default();
                     let (mut audio_buf, mut c_buf) = ([0.0; MAX_L], [0.0; MAX_L]);
                     $process(
                         p,
@@ -575,7 +493,7 @@ mod tests {
                 /// largest quotient of a delayed sample's size by the level when it comes out,
                 /// for the samples above the threshold.
                 fn largest(p: &$params, n: usize, audio: &[$t]) -> (f64, f64) {
-                    let mut state = $state::default();
+                    let mut state = StateF64::default();
                     let (mut audio_buf, mut c_buf) = ([0.0; MAX_L], [0.0; MAX_L]);
                     let (mut top, mut quotient) = (0.0f64, 0.0f64);
                     for i in 0..audio.len() {
@@ -589,7 +507,7 @@ mod tests {
                         assert!(y.is_finite() && state.e.is_finite());
                         top = top.max((y as f64).abs());
                         if i >= n && audio[i - n].abs() > p.threshold {
-                            quotient = quotient.max((audio[i - n] as f64).abs() / state.e as f64);
+                            quotient = quotient.max((audio[i - n] as f64).abs() / state.e);
                         }
                     }
                     (top, quotient)
@@ -598,10 +516,10 @@ mod tests {
                 #[test]
                 fn no_output_above_the_threshold() {
                     // The threshold is reached and never passed, and the level has reached every
-                    // sample in time, up to the proved factor 1 + 20·(N + 1)·u (computed in f64).
+                    // sample in time, up to the proved factor 1 + 20·(N + 1)·u.
                     // Without the clipping control (beta = 0) the level would come too late.
                     for n in [0, 1, 5, 20, 64] {
-                        let limit = 1.0 + 20.0 * (n as f64 + 1.0) * $u;
+                        let limit = 1.0 + 20.0 * (n as f64 + 1.0) * U;
                         for overshoot in [1.01, 1.5, 2.0] {
                             for release in [1.0, 0.1, 0.0] {
                                 for threshold in [1.0, 0.3, 0.7123] {
@@ -609,9 +527,9 @@ mod tests {
                                     // For an overshoot of 2 the computed beta can be just above
                                     // 1/2.
                                     if p.beta > 0.5 {
-                                        p.a += 4.0 * $t::EPSILON;
+                                        p.a += 4.0 * f64::EPSILON;
                                         p.a_release = p.a * release;
-                                        p.beta = $beta(p.a, n);
+                                        p.beta = beta_f64(p.a, n);
                                     }
                                     assert!(p.beta <= 0.5);
                                     let t = threshold as f64;
@@ -640,12 +558,12 @@ mod tests {
                     for round in 0..300 {
                         let mut r = [0.0; 200];
                         noise::$fill(3.0, &mut rng, &mut r);
-                        let mut state = $state {
-                            e: r[0],
+                        let mut state = StateF64 {
+                            e: r[0] as f64,
                             position: round,
                         };
                         let mut audio_buf: [$t; 21] = core::array::from_fn(|i| r[i]);
-                        let mut c_buf: [$t; 21] = core::array::from_fn(|i| r[30 + i].abs());
+                        let mut c_buf: [f64; 21] = core::array::from_fn(|i| r[30 + i].abs() as f64);
                         let mut p = settings(1.0, 20, 1.01, 1.0);
                         let mut len = 21;
                         for i in 0..200 {
@@ -653,9 +571,9 @@ mod tests {
                                 let v = |k: usize| r[(i + k) % 200].abs() / 3.0;
                                 p = $params {
                                     threshold: 0.01 + v(1),
-                                    a: v(2),
-                                    a_release: v(3),
-                                    beta: v(4),
+                                    a: v(2) as f64,
+                                    a_release: v(3) as f64,
+                                    beta: v(4) as f64,
                                 };
                                 len = (21.0 * v(5)) as usize;
                             }
@@ -683,20 +601,20 @@ mod tests {
                             let p = settings(0.7123, n, 1.05, release);
                             for which in 0..SIGNALS {
                                 let x = signal(which);
-                                let mut state = $state::default();
+                                let mut state = StateF64::default();
                                 let (mut audio_buf, mut c_buf) = ([0.0; MAX_L], [0.0; MAX_L]);
                                 let mut c = [0.0; LEN];
-                                let mut e: $t = 0.0;
+                                let mut e = 0.0f64;
                                 for i in 0..LEN {
-                                    let ax = x[i].abs();
+                                    let ax = x[i].abs() as f64;
                                     c[i] = ax.max((ax - p.beta * e) / (1.0 - p.beta));
                                     let from = i.saturating_sub(n);
                                     let xmax =
-                                        c[from..i + 1].iter().fold(0.0, |m: $t, v| m.max(*v));
+                                        c[from..i + 1].iter().fold(0.0, |m: f64, v| m.max(*v));
                                     let k = if xmax < e { p.a_release } else { p.a };
                                     e = k * xmax + (1.0 - k) * e;
                                     let old = if i >= n { x[i - n] } else { 0.0 };
-                                    let l = e.max(old.abs());
+                                    let l = (e as $t).max(old.abs());
                                     let g = if l > 0.7123 { 0.7123 / l } else { 1.0 };
                                     let y = (old * g).clamp(-0.7123, 0.7123);
                                     let got = $step(
@@ -724,7 +642,7 @@ mod tests {
                         settings(0.7123, n, 1.001, 1.0),
                         settings(0.7123, n, 1.99, 1.0),
                     );
-                    let mut state = $state::default();
+                    let mut state = StateF64::default();
                     let (mut audio_buf, mut c_buf) = ([0.0; 21], [0.0; 21]);
                     $step(&before, &mut state, &mut audio_buf, &mut c_buf, 8.0);
                     let mut y = [0.0; 20];
@@ -738,7 +656,7 @@ mod tests {
                     let n = 20;
                     let mut p = settings(1.0, n, 1.05, 0.1);
                     for which in 0..SIGNALS {
-                        let mut state = $state::default();
+                        let mut state = StateF64::default();
                         let (mut audio_buf, mut c_buf) = ([0.0; 21], [0.0; 21]);
                         for (i, x) in signal(which).into_iter().enumerate() {
                             p.threshold = [1.0, 0.1, 0.7123][(i / 7) % 3];
@@ -753,18 +671,18 @@ mod tests {
                     // Within the proved distance below, and as far above.
                     for n in [0, 1, 5, 20, 64] {
                         for a in [0.01, 0.2, 0.5, 0.9] {
-                            let q = 1.0 - (a as $t) as f64;
+                            let q = 1.0 - a;
                             let mut power = q;
                             for _ in 0..n {
                                 power *= q;
                             }
-                            let d = $beta(a as $t, n) as f64 - power;
-                            assert!(d.is_finite() && d.abs() <= (3.0 * n as f64 + 3.0) * $u);
+                            let d = beta_f64(a, n) - power;
+                            assert!(d.is_finite() && d.abs() <= (3.0 * n as f64 + 3.0) * U);
                         }
-                        assert_eq!($beta(1.0, n), 0.0);
-                        assert_eq!($beta(0.0, n), 1.0);
+                        assert_eq!(beta_f64(1.0, n), 0.0);
+                        assert_eq!(beta_f64(0.0, n), 1.0);
                     }
-                    assert_eq!($beta(0.5, 3), 0.0625);
+                    assert_eq!(beta_f64(0.5, 3), 0.0625);
                 }
 
                 #[test]
@@ -772,7 +690,7 @@ mod tests {
                     for n in [0, 3, 20] {
                         let p = settings(1.0, n, 1.25, 1.0);
                         for x in [1.0, -1.0, 0.75, -6.0] {
-                            let mut state = $state::default();
+                            let mut state = StateF64::default();
                             let (mut audio_buf, mut c_buf) = ([0.0; MAX_L], [0.0; MAX_L]);
                             $step(
                                 &p,
@@ -782,10 +700,11 @@ mod tests {
                                 x,
                             );
                             let x: $t = x;
+                            let x = x as f64;
                             assert_eq!(c_buf[0], x.abs() / (1.0 - p.beta));
                             // 1/(1 - beta) is the overshoot asked for.
-                            let ratio = (c_buf[0] / x.abs()) as f64;
-                            assert!((ratio - 1.25).abs() <= 1000.0 * $u);
+                            let ratio = c_buf[0] / x.abs();
+                            assert!((ratio - 1.25).abs() <= 1000.0 * U);
                         }
                     }
                 }
@@ -845,7 +764,7 @@ mod tests {
                         let end = run(&p, n, &mut whole);
                         for size in [1, 7, 64] {
                             let mut parts = x;
-                            let mut state = $state::default();
+                            let mut state = StateF64::default();
                             let (mut audio_buf, mut c_buf) = ([0.0; 21], [0.0; 21]);
                             for block in parts.chunks_mut(size) {
                                 $process(&p, &mut state, &mut audio_buf, &mut c_buf, block);
@@ -866,7 +785,7 @@ mod tests {
                     // position nor the other buffer.
                     for (la, lc) in [(0, 0), (0, 5), (5, 0)] {
                         let (mut audio_buf, mut c_buf) = ([7.0; 5], [7.0; 5]);
-                        let mut state = $state {
+                        let mut state = StateF64 {
                             e: 0.0,
                             position: 9,
                         };
@@ -891,8 +810,8 @@ mod tests {
                     for position in [0, 2, 4, 5, 1001, usize::MAX] {
                         let (mut audio_buf, mut c_buf) = ([0.0; 4], [0.0; 6]);
                         c_buf[4] = 1.0e9;
-                        c_buf[5] = $t::NAN;
-                        let mut state = $state { e: 0.0, position };
+                        c_buf[5] = f64::NAN;
+                        let mut state = StateF64 { e: 0.0, position };
                         let mut y = x;
                         $process(&p, &mut state, &mut audio_buf, &mut c_buf, &mut y);
                         assert_eq!(y, four);
@@ -900,7 +819,7 @@ mod tests {
                         assert!(c_buf[4] == 1.0e9 && c_buf[5].is_nan());
                     }
                     // An empty block changes nothing.
-                    let mut state = $state {
+                    let mut state = StateF64 {
                         e: 0.25,
                         position: 9,
                     };
@@ -916,7 +835,7 @@ mod tests {
                         threshold: 1.0,
                         a: 1.0,
                         a_release: 1.0,
-                        beta: $beta(1.0, n),
+                        beta: beta_f64(1.0, n),
                     };
                     let mut y = [0.5, 4.0, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5];
                     run(&p, n, &mut y);
@@ -930,7 +849,7 @@ mod tests {
                 #[test]
                 fn the_output_for_a_level_and_a_sample() {
                     let p = settings(0.5, 0, 1.01, 0.0);
-                    let mut state = $state {
+                    let mut state = StateF64 {
                         e: -0.0,
                         position: 0,
                     };
@@ -974,7 +893,7 @@ mod tests {
                                 }
                                 let end = run(&p, n, &mut got);
                                 assert_eq!(end, run(&p, n, &mut want));
-                                assert!(end.e.is_finite() && end.e > 0.7123);
+                                assert!(end.e.is_finite() && end.e as $t > 0.7123);
                                 for i in 0..40 {
                                     if i >= n && [first, first + 1, first + 9].contains(&(i - n)) {
                                         if bad.is_nan() {
@@ -1016,9 +935,6 @@ mod tests {
         double,
         f64,
         ParamsF64,
-        StateF64,
-        coeff_f64,
-        beta_f64,
         limit_f64,
         step_f64,
         process_f64,
@@ -1029,9 +945,6 @@ mod tests {
         single,
         f32,
         ParamsF32,
-        StateF32,
-        coeff_f32,
-        beta_f32,
         limit_f32,
         step_f32,
         process_f32,
@@ -1043,12 +956,71 @@ mod tests {
     fn coefficient_of_the_paper() {
         // The paper's example, N = 20 and an overshoot of 1.01 (§3.2), gives a = 0.1973.
         assert_eq!((coeff_f64(20, 1.01) * 1.0e4).round(), 1973.0);
-        assert_eq!((coeff_f32(20, 1.01) * 1.0e4).round(), 1973.0);
         // N = 0: a = 1 - (α - 1)/α = 1/α.
         assert_eq!(coeff_f64(0, 2.0), 0.5);
-        assert_eq!(coeff_f32(0, 2.0), 0.5);
         // The computed pair gives β = (α - 1)/α = 1/101.
         assert!((beta_f64(coeff_f64(20, 1.01), 20) - 1.0 / 101.0).abs() < 1.0e-15);
-        assert!((beta_f32(coeff_f32(20, 1.01), 20) as f64 - 1.0 / 101.0).abs() < 1.0e-6);
+    }
+
+    #[test]
+    fn the_f32_detector_is_the_f64_one() {
+        // The same level, position and `c` for the same samples, bad ones included.
+        let n = 20;
+        let a = coeff_f64(n, 1.01);
+        let (a_release, beta) = (a * 0.001, beta_f64(a, n));
+        let p = ParamsF32 {
+            threshold: 0.5,
+            a,
+            a_release,
+            beta,
+        };
+        let q = ParamsF64 {
+            threshold: 0.5,
+            a,
+            a_release,
+            beta,
+        };
+        let mut rng = noise::LcgState::new(3);
+        let mut x = [0.0_f32; 4000];
+        noise::fill_f32(2.0, &mut rng, &mut x);
+        x[100] = f32::NAN;
+        x[200] = f32::INFINITY;
+        x[201] = f32::MAX;
+        for len in [0, 1, n + 1] {
+            let (mut s, mut t) = (StateF64::default(), StateF64::default());
+            let (mut b32, mut b64) = ([0.0_f32; 21], [0.0_f64; 21]);
+            let (mut c, mut d) = ([0.0; 21], [0.0; 21]);
+            for v in x {
+                step_f32(&p, &mut s, &mut b32[..len], &mut c[..len], v);
+                step_f64(&q, &mut t, &mut b64[..len], &mut d[..len], v as f64);
+                assert!(s.e.is_finite() && c.iter().all(|c| c.is_finite()));
+                assert_eq!((s, c), (t, d));
+            }
+        }
+    }
+
+    #[test]
+    fn long_f32_releases_reach_a_gain_of_1() {
+        // A loud second, then a level just below the threshold, at 48 kHz: after 40 release times
+        // the samples come out unchanged.
+        let n = 20;
+        let a = coeff_f64(n, 1.01);
+        for release in [0.1, 1.0] {
+            let p = ParamsF32 {
+                threshold: 0.5,
+                a,
+                a_release: 1.0 - libm::exp(-1.0 / (release * 48_000.0)),
+                beta: beta_f64(a, n),
+            };
+            let mut state = StateF64::default();
+            let (mut audio_buf, mut c_buf) = ([0.0; 21], [0.0; 21]);
+            let mut y = 0.0;
+            for i in 0..48_000 + (40.0 * release * 48_000.0) as usize {
+                let x = if i < 48_000 { 2.0 } else { 0.4999 };
+                y = step_f32(&p, &mut state, &mut audio_buf, &mut c_buf, x);
+                assert!(y <= 0.5);
+            }
+            assert_eq!(y, 0.4999);
+        }
     }
 }

@@ -155,7 +155,7 @@ structure complex.QuadRootsF32 where
   x2 : complex.ComplexF32
 
 /-- [conjure_dsp_lib::biquad::CoeffsF64]
-    Source: 'src/biquad.rs', lines 382:0-393:1
+    Source: 'src/biquad.rs', lines 381:0-392:1
     Visibility: public -/
 structure biquad.CoeffsF64 where
   b0 : Float
@@ -163,6 +163,13 @@ structure biquad.CoeffsF64 where
   b2 : Float
   a1 : Float
   a2 : Float
+
+/-- [conjure_dsp_lib::biquad::StateF64]
+    Source: 'src/biquad.rs', lines 471:0-476:1
+    Visibility: public -/
+structure biquad.StateF64 where
+  s1 : Float
+  s2 : Float
 
 /-- [conjure_dsp_lib::biquad::CoeffsF32]
     Source: 'src/biquad.rs', lines 501:0-512:1
@@ -174,22 +181,15 @@ structure biquad.CoeffsF32 where
   a1 : Float32
   a2 : Float32
 
-/-- [conjure_dsp_lib::biquad::StateF64]
-    Source: 'src/biquad.rs', lines 472:0-477:1
-    Visibility: public -/
-structure biquad.StateF64 where
-  s1 : Float
-  s2 : Float
-
 /-- [conjure_dsp_lib::biquad::StateF32]
-    Source: 'src/biquad.rs', lines 572:0-577:1
+    Source: 'src/biquad.rs', lines 531:0-536:1
     Visibility: public -/
 structure biquad.StateF32 where
   s1 : Float32
   s2 : Float32
 
 /-- [conjure_dsp_lib::biquad::Df1StateF64]
-    Source: 'src/biquad.rs', lines 671:0-680:1
+    Source: 'src/biquad.rs', lines 630:0-639:1
     Visibility: public -/
 structure biquad.Df1StateF64 where
   x1 : Float
@@ -198,7 +198,7 @@ structure biquad.Df1StateF64 where
   y2 : Float
 
 /-- [conjure_dsp_lib::biquad::Df1StateF32]
-    Source: 'src/biquad.rs', lines 735:0-744:1
+    Source: 'src/biquad.rs', lines 694:0-703:1
     Visibility: public -/
 structure biquad.Df1StateF32 where
   x1 : Float32
@@ -334,7 +334,7 @@ structure noise.LcgState where
   s : Std.U32
 
 /-- [conjure_dsp_lib::output_stage::PanLaw]
-    Source: 'src/output_stage.rs', lines 132:0-138:1
+    Source: 'src/output_stage.rs', lines 145:0-151:1
     Visibility: public -/
 @[discriminant isize]
 inductive output_stage.PanLaw where
@@ -342,20 +342,20 @@ inductive output_stage.PanLaw where
 | ConstantPower : output_stage.PanLaw
 
 /-- [conjure_dsp_lib::output_stage::OutputStateF64]
-    Source: 'src/output_stage.rs', lines 143:0-155:1
+    Source: 'src/output_stage.rs', lines 156:0-168:1
     Visibility: public -/
 structure output_stage.OutputStateF64 where
-  law : output_stage.PanLaw
+  blend : linear_smoother.StateF64
   gain : linear_smoother.StateF64
   pan : linear_smoother.StateF64
   sign_left : linear_smoother.StateF64
   sign_right : linear_smoother.StateF64
 
 /-- [conjure_dsp_lib::output_stage::OutputStateF32]
-    Source: 'src/output_stage.rs', lines 160:0-172:1
+    Source: 'src/output_stage.rs', lines 173:0-185:1
     Visibility: public -/
 structure output_stage.OutputStateF32 where
-  law : output_stage.PanLaw
+  blend : linear_smoother.StateF32
   gain : linear_smoother.StateF32
   pan : linear_smoother.StateF32
   sign_left : linear_smoother.StateF32
@@ -389,7 +389,7 @@ structure special.jacobi.SnCnDnF32 where
   dn : Float32
 
 /-- [conjure_dsp_lib::svf::Shape]
-    Source: 'src/svf.rs', lines 79:0-96:1
+    Source: 'src/svf.rs', lines 89:0-106:1
     Visibility: public -/
 @[discriminant isize]
 inductive svf.Shape where
@@ -403,7 +403,7 @@ inductive svf.Shape where
 | HighShelf : svf.Shape
 
 /-- [conjure_dsp_lib::svf::CoeffsF64]
-    Source: 'src/svf.rs', lines 100:0-114:1
+    Source: 'src/svf.rs', lines 110:0-124:1
     Visibility: public -/
 structure svf.CoeffsF64 where
   g : Float
@@ -414,14 +414,14 @@ structure svf.CoeffsF64 where
   m_lp : Float
 
 /-- [conjure_dsp_lib::svf::StateF64]
-    Source: 'src/svf.rs', lines 227:0-232:1
+    Source: 'src/svf.rs', lines 238:0-243:1
     Visibility: public -/
 structure svf.StateF64 where
   s1 : Float
   s2 : Float
 
 /-- [conjure_dsp_lib::svf::CoeffsF32]
-    Source: 'src/svf.rs', lines 259:0-273:1
+    Source: 'src/svf.rs', lines 270:0-284:1
     Visibility: public -/
 structure svf.CoeffsF32 where
   g : Float32
@@ -432,7 +432,7 @@ structure svf.CoeffsF32 where
   m_lp : Float32
 
 /-- [conjure_dsp_lib::svf::StateF32]
-    Source: 'src/svf.rs', lines 386:0-391:1
+    Source: 'src/svf.rs', lines 398:0-403:1
     Visibility: public -/
 structure svf.StateF32 where
   s1 : Float32

@@ -6,6 +6,7 @@ public import ConjureDSPLib.Code.Funs
 public import ConjureDSPLib.FloatFacts
 public import ConjureDSPLib.FmaFacts
 public import ConjureDSPLib.Cast
+public import ConjureDSPLib.CastToF32
 public import ConjureDSPLib.Gain.SpecF64
 public import ConjureDSPLib.Gain.SpecF32
 public import ConjureDSPLib.Gain.Line
@@ -84,14 +85,11 @@ public import ConjureDSPLib.Biquad.Exact
 public import ConjureDSPLib.Biquad.FirstOrder
 public import ConjureDSPLib.Biquad.CookbookExact
 public import ConjureDSPLib.Biquad.CookbookF64
-public import ConjureDSPLib.Biquad.CookbookF32
 public import ConjureDSPLib.Biquad.MatchedRoots
 public import ConjureDSPLib.Biquad.MatchedStable
-public import ConjureDSPLib.Biquad.MatchedStableF32
 public import ConjureDSPLib.Biquad.MatchedStableF64
 public import ConjureDSPLib.Biquad.MatchedExact
 public import ConjureDSPLib.Biquad.MatchedF64
-public import ConjureDSPLib.Biquad.MatchedF32
 public import ConjureDSPLib.Biquad.Df1
 public import ConjureDSPLib.Biquad.Df1Block
 public import ConjureDSPLib.Biquad.Df1SpecF64
@@ -100,6 +98,9 @@ public import ConjureDSPLib.Biquad.Df1BlockF64
 public import ConjureDSPLib.Biquad.Df1BlockF32
 public import ConjureDSPLib.Biquad.Df1FmaF64
 public import ConjureDSPLib.Biquad.Df1FmaF32
+public import ConjureDSPLib.Biquad.Mixed
+public import ConjureDSPLib.Biquad.MixedF32
+public import ConjureDSPLib.Biquad.MixedFmaF32
 public import ConjureDSPLib.Svf.SpecF64
 public import ConjureDSPLib.Svf.SpecF32
 public import ConjureDSPLib.Svf.Block

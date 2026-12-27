@@ -899,12 +899,12 @@ mod tests {
         let mut s = StateF64::default();
         let mut b = StateF64::default();
         for i in 0..100_000 {
-            let aa = rng.unit() as f64;
-            let ar = rng.unit() as f64;
+            let aa = rng.unit();
+            let ar = rng.unit();
             let x = if i % 7 == 0 {
                 0.0
             } else {
-                40.0 * rng.unit() as f64
+                40.0 * rng.unit()
             };
             let y = detector_step_f64(aa, ar, &mut s, x);
             assert!(y >= 0.0 && s.y1 >= x, "{y} {} {x}", s.y1);

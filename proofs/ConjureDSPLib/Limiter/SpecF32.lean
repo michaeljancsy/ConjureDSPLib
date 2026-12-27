@@ -1,30 +1,27 @@
 module
 
-public import ConjureDSPLib.Code.Funs
 public import ConjureDSPLib.Limiter.ModelF32
-public import ConjureDSPLib.Special.Basic
+public import ConjureDSPLib.Limiter.SpecF64
 
 /-!
-# The limiter in f32: what the translated Rust does
+# The limiter on f32 audio: what the translated Rust does
 
-About the functions of `src/limiter.rs`, as Aeneas translated them. Write `L` for the smaller of the
-two buffers' lengths, `N = L - 1` for the look-ahead (`L ≥ 1`), `n` for the number of audio samples
-and `H = (audio_buf.take L).rotate position ++ audio` for the first `L` elements of the audio buffer
-in time order, oldest first, followed by the input. This file proves:
+About the `f32` functions of `src/limiter.rs`, as Aeneas translated them. Write `L` for the smaller
+of the two buffers' lengths, `N = L - 1` for the look-ahead (`L ≥ 1`), `n` for the number of audio
+samples and `H = (audio_buf.take L).rotate position ++ audio` for the first `L` elements of the
+audio buffer in time order, oldest first, followed by the input. This file proves:
 
-1. `coeff_f32_eq`, `beta_f32_eq`: the two coefficient functions never fail and compute exactly the
-   stated operations (`coeff_f32` with `libm::powf` unknown).
-2. `clip_control_f32_eq`, `level_f32_eq`, `limit_f32_eq`, `window_max_f32_eq`: the same for the
-   helpers.
-3. `step_f32_spec`, `process_f32_spec`: for every setting, state, buffers and input, one sample and
+1. `limit_f32_eq`, `narrow_level_f32_eq`: the two `f32` helpers never fail and compute exactly the
+   stated operations. The detector's helpers are those of `SpecF64.lean`.
+2. `step_f32_spec`, `process_f32_spec`: for every setting, state, buffers and input, one sample and
    a block never fail and give exactly the outputs, state and buffers of `stepMem_f32` and
    `runMem_f32` (`ModelF32.lean`). `step_f32_ok`, `process_f32_ok`: they never fail.
-4. `process_f32_history`: output sample `j` is `limitOut_f32` of `H[j + 1]`, which entered `N`
-   samples before input sample `j`, and the level after input sample `j`; the new position is
-   `(position + n) mod L`; and the audio buffer holds the last `L` elements of `H`.
-5. `process_f32_append`: two blocks give exactly what one joined block gives.
-6. `process_f32_inf_threshold`: with the threshold `+∞`, output sample `j` is exactly `H[j + 1]`.
-7. `process_f32_empty_buffer`: with an empty buffer, a look-ahead of 0.
+3. `process_f32_history`: output sample `j` is `limitOut_f32` of `H[j + 1]`, which entered `N`
+   samples before input sample `j`, and the level after input sample `j`, rounded to binary32; the
+   new position is `(position + n) mod L`; and the audio buffer holds the last `L` elements of `H`.
+4. `process_f32_append`: two blocks give exactly what one joined block gives.
+5. `process_f32_inf_threshold`: with the threshold `+∞`, output sample `j` is exactly `H[j + 1]`.
+6. `process_f32_empty_buffer`: with an empty buffer, a look-ahead of 0.
 -/
 
 @[expose] public section
@@ -35,64 +32,7 @@ namespace conjure_dsp_lib.limiter
 
 open complex (one_f32 zero_f32)
 
-/-! ## The coefficients -/
-
-/-- **`coeff_f32`** never fails and returns `1 - powf((α - 1)/α, 1/(N + 1))` in binary32, with `N`
-converted to `f32` and `pow` the model of `libm::powf`. -/
-theorem coeff_f32_eq (lookahead : Std.Usize) (overshoot : Float32) :
-    coeff_f32 lookahead overshoot = ok (one_f32 - libm.powModel_f32
-      ((overshoot - one_f32) / overshoot)
-      (one_f32 / (UScalar.toFloat32 lookahead + one_f32))) := by
-  simp only [coeff_f32, libm.math.powf.powf, lift, bind_ok]
-  rfl
-
-/-- `1 - a` multiplied by itself `n` times, from the left, in binary32. -/
-def betaPow_f32 (a : Float32) : ℕ → Float32
-  | 0 => one_f32 - a
-  | n + 1 => betaPow_f32 a n * (one_f32 - a)
-
-/-- **`beta_f32`** never fails and returns `(1 - a) * (1 - a) * …`, `N` multiplications in binary32,
-from left to right. -/
-theorem beta_f32_eq (a : Float32) (lookahead : Std.Usize) :
-    beta_f32 a lookahead = ok (betaPow_f32 a lookahead.val) := by
-  apply special.eq_ok_of_spec
-  unfold beta_f32 beta_f32_loop
-  apply loop.spec_decr_nat (fun x => lookahead.val - x.2.val)
-    (fun x => x.2.val ≤ lookahead.val ∧ x.1 = betaPow_f32 a x.2.val)
-  · rintro ⟨b, i⟩ ⟨hi, hb⟩
-    simp only at hi hb
-    simp only [beta_f32_loop.body]
-    split
-    · rename_i h
-      have h' : i.val < lookahead.val := by scalar_tac
-      step*
-      refine ⟨by omega, ?_, by omega⟩
-      rw [i1_post, betaPow_f32, ← hb]
-      rfl
-    · rename_i h
-      have h' : i.val = lookahead.val := by scalar_tac
-      simp only [WP.spec_ok]
-      rw [hb, h']
-  · exact ⟨by simp, by simp [betaPow_f32]; rfl⟩
-
 /-! ## The helpers -/
-
-/-- `clip_control_f32` never fails and returns `clipControl_f32`. -/
-theorem clip_control_f32_eq (ax e β : Float32) :
-    clip_control_f32 ax e β = ok (clipControl_f32 ax e β) := by
-  unfold clip_control_f32
-  simp only [compressor.finite_or_f32_eq, bind_ok, delay.ite_ok]
-  rfl
-
-/-- `level_f32` never fails and returns `levelStep_f32`. -/
-theorem level_f32_eq (p : ParamsF32) (xmax e : Float32) :
-    level_f32 p xmax e = ok (levelStep_f32 p.a p.a_release xmax e) := by
-  unfold level_f32 levelStep_f32
-  by_cases h : xmax < e
-  · simp only [h, ↓reduceIte, bind_ok, compressor.finite_or_f32_eq]
-    rfl
-  · simp only [h, ↓reduceIte, bind_ok, compressor.finite_or_f32_eq]
-    rfl
 
 /-- `limit_f32` never fails and returns `limitOut_f32`. -/
 theorem limit_f32_eq (T e x : Float32) : limit_f32 T e x = ok (limitOut_f32 T e x) := by
@@ -100,66 +40,20 @@ theorem limit_f32_eq (T e x : Float32) : limit_f32 T e x = ok (limitOut_f32 T e 
   simp only [delay.ite_ok, bind_ok, compressor.finite_or_f32_eq]
   rfl
 
-/-- `window_max_f32` with `1 ≤ len ≤ buf.length` never fails and returns the maximum of the first
-`len` elements. -/
-theorem window_max_f32_eq (buf : Slice Float32) (len : Std.Usize) (h1 : 1 ≤ len.val)
-    (h2 : len.val ≤ buf.length) :
-    window_max_f32 buf len = ok (windowMax_f32 (buf.val.take len.val)) := by
-  apply special.eq_ok_of_spec
-  have h2' : len.val ≤ buf.val.length := h2
-  -- The maximum of the first `k + 1` elements, one element at a time.
-  have hstep : ∀ k, (hk : k < buf.val.length) → 1 ≤ k →
-      windowMax_f32 (buf.val.take (k + 1)) =
-        if buf.val[k] > windowMax_f32 (buf.val.take k) then buf.val[k]
-        else windowMax_f32 (buf.val.take k) := by
-    intro k hk hk1
-    rw [List.take_succ_eq_append_getElem hk]
-    cases hb : buf.val.take k with
-    | nil =>
-      have := congrArg List.length hb
-      rw [List.length_take, List.length_nil] at this
-      omega
-    | cons v l =>
-      simp only [windowMax_f32, List.cons_append, List.foldl_append, List.foldl_cons,
-        List.foldl_nil]
-      rfl
-  unfold window_max_f32
-  apply WP.spec_bind (Slice.index_usize_spec buf 0#usize (by scalar_tac))
-  intro m hm
-  unfold window_max_f32_loop
-  apply loop.spec_decr_nat (fun x => len.val - x.2.val)
-    (fun x => 1 ≤ x.2.val ∧ x.2.val ≤ len.val ∧ x.1 = windowMax_f32 (buf.val.take x.2.val))
-  · rintro ⟨m, i⟩ ⟨hi1, hi, hm⟩
-    simp only at hi1 hi hm
-    simp only [window_max_f32_loop.body, delay.ite_ok]
-    split
-    · rename_i h
-      have h' : i.val < len.val := by scalar_tac
-      step*
-      refine ⟨by omega, by omega, ?_, by omega⟩
-      rw [i1_post, hstep i.val (by omega) hi1, ← hm, fl_post]
-    · rename_i h
-      have h' : i.val = len.val := by scalar_tac
-      simp only [WP.spec_ok]
-      rw [hm, h']
-  · refine ⟨by simp, by simpa using h1, ?_⟩
-    have hfirst : ∀ l : List Float32, (h : 0 < l.length) → l[0] = windowMax_f32 (l.take 1) := by
-      intro l h
-      cases l with
-      | nil => exact absurd h (Nat.lt_irrefl 0)
-      | cons v l => rfl
-    rw [hm]
-    exact hfirst buf.val (by omega)
+/-- `narrow_level_f32` never fails and returns `narrowLevel_f32`. -/
+theorem narrow_level_f32_eq (e : Float) : narrow_level_f32 e = ok (narrowLevel_f32 e) := by
+  simp only [narrow_level_f32, lift, bind_ok, compressor.finite_or_f32_eq, narrowLevel_f32]
 
 /-! ## One sample and a block -/
 
 /-- The memory made of a state and the two buffers. -/
-def mem_f32 (s : StateF32) (audio_buf c_buf : Slice Float32) : MemoryF32 :=
+def mem_f32 (s : StateF64) (audio_buf : Slice Float32) (c_buf : Slice Float) : MemoryF32 :=
   { e := s.e, position := s.position.val, audio := audio_buf.val, c := c_buf.val }
 
 /-- **One sample**: `step_f32` never fails, and returns exactly the output and memory of
 `stepMem_f32`, with `L = min audio_buf.length c_buf.length`. -/
-theorem step_f32_spec (p : ParamsF32) (s : StateF32) (audio_buf c_buf : Slice Float32)
+theorem step_f32_spec (p : ParamsF32) (s : StateF64) (audio_buf : Slice Float32)
+    (c_buf : Slice Float)
     (x : Float32) :
     step_f32 p s audio_buf c_buf x ⦃ fun r =>
       (r.1, mem_f32 r.2.1 r.2.2.1 r.2.2.2) =
@@ -167,10 +61,12 @@ theorem step_f32_spec (p : ParamsF32) (s : StateF32) (audio_buf c_buf : Slice Fl
           (mem_f32 s audio_buf c_buf) x ∧
       r.2.2.1.length = audio_buf.length ∧ r.2.2.2.length = c_buf.length ⦄ := by
   unfold step_f32
-  simp only [delay.ite_ok, clip_control_f32_eq, bind_ok, level_f32_eq, limit_f32_eq,
-    compressor.finite_or_f32_eq]
-  have hsize : compressor.finiteOr_f32 (if x < Float32.ofBits 0 then Float32.neg x else x)
-      (Float32.ofBits 0) = input_f32 x := rfl
+  simp only [delay.ite_ok, lift, clip_control_f64_eq, bind_ok, level_f64_eq, limit_f32_eq,
+    narrow_level_f32_eq, compressor.finite_or_f64_eq]
+  have hsize : compressor.finiteOr_f64
+      (if Float32.castToFloat x < Float.ofBits 0 then Float.neg (Float32.castToFloat x)
+        else Float32.castToFloat x)
+      (Float.ofBits 0) = input_f64 (Float32.castToFloat x) := rfl
   rw [hsize]
   have hlen : (if Slice.len audio_buf < Slice.len c_buf then Slice.len audio_buf
       else Slice.len c_buf).val = min audio_buf.length c_buf.length := by
@@ -206,7 +102,7 @@ theorem step_f32_spec (p : ParamsF32) (s : StateF32) (audio_buf c_buf : Slice Fl
     generalize (if i2 = len then 0#usize else i2) = next at hnext ⊢
     have hnl : next.val < len.val := by rw [hnext]; exact Nat.mod_lt _ h0
     subst hA' hC'
-    rw [window_max_f32_eq _ len h0 (by simpa using hC)]
+    rw [window_max_f64_eq _ len h0 (by simpa using hC)]
     simp only [bind_ok]
     apply WP.spec_bind (Slice.index_usize_spec _ next (by simp only [Slice.set_length]; omega))
     intro y hy
@@ -218,8 +114,9 @@ theorem step_f32_spec (p : ParamsF32) (s : StateF32) (audio_buf c_buf : Slice Fl
       rw [List.length_set]; exact lt_of_lt_of_le hnl hA)]
 
 /-- The loop of `process_f32`, started at sample `i` with the first `i` samples done. -/
-private theorem process_f32_loop_spec (p : ParamsF32) (s : StateF32)
-    (audio_buf c_buf audio : Slice Float32) :
+private theorem process_f32_loop_spec (p : ParamsF32) (s : StateF64)
+    (audio_buf : Slice Float32) (c_buf : Slice Float)
+    (audio : Slice Float32) :
     process_f32_loop p s audio_buf c_buf audio 0#usize ⦃ fun r =>
       (r.2.2.2.val, mem_f32 r.1 r.2.1 r.2.2.1) =
         runMem_f32 p.threshold p.a p.a_release p.beta (min audio_buf.length c_buf.length)
@@ -290,7 +187,9 @@ private theorem process_f32_loop_spec (p : ParamsF32) (s : StateF32)
 /-- **A block of samples.** For every state, every two buffers and every block, `process_f32` never
 fails; its output samples and the memory it leaves are exactly those of `runMem_f32`, with
 `L = min audio_buf.length c_buf.length`; and the lengths of the buffers do not change. -/
-theorem process_f32_spec (p : ParamsF32) (s : StateF32) (audio_buf c_buf audio : Slice Float32) :
+theorem process_f32_spec (p : ParamsF32) (s : StateF64) (audio_buf : Slice Float32)
+    (c_buf : Slice Float)
+    (audio : Slice Float32) :
     process_f32 p s audio_buf c_buf audio ⦃ s' audio_buf' c_buf' audio' =>
       (audio'.val, mem_f32 s' audio_buf' c_buf') =
         runMem_f32 p.threshold p.a p.a_release p.beta (min audio_buf.length c_buf.length)
@@ -301,13 +200,16 @@ theorem process_f32_spec (p : ParamsF32) (s : StateF32) (audio_buf c_buf audio :
   simpa only [WP.uncurry'_pair] using h
 
 /-- `process_f32` never fails, for every setting, state, buffers and block. -/
-theorem process_f32_ok (p : ParamsF32) (s : StateF32) (audio_buf c_buf audio : Slice Float32) :
+theorem process_f32_ok (p : ParamsF32) (s : StateF64) (audio_buf : Slice Float32)
+    (c_buf : Slice Float)
+    (audio : Slice Float32) :
     ∃ r, process_f32 p s audio_buf c_buf audio = ok r := by
   obtain ⟨r, hr, -⟩ := delay.exists_ok_of_spec (process_f32_spec p s audio_buf c_buf audio)
   exact ⟨r, hr⟩
 
 /-- `step_f32` never fails, for every setting, state, buffers and sample. -/
-theorem step_f32_ok (p : ParamsF32) (s : StateF32) (audio_buf c_buf : Slice Float32) (x : Float32) :
+theorem step_f32_ok (p : ParamsF32) (s : StateF64) (audio_buf : Slice Float32) (c_buf : Slice Float)
+    (x : Float32) :
     ∃ r, step_f32 p s audio_buf c_buf x = ok r := by
   obtain ⟨r, hr, -⟩ := delay.exists_ok_of_spec (step_f32_spec p s audio_buf c_buf x)
   exact ⟨r, hr⟩
@@ -316,18 +218,20 @@ theorem step_f32_ok (p : ParamsF32) (s : StateF32) (audio_buf c_buf : Slice Floa
 `n = audio.length` and `H = (audio_buf.take L).rotate position ++ audio` (the audio buffer in time
 order, then the input). `process_f32` never fails, and:
 - for every `j < n`, output sample `j` is `limitOut_f32` of `H[j + 1]`, the sample that entered `N`
-  samples before input sample `j`, and the level after `j + 1` samples;
+  samples before input sample `j`, and the level after `j + 1` samples, rounded to binary32;
 - the new position is `(position + n) mod L`, or `position` for an empty block;
 - the first `L` elements of the new audio buffer, in time order from the new position, are the last
   `L` elements of `H`. -/
-theorem process_f32_history (p : ParamsF32) (s : StateF32) (audio_buf c_buf audio : Slice Float32)
+theorem process_f32_history (p : ParamsF32) (s : StateF64) (audio_buf : Slice Float32)
+    (c_buf : Slice Float)
+    (audio : Slice Float32)
     (hL : 0 < min audio_buf.length c_buf.length) :
     process_f32 p s audio_buf c_buf audio ⦃ s' audio_buf' _ audio' =>
       audio'.length = audio.length ∧
       (∀ j < audio.length, audio'.val[j]? = some
-        (limitOut_f32 p.threshold (runMem_f32 p.threshold p.a p.a_release p.beta
+        (limitOut_f32 p.threshold (narrowLevel_f32 (runMem_f32 p.threshold p.a p.a_release p.beta
             (min audio_buf.length c_buf.length) (mem_f32 s audio_buf c_buf)
-            (audio.val.take (j + 1))).2.e
+            (audio.val.take (j + 1))).2.e)
           (((audio_buf.val.take (min audio_buf.length c_buf.length)).rotate s.position.val ++
             audio.val).getD (j + 1) zero_f32))) ∧
       s'.position.val = (if audio.length = 0 then s.position.val
@@ -365,8 +269,9 @@ theorem process_f32_history (p : ParamsF32) (s : StateF32) (audio_buf c_buf audi
 `audio₁`, then on `audio₂` with the state and buffers the first call returned, never fails; neither
 does one call on `audio`; the two calls end with the same level, position and buffers as the one
 call, and their output samples, joined, are its output samples. -/
-theorem process_f32_append (p : ParamsF32) (s : StateF32)
-    (audio_buf c_buf audio₁ audio₂ audio : Slice Float32)
+theorem process_f32_append (p : ParamsF32) (s : StateF64)
+    (audio_buf : Slice Float32) (c_buf : Slice Float)
+    (audio₁ audio₂ audio : Slice Float32)
     (haudio : audio.val = audio₁.val ++ audio₂.val) :
     process_f32 p s audio_buf c_buf audio₁ ⦃ s₁ A₁ C₁ out₁ =>
       process_f32 p s₁ A₁ C₁ audio₂ ⦃ s₂ A₂ C₂ out₂ =>
@@ -393,8 +298,9 @@ theorem process_f32_append (p : ParamsF32) (s : StateF32)
 Output sample `j` is `H[j + 1]` exactly, the sample that entered `N = L - 1` samples before input
 sample `j`, for every input and every other setting. -/
 theorem process_f32_inf_threshold (p : ParamsF32)
-    (hT : p.threshold.toModel.unpack = .infinity .positive) (s : StateF32)
-    (audio_buf c_buf audio : Slice Float32) (hL : 0 < min audio_buf.length c_buf.length) :
+    (hT : p.threshold.toModel.unpack = .infinity .positive) (s : StateF64)
+    (audio_buf : Slice Float32) (c_buf : Slice Float)
+    (audio : Slice Float32) (hL : 0 < min audio_buf.length c_buf.length) :
     process_f32 p s audio_buf c_buf audio ⦃ _ _ _ audio' =>
       ∀ j < audio.length, audio'.val[j]? = some
         (((audio_buf.val.take (min audio_buf.length c_buf.length)).rotate s.position.val ++
@@ -407,14 +313,15 @@ theorem process_f32_inf_threshold (p : ParamsF32)
   exact runMem_f32_inf hT _ _ _ hL _ (Nat.min_le_left _ _) _ j hj
 
 /-- **An empty buffer.** With `min audio_buf.length c_buf.length = 0`, output sample `j` is
-`limitOut_f32` of input sample `j` and the level after `j + 1` samples: a look-ahead of 0. The
-buffers and the position do not change. -/
-theorem process_f32_empty_buffer (p : ParamsF32) (s : StateF32)
-    (audio_buf c_buf audio : Slice Float32) (hL : min audio_buf.length c_buf.length = 0) :
+`limitOut_f32` of input sample `j` and the level after `j + 1` samples, rounded to binary32: a
+look-ahead of 0. The buffers and the position do not change. -/
+theorem process_f32_empty_buffer (p : ParamsF32) (s : StateF64)
+    (audio_buf : Slice Float32) (c_buf : Slice Float)
+    (audio : Slice Float32) (hL : min audio_buf.length c_buf.length = 0) :
     process_f32 p s audio_buf c_buf audio ⦃ s' audio_buf' c_buf' audio' =>
       (∀ j < audio.length, audio'.val[j]? = some (limitOut_f32 p.threshold
-        (runMem_f32 p.threshold p.a p.a_release p.beta 0 (mem_f32 s audio_buf c_buf)
-          (audio.val.take (j + 1))).2.e (audio.val.getD j zero_f32))) ∧
+        (narrowLevel_f32 (runMem_f32 p.threshold p.a p.a_release p.beta 0
+          (mem_f32 s audio_buf c_buf) (audio.val.take (j + 1))).2.e) (audio.val.getD j zero_f32))) ∧
       s'.position = s.position ∧ audio_buf' = audio_buf ∧ c_buf' = c_buf ⦄ := by
   apply WP.spec_mono (process_f32_spec p s audio_buf c_buf audio)
   rintro ⟨s', A', C', a'⟩ ⟨h, -, -⟩

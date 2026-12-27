@@ -85,8 +85,8 @@ theorem clip_control_f64_eq (ax e β : Float) :
   rfl
 
 /-- `level_f64` never fails and returns `levelStep_f64`. -/
-theorem level_f64_eq (p : ParamsF64) (xmax e : Float) :
-    level_f64 p xmax e = ok (levelStep_f64 p.a p.a_release xmax e) := by
+theorem level_f64_eq (a ar xmax e : Float) :
+    level_f64 a ar xmax e = ok (levelStep_f64 a ar xmax e) := by
   unfold level_f64 levelStep_f64
   by_cases h : xmax < e
   · simp only [h, ↓reduceIte, bind_ok, compressor.finite_or_f64_eq]

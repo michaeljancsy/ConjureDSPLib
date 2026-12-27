@@ -15,13 +15,13 @@
 //!
 //! The optional `std` feature adds fused multiply-add versions of the one-pole, smoother,
 //! first-order all-pass, biquad, SVF and smoothed SVF (`step_fma_f64`, `process_fma_f64` and the
-//! `f32` ones, and for the smoother `step_coeff_fma_*` and `process_coeff_fma_*`, for the direct
-//! form I biquad `step_df1_fma_*`, `process_df1_fma_*`, `process_df1_cascade_fma_*` and
-//! `process_df1_varying_fma_*`, and for the biquad's `mixed` functions the `mixed_fma` ones), of
-//! the half-band filters (`halfband::upsample_fma_*` and the others), of the crossfade
-//! (`crossfade::linear_fma_*` and the others), of `interp2` (`process_fma_*`), of complex
-//! multiplication (`complex::mul_fma_*`) and of partitioned convolution
-//! (`convolution::process_fma_*`, `convolution::process_crossfade_fma_*` and
+//! `f32` ones, for the smoother `step_coeff_fma_f64` and `process_coeff_fma_*` and no `f32`
+//! steps, for the direct form I biquad `step_df1_fma_*`, `process_df1_fma_*`,
+//! `process_df1_cascade_fma_*` and `process_df1_varying_fma_*`, and for the biquad's `mixed`
+//! functions the `mixed_fma` ones), of the half-band filters (`halfband::upsample_fma_*` and the
+//! others), of the crossfade (`crossfade::linear_fma_*` and the others), of `interp2`
+//! (`process_fma_*`), of complex multiplication (`complex::mul_fma_*`) and of partitioned
+//! convolution (`convolution::process_fma_*`, `convolution::process_crossfade_fma_*` and
 //! `convolution::process_two_stage_fma_*`), which call `f64::mul_add` and `f32::mul_add`; those are
 //! in `std`, not `core`, on stable Rust. With it on, the crate is not `no_std` and links the
 //! standard library, so the build no longer rules out allocation and system calls as above; every
@@ -37,8 +37,10 @@
 //! Types carry the precision as a capitalized suffix: `biquad::CoeffsF32`. The exceptions are
 //! `noise::LcgState`, `noise::next_u15`, `analog::shelf_sections_needed` and `fft_real::trig_len`,
 //! integer code shared by both precisions; the design functions of `halfband` and `biquad`, which
-//! are `f64` only; and the `mixed` functions of `biquad`, which filter `f32` audio with `f64`
-//! coefficients and state.
+//! are `f64` only; the `mixed` functions of `biquad`, which filter `f32` audio with `f64`
+//! coefficients and state; and `smoother`, `compressor` and `limiter`, whose `f32` functions keep
+//! their level and its coefficients in `f64`, so the coefficient functions, the smoother's steps
+//! and the compressor's detector steps are `f64` only.
 
 #![cfg_attr(not(feature = "std"), no_std)]
 

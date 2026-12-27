@@ -320,7 +320,7 @@ structure noise.LcgState where
   s : Std.U32
 
 /-- [conjure_dsp_lib::output_stage::PanLaw]
-    Source: 'src/output_stage.rs', lines 132:0-138:1
+    Source: 'src/output_stage.rs', lines 145:0-151:1
     Visibility: public -/
 @[discriminant isize]
 inductive output_stage.PanLaw where
@@ -328,20 +328,20 @@ inductive output_stage.PanLaw where
 | ConstantPower : output_stage.PanLaw
 
 /-- [conjure_dsp_lib::output_stage::OutputStateF64]
-    Source: 'src/output_stage.rs', lines 143:0-155:1
+    Source: 'src/output_stage.rs', lines 156:0-168:1
     Visibility: public -/
 structure output_stage.OutputStateF64 where
-  law : output_stage.PanLaw
+  blend : linear_smoother.StateF64
   gain : linear_smoother.StateF64
   pan : linear_smoother.StateF64
   sign_left : linear_smoother.StateF64
   sign_right : linear_smoother.StateF64
 
 /-- [conjure_dsp_lib::output_stage::OutputStateF32]
-    Source: 'src/output_stage.rs', lines 160:0-172:1
+    Source: 'src/output_stage.rs', lines 173:0-185:1
     Visibility: public -/
 structure output_stage.OutputStateF32 where
-  law : output_stage.PanLaw
+  blend : linear_smoother.StateF32
   gain : linear_smoother.StateF32
   pan : linear_smoother.StateF32
   sign_left : linear_smoother.StateF32

@@ -44,7 +44,8 @@ in `f64`, so the coefficient functions, the smoother's steps and the compressor'
 - `output_stage`: a stereo output's gain, position (-1 is left, 0 the center, 1 right) and polarity
   per channel, applied in place (`process`), each gliding to its new value with
   `linear_smoother`. The position gains (`pan_gains`) follow a balance law (the far channel falls
-  in a straight line to 0) or a constant-power one (`cos` and `sin` curves).
+  in a straight line to 0) or a constant-power one (`cos` and `sin` curves), and a change of law
+  glides too (`blend_gains`).
 - `clip`: soft clippers, `y = post·f(pre·x)` with a gain before and after the curve `f`: a cubic
   (`v - v³/3` between -1 and 1, `±2/3` outside), `tanh(v)`, `v/√(1 + v²)` and
   `(2/π)·arctan((π/2)·v)` (`process_cubic`, `process_tanh`, `process_algebraic`, `process_arctan`
@@ -326,7 +327,7 @@ substitute for them.
 | `bypass` | With `d` the smaller of the latency and the dry buffer's length less one (0 for an empty buffer), `n` the shorter of the two lengths and `f` the fade position (0 processed, 1 bypassed): where `f = 1` the output is the input `d` samples earlier, whatever the processed signal holds, infinity and NaN included, and where `f = 0` it is the processed signal (bit for bit, except that a NaN is only known to stay NaN); after `set_bypassed` with `fade_samples` samples, output sample `fade_samples - 1` (counting from 0) and every later one of the next block's first `n` are the delayed input (or the processed signal), and so on across blocks until the next `set_bypassed` (applying `bypass.process_f64_lands` to each block in turn; no single theorem states it across blocks); splitting a block changes nothing when the first part's two slices have the same length; when the processed signal is the input delayed by exactly the latency, the buffer is longer than the latency, the curve is linear, `f` starts at rest at a position from 0 to 1, each fade has at most 2^53 samples in `f64` (2^24 in `f32`) and the samples are finite and not too large, every output is within a stated bound of the delayed input, during a fade as well (libm modeled, see below) |
 | `allpass1` | Error bound for every output of a block of any length, against exact arithmetic; in exact arithmetic, the outputs stay bounded when `\|c\| < 1`; the design function computes exactly the stated operations (libm modeled, see below) |
 | `mid_side` | Decoding an encoded pair gives it back exactly (bit for bit, except that a zero may come back with the other sign) when the sum and difference are not rounded and are each 0 or at least `2^-1021` in size (`2^-125` in `f32`); encoding a decoded pair, when the sum and difference are not rounded and twice each input is at most the largest finite value. Both hold for whole multiples of `2^-52` (`2^-23` in `f32`) at most 1 in size. Not exact in general (an example is proved). For finite inputs not too large, each channel of either round trip is within a stated bound of the input. In exact arithmetic the two matrices are inverse to each other |
-| `output_stage` | Computes exactly the stated operations (libm modeled, see below); the balance gains are exactly `(1, 1)` at the center and `(0, 1)`, `(1, 0)` from the ends outward, and for every position that is not NaN they are in `[0, 1]` and never move the wrong way; the constant-power gains are exact from the ends outward, for every position that is not NaN they are in `[0, 1]` (if libm's `sin` is, for every finite number from 0 to 2) and those at `-p` are those at `p` exchanged, bit for bit, and in exact arithmetic their squares add to 1; at rest with gain 1, polarity 1 and a centered balance, every sample comes out unchanged, bit for bit (a NaN is only known to stay NaN), and with polarity -1 exactly negated, within the shorter of the two lengths; once every glide has ended, the factors applied are exactly those of the values the controls end on; splitting a block changes nothing when the first part's two slices have the same length |
+| `output_stage` | Computes exactly the stated operations (libm modeled, see below); the balance gains are exactly `(1, 1)` at the center and `(0, 1)`, `(1, 0)` from the ends outward, and for every position that is not NaN they are in `[0, 1]` and never move the wrong way; the constant-power gains are exact from the ends outward, for every position that is not NaN they are in `[0, 1]` (if libm's `sin` is, for every finite number from 0 to 2) and those at `-p` are those at `p` exchanged, bit for bit, and in exact arithmetic their squares add to 1; for every blend and position that are not NaN, the gains of a blend of the two laws are in `[0, 1]` too, under the same assumption; at rest with gain 1, polarity 1 and a centered balance, every sample comes out unchanged, bit for bit (a NaN is only known to stay NaN), and with polarity -1 exactly negated, within the shorter of the two lengths; once every glide has ended, the factors applied are exactly those of the values the controls end on; splitting a block changes nothing when the first part's two slices have the same length |
 | `clip` | The computed cubic is exactly `±2.0 / 3.0` from `±1` outward; for every `v` that is not NaN its size is at most `2.0 / 3.0`; for every finite `v` it is within `(13/12)·2^-53` (`(13/12)·2^-24` in `f32`) of the exact curve. The computed cubic (except at the two zeros, which both give `+0`) and algebraic curve are odd, bit for bit (a NaN is only known to stay NaN). In exact arithmetic: all four curves are odd, continuous and never decrease, have slope 1 at 0, and are at most `2/3` (cubic) or below 1 (the others) in size; and for `\|A\| ≤ 1` the cubic turns `A·sin θ` into `(A - A³/4)·sin θ + (A³/12)·sin 3θ` |
 | `biquad` | From a zero state (or one matching a given history), equals the textbook recurrence in exact arithmetic; whole-block error bound (*); the bilinear transform computes exactly the stated operations (libm modeled, see below), and in exact arithmetic (for `a0 ≠ 0` and `K ≠ 0`, `a0` the normalizing term and `K` the prewarping constant) its formula is the analog section's `H(s)` at `s = (1/K)·(1 - z⁻¹)/(1 + z⁻¹)` (`z` the digital frequency variable, where `H`'s denominator is nonzero), keeps the gains at DC, at Nyquist (the analog limit at infinity) and at the chosen frequency (each where the analog denominator there is nonzero), and gives `\|a2\| < 1` and `\|a1\| < 1 + a2` for `K > 0` and a stable analog second-order section; a first-order section (`n2` and `d2` zeros) gets `b2 = a2 = 0` and a stored `a1` with `\|a1\| ≤ 1` (for `d1`, `d0` and the computed `K` above 0 and no overflow), and a constant section (`n1` and `d1` zeros too) just the gain `n0/d0`; nothing about the stored coefficients' responses |
 | `biquad` (`band_pass`) | Computes exactly the stated operations (libm modeled, see below), with `b1 = 0` and `b2 = -b0` for any arguments; in exact arithmetic, for `0 < ω0 < π` (`ω0` the center frequency in radians per sample) and `Q > 0`: response 1 at the center, gain at most 1 at every frequency, response 0 at DC and Nyquist, `\|a2\| < 1` and `\|a1\| < 1 + a2`, and the same coefficients as the bilinear transform of `(s/Q)/(s² + s/Q + 1)`; nothing about the stored coefficients' responses |
@@ -451,7 +452,8 @@ noted.
   `output_stage.balance_f64_mono`, `output_stage.balance_f64_exact_right`,
   `output_stage.balance_f64_exact_left`, `output_stage.constantPower_f64_left`,
   `output_stage.constantPower_f64_right`, `output_stage.constantPower_f64_range`,
-  `output_stage.constantPower_f64_neg`, `output_stage.process_f64_transparent`,
+  `output_stage.constantPower_f64_neg`, `output_stage.blend_gains_f64_eq`,
+  `output_stage.blendGains_f64_range`, `output_stage.process_f64_transparent`,
   `output_stage.process_f64_polarity`, `output_stage.process_f64_lands`,
   `output_stage.process_f64_append`; in exact arithmetic,
   `output_stage.constantPower_real_sq_add_sq`.
@@ -713,13 +715,14 @@ In brief; the full list is in
   and that `scalbn` scales exactly where the division calls it (`ScalesExactly`); the error bounds
   of the arithmetic-geometric mean and of `K` take that `sqrt` is correctly rounded; for
   `special::jacobi_*`, the theorems about `-u` take that `sin` and `tanh` are odd and that `cos` and
-  `cosh` are even; that the constant-power gains of `output_stage` are in `[0, 1]` takes that `sin`
-  is finite and in `[0, 1]` for every finite number from 0 to 2; the values of the Kaiser window at
-  its center and ends take that `sqrt` gives 1 for 1 and 0 for 0; the theorems on the order and the
-  error of `analog::band_edges_*` take, for the order, that `sqrt` returns a finite value of at
-  least 1 for every finite argument of at least 1, and for the error, that it is correctly rounded;
-  and the theorem that the compressor does not reduce silence takes that `log10` returns `-∞` for
-  it. That libm gives the same results on every platform is not proved.
+  `cosh` are even; that the constant-power gains of `output_stage`, and those of a blend, are in
+  `[0, 1]` takes that `sin` is finite and in `[0, 1]` for every finite number from 0 to 2; the
+  values of the Kaiser window at its center and ends take that `sqrt` gives 1 for 1 and 0 for 0; the
+  theorems on the order and the error of `analog::band_edges_*` take, for the order, that `sqrt`
+  returns a finite value of at least 1 for every finite argument of at least 1, and for the error,
+  that it is correctly rounded; and the theorem that the compressor does not reduce silence takes
+  that `log10` returns `-∞` for it. That libm gives the same results on every platform is not
+  proved.
 - **Filter design.** The frequency responses of the SVF design functions' coefficients are not
   proved, nor that `allpass1::coeff_*` gives a 90° phase shift at the corner frequency, nor that
   those coefficients are stable or meet the error bounds' conditions at every cutoff (the low-pass

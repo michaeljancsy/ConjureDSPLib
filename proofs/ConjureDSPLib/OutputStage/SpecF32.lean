@@ -9,8 +9,8 @@ public import ConjureDSPLib.OutputStage.Basic
 /-!
 # The output stage in f32: what the translated Rust does
 
-About `pan_gains_f32` and `process_f32` from `src/output_stage.rs`, as Aeneas translated them. This
-file proves:
+About `pan_gains_f32`, `blend_gains_f32` and `process_f32` from `src/output_stage.rs`, as Aeneas
+translated them. This file proves:
 
 1. `pan_gains_f32_eq`: `pan_gains_f32` never fails and returns exactly `panGains_f32 law p`, in
    Lean's `Float32` (IEEE binary32): the balance gains (`balanceGains_f32`) or the constant-power
@@ -129,11 +129,6 @@ theorem blend_gains_f32_eq (blend p : Float32) :
 theorem blendGains_f32_zero (p : Float32) : blendGains_f32 zero_f32 p = panGains_f32 .Balance p :=
   ite_eq_left (by decide)
 
-/-- With `blend = 1` the gains are those of `ConstantPower`. -/
-theorem blendGains_f32_one (p : Float32) :
-    blendGains_f32 one_f32 p = panGains_f32 .ConstantPower p :=
-  (ite_eq_right (by decide)).trans (ite_eq_left (by decide))
-
 /-! ## The factors at one step -/
 
 /-- The factors `((gain * g_left) * sign_left, (gain * g_right) * sign_right)` in binary32, with
@@ -155,8 +150,8 @@ structure SmootherAfter_f32 (s t : linear_smoother.StateF32) (n : ℕ) : Prop wh
   remaining : t.remaining.val = s.remaining.val - n
   value : t.value = if n = 0 then s.value else valueAfter_f32 s n
 
-/-- `t` is the output stage's state after `n` samples from `s`: each smoother is `n` steps
-on. -/
+/-- `t` is the output stage's state after `n` samples from `s`: each smoother `n`
+steps on. -/
 structure AfterSteps_f32 (s t : OutputStateF32) (n : ℕ) : Prop where
   blend : SmootherAfter_f32 s.blend t.blend n
   gain : SmootherAfter_f32 s.gain t.gain n

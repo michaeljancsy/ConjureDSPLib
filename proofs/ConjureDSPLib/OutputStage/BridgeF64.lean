@@ -10,7 +10,7 @@ public import ConjureDSPLib.Compressor.BridgeF64
 /-!
 # The output stage in f64: exact values of the gains
 
-About `panGains_f64` and `process_f64` of `SpecF64.lean`. This file proves:
+About `panGains_f64`, `blendGains_f64` and `process_f64` of `SpecF64.lean`. This file proves:
 
 1. `clampPan_f64_real`: for a finite `p`, the clamped position is finite with exactly the clamped
    value; `clampPan_f64_of_one_le`, `clampPan_f64_of_le_neg_one`: it is `1` for `p ≥ 1` and `-1` for
@@ -575,10 +575,9 @@ theorem neg_one_mul_f64 (x : Float) : negOne_f64 * x = -x := by
 
 /-- **At rest, unchanged or negated.** With no glide in progress, the blend at `0` (the balance
 law), the gain at `1` and the position at `+0` or `-0`, `process_f64` never fails and leaves the
-state exactly as it was.
-A channel whose polarity is `1` comes out unchanged, and one whose polarity is `-1` with each of its
-first `min(l.length, r.length)` samples replaced by exactly its negation (Lean's `=`, which counts
-all NaNs as equal). -/
+state exactly as it was. A channel whose polarity is `1` comes out unchanged, and one whose polarity
+is `-1` with each of its first `min(l.length, r.length)` samples replaced by exactly its negation
+(Lean's `=`, which counts all NaNs as equal). -/
 theorem process_f64_polarity (s : OutputStateF64) (l r : Slice Float)
     (hb0 : s.blend.remaining.val = 0) (hb : s.blend.value = zero_f64)
     (hg0 : s.gain.remaining.val = 0) (hp0 : s.pan.remaining.val = 0)

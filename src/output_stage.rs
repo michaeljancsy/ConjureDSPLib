@@ -132,9 +132,9 @@
 //! or about which glide length is inaudible.
 //!
 //! **NaN.** With `Balance`, a NaN position gives the gains `(1, 1)`
-//! (`output_stage.balance_f64_nan`). With `ConstantPower` it gives NaN gains, because
-//! libm's `sin` of NaN is NaN (a property of the code, not proved). A NaN
-//! gain, polarity or `blend` gives NaN output (follows from IEEE 754 rounding, not proved).
+//! (`output_stage.balance_f64_nan`). With `ConstantPower`, or any `blend` above 0, it gives NaN
+//! gains, because libm's `sin` of NaN is NaN (a property of the code, not proved). A NaN gain,
+//! polarity or `blend` gives NaN output (follows from IEEE 754 rounding, not proved).
 //!
 //! Call these through the module, as `output_stage::process_f32`.
 
@@ -546,7 +546,12 @@ mod tests {
                         }
                         let mut last = b;
                         for j in 1..100 {
-                            let g = $blend(j as $t / 100.0, p);
+                            let t = j as $t / 100.0;
+                            let g = $blend(t, p);
+                            for (g, b, c) in [(g.0, b.0, c.0), (g.1, b.1, c.1)] {
+                                let want = (1.0 - t as f64) * b as f64 + t as f64 * c as f64;
+                                assert!((g as f64 - want).abs() <= $tol, "{p} {t}: {g}, {want}");
+                            }
                             // Each channel moves steadily from one law to the other.
                             for (g, last, b, c) in
                                 [(g.0, last.0, b.0, c.0), (g.1, last.1, b.1, c.1)]
@@ -565,7 +570,7 @@ mod tests {
                 #[test]
                 fn a_glide_keeps_a_law_change_smooth() {
                     // Measured, not proved: with a constant input of 1 at the center, the largest
-                    // change between neighboring output samples. In all the gain falls by
+                    // change between neighboring output samples. In all the gain changes by
                     // `1 - 1/sqrt(2)`, about 0.293.
                     for (from, to) in [(0.0, 1.0), (1.0, 0.0)] {
                         for (steps, low, high) in [(240, 0.00122, 0.00123), (0, 0.292, 0.293)] {

@@ -9,8 +9,8 @@ public import ConjureDSPLib.OutputStage.Basic
 /-!
 # The output stage in f64: what the translated Rust does
 
-About `pan_gains_f64` and `process_f64` from `src/output_stage.rs`, as Aeneas translated them. This
-file proves:
+About `pan_gains_f64`, `blend_gains_f64` and `process_f64` from `src/output_stage.rs`, as Aeneas
+translated them. This file proves:
 
 1. `pan_gains_f64_eq`: `pan_gains_f64` never fails and returns exactly `panGains_f64 law p`, in
    Lean's `Float` (IEEE binary64): the balance gains (`balanceGains_f64`) or the constant-power
@@ -129,11 +129,6 @@ theorem blend_gains_f64_eq (blend p : Float) :
 theorem blendGains_f64_zero (p : Float) : blendGains_f64 zero_f64 p = panGains_f64 .Balance p :=
   ite_eq_left (by decide)
 
-/-- With `blend = 1` the gains are those of `ConstantPower`. -/
-theorem blendGains_f64_one (p : Float) :
-    blendGains_f64 one_f64 p = panGains_f64 .ConstantPower p :=
-  (ite_eq_right (by decide)).trans (ite_eq_left (by decide))
-
 /-! ## The factors at one step -/
 
 /-- The factors `((gain * g_left) * sign_left, (gain * g_right) * sign_right)` in binary64, with
@@ -155,8 +150,8 @@ structure SmootherAfter_f64 (s t : linear_smoother.StateF64) (n : ℕ) : Prop wh
   remaining : t.remaining.val = s.remaining.val - n
   value : t.value = if n = 0 then s.value else valueAfter_f64 s n
 
-/-- `t` is the output stage's state after `n` samples from `s`: each smoother is `n` steps
-on. -/
+/-- `t` is the output stage's state after `n` samples from `s`: each smoother `n`
+steps on. -/
 structure AfterSteps_f64 (s t : OutputStateF64) (n : ℕ) : Prop where
   blend : SmootherAfter_f64 s.blend t.blend n
   gain : SmootherAfter_f64 s.gain t.gain n

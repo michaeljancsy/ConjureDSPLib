@@ -1204,12 +1204,12 @@ Also measured, not proved:
 - For the output stage (`output_stage::*`), not proved: how close the squares of the computed
   constant-power gains come to adding to 1, which depends on libm's `sin` (at the 20,001 positions
   `k/10000` with `|k| ≤ 10000`, within `4e-16` in binary64 and `3e-7` in binary32; measured, not
-  proved); that a NaN position gives NaN constant-power gains, because libm's `sin` of NaN is NaN (a
-  property of the code, not proved); that a NaN gain, polarity or blend gives NaN output, and that a
-  glide of the position to an infinite target over several steps makes it NaN until it lands (each
-  follows from IEEE 754 rounding, not proved); and anything about perceived position or loudness, or
-  clicks (the tests measure the largest change between neighboring output samples with and without a
-  glide).
+  proved); that a NaN position gives NaN gains for any blend above 0, because libm's `sin` of NaN is
+  NaN (a property of the code, not proved); that a NaN gain, polarity or blend gives NaN output, and
+  that a glide of the position or the blend to an infinite target over several steps makes that
+  control NaN until it lands (each follows from IEEE 754 rounding, not proved); and anything about
+  perceived position or loudness, or clicks (the tests measure the largest change between
+  neighboring output samples with and without a glide).
 - For the soft clippers (`clip::*`), not proved: anything about the values of `tanh_*` and
   `arctan_*`, and any bound or accuracy of `algebraic_*` (they depend on the values of libm's
   `tanh`, `atan` and `sqrt`, outside the model); and the harmonics M. Vicanek, "Waveshaper
@@ -1550,31 +1550,31 @@ Also measured, not proved:
   `Basic.lean` holds facts that both precisions' files use: in `Delay/`, about lists, natural
   numbers and Aeneas's `Result`, and `delay.delayed`, the delayed signal as a function of the buffer
   and the input, which `Bypass/` also uses; in `MidSide/`, about lists, values on a format's grid
-  and the real-number rounding-error argument; in `OutputStage/`, about lists; in `Clip/`, about
-  Aeneas's loops, Lean's float model (dividing, packing and comparing negated values), values on a
-  format's grid and the cubic with each operation rounded, on real numbers; in `Complex/`, about
-  Lean's float model (commuting, negating twice) and the real-number rounding-error arguments; in
-  `Analog/`, the real-number rounding-error arguments of one part, of the squared magnitude and of
-  its quotient; in `Prototype/`, the angles, the layout of the poles and zeros and the ripple factor
-  in exact arithmetic; in `FftReal/`, the passes for any kind of number, bit reversal, and the list
-  and index facts of the loops; in `Convolution/`, the steps for any kind of number, how a block
-  moves the delay line on, and ranges of slices; in `FirDesign/`, the steps of the two designs for
-  any kind of number; in `Kaiser/`, about Lean's float model (large values are whole), rounding up
-  and lists; in `Stft/`, the magnitudes for any kind of number, and which samples the buffer holds;
-  in `Noise/`, the generator on natural and real numbers (its period, low bits, sums over a period,
-  and the C example) and the list facts of the block loops; in `Compressor/`, the detector's
-  rounding-error argument; in `Limiter/`, the argument for no clipping with room for rounding
-  errors, on real numbers; in `Special/`, about Aeneas's `Result`, Lean's float model (multiplying
-  two negated values, canonical unpacked values and their order, and IEEE `<`, on canonical values
-  the order of their real values), the series `I₀` on real numbers, the arithmetic-geometric mean on
-  real numbers and the rounding-error arguments of both; `Spec.lean` (`FftReal/`, `Convolution/`,
-  `Stft/`, `Noise/`) says what translated code with no floats computes, shared by both precisions;
-  `BesselF64.lean`/`BesselF32.lean` (`Special/`) each hold, for one function, what the translated
-  code computes, the exact facts and the error bound, and so do `AgmF64.lean`/`AgmF32.lean` for the
-  arithmetic-geometric mean and the elliptic integral, and, without an error bound,
-  `JacobiF64.lean`/`JacobiF32.lean` for the Jacobi elliptic functions; `Line.lean` (real numbers
-  only, `Gain/`) holds the gain ramp's straight line and the error of one ramp gain and of the step,
-  shared by both precisions' `Bridge` files.
+  and the real-number rounding-error argument; in `OutputStage/`, about lists and the rounding of a
+  blend; in `Clip/`, about Aeneas's loops, Lean's float model (dividing, packing and comparing
+  negated values), values on a format's grid and the cubic with each operation rounded, on real
+  numbers; in `Complex/`, about Lean's float model (commuting, negating twice) and the real-number
+  rounding-error arguments; in `Analog/`, the real-number rounding-error arguments of one part, of
+  the squared magnitude and of its quotient; in `Prototype/`, the angles, the layout of the poles
+  and zeros and the ripple factor in exact arithmetic; in `FftReal/`, the passes for any kind of
+  number, bit reversal, and the list and index facts of the loops; in `Convolution/`, the steps for
+  any kind of number, how a block moves the delay line on, and ranges of slices; in `FirDesign/`,
+  the steps of the two designs for any kind of number; in `Kaiser/`, about Lean's float model (large
+  values are whole), rounding up and lists; in `Stft/`, the magnitudes for any kind of number, and
+  which samples the buffer holds; in `Noise/`, the generator on natural and real numbers (its
+  period, low bits, sums over a period, and the C example) and the list facts of the block loops; in
+  `Compressor/`, the detector's rounding-error argument; in `Limiter/`, the argument for no clipping
+  with room for rounding errors, on real numbers; in `Special/`, about Aeneas's `Result`, Lean's
+  float model (multiplying two negated values, canonical unpacked values and their order, and IEEE
+  `<`, on canonical values the order of their real values), the series `I₀` on real numbers, the
+  arithmetic-geometric mean on real numbers and the rounding-error arguments of both; `Spec.lean`
+  (`FftReal/`, `Convolution/`, `Stft/`, `Noise/`) says what translated code with no floats computes,
+  shared by both precisions; `BesselF64.lean`/`BesselF32.lean` (`Special/`) each hold, for one
+  function, what the translated code computes, the exact facts and the error bound, and so do
+  `AgmF64.lean`/`AgmF32.lean` for the arithmetic-geometric mean and the elliptic integral, and,
+  without an error bound, `JacobiF64.lean`/`JacobiF32.lean` for the Jacobi elliptic functions;
+  `Line.lean` (real numbers only, `Gain/`) holds the gain ramp's straight line and the error of one
+  ramp gain and of the step, shared by both precisions' `Bridge` files.
 - Names: Lean names about one precision end in `_f64` or `_f32`, like the Rust names
   (`filt_f64`, `real_f32`, `NoOverflow_f64`), and the filter functions keep the `filt_` prefix
   (`filt_real`). Otherwise Lean names follow Mathlib: definitions that are statements start with

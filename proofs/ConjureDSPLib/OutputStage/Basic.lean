@@ -33,8 +33,9 @@ theorem unpacked_sub_neg (spec : Float.Model.Format) (x y : UnpackedFloat) :
 
 open FloatLib.Floats FloatLib.Floats.Formats FloatLib.Floats.Formats.BinaryInterchange in
 /-- **A rounded blend stays from 0 to 1.** `b`, `c` and `m` are from 0 to 1, `d` is `c - b` rounded
-and `e` is `m·d` rounded; `b` and `d` are on the grid. Then `b + e` rounded is from 0 to 1. `hone`
-says that `1` plus half of `2^-(p)`, `p` the precision, rounds to at most `1`. -/
+and `e` is `m·d` rounded; `b` and `d` are on the grid. Then `b + e` rounded is from 0 to 1. With `p`
+the precision, `hmin` says that `2^-p` is not below the format's smallest subnormal, and `hone` that
+`1 + 2^-p / 2` rounds to at most `1`. -/
 theorem blend_unit_real (fmt : FloatFormat) (b c m d e : ℝ) (hb0 : 0 ≤ b) (hb1 : b ≤ 1)
     (hc0 : 0 ≤ c) (hc1 : c ≤ 1) (hm0 : 0 ≤ m) (hm1 : m ≤ 1) (hb : Model.roundAt fmt b = b)
     (hd : d = Model.roundAt fmt (c - b)) (hdr : Model.roundAt fmt d = d)

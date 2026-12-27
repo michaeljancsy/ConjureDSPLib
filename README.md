@@ -18,9 +18,10 @@ Every module has `f32` and `f64` versions (functions end in `_f32` / `_f64`, typ
 `F64`). The exceptions are `noise::LcgState`, `noise::next_u15`, `analog::shelf_sections_needed`,
 `fft_real::trig_len`, `convolution::two_stage_sizes` and `convolution::TwoStageSizes`, integer code
 shared by both precisions; the design functions of `halfband` and `biquad`, which are `f64` only;
-and the functions for `f32` audio that keep an `f64` state inside: the `mixed` functions of
-`biquad`, and `smoother`, `compressor` and `limiter`, whose steps for the state alone, and whose
-coefficient functions, are `f64` only.
+the `mixed` functions of `biquad`, which filter `f32` audio with `f64` coefficients and state; and
+`smoother`, `compressor` and `limiter`, whose `f32` functions keep their level and its coefficients
+in `f64`, so the coefficient functions, the smoother's steps and the compressor's detector steps are
+`f64` only.
 
 - `gain`: multiply by a fixed gain (`apply`), or by a gain that moves in a straight line across a
   block (`ramp`).
@@ -170,16 +171,15 @@ coefficient functions, are `f64` only.
 With the optional cargo feature `std`, `one_pole`, `smoother`, `allpass1`, `biquad`, `svf` and
 `svf_smoothed` also have fused multiply-add versions (`step_fma_f64`, `process_fma_f64` and the
 `_f32` ones, for the smoother also `step_coeff_fma_f64` and `process_coeff_fma_f64` and no `f32`
-steps, and for the
-direct form I biquad `step_df1_fma_f64`, `process_df1_fma_f64`, `process_df1_cascade_fma_f64` and
-`process_df1_varying_fma_f64`, and `mixed_fma` versions of the biquad's `mixed` functions),
-`halfband` of its processing functions (`upsample_fma_f64`,
+steps, and for the direct form I biquad `step_df1_fma_f64`, `process_df1_fma_f64`,
+`process_df1_cascade_fma_f64` and `process_df1_varying_fma_f64`, and `mixed_fma` versions of the
+biquad's `mixed` functions), `halfband` of its processing functions (`upsample_fma_f64`,
 `upsample_step_fma_f64` and so on), `crossfade` fused versions of its functions (`linear_fma_f64`,
 `linear_step_fma_f64` and the others), `interp2` a fused `process` (`process_fma_f64`,
 `process_fma_f32`), `complex` a fused multiplication (`mul_fma_f64`, `mul_fma_f32`) and
 `convolution` fused products of spectra (`process_fma_f64`, `process_crossfade_fma_f64`,
-`process_two_stage_fma_f64` and the `_f32` ones); see
-[Fused multiply-add](#fused-multiply-add-the-std-feature).
+`process_two_stage_fma_f64` and the `_f32` ones); see [Fused
+multiply-add](#fused-multiply-add-the-std-feature).
 
 ## How to use it
 

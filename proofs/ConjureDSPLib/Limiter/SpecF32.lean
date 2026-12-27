@@ -7,10 +7,9 @@ public import ConjureDSPLib.Limiter.SpecF64
 # The limiter on f32 audio: what the translated Rust does
 
 About the `f32` functions of `src/limiter.rs`, as Aeneas translated them. Write `L` for the smaller
-of the
-two buffers' lengths, `N = L - 1` for the look-ahead (`L ≥ 1`), `n` for the number of audio samples
-and `H = (audio_buf.take L).rotate position ++ audio` for the first `L` elements of the audio buffer
-in time order, oldest first, followed by the input. This file proves:
+of the two buffers' lengths, `N = L - 1` for the look-ahead (`L ≥ 1`), `n` for the number of audio
+samples and `H = (audio_buf.take L).rotate position ++ audio` for the first `L` elements of the
+audio buffer in time order, oldest first, followed by the input. This file proves:
 
 1. `limit_f32_eq`, `narrow_level_f32_eq`: the two `f32` helpers never fail and compute exactly the
    stated operations. The detector's helpers are those of `SpecF64.lean`.
@@ -53,8 +52,8 @@ def mem_f32 (s : StateF64) (audio_buf : Slice Float32) (c_buf : Slice Float) : M
 
 /-- **One sample**: `step_f32` never fails, and returns exactly the output and memory of
 `stepMem_f32`, with `L = min audio_buf.length c_buf.length`. -/
-theorem step_f32_spec (p : ParamsF32) (s : StateF64) (audio_buf : Slice Float32) (c_buf : Slice
-    Float)
+theorem step_f32_spec (p : ParamsF32) (s : StateF64) (audio_buf : Slice Float32)
+    (c_buf : Slice Float)
     (x : Float32) :
     step_f32 p s audio_buf c_buf x ⦃ fun r =>
       (r.1, mem_f32 r.2.1 r.2.2.1 r.2.2.2) =
@@ -188,8 +187,8 @@ private theorem process_f32_loop_spec (p : ParamsF32) (s : StateF64)
 /-- **A block of samples.** For every state, every two buffers and every block, `process_f32` never
 fails; its output samples and the memory it leaves are exactly those of `runMem_f32`, with
 `L = min audio_buf.length c_buf.length`; and the lengths of the buffers do not change. -/
-theorem process_f32_spec (p : ParamsF32) (s : StateF64) (audio_buf : Slice Float32) (c_buf : Slice
-    Float)
+theorem process_f32_spec (p : ParamsF32) (s : StateF64) (audio_buf : Slice Float32)
+    (c_buf : Slice Float)
     (audio : Slice Float32) :
     process_f32 p s audio_buf c_buf audio ⦃ s' audio_buf' c_buf' audio' =>
       (audio'.val, mem_f32 s' audio_buf' c_buf') =
@@ -201,8 +200,8 @@ theorem process_f32_spec (p : ParamsF32) (s : StateF64) (audio_buf : Slice Float
   simpa only [WP.uncurry'_pair] using h
 
 /-- `process_f32` never fails, for every setting, state, buffers and block. -/
-theorem process_f32_ok (p : ParamsF32) (s : StateF64) (audio_buf : Slice Float32) (c_buf : Slice
-    Float)
+theorem process_f32_ok (p : ParamsF32) (s : StateF64) (audio_buf : Slice Float32)
+    (c_buf : Slice Float)
     (audio : Slice Float32) :
     ∃ r, process_f32 p s audio_buf c_buf audio = ok r := by
   obtain ⟨r, hr, -⟩ := delay.exists_ok_of_spec (process_f32_spec p s audio_buf c_buf audio)
@@ -223,8 +222,8 @@ order, then the input). `process_f32` never fails, and:
 - the new position is `(position + n) mod L`, or `position` for an empty block;
 - the first `L` elements of the new audio buffer, in time order from the new position, are the last
   `L` elements of `H`. -/
-theorem process_f32_history (p : ParamsF32) (s : StateF64) (audio_buf : Slice Float32) (c_buf :
-    Slice Float)
+theorem process_f32_history (p : ParamsF32) (s : StateF64) (audio_buf : Slice Float32)
+    (c_buf : Slice Float)
     (audio : Slice Float32)
     (hL : 0 < min audio_buf.length c_buf.length) :
     process_f32 p s audio_buf c_buf audio ⦃ s' audio_buf' _ audio' =>

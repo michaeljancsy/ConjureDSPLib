@@ -104,8 +104,8 @@ def runMem_f32 (T : Float32) (a ar β : Float) (L : ℕ) (m : MemoryF32) :
       (runMem_f32 T a ar β L (stepMem_f32 T a ar β L m x).2 xs).2)
 
 /-- **Two blocks compose**: the outputs join, and the last memory is the same. -/
-theorem runMem_f32_append (T : Float32) (a ar β : Float) (L : ℕ) (m : MemoryF32) (xs ys : List
-    Float32) :
+theorem runMem_f32_append (T : Float32) (a ar β : Float) (L : ℕ) (m : MemoryF32)
+    (xs ys : List Float32) :
     runMem_f32 T a ar β L m (xs ++ ys) =
       ((runMem_f32 T a ar β L m xs).1 ++
           (runMem_f32 T a ar β L (runMem_f32 T a ar β L m xs).2 ys).1,
@@ -115,8 +115,8 @@ theorem runMem_f32_append (T : Float32) (a ar β : Float) (L : ℕ) (m : MemoryF
   | cons x xs ih => simp only [List.cons_append, runMem_f32, ih]
 
 /-- One output per input. -/
-theorem runMem_f32_length (T : Float32) (a ar β : Float) (L : ℕ) (m : MemoryF32) (xs : List Float32)
-    :
+theorem runMem_f32_length (T : Float32) (a ar β : Float) (L : ℕ) (m : MemoryF32)
+    (xs : List Float32) :
     (runMem_f32 T a ar β L m xs).1.length = xs.length := by
   induction xs generalizing m with
   | nil => rfl
@@ -243,8 +243,7 @@ theorem runMem_f32_getElem (T : Float32) (a ar β : Float) {L : ℕ} (hL : 0 < L
 
 /-- **The outputs with no storage** (`L = 0`): `limitOut_f32` of the input itself. -/
 theorem runMem_f32_getElem_zero (T : Float32) (a ar β : Float) (m : MemoryF32) (xs : List Float32)
-    (j : ℕ)
-    (hj : j < xs.length) :
+    (j : ℕ) (hj : j < xs.length) :
     (runMem_f32 T a ar β 0 m xs).1[j]? = some (limitOut_f32 T
       (narrowLevel_f32 (runMem_f32 T a ar β 0 m (xs.take (j + 1))).2.e) (xs.getD j zero_f32)) := by
   induction xs generalizing m j with
@@ -284,8 +283,7 @@ def MemoryF32.widen (m : MemoryF32) : MemoryF64 :=
       }
 
 /-- One sample moves the memory as the binary64 limiter does on the sample converted to binary64,
-for
-any two thresholds. -/
+for any two thresholds. -/
 theorem stepMem_f32_widen (T : Float32) (T' a ar β : Float) (L : ℕ) (m : MemoryF32)
     (x : Float32) : (stepMem_f32 T a ar β L m x).2.widen =
       (stepMem_f64 T' a ar β L m.widen (Aeneas.Std.Float32.castToFloat x)).2 := by

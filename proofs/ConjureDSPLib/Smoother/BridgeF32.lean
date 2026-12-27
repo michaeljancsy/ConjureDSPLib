@@ -38,13 +38,6 @@ theorem isFinite_one_sub_f32 (a : Float32) (ha : a.isFinite = true) (h : |1 - re
       _ ≤ (2 ^ 24 - 1) * 2 ^ 104 := mul_le_mul_of_nonneg_left this (by norm_num)
   exact h.trans this
 
-/-- When `a` is finite and its value is at most 1 in size, `1 - a` is finite. -/
-theorem isFinite_one_sub_f32_of_abs_le_one (a : Float32) (ha : a.isFinite = true)
-    (ha1 : |real_f32 a| ≤ 1) : (1 - a).isFinite = true := by
-  refine isFinite_one_sub_f32 a ha ?_
-  have := abs_le.mp ha1
-  rw [abs_le]; constructor <;> linarith
-
 /-- **The stored coefficient is exact when the value of `a` is between 1/2 and 2, f32.** When `a`
 is finite and its value `v` satisfies `1/2 ≤ v ≤ 2` (for example a slow smoother's `a` near 1),
 `1 - a` is computed with no rounding error: its value is exactly `1 - v` (Sterbenz's lemma). -/

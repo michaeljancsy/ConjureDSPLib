@@ -144,8 +144,8 @@ theorem finite_or_f32_eq (v w : Float32) : finite_or_f32 v w = ok (finiteOr_f32 
   change (if -core.f32.F32.MAX ≤ v then if v ≤ core.f32.F32.MAX then ok v else ok w else ok w) = _
   split_ifs <;> rfl
 
-/-- `ParamsF32::new` never fails: the four settings as given, and the binary64
-coefficients of the two times, with the times and the sample rate converted to binary64. -/
+/-- `ParamsF32::new` never fails: the four settings as given, and the binary64 coefficients of the
+two times, with the times and the sample rate converted to binary64. -/
 theorem ParamsF32.new_eq (threshold_db ratio knee_db makeup_db attack_s release_s
     sample_rate_hz : Float32) :
     ParamsF32.new threshold_db ratio knee_db makeup_db attack_s release_s sample_rate_hz =

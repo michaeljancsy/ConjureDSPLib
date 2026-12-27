@@ -78,16 +78,20 @@
 //!
 //! **The level is there in time.** With settings that belong together and stay the same, the smooth
 //! level sets the gain, and the sample's own size matters only for rounding: when the sample `x`
-//! comes out, `|x| <= (e + 6·(N + 1)·η)·(1 + 20·(N + 1)·u)`, `u = 2^-53` and `η = 2^-1075` (`2^-24`
-//! and `2^-150` in `f32`) (`limiter.process_f64_level_ge`; for a run in several blocks, with
-//! `limiter.process_f64_append`), when
+//! comes out, `|x| <= (e + 6·(N + 1)·η)·(1 + 20·(N + 1)·u)`, `u = 2^-53` and `η = 2^-1075`
+//! (`limiter.process_f64_level_ge`, and `limiter.process_f32_level_ge` for `f32` audio; for a run
+//! in several blocks, with `limiter.process_f64_append`), when
 //!
 //! - neither buffer is empty, and `N + 1 <= 2^16`;
 //! - `a` and `a_release` are finite, `0 < a <= 1` and `0 <= a_release <= a`;
 //! - `beta` is what `beta_f64(a, N)` returns, and at most 1/2: check it, since an overshoot of 2,
 //!   or just below 2 for a long look-ahead, can give slightly more;
 //! - the level starts finite and at least 0, and both buffers start as zeros;
-//! - every input sample is finite and at most a quarter of `f64::MAX` in size.
+//! - every input sample is finite, and for `f64` audio at most a quarter of `f64::MAX` in size.
+//!
+//! For `f32` audio the detector and its level `e` are in `f64`, and the gain is computed in `f32`
+//! from `e` rounded to `f32`, or `f32::MAX` where that is infinite or NaN
+//! (`limiter.narrowLevel_f32_ge`).
 //!
 //! Where the level is late, after a change of `a`, `beta` or `N`, the output is held at `T` sample
 //! by sample, without the smoothing.
@@ -139,8 +143,8 @@ pub struct ParamsF64 {
     pub beta: f64,
 }
 
-/// The state of one limiter channel besides its two buffers, for `f64` and `f32` audio. `StateF64::default()` is
-/// the start: level 0, position 0.
+/// The state of one limiter channel besides its two buffers, for `f64` and `f32` audio.
+/// `StateF64::default()` is the start: level 0, position 0.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct StateF64 {
     /// The detector's level `e` after the last sample.
@@ -302,8 +306,8 @@ pub fn process_f64(
     }
 }
 
-/// The limiter's settings for `f32` audio: the threshold in `f32`, and the detector's coefficients in
-/// `f64`.
+/// The limiter's settings for `f32` audio: the threshold in `f32`, and the detector's coefficients
+/// in `f64`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ParamsF32 {
     /// The largest output size, at least 0; `+∞` turns the limiter into a pure delay.
@@ -340,8 +344,8 @@ fn limit_f32(threshold: f32, e: f32, x: f32) -> f32 {
     }
 }
 
-/// The level `e` rounded to `f32`, and `f32::MAX` where that is infinite or NaN: a level can be above
-/// `f32::MAX` when the samples are close to it, and an infinite one would silence the output.
+/// The level `e` rounded to `f32`, and `f32::MAX` where that is infinite or NaN: a level can be
+/// above `f32::MAX` when the samples are close to it, and an infinite one would silence the output.
 #[inline]
 fn narrow_level(e: f64) -> f32 {
     finite_or_f32(e as f32, f32::MAX)
@@ -351,10 +355,11 @@ fn narrow_level(e: f64) -> f32 {
 /// samples earlier. Changes the state and both buffers.
 ///
 /// The detector is that of [`step_f64`] on `x as f64`: the state and `c_buf` become what
-/// [`step_f64`] makes them with the same coefficients. The delayed sample `v` stays in `f32`, and with
-/// `l` the larger of the level rounded to `f32` (`f32::MAX` where that is infinite) and `|v|`, it returns `v * (threshold / l)` (`v`
-/// where that is infinite or NaN), limited to `-threshold … threshold`, if `l > threshold`, and `v`
-/// otherwise (`limiter.step_f32_spec`).
+/// [`step_f64`] makes them with the same coefficients (`limiter.stepMem_f32_widen`). The delayed
+/// sample `v` stays in `f32`. With `l` the larger of `|v|` and the level rounded to `f32`
+/// (`f32::MAX` where that is infinite or NaN), it returns `v * (threshold / l)` (`v` where that is
+/// infinite or NaN), limited to `-threshold … threshold`, if `l > threshold`, and `v` otherwise
+/// (`limiter.step_f32_spec`).
 pub fn step_f32(
     p: &ParamsF32,
     state: &mut StateF64,

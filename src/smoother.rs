@@ -14,17 +14,20 @@
 //!
 //! How far off it can be is proved in Lean (`smoother.process_f64_settle_of_inputs`,
 //! `smoother.process_f32_settle_of_inputs`), under the assumptions in `proofs/README.md`. Let
-//! `c = 1.0 - a` as computed (exactly `1 - a` when `0.5 <= a <= 2`, `smoother.coeff_f64_exact`,
-//! `smoother.coeff_f32_exact`) and `A = 1 - c`. If `a`, the starting state `start` and `x` are
-//! finite, `|a| <= 1`, `A` passes the stability condition `|A| + errGrowth A u < 1` (in
-//! `proofs/README.md`), which implies `|A| < 1`, and, for a bound
-//! `M >= |x|`, an explicit size condition on `M`, the start and `E` (given in `proofs/README.md`)
-//! holds, then after `n` samples of `x` the state is within `|A|^n * |start - x| + E` of `x`,
-//! where `E` is a rounding bound given there. For example, with `a = 0.999`, `|x| <= 1` and
-//! `start = 0`, `E <= 1.12e-13` in `f64` and `E <= 6e-5` in `f32`, and the stability and size
-//! conditions hold (`smoother.table_row_le_of_le_0999_f64`, `sizeCondition_of_le_0999_f64` and
-//! their `f32` versions; this uses the value each precision stores for 0.999, worked out outside
-//! Lean, not proved).
+//! `c = 1.0 - a` as computed (exactly `1 - a` when `0.5 <= a <= 2`, `smoother.coeff_f64_exact`)
+//! and `A = 1 - c`. If `a`, the starting state `start` and `x` are finite, `|a| <= 1`, `A` passes
+//! the stability condition `|A| + errGrowth A u < 1` (in `proofs/README.md`), which implies
+//! `|A| < 1`, and, for a bound `M >= |x|`, an explicit size condition on `M`, the start and `E`
+//! (given in `proofs/README.md`) holds, then after `n` samples of `x` the state is within
+//! `|A|^n * |start - x| + E` of `x`, where `E` is a rounding bound given there. For example, with
+//! `a = 0.999`, `|x| <= 1` and `start = 0`, `E <= 1.12e-13`, and the stability and size conditions
+//! hold (`smoother.table_row_le_of_le_0999_f64`, `smoother.sizeCondition_of_le_0999_f64`; this uses
+//! the value `f64` stores for 0.999, worked out outside Lean, not proved).
+//!
+//! **`f32` audio.** The `f32` functions keep the state and the coefficient in `f64`, so the bound
+//! on the state is the same, and round each output once to `f32`. With `a = 0.999`, inputs at most
+//! 1 in size and a start from 0, every output is within `5.97e-8` of exact arithmetic
+//! (`smoother.process_f32_block_error_of_inputs`, `smoother.output_row_of_le_0999_f32`).
 //!
 //! **Stability.** In exact arithmetic it is stable for `|a| < 1`: with every input at most `M` in
 //! size, every output is at most `|state| + |1 - a| * M / (1 - |a|)` in size, where `state` is the
@@ -47,18 +50,18 @@
 //! floating point the results can differ (different operation order; worked out outside Lean,
 //! not proved).
 //!
-//! **With the coefficient given directly.** `step_coeff_*` and `process_coeff_*` take the
+//! **With the coefficient given directly.** `step_coeff_f64` and `process_coeff_*` take the
 //! fraction `c` itself instead of `a`, and compute `state + c * (target - state)` with `c` as
 //! given, so no `1 - a` is rounded inside (`smoother.step_coeff_f64_eq`,
 //! `smoother.process_coeff_f64_spec`). With `c = 1.0 - a` they give exactly the results of
-//! `step_*` and `process_*` (`smoother.step_f64_eq_step_coeff`,
+//! `step_f64` and `process_*` (`smoother.step_f64_eq_step_coeff`,
 //! `smoother.process_f64_eq_process_coeff`). The whole-block error and settling bounds above hold
 //! for `process_coeff_*` with `C` the value of the given `c` and `A = 1 - C`
 //! (`smoother.process_coeff_f64_block_error`, `smoother.process_coeff_f64_block_error_of_inputs`,
-//! `smoother.process_coeff_f64_settle_of_inputs`, and their `f32` versions).
+//! `smoother.process_coeff_f64_settle_of_inputs`, and the `f32` versions of the last two).
 //!
-//! **Fused multiply-add.** With the `std` feature, `step_fma_*`, `process_fma_*`,
-//! `step_coeff_fma_*` and `process_coeff_fma_*` compute the same with one fused multiply-add per
+//! **Fused multiply-add.** With the `std` feature, `step_fma_f64`, `process_fma_*`,
+//! `step_coeff_fma_f64` and `process_coeff_fma_*` compute the same with one fused multiply-add per
 //! sample, `c.mul_add(x - state, state)` (`smoother.process_fma_f64_spec`,
 //! `smoother.process_coeff_fma_f64_spec`), with the same whole-block error and settling bounds
 //! (`smoother.process_fma_f64_block_error_of_inputs`, `smoother.process_fma_f64_settle_of_inputs`,
@@ -137,8 +140,8 @@ pub fn process_coeff_f64(c: f64, state: &mut f64, buf: &mut [f64]) {
 }
 
 /// [`process_f32`] with the coefficient `c` given directly: the outputs are those of
-/// [`process_coeff_f64`] on the samples converted to `f64`, each rounded to `f32`, and the state left
-/// is the same (`smoother.process_coeff_f32_spec`). An empty block leaves `state` unchanged.
+/// [`process_coeff_f64`] on the samples converted to `f64`, each rounded to `f32`, and the state
+/// left is the same (`smoother.process_coeff_f32_spec`). An empty block leaves `state` unchanged.
 pub fn process_coeff_f32(c: f64, state: &mut f64, buf: &mut [f32]) {
     // An index loop rather than an iterator, so that Aeneas can translate it.
     let mut i = 0;
@@ -222,9 +225,9 @@ pub fn process_fma_f32(a: f64, state: &mut f64, buf: &mut [f32]) {
 }
 
 /// [`process_coeff_f32`] with one fused multiply-add per sample: the outputs are those of
-/// [`process_coeff_fma_f64`] on the samples converted to `f64`, each rounded to `f32`, and the state
-/// left is the same (`smoother.process_coeff_fma_f32_spec`). Needs the `std` feature. An empty block
-/// leaves `state` unchanged.
+/// [`process_coeff_fma_f64`] on the samples converted to `f64`, each rounded to `f32`, and the
+/// state left is the same (`smoother.process_coeff_fma_f32_spec`). Needs the `std` feature. An
+/// empty block leaves `state` unchanged.
 #[cfg(feature = "std")]
 pub fn process_coeff_fma_f32(c: f64, state: &mut f64, buf: &mut [f32]) {
     // An index loop rather than an iterator, so that Aeneas can translate it.
@@ -346,7 +349,7 @@ mod tests {
             // For a between 1/2 and 2, `1.0 - a` is exactly 1 - a (Sterbenz's lemma), so
             // passing c = 1 - a gives the same bits as passing a.
             let input: [f64; 6] = [0.1, 0.2, -0.3, 1.0 / 3.0, 2.5, -7.1];
-            for a in [0.5 as f64, 0.75, 0.9, 0.99, 0.999, 1.0, 1.5] {
+            for a in [0.5_f64, 0.75, 0.9, 0.99, 0.999, 1.0, 1.5] {
                 let c: f64 = 1.0 - a;
                 let mut y: f64 = 0.05;
                 for x in input {

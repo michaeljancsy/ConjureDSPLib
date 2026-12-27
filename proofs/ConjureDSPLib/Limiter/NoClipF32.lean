@@ -83,11 +83,11 @@ theorem process_f32_no_clipping (p : ParamsF32) (s : StateF64)
     · exact hx x h1
   exact limitOut_f32_abs_le_of_not_nan e hT hT0 hxn
 
-/-- **No clipping next to NaN.** Let
-`L = min audio_buf.length c_buf.length ≥ 1` and `H = (audio_buf.take L).rotate position ++ audio`.
-For a finite threshold `T ≥ 0`, any other settings and any memory and input: output sample `j` is
-finite and at most `T` in size whenever `H[j + 1]`, the sample it comes from, is not NaN, and also
-at most `|H[j + 1]|` in size when that is finite. -/
+/-- **No clipping next to NaN.** Let `L = min audio_buf.length c_buf.length ≥ 1` and
+`H = (audio_buf.take L).rotate position ++ audio`. For a finite threshold `T ≥ 0`, any other
+settings and any memory and input: output sample `j` is finite and at most `T` in size whenever
+`H[j + 1]`, the sample it comes from, is not NaN, and also at most `|H[j + 1]|` in size when that is
+finite. -/
 theorem process_f32_no_clipping_each (p : ParamsF32) (s : StateF64)
     (audio_buf : Slice Float32) (c_buf : Slice Float)
     (audio : Slice Float32) (hL : 0 < min audio_buf.length c_buf.length)

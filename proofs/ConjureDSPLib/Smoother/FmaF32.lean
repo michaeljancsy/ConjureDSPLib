@@ -62,8 +62,7 @@ theorem process_fma_f32_loop_spec (state : Float) (buf : Slice Float32) (c : Flo
   · exact ⟨rfl, hi, rfl, rfl⟩
 
 /-- The loop of `process_coeff_fma_f32`, started at position `i`, leaves the first `i` samples alone
-and
-smooths the rest. -/
+and smooths the rest. -/
 theorem process_coeff_fma_f32_loop_spec (c state : Float) (buf : Slice Float32) (i : Std.Usize)
     (hi : i.val ≤ buf.length) :
     process_coeff_fma_f32_loop c state buf i ⦃ fun r =>
@@ -99,9 +98,8 @@ theorem process_coeff_fma_f32_loop_spec (c state : Float) (buf : Slice Float32) 
   · exact ⟨rfl, hi, rfl, rfl⟩
 
 /-- **`process_fma_f32`** never fails. With `c = 1 - a` computed once in binary64, the state it
-leaves is that of
-`filt_fma_f64 c` run over the samples converted to binary64, and its outputs are those of
-`filt_fma_f64 c`, each rounded once to binary32. -/
+leaves is that of `filt_fma_f64 c` run over the samples converted to binary64, and its outputs are
+those of `filt_fma_f64 c`, each rounded once to binary32. -/
 theorem process_fma_f32_spec (a state : Float) (buf : Slice Float32) :
     process_fma_f32 a state buf ⦃ fun r =>
       r.2.val = (filt_fma_f64 (1 - a) state (buf.val.map Float32.castToFloat)).2.map
@@ -124,8 +122,7 @@ theorem process_coeff_fma_f32_spec (c state : Float) (buf : Slice Float32) :
   exact h
 
 /-- `process_fma_f32 a` is `process_coeff_fma_f32` with the coefficient `1 - a` computed in
-binary64: the
-same result (outputs and final state), for every `a`, state and block. -/
+binary64: the same result (outputs and final state), for every `a`, state and block. -/
 theorem process_fma_f32_eq_process_coeff_fma (a state : Float) (buf : Slice Float32) :
     process_fma_f32 a state buf = process_coeff_fma_f32 (1 - a) state buf := by
   obtain ⟨⟨s1, b1⟩, e1, h1a, h1b⟩ := delay.exists_ok_of_spec (process_fma_f32_spec a state buf)
@@ -172,14 +169,12 @@ theorem filt_fma_f64_getLast? (c : Float) : ∀ (xs : List Float) (s : Float), x
       exact h
 
 /-- **Whole-block error of `process_coeff_fma_f32`.** Let `C` be the value of `c`, `A = 1 - C`, `S`
-the value
-of the starting state, `B = outBound A M S`, and `E = errBound A u₆₄ η₆₄ M S` with binary64's
-rounding constants. If `c`, the starting state and every sample are finite, every sample is at most
-`M` in size, `|A| + errGrowth A u₆₄ < 1`, and `B + E` is at most the largest finite binary32 value,
-then `process_coeff_fma_f32` never fails, the state it leaves is finite and within `E` of the exact
-smoother
-`filt_real A`, and each output is finite and within `E + (u·(|e| + E) + η)` of the exact output `e`,
-with `u = 2⁻²⁴` and `η = 2⁻¹⁵⁰`. -/
+the value of the starting state, `B = outBound A M S`, and `E = errBound A u₆₄ η₆₄ M S` with
+binary64's rounding constants. If `c`, the starting state and every sample are finite, every sample
+is at most `M` in size, `|A| + errGrowth A u₆₄ < 1`, and `B + E` is at most the largest finite
+binary32 value, then `process_coeff_fma_f32` never fails, the state it leaves is finite and within
+`E` of the exact smoother `filt_real A`, and each output is finite and within
+`E + (u·(|e| + E) + η)` of the exact output `e`, with `u = 2⁻²⁴` and `η = 2⁻¹⁵⁰`. -/
 theorem process_coeff_fma_f32_block_error_of_inputs (c state : Float) (buf : Slice Float32) (M : ℝ)
     (hc : c.isFinite = true) (hs : state.isFinite = true)
     (hin : ∀ x ∈ buf.val, x.isFinite = true ∧ |real_f32 x| ≤ M) (hM0 : 0 ≤ M)
@@ -202,8 +197,8 @@ theorem process_coeff_fma_f32_block_error_of_inputs (c state : Float) (buf : Sli
     (by rw [widenSlice_val]; exact hin') hM0
     hstab (sizeCondition_of_le_maxFinite_f32 _ M _ hM0 hstab hcap)
   obtain ⟨r, e, h1, h2⟩ := delay.exists_ok_of_spec hspec
-  obtain ⟨r', e', h3, h4⟩ := delay.exists_ok_of_spec (process_coeff_fma_f64_spec c state (widenSlice
-      buf))
+  obtain ⟨r', e', h3, h4⟩ := delay.exists_ok_of_spec (process_coeff_fma_f64_spec c state
+    (widenSlice buf))
   obtain rfl : r = r' := by rw [e] at e'; simpa using e'
   rw [h3] at h1
   rw [h4] at h2
@@ -224,9 +219,8 @@ theorem process_coeff_fma_f32_block_error_of_inputs (c state : Float) (buf : Sli
 
 /-- **Settling on a steady input, `process_coeff_fma_f32`.** With `C`, `A`, `S` and `E` as in
 `process_coeff_fma_f32_block_error_of_inputs`, `X` the value of the input `x` and `n` the length of
-the
-block: if every sample in the buffer is `x`, `|X| ≤ M`, and that theorem's conditions hold, then the
-state left is within `D = |A|^n·|S - X| + E` of `X`, and the last output is within
+the block: if every sample in the buffer is `x`, `|X| ≤ M`, and that theorem's conditions hold, then
+the state left is within `D = |A|^n·|S - X| + E` of `X`, and the last output is within
 `D + (u·(|X| + D) + η)` of `X`, with `u = 2⁻²⁴` and `η = 2⁻¹⁵⁰`. -/
 theorem process_coeff_fma_f32_settle_of_inputs (c state : Float) (x : Float32) (buf : Slice Float32)
     (M : ℝ)
@@ -257,8 +251,8 @@ theorem process_coeff_fma_f32_settle_of_inputs (c state : Float) (x : Float32) (
       obtain ⟨z, hz, rfl⟩ := List.mem_map.mp hy
       rw [hbuf z hz])
     (by rw [hvx]; exact hXM) hstab (sizeCondition_of_le_maxFinite_f32 _ M _ hM0 hstab hcap))
-  obtain ⟨r', e', -, h4⟩ := delay.exists_ok_of_spec (process_coeff_fma_f64_spec c state (widenSlice
-      buf))
+  obtain ⟨r', e', -, h4⟩ := delay.exists_ok_of_spec (process_coeff_fma_f64_spec c state
+    (widenSlice buf))
   obtain rfl : r = r' := by rw [e] at e'; simpa using e'
   rw [h4, hvx] at h2
   rw [widenSlice_val, List.length_map] at h2
@@ -295,8 +289,7 @@ theorem process_coeff_fma_f32_settle_of_inputs (c state : Float) (x : Float32) (
   exact narrow_error_of_size _ _ _ hf h2 hsize
 
 /-- `process_coeff_fma_f32_block_error_of_inputs` for `process_fma_f32`: `C` is the value of `1 - a`
-as computed in
-binary64, for a finite `a` at most 1 in size. -/
+as computed in binary64, for a finite `a` at most 1 in size. -/
 theorem process_fma_f32_block_error_of_inputs (a state : Float) (buf : Slice Float32) (M : ℝ)
     (ha : a.isFinite = true) (ha1 : |real_f64 a| ≤ 1) (hs : state.isFinite = true)
     (hin : ∀ x ∈ buf.val, x.isFinite = true ∧ |real_f32 x| ≤ M) (hM0 : 0 ≤ M)
@@ -317,10 +310,9 @@ theorem process_fma_f32_block_error_of_inputs (a state : Float) (buf : Slice Flo
     (isFinite_one_sub_f64_of_abs_le_one a ha ha1) hs hin hM0 hstab hcap
 
 /-- `process_coeff_fma_f32_settle_of_inputs` for `process_fma_f32`: `C` is the value of `1 - a` as
-computed in
-binary64, for a finite `a` at most 1 in size. -/
-theorem process_fma_f32_settle_of_inputs (a state : Float) (x : Float32) (buf : Slice Float32) (M :
-    ℝ)
+computed in binary64, for a finite `a` at most 1 in size. -/
+theorem process_fma_f32_settle_of_inputs (a state : Float) (x : Float32) (buf : Slice Float32)
+    (M : ℝ)
     (ha : a.isFinite = true) (ha1 : |real_f64 a| ≤ 1) (hs : state.isFinite = true)
     (hx : x.isFinite = true) (hbuf : ∀ y ∈ buf.val, y = x) (hXM : |real_f32 x| ≤ M)
     (hstab : |1 - real_f64 (1 - a)| + errGrowth (1 - real_f64 (1 - a)) unitRoundoff_f64 < 1)

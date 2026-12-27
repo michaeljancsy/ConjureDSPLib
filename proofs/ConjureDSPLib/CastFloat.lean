@@ -10,13 +10,22 @@ public import ConjureDSPLib.MidSide.BridgeF32
 # Rust's `as f32` and `as f64` between floats
 
 Aeneas translates `x as f32`, for an `f64`, to `Float.castToFloat32 x`, and `x as f64`, for an
-`f32`, to `Float32.castToFloat x`. This file proves, for finite `x`:
+`f32`, to `Float32.castToFloat x`. This file proves, for finite `x`
+in 1 to 3:
 
 1. `castToFloat32_real`: when the value of `x` is at most the largest finite binary32 number in
    size, `x as f32` is finite and its value is that of `x` rounded to the nearest binary32 number
-   (ties to even).
+   (ties to even). `castToFloat32_real_of_finite`: the same whenever `x as f32` is finite.
 2. `castToFloat_real`: `x as f64` is finite and has exactly the value of `x`.
 3. `castToFloat32_zero`: `as f32` keeps zeros (finite, of value 0).
+
+And for functions on binary32 audio that compute in binary64:
+
+4. `castToFloat_not_finite`: an infinite or NaN `x` stays so as `f64`.
+5. `narrow_error`, `narrow_error_of_size`, `narrow_errors`: a binary64 result within `E` of `e`,
+   rounded to binary32, is within `E + (u·(|e| + E) + η)` of `e`, for one number and for a list,
+   with binary32's `u = 2⁻²⁴` and `η = 2⁻¹⁵⁰`.
+6. `widen_inputs`: binary32 samples as `f64` have the same values and the same bound.
 -/
 
 @[expose] public section
@@ -100,6 +109,38 @@ theorem castToFloat32_real (x : Float) (hx : x.isFinite = true)
     (by intro s; cases s <;> decide) _ hu h
   rw [← toModel_castToFloat32] at f v
   exact ⟨(isFinite_ofFloat32_iff _).mp f, v⟩
+
+/-- Whenever `x as f32` is finite, for a finite `x` of any size, its value is that of `x` rounded to
+binary32. -/
+theorem castToFloat32_real_of_finite (x : Float) (hx : x.isFinite = true)
+    (hf : (Float.castToFloat32 x).isFinite = true) :
+    real_f32 (Float.castToFloat32 x) = Model.roundAt FloatFormat.binary32 (real_f64 x) := by
+  have hu : x.toModel.unpack.isFinite = true := by
+    simpa only [Float.isFinite, Float.Model.isFinite] using hx
+  by_cases h : |real_f64 x| ≤ maxFinite_f32
+  · exact (castToFloat32_real x hx h).2
+  have hf' := (isFinite_ofFloat32_iff _).mpr hf
+  change Model.isFinite (toModel (ofFloat32 (Float.castToFloat32 x) : Binary32)) = true at hf'
+  change Model.toReal (toModel (ofFloat32 (Float.castToFloat32 x) : Binary32)) = _
+  rw [complex.real_f64_eq_unpacked] at h ⊢
+  rw [toModel_castToFloat32] at hf' ⊢
+  cases hc : x.toModel.unpack with
+  | notANumber => simp [hc, Float.Model.UnpackedFloat.isFinite] at hu
+  | infinity _ => simp [hc, Float.Model.UnpackedFloat.isFinite] at hu
+  | zero s =>
+    refine absurd ?_ h
+    rw [hc, Model.unpackedToReal_zero, abs_zero, maxFinite_f32_eq]
+    positivity
+  | finite s m e hm =>
+    have hv : (⟨Model.modelSignBit s, m, e⟩ : Numerics.Dyadic).toReal =
+        Model.unpackedToReal (.finite s m e hm) := by
+      rw [Model.unpackedToReal_finite]
+      cases s <;>
+        simp [Numerics.Dyadic.toReal, Numerics.Dyadic.signedSignificand, Model.modelSignBit,
+          Flocq.bpow_binaryRadix]
+    rw [hc, ofModel_roundToFormat FloatFormat.binary32 (by decide)] at hf'
+    rw [ofModel_roundToFormat FloatFormat.binary32 (by decide), ← hv]
+    exact Model.toReal_roundDyadic_eq_roundAt FloatFormat.binary32 (by decide) _ hf'
 
 /-- **`as f64` is exact**: for finite `x`, `x as f64` is finite and has the value of `x`. -/
 theorem castToFloat_real (x : Float32) (hx : x.isFinite = true) :

@@ -11,13 +11,11 @@ public import ConjureDSPLib.Special.BesselF32
 # The limiter in f32: single operations, overflow included
 
 Write `u = 2^-24` and `η = 2^-150` for binary32's unit roundoff and underflow error.
-`IsInf_f32 v` says that `v` is `+∞`, `NonNeg_f32 v` that `v` is `+∞` or finite with a value at least
-0 (`-0` included), and `AtLeast_f32 r v` that `v` is `+∞` or finite with a value at least `r`.
-This file proves, for each operation the limiter uses:
+`IsInf_f32 v` says that `v` is `+∞`, and `NonNeg_f32 v` that `v` is `+∞` or finite with a value at
+least 0 (`-0` included). This file proves:
 
-1. which results are finite or `+∞`: `add_nonNeg_f32`, `mul_nonNeg_f32`, `div_nonNeg_f32`;
-2. one-sided rounding bounds: `add_ge_f32`, `mul_ge_f32`, `mul_le_f32`, `sub_ge_f32`, `div_ge_f32`,
-   `one_sub_f32` (`1 - k` for `k ≤ 1`);
+1. which results are finite or `+∞`: `mul_nonNeg_f32`, `div_nonNeg_f32`;
+2. one-sided rounding bounds: `mul_le_f32`, `sub_ge_f32`, `one_sub_f32` (`1 - k` for `k ≤ 1`);
 3. comparisons: `lt_inf_f32`, `not_inf_lt_f32`, `of_lt_f32`;
 4. `real_div_inf_f32`: a finite number divided by `+∞` has the value 0;
 5. `inf_of_not_nan_f32`: a number that is neither finite nor NaN is `+∞` or `-∞`.
@@ -39,9 +37,6 @@ def IsInf_f32 (v : Float32) : Prop := v.toModel.unpack = .infinity .positive
 /-- `v` is `+∞`, or finite with a value at least 0. -/
 def NonNeg_f32 (v : Float32) : Prop := IsInf_f32 v ∨ (v.isFinite = true ∧ 0 ≤ real_f32 v)
 
-/-- `v` is `+∞`, or finite with a value at least `r`. -/
-def AtLeast_f32 (r : ℝ) (v : Float32) : Prop := IsInf_f32 v ∨ (v.isFinite = true ∧ r ≤ real_f32 v)
-
 /-- `isFinite` read from the unpacked form. -/
 theorem isFinite_iff_f32 (v : Float32) : v.isFinite = true ↔ v.toModel.unpack.isFinite = true := by
   simp only [Float32.isFinite, Float32.Model.isFinite]
@@ -61,29 +56,6 @@ theorem NonNeg_f32.isPos {v : Float32} (h : NonNeg_f32 v) : IsPos v.toModel.unpa
 
 /-! ## Results that are finite or `+∞` -/
 
-/-- A sum of two values that are `+∞` or at least 0 is finite or `+∞`. -/
-theorem add_inf_or_finite_f32 {x y : Float32} (hx : NonNeg_f32 x) (hy : NonNeg_f32 y) :
-    IsInf_f32 (x + y) ∨ (x + y).isFinite = true := by
-  have h := add_isPos FloatFormat.binary32 (by decide) hx.isPos hy.isPos
-  rw [isFinite_iff_f32]
-  change (Float32.Model.pack _).unpack = _ ∨ (Float32.Model.pack _).unpack.isFinite = true
-  rw [unpack_pack_f32]
-  exact h
-
-/-- A sum of two values that are `+∞` or at least 0 is `+∞` or at least 0. -/
-theorem add_nonNeg_f32 {x y : Float32} (hx : NonNeg_f32 x) (hy : NonNeg_f32 y) :
-    NonNeg_f32 (x + y) := by
-  rcases add_inf_or_finite_f32 hx hy with h | h
-  · exact Or.inl h
-  · refine Or.inr ⟨h, ?_⟩
-    obtain ⟨hxf, hyf⟩ := complex.isFinite_of_add_f32 x y h
-    rcases hx with hx | ⟨-, hx⟩
-    · rw [hx.not_finite] at hxf; cases hxf
-    rcases hy with hy | ⟨-, hy⟩
-    · rw [hy.not_finite] at hyf; cases hyf
-    rw [real_add_f32 x y hxf hyf h]
-    exact roundAt_nonneg_f32 (add_nonneg hx hy)
-
 /-- A finite value above 0 times a value that is `+∞` or at least 0 is `+∞` or at least 0. -/
 theorem mul_nonNeg_f32 {k x : Float32} (hk : k.isFinite = true) (hk0 : 0 < real_f32 k)
     (hx : NonNeg_f32 x) : NonNeg_f32 (k * x) := by
@@ -101,21 +73,6 @@ theorem mul_nonNeg_f32 {k x : Float32} (hk : k.isFinite = true) (hk0 : 0 < real_
     · rw [isFinite_mul_eq_false_f32 k x (Or.inr hx.not_finite)] at h'; cases h'
     rw [real_mul_f32 k x hk hxf h']
     exact roundAt_nonneg_f32 (mul_nonneg hk0.le hx)
-
-/-- A finite value above 0 times `+∞` is `+∞`. -/
-theorem mul_inf_f32 {k x : Float32} (hk : k.isFinite = true) (hk0 : 0 < real_f32 k)
-    (hx : IsInf_f32 x) : IsInf_f32 (k * x) := by
-  rcases mul_nonNeg_f32 hk hk0 (Or.inl hx) with h | ⟨h, -⟩
-  · exact h
-  · rw [isFinite_mul_eq_false_f32 k x (Or.inr hx.not_finite)] at h; cases h
-
-/-- `+∞` plus a value that is `+∞` or at least 0 is `+∞`, in either order. -/
-theorem add_inf_f32 {x y : Float32} (hx : NonNeg_f32 x) (hy : NonNeg_f32 y)
-    (h : IsInf_f32 x ∨ IsInf_f32 y) : IsInf_f32 (x + y) := by
-  rcases add_inf_or_finite_f32 hx hy with h1 | h1
-  · exact h1
-  · rw [isFinite_add_eq_false_f32 x y (h.imp IsInf_f32.not_finite IsInf_f32.not_finite)] at h1
-    cases h1
 
 /-- A finite value at least 0 divided by a finite value above 0 is `+∞` or at least 0. -/
 theorem div_nonNeg_f32 {x d : Float32} (hx : x.isFinite = true) (hx0 : 0 ≤ real_f32 x)
@@ -153,26 +110,6 @@ private theorem ge_of_abs_f32 {v z : ℝ} (hz : 0 ≤ z)
       v ≤ z * (1 + unitRoundoff_f32) + underflowErr_f32 := by
   rw [abs_of_nonneg hz, abs_le] at h
   constructor <;> linarith [h.1, h.2]
-
-/-- A finite sum of values at least 0 is at least the exact sum less the rounding error. -/
-theorem add_ge_f32 {x y : Float32} (hx : x.isFinite = true) (hy : y.isFinite = true)
-    (hx0 : 0 ≤ real_f32 x) (hy0 : 0 ≤ real_f32 y) (h : (x + y).isFinite = true) :
-    (real_f32 x + real_f32 y) * (1 - unitRoundoff_f32) - underflowErr_f32 ≤ real_f32 (x + y) :=
-  (ge_of_abs_f32 (add_nonneg hx0 hy0) (abs_real_add_sub_le_f32 x y hx hy h)).1
-
-/-- A finite product of values at least 0, from below and above. -/
-theorem mul_ge_f32 {x y : Float32} (hx : x.isFinite = true) (hy : y.isFinite = true)
-    (hx0 : 0 ≤ real_f32 x) (hy0 : 0 ≤ real_f32 y) (h : (x * y).isFinite = true) :
-    real_f32 x * real_f32 y * (1 - unitRoundoff_f32) - underflowErr_f32 ≤ real_f32 (x * y) ∧
-      real_f32 (x * y) ≤ real_f32 x * real_f32 y * (1 + unitRoundoff_f32) + underflowErr_f32 :=
-  ge_of_abs_f32 (mul_nonneg hx0 hy0) (abs_real_mul_sub_le_f32 x y hx hy h)
-
-/-- A finite quotient of a value at least 0 by one above 0, from below and above. -/
-theorem div_ge_f32 {x y : Float32} (hx : x.isFinite = true) (hy : y.isFinite = true)
-    (hx0 : 0 ≤ real_f32 x) (hy0 : 0 < real_f32 y) (h : (x / y).isFinite = true) :
-    real_f32 x / real_f32 y * (1 - unitRoundoff_f32) - underflowErr_f32 ≤ real_f32 (x / y) ∧
-      real_f32 (x / y) ≤ real_f32 x / real_f32 y * (1 + unitRoundoff_f32) + underflowErr_f32 :=
-  ge_of_abs_f32 (div_nonneg hx0 hy0.le) (abs_real_div_sub_le_f32 x y hx hy h)
 
 /-- A factor between 0 and 1 keeps a finite value at least 0 finite, at least 0 and no larger. -/
 theorem mul_le_f32 {k x : Float32} (hk : k.isFinite = true) (hk0 : 0 ≤ real_f32 k)

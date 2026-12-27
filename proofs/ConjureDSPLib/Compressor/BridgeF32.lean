@@ -318,7 +318,8 @@ theorem levelRun_f32_error (αA αR : Float) (s : StateF64) (xs : List Float32) 
 
 /-- **A numerical example for f32 audio.** For coefficients with values at most `0.9999999` (a time
 constant of up to 208 s at 48 kHz), the conditions of `levelRun_f32_error` on `B` hold with
-`X = 100` and `B = 101`, and its bound is at most `7e-6`: for gain reductions and a starting state at
+`X = 100` and `B = 101`, and its bound is at most `7e-6`: for gain reductions and a starting state
+at
 most 100 dB in size, every smoothed value is within `7e-6` dB of exact arithmetic. -/
 theorem levelRun_f32_error_example (αA αR : ℝ) (hA : αA ≤ 0.9999999) (hR : αR ≤ 0.9999999) :
     let E := detectorErr αA αR unitRoundoff_f64 underflowErr_f64 101

@@ -116,7 +116,8 @@ theorem process_coeff_f32_loop_spec (c state : Float) (buf : Slice Float32) (i :
       exact ⟨by simpa using hout, by simpa using hst⟩
   · exact ⟨rfl, hi, rfl, rfl⟩
 
-/-- **`process_f32`** never fails. With `c = 1 - a` computed once in binary64, the state it leaves is that of
+/-- **`process_f32`** never fails. With `c = 1 - a` computed once in binary64, the state it leaves
+is that of
 `filt_f64 c` run over the samples converted to binary64, and its outputs are those of
 `filt_f64 c`, each rounded once to binary32. -/
 theorem process_f32_spec (a state : Float) (buf : Slice Float32) :

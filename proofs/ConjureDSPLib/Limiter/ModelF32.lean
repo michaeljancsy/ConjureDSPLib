@@ -2,21 +2,18 @@ module
 
 public import ConjureDSPLib.Complex.BridgeF32
 public import ConjureDSPLib.Compressor.SpecF32
-public import ConjureDSPLib.Limiter.Buffer
+public import ConjureDSPLib.Limiter.ModelF64
 
 /-!
-# The limiter in f32: its operations as pure functions
+# The limiter on f32 audio: its operations as pure functions
 
-The binary32 operations of `src/limiter.rs`, in its order, as functions that cannot fail.
-`SpecF32.lean` proves that the translated Rust computes them.
+The operations of the `f32` functions of `src/limiter.rs`, in their order, as functions that cannot
+fail. `SpecF32.lean` proves that the translated Rust computes them. The detector is the binary64 one
+of `ModelF64.lean`, on each sample converted to binary64; the audio and the gain are binary32.
 
+* `narrowLevel_f32 e`: the binary64 level rounded to binary32, or the largest finite binary32 number
+  where that is not finite.
 * `size_f32 x`: `-x` if `x < 0`, else `x`.
-* `input_f32 x`: the size, or 0 where it is not finite.
-* `clipControl_f32 ax e β`: `c = (ax - β * e) / (1 - β)`, or `ax` where that is not finite; then `c`
-  if `c > ax`, else `ax`.
-* `windowMax_f32 l`: the maximum of the list, taken from its first element on with `>`.
-* `levelStep_f32 a ar xmax e`: `k * xmax + (1 - k) * e`, with `k = ar` if `xmax < e`, else `k = a`,
-  or the larger of `xmax` and `e` where that is not finite.
 * `limitOut_f32 T e x`: with `l` the larger of `e` and the size of `x`, `x * (T / l)`, or `x` where
   that is not finite, limited to `-T … T` if `l > T`, else `x`.
 * `MemoryF32`: the level, the position and the two buffers; `stepMem_f32` and `runMem_f32` move it
@@ -31,8 +28,10 @@ the inputs. This file also proves:
    the audio buffer in time order is `H` without its first `n` elements. `stepMem_f32_c`: a sample
    moves the buffer of detector inputs on in the same way.
 3. `runMem_f32_getElem`: output `j` is `limitOut_f32` of `H[j + 1]`, the input `N` samples earlier,
-   and the level after `j + 1` samples.
+   and the level after `j + 1` samples, rounded to binary32.
 4. `runMem_f32_inf`: with the threshold `+∞` every output is `H[j + 1]` itself.
+5. `runMem_f32_widen`: the level, the position and the detector inputs are those of the binary64
+   limiter on the same samples converted to binary64, for any threshold.
 -/
 
 @[expose] public section
@@ -45,26 +44,10 @@ open compressor (finiteOr_f32)
 /-- The size of a sample: `-x` if `x < 0`, else `x`. -/
 def size_f32 (x : Float32) : Float32 := if x < zero_f32 then -x else x
 
-/-- What the detector gets for a sample: its size, or 0 where that is not finite. -/
-def input_f32 (x : Float32) : Float32 := finiteOr_f32 (size_f32 x) zero_f32
-
-/-- The clipping control in binary32: `(ax - β * e) / (1 - β)` if that is finite and above `ax`,
-else `ax`. -/
-def clipControl_f32 (ax e β : Float32) : Float32 :=
-  if finiteOr_f32 ((ax - β * e) / (one_f32 - β)) ax > ax then
-    finiteOr_f32 ((ax - β * e) / (one_f32 - β)) ax
-  else ax
-
-/-- The maximum of a list, from its first element on with `>`; `+0` for an empty list. -/
-def windowMax_f32 : List Float32 → Float32
-  | [] => zero_f32
-  | v :: l => l.foldl (fun m w => if w > m then w else m) v
-
-/-- The detector in binary32: `k * xmax + (1 - k) * e`, with `k = ar` if `xmax < e`, else `a`; or
-the larger of `xmax` and `e` where that is not finite. -/
-def levelStep_f32 (a ar xmax e : Float32) : Float32 :=
-  finiteOr_f32 ((if xmax < e then ar else a) * xmax + (one_f32 - if xmax < e then ar else a) * e)
-    (if xmax < e then e else xmax)
+/-- The level rounded to binary32, or the largest finite binary32 number where that is not finite.
+-/
+def narrowLevel_f32 (e : Float) : Float32 :=
+  finiteOr_f32 (Aeneas.Std.Float.castToFloat32 e) Aeneas.Std.core.f32.F32.MAX
 
 /-- The larger of the level and the size of the sample: the level itself if it is above the size,
 else the size. -/
@@ -86,30 +69,33 @@ def limitOut_f32 (T e x : Float32) : Float32 :=
 two buffers in storage order. -/
 structure MemoryF32 where
   /-- The detector's level. -/
-  e : Float32
+  e : Float
   /-- The index the next sample goes to, taken mod the length in use. -/
   position : ℕ
   /-- The audio buffer. -/
   audio : List Float32
   /-- The buffer of detector inputs. -/
-  c : List Float32
+  c : List Float
 
 /-- One sample, with the first `L` elements of each buffer in use: the output and the new memory.
 With `L = 0` nothing is stored, and the sample itself is limited. -/
-def stepMem_f32 (T a ar β : Float32) (L : ℕ) (m : MemoryF32) (x : Float32) : Float32 × MemoryF32 :=
+def stepMem_f32 (T : Float32) (a ar β : Float) (L : ℕ) (m : MemoryF32) (x : Float32) : Float32 ×
+    MemoryF32 :=
   if L = 0 then
-    let e' := levelStep_f32 a ar (clipControl_f32 (input_f32 x) m.e β) m.e
-    (limitOut_f32 T e' x, { m with e := e' })
+    let e' := levelStep_f64 a ar
+      (clipControl_f64 (input_f64 (Aeneas.Std.Float32.castToFloat x)) m.e β) m.e
+    (limitOut_f32 T (narrowLevel_f32 e') x, { m with e := e' })
   else
     let audio' := m.audio.set (m.position % L) x
-    let c' := m.c.set (m.position % L) (clipControl_f32 (input_f32 x) m.e β)
+    let c' := m.c.set (m.position % L)
+      (clipControl_f64 (input_f64 (Aeneas.Std.Float32.castToFloat x)) m.e β)
     let next := (m.position + 1) % L
-    let e' := levelStep_f32 a ar (windowMax_f32 (c'.take L)) m.e
-    (limitOut_f32 T e' (audio'.getD next zero_f32),
+    let e' := levelStep_f64 a ar (windowMax_f64 (c'.take L)) m.e
+    (limitOut_f32 T (narrowLevel_f32 e') (audio'.getD next zero_f32),
       { e := e', position := next, audio := audio', c := c' })
 
 /-- A list of samples, one after the other: the outputs and the last memory. -/
-def runMem_f32 (T a ar β : Float32) (L : ℕ) (m : MemoryF32) :
+def runMem_f32 (T : Float32) (a ar β : Float) (L : ℕ) (m : MemoryF32) :
     List Float32 → List Float32 × MemoryF32
   | [] => ([], m)
   | x :: xs =>
@@ -118,7 +104,8 @@ def runMem_f32 (T a ar β : Float32) (L : ℕ) (m : MemoryF32) :
       (runMem_f32 T a ar β L (stepMem_f32 T a ar β L m x).2 xs).2)
 
 /-- **Two blocks compose**: the outputs join, and the last memory is the same. -/
-theorem runMem_f32_append (T a ar β : Float32) (L : ℕ) (m : MemoryF32) (xs ys : List Float32) :
+theorem runMem_f32_append (T : Float32) (a ar β : Float) (L : ℕ) (m : MemoryF32) (xs ys : List
+    Float32) :
     runMem_f32 T a ar β L m (xs ++ ys) =
       ((runMem_f32 T a ar β L m xs).1 ++
           (runMem_f32 T a ar β L (runMem_f32 T a ar β L m xs).2 ys).1,
@@ -128,7 +115,8 @@ theorem runMem_f32_append (T a ar β : Float32) (L : ℕ) (m : MemoryF32) (xs ys
   | cons x xs ih => simp only [List.cons_append, runMem_f32, ih]
 
 /-- One output per input. -/
-theorem runMem_f32_length (T a ar β : Float32) (L : ℕ) (m : MemoryF32) (xs : List Float32) :
+theorem runMem_f32_length (T : Float32) (a ar β : Float) (L : ℕ) (m : MemoryF32) (xs : List Float32)
+    :
     (runMem_f32 T a ar β L m xs).1.length = xs.length := by
   induction xs generalizing m with
   | nil => rfl
@@ -137,7 +125,7 @@ theorem runMem_f32_length (T a ar β : Float32) (L : ℕ) (m : MemoryF32) (xs : 
 /-! ## Time order -/
 
 /-- The lengths of the buffers do not change. -/
-theorem stepMem_f32_length (T a ar β : Float32) (L : ℕ) (m : MemoryF32) (x : Float32) :
+theorem stepMem_f32_length (T : Float32) (a ar β : Float) (L : ℕ) (m : MemoryF32) (x : Float32) :
     (stepMem_f32 T a ar β L m x).2.audio.length = m.audio.length ∧
       (stepMem_f32 T a ar β L m x).2.c.length = m.c.length := by
   unfold stepMem_f32
@@ -145,7 +133,7 @@ theorem stepMem_f32_length (T a ar β : Float32) (L : ℕ) (m : MemoryF32) (x : 
 
 /-- **The audio buffer after one sample**: in time order, the new sample joins at the end and the
 oldest leaves; the position moves on by one, mod `L`. -/
-theorem stepMem_f32_audio (T a ar β : Float32) {L : ℕ} (hL : 0 < L) (m : MemoryF32)
+theorem stepMem_f32_audio (T : Float32) (a ar β : Float) {L : ℕ} (hL : 0 < L) (m : MemoryF32)
     (hl : L ≤ m.audio.length) (x : Float32) :
     (stepMem_f32 T a ar β L m x).2.position = (m.position + 1) % L ∧
       ((stepMem_f32 T a ar β L m x).2.audio.take L).rotate
@@ -156,15 +144,16 @@ theorem stepMem_f32_audio (T a ar β : Float32) {L : ℕ} (hL : 0 < L) (m : Memo
 
 /-- **The buffer of detector inputs after one sample**: in time order, the new detector input joins
 at the end and the oldest leaves. -/
-theorem stepMem_f32_c (T a ar β : Float32) {L : ℕ} (hL : 0 < L) (m : MemoryF32)
+theorem stepMem_f32_c (T : Float32) (a ar β : Float) {L : ℕ} (hL : 0 < L) (m : MemoryF32)
     (hl : L ≤ m.c.length) (x : Float32) :
     ((stepMem_f32 T a ar β L m x).2.c.take L).rotate (stepMem_f32 T a ar β L m x).2.position =
-      ((m.c.take L).rotate m.position ++ [clipControl_f32 (input_f32 x) m.e β]).drop 1 := by
+      ((m.c.take L).rotate m.position ++ 
+        [clipControl_f64 (input_f64 (Aeneas.Std.Float32.castToFloat x)) m.e β]).drop 1 := by
   simp only [stepMem_f32, hL.ne', ↓reduceIte]
   exact set_take_rotate _ _ _ _ hL hl
 
 /-- **The position** after `n ≥ 1` samples is `(p + n) mod L`; `n = 0` leaves it as it is. -/
-theorem runMem_f32_position (T a ar β : Float32) {L : ℕ} (hL : 0 < L) (m : MemoryF32)
+theorem runMem_f32_position (T : Float32) (a ar β : Float) {L : ℕ} (hL : 0 < L) (m : MemoryF32)
     (xs : List Float32) :
     (runMem_f32 T a ar β L m xs).2.position % L = (m.position + xs.length) % L ∧
       (xs ≠ [] → (runMem_f32 T a ar β L m xs).2.position =
@@ -187,7 +176,7 @@ theorem runMem_f32_position (T a ar β : Float32) {L : ℕ} (hL : 0 < L) (m : Me
 
 /-- **The audio buffer** after `n` samples, in time order, is `H` without its first `n`
 elements. -/
-theorem runMem_f32_audio (T a ar β : Float32) {L : ℕ} (hL : 0 < L) (m : MemoryF32)
+theorem runMem_f32_audio (T : Float32) (a ar β : Float) {L : ℕ} (hL : 0 < L) (m : MemoryF32)
     (hl : L ≤ m.audio.length) (xs : List Float32) :
     ((runMem_f32 T a ar β L m xs).2.audio.take L).rotate (runMem_f32 T a ar β L m xs).2.position =
       ((m.audio.take L).rotate m.position ++ xs).drop xs.length := by
@@ -203,11 +192,11 @@ theorem runMem_f32_audio (T a ar β : Float32) {L : ℕ} (hL : 0 < L) (m : Memor
     rfl
 
 /-- **The outputs.** For `L ≥ 1`, output `j` is `limitOut_f32` of the input `N = L - 1` samples
-earlier, `H[j + 1]`, and the level after `j + 1` samples. -/
-theorem runMem_f32_getElem (T a ar β : Float32) {L : ℕ} (hL : 0 < L) (m : MemoryF32)
+earlier, `H[j + 1]`, and the level after `j + 1` samples, rounded to binary32. -/
+theorem runMem_f32_getElem (T : Float32) (a ar β : Float) {L : ℕ} (hL : 0 < L) (m : MemoryF32)
     (hl : L ≤ m.audio.length) (xs : List Float32) (j : ℕ) (hj : j < xs.length) :
     (runMem_f32 T a ar β L m xs).1[j]? =
-      some (limitOut_f32 T (runMem_f32 T a ar β L m (xs.take (j + 1))).2.e
+      some (limitOut_f32 T (narrowLevel_f32 (runMem_f32 T a ar β L m (xs.take (j + 1))).2.e)
         (((m.audio.take L).rotate m.position ++ xs).getD (j + 1) zero_f32)) := by
   induction xs generalizing m j with
   | nil => simp at hj
@@ -221,7 +210,7 @@ theorem runMem_f32_getElem (T a ar β : Float32) {L : ℕ} (hL : 0 < L) (m : Mem
     | zero =>
       simp only [runMem_f32, List.getElem?_cons_zero, List.take_succ_cons, List.take_zero]
       have h2 : (stepMem_f32 T a ar β L m x).1 =
-          limitOut_f32 T (stepMem_f32 T a ar β L m x).2.e
+          limitOut_f32 T (narrowLevel_f32 (stepMem_f32 T a ar β L m x).2.e)
             ((stepMem_f32 T a ar β L m x).2.audio.getD (stepMem_f32 T a ar β L m x).2.position
               zero_f32) := by
         simp only [stepMem_f32, hL.ne', ↓reduceIte]
@@ -253,10 +242,11 @@ theorem runMem_f32_getElem (T a ar β : Float32) {L : ℕ} (hL : 0 < L) (m : Mem
       omega
 
 /-- **The outputs with no storage** (`L = 0`): `limitOut_f32` of the input itself. -/
-theorem runMem_f32_getElem_zero (T a ar β : Float32) (m : MemoryF32) (xs : List Float32) (j : ℕ)
+theorem runMem_f32_getElem_zero (T : Float32) (a ar β : Float) (m : MemoryF32) (xs : List Float32)
+    (j : ℕ)
     (hj : j < xs.length) :
     (runMem_f32 T a ar β 0 m xs).1[j]? = some (limitOut_f32 T
-      (runMem_f32 T a ar β 0 m (xs.take (j + 1))).2.e (xs.getD j zero_f32)) := by
+      (narrowLevel_f32 (runMem_f32 T a ar β 0 m (xs.take (j + 1))).2.e) (xs.getD j zero_f32)) := by
   induction xs generalizing m j with
   | nil => simp at hj
   | cons x xs ih =>
@@ -280,11 +270,37 @@ theorem limitOut_f32_inf {T : Float32} (hT : T.toModel.unpack = .infinity .posit
 /-- **With the threshold `+∞` the limiter is a pure delay** of `N = L - 1` samples: output `j` is
 `H[j + 1]` exactly, for every input. -/
 theorem runMem_f32_inf {T : Float32} (hT : T.toModel.unpack = .infinity .positive)
-    (a ar β : Float32) {L : ℕ} (hL : 0 < L) (m : MemoryF32) (hl : L ≤ m.audio.length)
+    (a ar β : Float) {L : ℕ} (hL : 0 < L) (m : MemoryF32) (hl : L ≤ m.audio.length)
     (xs : List Float32) (j : ℕ) (hj : j < xs.length) :
     (runMem_f32 T a ar β L m xs).1[j]? =
       some (((m.audio.take L).rotate m.position ++ xs).getD (j + 1) zero_f32) := by
   rw [runMem_f32_getElem T a ar β hL m hl xs j hj, limitOut_f32_inf hT]
+
+/-! ## The detector is the binary64 one -/
+
+/-- The memory with the audio converted to binary64. -/
+def MemoryF32.widen (m : MemoryF32) : MemoryF64 :=
+  { e := m.e, position := m.position, audio := m.audio.map Aeneas.Std.Float32.castToFloat, c := m.c
+      }
+
+/-- One sample moves the memory as the binary64 limiter does on the sample converted to binary64,
+for
+any two thresholds. -/
+theorem stepMem_f32_widen (T : Float32) (T' a ar β : Float) (L : ℕ) (m : MemoryF32)
+    (x : Float32) : (stepMem_f32 T a ar β L m x).2.widen =
+      (stepMem_f64 T' a ar β L m.widen (Aeneas.Std.Float32.castToFloat x)).2 := by
+  unfold stepMem_f32 stepMem_f64
+  split_ifs <;> simp [MemoryF32.widen, List.map_set]
+
+/-- **The detector is the binary64 one**: over any list of samples, the level, the position and the
+detector inputs are those of the binary64 limiter on the samples converted to binary64, for any two
+thresholds. -/
+theorem runMem_f32_widen (T : Float32) (T' a ar β : Float) (L : ℕ) (m : MemoryF32)
+    (xs : List Float32) : (runMem_f32 T a ar β L m xs).2.widen =
+      (runMem_f64 T' a ar β L m.widen (xs.map Aeneas.Std.Float32.castToFloat)).2 := by
+  induction xs generalizing m with
+  | nil => rfl
+  | cons x xs ih => simp only [runMem_f32, List.map_cons, runMem_f64, ih, stepMem_f32_widen T T']
 
 end conjure_dsp_lib.limiter
 

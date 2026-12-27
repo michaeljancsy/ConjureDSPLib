@@ -16,8 +16,8 @@ About `CoeffsF64.new`, its design functions (`low_pass` to `high_shelf`), `step_
    `low_shelf_eq`, `high_shelf_eq`: each design function never fails and returns exactly the
    coefficients of its formula, in binary64, in the Rust code's order, with libm's functions as
    the unknown functions `libm.tanModel_f64`, `libm.powModel_f64` and `libm.sqrtModel_f64`. Nothing
-   about the resulting frequency responses is proved. `CoeffsF64.design_eq`: the design by shape
-   is the one of these eight the shape names.
+   about the resulting frequency responses is proved here (see `Exact.lean`).
+   `CoeffsF64.design_eq`: the design by shape is the one of these eight the shape names.
 3. `step_f64_eq`: one Rust step is exactly `svfStep_f64` in binary64, in the Rust code's order,
    and never fails.
 4. `process_f64_spec`: the Rust block loop never fails and produces exactly the outputs and final

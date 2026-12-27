@@ -54,10 +54,20 @@
 //! trapezoidal integration and equivalent currents*, rewritten in this module's `hp`/`bp`/`lp`
 //! mix basis using `x = hp + k·bp + lp` (true in exact arithmetic; worked out outside Lean, not
 //! proved). For example Simper's bell output `x + k·(A² - 1)·bp` is `hp + k·A²·bp + lp` (worked
-//! out outside Lean, not proved). The names describe the responses Simper intends; that
-//! the coefficients give those responses (or any frequency response), and that they are stable
-//! and meet the conditions of the error bound for every shape and argument, are **not proved**
-//! (only the low-pass examples in `proofs/README.md` are checked).
+//! out outside Lean, not proved).
+//!
+//! In exact arithmetic, for `0 < cutoff_hz < sample_rate_hz / 2` and `q > 0`, each design gives,
+//! from the zero state, exactly the outputs of the bilinear transform, matched at the cutoff, of
+//! the Audio EQ Cookbook's analog section of the same shape (`svf.design_real_filt`; the band-pass
+//! is the one with a peak gain of 1). So its response at the cutoff is the analog section's
+//! (`svf.design_real_cutoff`), and it is stable (`svf.design_real_stable`).
+//!
+//! In floating point, `svf.design_process_f64_error` and `svf.design_process_f32_error` bound how
+//! far each output of `process_*`, with the coefficients that [`CoeffsF64::design`] or
+//! [`CoeffsF32::design`] returns, can be from those exact outputs, for all eight shapes. They
+//! include the rounding of the coefficients. Their conditions are in `proofs/README.md`: the
+//! accuracy of `libm`'s functions, which is assumed, ranges for the arguments and the stored `g`
+//! and `k`, a start from zero, bounds on the inputs and on `Sb`, and no overflow.
 //!
 //! Intended arguments: `0 < cutoff_hz < sample_rate_hz / 2`, `q > 0` and a finite `gain_db`.
 //! Nothing is checked, and nothing is claimed outside these ranges (the results may be infinite
@@ -116,8 +126,9 @@ pub struct CoeffsF64 {
 impl CoeffsF64 {
     /// Coefficients with integrator gain `g`, damping `k` and output mix `m_hp`, `m_bp`, `m_lp`:
     /// the output is `m_hp·hp + m_bp·bp + m_lp·lp`. The mix `(0, 0, 1)` outputs the signal `lp`,
-    /// `(1, 0, 0)` the signal `hp` and `(0, 1, 0)` the signal `bp`; that these are low-, high- and
-    /// band-pass responses is not proved. Computes
+    /// `(1, 0, 0)` the signal `hp` and `(0, 1, 0)` the signal `bp`. In exact arithmetic, for
+    /// `g > 0` and `k > 0`, the filter is the bilinear transform with `g` of the analog section
+    /// `(m_hp·s² + m_bp·s + m_lp) / (s² + k·s + 1)` (`svf.filt_real_eq_biquad_zero`). Computes
     /// `d = 1.0 / (1.0 + g * (g + k))`, in that order.
     pub fn new(g: f64, k: f64, m_hp: f64, m_bp: f64, m_lp: f64) -> Self {
         Self {
@@ -275,8 +286,9 @@ pub struct CoeffsF32 {
 impl CoeffsF32 {
     /// Coefficients with integrator gain `g`, damping `k` and output mix `m_hp`, `m_bp`, `m_lp`:
     /// the output is `m_hp·hp + m_bp·bp + m_lp·lp`. The mix `(0, 0, 1)` outputs the signal `lp`,
-    /// `(1, 0, 0)` the signal `hp` and `(0, 1, 0)` the signal `bp`; that these are low-, high- and
-    /// band-pass responses is not proved. Computes
+    /// `(1, 0, 0)` the signal `hp` and `(0, 1, 0)` the signal `bp`. In exact arithmetic, for
+    /// `g > 0` and `k > 0`, the filter is the bilinear transform with `g` of the analog section
+    /// `(m_hp·s² + m_bp·s + m_lp) / (s² + k·s + 1)` (`svf.filt_real_eq_biquad_zero`). Computes
     /// `d = 1.0 / (1.0 + g * (g + k))`, in that order.
     pub fn new(g: f32, k: f32, m_hp: f32, m_bp: f32, m_lp: f32) -> Self {
         Self {

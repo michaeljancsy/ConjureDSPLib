@@ -375,7 +375,7 @@ structure special.jacobi.SnCnDnF32 where
   dn : Float32
 
 /-- [conjure_dsp_lib::svf::Shape]
-    Source: 'src/svf.rs', lines 79:0-96:1
+    Source: 'src/svf.rs', lines 89:0-106:1
     Visibility: public -/
 @[discriminant isize]
 inductive svf.Shape where
@@ -389,7 +389,7 @@ inductive svf.Shape where
 | HighShelf : svf.Shape
 
 /-- [conjure_dsp_lib::svf::CoeffsF64]
-    Source: 'src/svf.rs', lines 100:0-114:1
+    Source: 'src/svf.rs', lines 110:0-124:1
     Visibility: public -/
 structure svf.CoeffsF64 where
   g : Float
@@ -400,14 +400,14 @@ structure svf.CoeffsF64 where
   m_lp : Float
 
 /-- [conjure_dsp_lib::svf::StateF64]
-    Source: 'src/svf.rs', lines 227:0-232:1
+    Source: 'src/svf.rs', lines 238:0-243:1
     Visibility: public -/
 structure svf.StateF64 where
   s1 : Float
   s2 : Float
 
 /-- [conjure_dsp_lib::svf::CoeffsF32]
-    Source: 'src/svf.rs', lines 259:0-273:1
+    Source: 'src/svf.rs', lines 270:0-284:1
     Visibility: public -/
 structure svf.CoeffsF32 where
   g : Float32
@@ -418,7 +418,7 @@ structure svf.CoeffsF32 where
   m_lp : Float32
 
 /-- [conjure_dsp_lib::svf::StateF32]
-    Source: 'src/svf.rs', lines 386:0-391:1
+    Source: 'src/svf.rs', lines 398:0-403:1
     Visibility: public -/
 structure svf.StateF32 where
   s1 : Float32

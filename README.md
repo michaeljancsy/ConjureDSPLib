@@ -334,7 +334,7 @@ substitute for them.
 | `biquad` (`matched_*`) | Each function computes exactly the stated operations (libm modeled, see below); for all arguments, stored `a1` and `a2` that are not NaN are finite, with `\|a2\| < 1` and `\|a1\| < 1 + a2`; in exact arithmetic, for `0 < ω0 < π` (`ω0` the cutoff or center frequency in radians per sample), `Q > 0` and a linear gain `G > 0` at the center: `\|a2\| < 1` and `\|a1\| < 1 + a2`; at DC, gain 1 (low-pass, peaking EQ), a double zero (high-pass) or response 0 (band-pass); at `ω0`, gain `Q` (low-pass, high-pass), 1 (band-pass) or `G` (peaking EQ), the last two with zero slope; for the simpler fits, the DC conditions and the analog prototype's magnitude at Nyquist; nothing about the stored coefficients' gains, or about how close the exact response is to the analog one elsewhere |
 | `biquad`, direct form I (`*_df1_*`) | Computes exactly the stated operations; the new state is the last two inputs and outputs, whatever the coefficients; with one set of coefficients per sample, every output is the step's formula applied to the actual previous inputs and outputs; two blocks in turn give the outputs and final state of one (with per-sample coefficients, when the first block has one set per sample); a cascade is its sections in turn; for one section with fixed coefficients, whole-block error bound against the textbook recurrence (*) |
 | `biquad`, `f32` audio with `f64` inside (`*_mixed_*`, fused or not) | The outputs and final state are those of the `f64` functions on the samples converted to `f64`, each output rounded once to `f32` (for a cascade, after its last section only); for one section with fixed coefficients, whole-block error bound: the `f64` filter's bound plus that one rounding (*) |
-| `svf` | Design functions compute exactly the stated operations (libm modeled, see below); whole-block error bound (*) |
+| `svf` | Design functions compute exactly the stated operations (libm modeled, see below); whole-block error bound (*); in exact arithmetic, for a cutoff between 0 and half the sample rate and `Q > 0`, each of the eight designs is the bilinear transform of the Audio EQ Cookbook's analog section of its shape, and stable; a bound on how far the outputs, with the coefficients `design` computes, are from that exact filter's, assuming a stated accuracy of libm's `tan`, `pow` and `sqrt` and under further conditions |
 | `svf_smoothed` | With `P` the control period (1 if it is 0): two blocks in turn, with the same sample rate and control period, give the outputs and final state of one; the coefficients are recomputed only at the sample that finds the countdown at 0, then every `P` samples; each run between two redesigns is exactly `svf::process` with that run's coefficients; from the first redesign at which every smoother has landed, the coefficients are those designed at the targets, bit for bit (a NaN is only known to stay NaN), when every smoother at rest at the start has its value equal to its target bit for bit; `ramp_steps` is at most `max_steps`. In exact arithmetic, without input, the sum of the squares of the filter's two state values never grows, however the coefficients change, when at every sample `g ≥ 0`, `k ≥ 0` and `d` is exact. No error bound across redesigns |
 | `halfband` | Processing: error bound for every output of a block of any length, from a zero state, against exact arithmetic; with finite coefficients, when the state holds a constant `v` (finite, not `-0.0`), an input of `v` is kept exactly (down, also when `v + v` is finite). In exact arithmetic: the two chains are the polyphase form of the half-band filter `H`; the powers of the low and high bands add up to 1; `H` is 1 at 0 and 0 at half the higher sample rate; up then down is an all-pass filter; the poles are inside the unit circle for coefficients below 1 in size. The design functions compute exactly the stated operations (libm modeled, see below); in exact arithmetic, for a transition width between 0 and 1/2, their formulas give coefficients in `(0, 1)`, in increasing order, so the poles are inside the unit circle |
 | `delay` | Exact outputs for any buffer, position and delay; splitting a block changes nothing; reading then writing one sample matches a one-sample block when the delay used is at least 1 (a delay of at least 1 and a buffer of at least 2 samples); the interpolated read computes exactly the stated formula, and at a whole-number delay from 2 to `L - 2` returns the value of the sample `read` returns (a buffer of at most 2^53 samples, the delay and every sample finite); the read from delay 0 returns the input at a delay of 0 or below, `-∞` or NaN (a buffer of at least 5 samples), and from delay 2 up returns exactly what the interpolated read returns (a finite delay of at least 2, or `+∞`) |
@@ -385,14 +385,17 @@ below 1, with constants linking the measure to the two values (`biquad.Contracti
 `svf.Contraction`, both the structure `two_state.Contraction` in
 `proofs/ConjureDSPLib/TwoState.lean`), and further conditions.
 One is supplied for biquads whose poles are inside the unit circle (complex, distinct real or
-repeated real), and for the SVF with complex poles. Direct form I uses the contraction of the
-transposed form with the same coefficients.
+repeated real), and for the SVF with complex poles, or for every `g > 0` and `k > 0` when
+`d·(1 + g·(g + k)) = 1` exactly. A rounded `d` generally does not meet that; the bound from the
+design to the output (`svf.design_process_f64_error`) allows for the rounding. Direct form I uses
+the contraction of the transposed form with the same coefficients.
 
 Things to know before relying on the error bounds:
 
 - They compare the code with the same filter run in exact arithmetic on the stored floats:
   coefficients, starting state and inputs as already rounded. Rounding a decimal coefficient to a
-  float is not covered.
+  float is not covered. The exception is `svf.design_process_f64_error`, which compares with the
+  exact design.
 - For the smoother, the coefficient compared against is `1 - a` as computed in floating point. It
   is exactly `1 - a` when `a` is between 1/2 and 2 (`smoother.coeff_f64_exact`); outside that
   range, the effect of its rounding is not proved. `process_coeff` uses the coefficient as given,
@@ -495,7 +498,10 @@ noted.
   `biquad.matchedLowPassSimple_real_match`, `biquad.matchedHighPassSimple_real_match`,
   `biquad.matchedBandPassSimple_real_match`.
 - `svf`: `svf.process_f64_spec`, `svf.CoeffsF64.low_pass_eq` (and one for each other shape),
-  `svf.CoeffsF64.design_eq`, `svf.process_f64_block_error`; in exact arithmetic,
+  `svf.CoeffsF64.design_eq`, `svf.process_f64_block_error`, `svf.design_close_f64`,
+  `svf.process_f64_design_error`, `svf.design_process_f64_error`; in exact arithmetic,
+  `svf.filt_real_eq_biquad`, `svf.design_real_filt`, `svf.design_real_transfer`,
+  `svf.design_real_cutoff`, `svf.design_real_stable`, `svf.uniformContraction`,
   `svf.complexPolesContraction`, `svf.svfStep_real_sumSq`,
   `svf.df1RunVarying_svfStep_real_sumSq_le`.
 - `svf_smoothed`: `svf_smoothed.process_f64_spec`, `svf_smoothed.process_f64_append`,
@@ -720,14 +726,17 @@ In brief; the full list is in
   values of the Kaiser window at its center and ends take that `sqrt` gives 1 for 1 and 0 for 0; the
   theorems on the order and the error of `analog::band_edges_*` take, for the order, that `sqrt`
   returns a finite value of at least 1 for every finite argument of at least 1, and for the error,
-  that it is correctly rounded; and the theorem that the compressor does not reduce silence takes
-  that `log10` returns `-∞` for it. That libm gives the same results on every platform is not
+  that it is correctly rounded; the theorem that the compressor does not reduce silence takes that
+  `log10` returns `-∞` for it; and the accuracy of the SVF design functions' coefficients takes that
+  `tan` and `pow` are within a stated number of roundings of the exact values and that `sqrt` is
+  correctly rounded. That libm gives the same results on every platform is not
   proved.
-- **Filter design.** The frequency responses of the SVF design functions' coefficients are not
-  proved, nor that `allpass1::coeff_*` gives a 90° phase shift at the corner frequency, nor that
-  those coefficients are stable or meet the error bounds' conditions at every cutoff (the low-pass
+- **Filter design.** For the SVF design functions, the accuracy of libm's `tan`, `pow` and `sqrt`
+  is assumed, and that the conditions of the error bound hold at every cutoff is not proved. It is
+  not proved that `allpass1::coeff_*` gives a 90° phase shift at the corner frequency, nor that its
+  coefficients are stable or meet the error bounds' conditions at every cutoff. The low-pass
   examples in `proofs/README.md` are proved for stated coefficient values; that the design functions
-  store those values is worked out outside Lean, not proved).
+  store those values is worked out outside Lean, not proved.
 - **Changing coefficients.** For `biquad::process_df1_varying_*`, neither stability nor an error
   bound is proved. A direct form can be unstable while its coefficients change, even if every set
   of coefficients is stable (a standard result, not proved in Lean; see the `biquad`
